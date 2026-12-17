@@ -15,8 +15,8 @@ android {
         applicationId = "app.dial.coffee"
         minSdk = 36
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     // Release signing reads android/keystore.properties (gitignored). Without it, release builds stay unsigned.

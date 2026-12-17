@@ -1,6 +1,9 @@
 package app.coffeecalc
 
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -55,9 +58,28 @@ sealed interface Dest {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        holdSplash()
         enableEdgeToEdge()
         val state = AppState.get(this)
         setContent { CoffeeTheme(dynamic = state.dynamicColor) { Root(state) } }
+    }
+
+    /** Keeps the splash until the 1000 ms dial animation has played, then fades it out in 400 ms (1.4 s in total). */
+    private fun holdSplash() {
+        val start = SystemClock.uptimeMillis()
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (SystemClock.uptimeMillis() - start < 1000) { content.postInvalidateOnAnimation(); return false }
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        splashScreen.setOnExitAnimationListener { view ->
+            view.animate().alpha(0f).scaleX(1.08f).scaleY(1.08f).setDuration(400)
+                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+                .withEndAction { view.remove() }.start()
+        }
     }
 }
 

@@ -207,6 +207,9 @@ Android Expressive rule: shapes and shape morphing belong to interactive element
 - Logo: a ring with a red arc (a dial set to one third) and a centre knob. Sources are in `docs/brand/`: `icon.svg`, `mark.svg`, `mark-light.svg`, plus rendered `hero.png`, `wordmark.png` and `icon-512.png`.
   - Android has an adaptive icon (`drawable/ic_launcher*.xml`) with a monochrome layer for themed icons.
   - The web uses `web/static/icon.svg`, and the header shows the mark inline.
+- Splash: `drawable/splash_icon.xml` is an animated vector. The dial turns from -40° to 0° while the red arc sweeps in, over 1000 ms.
+  - `MainActivity.holdSplash()` holds the splash for that time with a pre-draw listener, then fades and scales it out in 400 ms.
+  - Keep the total at or under 1.5 s.
 - Distribution is GitHub Releases, which Obtainium tracks. The README has the Obtainium badge. Google Play comes later.
 - Release signing:
   - The keystore is `~/.config/dial/dial-release.jks`. Its passwords are in `android/keystore.properties` (gitignored).

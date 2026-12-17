@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash: the dial turns a little (-40° to 0°) while the red arc sweeps in. 1000 ms; MainActivity holds the splash that long, then fades it out. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <group android:name="dial" android:pivotX="54" android:pivotY="54" android:rotation="-40">
+                <path android:strokeColor="#FFFFFF" android:strokeWidth="8" android:fillColor="#00000000" android:pathData="M74.785,66.0 A24,24 0 1,1 54.0,30.0" />
+                <path android:name="arc" android:strokeColor="#E10600" android:strokeWidth="8" android:fillColor="#00000000" android:trimPathEnd="0" android:pathData="M54.0,30.0 A24,24 0 0,1 74.785,66.0" />
+                <path android:fillColor="#FFFFFF" android:pathData="M50,54 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0z" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="dial">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="rotation" android:valueFrom="-40" android:valueTo="0" android:duration="1000"
+                android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+    <target android:name="arc">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:startOffset="150" android:duration="800"
+                android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+</animated-vector>
