@@ -1,0 +1,15 @@
+{
+  "_note": "Linear model: setting = round(um / umPerStep). Approximate; burr wear and calibration shift it. shortcut: only linear hand grinders, add table-based models for stepped electrics (Ode, Encore, Niche, DF64) later.",
+  "grinders": [
+    { "id": "c40", "name": "Comandante C40", "umPerStep": 30, "unit": { "pl": "klików", "en": "clicks" }, "verified": false },
+    { "id": "jmax", "name": "1Zpresso J-Max", "umPerStep": 8.8, "unit": { "pl": "klików", "en": "clicks" }, "verified": false },
+    { "id": "kultra", "name": "1Zpresso K-Ultra", "umPerStep": 20, "unit": { "pl": "klików", "en": "clicks" }, "verified": false }
+  ],
+  "descriptors": [
+    { "maxUm": 300, "text": { "pl": "bardzo drobno (espresso)", "en": "very fine (espresso)" } },
+    { "maxUm": 500, "text": { "pl": "drobno", "en": "fine" } },
+    { "maxUm": 700, "text": { "pl": "średnio-drobno", "en": "medium-fine" } },
+    { "maxUm": 900, "text": { "pl": "średnio", "en": "medium" } },
+    { "maxUm": 99999, "text": { "pl": "grubo", "en": "coarse" } }
+  ]
+}

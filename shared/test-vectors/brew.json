@@ -1,0 +1,12 @@
+{
+  "calc": [
+    { "mode": "dose", "value": 15, "ratio": 16.6667, "absorption": 2, "expect": { "dose": 15, "water": 250, "beverage": 220 } },
+    { "mode": "water", "value": 500, "ratio": 16.6667, "absorption": 2, "expect": { "dose": 30, "water": 500, "beverage": 440 } },
+    { "mode": "beverage", "value": 300, "ratio": 16, "absorption": 2, "expect": { "dose": 21.4, "water": 343, "beverage": 300 } },
+    { "mode": "dose", "value": 18, "ratio": 2, "absorption": 0, "expect": { "dose": 18, "water": 36, "beverage": 36 } }
+  ],
+  "scale": [
+    { "recipe": "v60-hoffmann-ultimate", "dose": 15, "expect": { "water": 250, "stepsTo": [30, 150, 250, null, null] } },
+    { "recipe": "iced-hoffmann", "dose": 65, "expect": { "water": 600, "ice": 400, "stepsTo": [130, 360, 600, null] } }
+  ]
+}

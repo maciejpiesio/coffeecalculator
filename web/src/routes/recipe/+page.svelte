@@ -1,0 +1,113 @@
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import { recipes, methodById, grinders, grindDescriptors, type Recipe } from '#lib/data.ts';
+  import { calc, scale, ratioOf, grindSetting, type Mode } from '#lib/brew.ts';
+  import { settings, mine } from '#lib/settings.svelte.ts';
+  import { tr } from '#lib/i18n.ts';
+  import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
+  import Timer from '#lib/Timer.svelte';
+
+  const id = page.url.searchParams.get('id');
+  const base: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id);
+  const method = base && methodById(base.method);
+  const L = $derived(settings.lang);
+  const U = $derived(settings.units);
+
+  let mode: Mode = $state('dose');
+  let ratio = $state(base ? Math.round(ratioOf(base) * 10) / 10 : 16);
+  let input = $state(base ? fromGrams(base.dose, settings.units) : 15);
+
+  const valueG = $derived(toGrams(Number(input) || 0, U));
+  const res = $derived(calc(mode, valueG, Number(ratio) || 1, method?.absorption ?? 2));
+  // Ratio change keeps the recipe's step proportions: scale by dose, then stretch pours to the new water.
+  const scaled = $derived.by(() => {
+    if (!base || res.dose <= 0) return base;
+    const s = scale(base, res.dose);
+    const k = res.water / s.water;
+    return { ...s, water: res.water, steps: s.steps.map((x) => (x.to === undefined ? x : { ...x, to: Math.round(x.to * k) })) };
+  });
+
+  const grinder = $derived(grinders.find((g) => g.id === settings.grinder));
+  const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
+
+  function switchMode(m: Mode) {
+    input = fromGrams(m === 'dose' ? res.dose : m === 'water' ? res.water : res.beverage, U);
+    input = Math.round(input * 10) / 10;
+    mode = m;
+  }
+
+  function saveMine() {
+    if (!scaled) return;
+    const name = saveName.trim() || scaled.name[L];
+    const r: Recipe = { ...$state.snapshot(scaled), id: 'mine-' + Date.now(), name: { pl: name, en: name }, verified: true };
+    mine.list.push(r);
+    goto(resolve('/mine'));
+  }
+  const yieldBased = method?.yieldBased;
+  let saveName = $state('');
+</script>
+
+{#if !base || !scaled}
+  <p>404</p>
+{:else}
+  <p class="label">{method?.name[L]}</p>
+  <h1>{base.name[L]}</h1>
+  {#if !base.verified}<p class="warn"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
+
+  <section class="rule calc">
+    <div class="inputs">
+      <p class="label">{tr(L, 'from')}</p>
+      <div class="seg" role="group">
+        <button aria-pressed={mode === 'dose'} onclick={() => switchMode('dose')}>{tr(L, 'coffee')}</button>
+        <button aria-pressed={mode === 'water'} onclick={() => switchMode('water')}>{tr(L, yieldBased ? 'yield' : 'waterIn')}</button>
+        {#if !yieldBased}<button aria-pressed={mode === 'beverage'} onclick={() => switchMode('beverage')}>{tr(L, 'beverage')}</button>{/if}
+      </div>
+      <label><span class="label">{U === 'metric' ? 'g' : 'oz'}</span><input type="number" inputmode="decimal" min="0" step="0.1" bind:value={input} /></label>
+      <label><span class="label">{tr(L, 'ratio')} 1:</span><input type="number" inputmode="decimal" min="1" step="0.1" bind:value={ratio} /></label>
+    </div>
+    <div class="out">
+      <div><p class="label">{tr(L, 'coffee')}</p><div class="big">{fmtMass(res.dose, U)}</div></div>
+      <div><p class="label">{tr(L, yieldBased ? 'yield' : 'waterIn')}</p><div class="big accent">{fmtMass(res.water, U)}</div></div>
+      {#if scaled.ice !== undefined}<div><p class="label">{tr(L, 'ice')}</p><div class="mid">{fmtMass(scaled.ice, U)}</div></div>{/if}
+      {#if !yieldBased}<div><p class="label">{tr(L, 'beverage')} ≈</p><div class="mid">{fmtMass(res.beverage + (scaled.ice ?? 0), U)}</div></div>{/if}
+    </div>
+  </section>
+
+  <section class="rule facts">
+    <div><p class="label">{tr(L, 'temp')}</p><div class="mid">{fmtTemp(base.tempC, U)}</div></div>
+    <div><p class="label">{tr(L, 'grind')}</p><div class="mid">{base.grindUm[0]}–{base.grindUm[1]} µm</div>
+      <p>{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindSetting(base.grindUm[0], grinder.umPerStep)}–{grindSetting(base.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}{/if}</p></div>
+    <div><p class="label">{tr(L, 'time')}</p><div class="mid">{fmtTime(base.timeSec)}</div></div>
+  </section>
+
+  <section class="rule">
+    <h2>{tr(L, 'steps')}</h2>
+    <Timer steps={scaled.steps} total={base.timeSec} lang={L} units={U} />
+  </section>
+
+  <section class="rule foot">
+    <p class="label">{tr(L, 'source')}</p>
+    <p>{base.source.author} — {#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
+    <div class="save"><input class="name" placeholder={tr(L, 'name')} bind:value={saveName} /><button onclick={saveMine}>{tr(L, 'saveMine')}</button></div>
+  </section>
+{/if}
+
+<style>
+  h1 { margin: 8px 0 32px; }
+  section { padding-top: 16px; margin-top: 48px; }
+  h2 { margin-bottom: 24px; }
+  .warn { color: var(--muted); }
+  .calc { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; }
+  .inputs { display: grid; gap: 16px; align-content: start; }
+  label { display: grid; gap: 4px; }
+  .out { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .accent { color: var(--accent); }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .facts p:not(.label) { color: var(--muted); margin: 4px 0 0; }
+  .save { display: flex; gap: 8px; width: 100%; max-width: 560px; margin-top: 16px; }
+  .name { font-size: 17px; font-weight: 400; }
+  .foot { display: grid; gap: 8px; justify-items: start; }
+  @media (max-width: 760px) { .calc, .facts { grid-template-columns: 1fr; } }
+</style>

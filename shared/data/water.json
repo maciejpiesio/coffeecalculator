@@ -1,0 +1,14 @@
+{
+  "_note": "All GH/KH in ppm as CaCO3. Concentrates are 1000 ppm, so 1 g of concentrate per 1 L of finished water adds 1 ppm.",
+  "molarMass": { "NaHCO3": 84.007, "MgSO4_7H2O": 246.47, "CaCO3": 100.087 },
+  "concentrates": {
+    "buffer": { "salt": "NaHCO3", "name": { "pl": "Bufor (soda oczyszczona)", "en": "Buffer (baking soda)" }, "ppm": 1000 },
+    "hardness": { "salt": "MgSO4_7H2O", "name": { "pl": "Twardość (sól Epsom)", "en": "Hardness (Epsom salt)" }, "ppm": 1000 }
+  },
+  "recipes": [
+    { "id": "sca", "name": "SCA", "gh": 68, "kh": 40, "verified": true, "note": { "pl": "Cel standardu wody SCA", "en": "SCA water standard target" }, "source": { "author": "SCA / Barista Hustle", "url": "https://jayarr.coffee/blog/coffee-water-recipes-compared/" } },
+    { "id": "bh4", "name": "Barista Hustle #4", "gh": 80, "kh": 40, "verified": true, "note": { "pl": "Uniwersalna do przelewów", "en": "All-round filter water" }, "source": { "author": "Barista Hustle", "url": "https://www.baristahustle.com/diy-water-recipes-the-world-in-two-bottles/" } },
+    { "id": "melbourne", "name": "Melbourne", "gh": 23.7, "kh": 11.5, "verified": false, "note": { "pl": "Bardzo miękka, jasne palenia", "en": "Very soft, light roasts" }, "source": { "author": "Barista Hustle", "url": "https://www.baristahustle.com/diy-water-recipes-redux/" } },
+    { "id": "rao-perger", "name": "Rao/Perger", "gh": 85, "kh": 40, "verified": false, "note": { "pl": "Uproszczona 2-solna wersja", "en": "Simplified two-salt version" }, "source": { "author": "Scott Rao / Matt Perger", "url": "https://www.baristahustle.com/diy-water-recipes-the-world-in-two-bottles/" } }
+  ]
+}

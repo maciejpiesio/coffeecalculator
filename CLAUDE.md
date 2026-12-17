@@ -1,0 +1,176 @@
+# CLAUDE.md: Coffee Calculator
+
+This is a monorepo with two apps that share one data set:
+- **web/**: a SvelteKit PWA, hosted on GitHub Pages.
+- **android/**: a native Kotlin + Jetpack Compose app that uses Material 3 Expressive.
+
+Both apps contain two calculators:
+1. A brew-ratio calculator with presets from well-known recipes.
+2. A DIY water calculator (Barista Hustle "two bottles" method).
+
+## Repository layout
+
+```
+shared/
+  data/methods.json      # groups → methods → recipes (steps, temp, grind µm, source, verified)
+  data/grinders.json     # grinders (linear µm/step model) + grind-size descriptors
+  data/water.json        # molar masses, 1000 ppm concentrates, water recipes (GH/KH)
+  test-vectors/*.json    # input → expected output; BOTH implementations must pass them
+web/                     # SvelteKit 3 + Svelte 5 (runes), adapter-static, @vite-pwa/sveltekit
+android/                 # single :app module, Kotlin 2.2, AGP 8.13, Compose BOM + material3 1.4
+.github/workflows/ci.yml # web: test/check/build → Pages; android: gradle test assembleDebug
+```
+
+## The golden rule: logic exists twice, data and vectors once
+
+The domain logic has a TypeScript copy and a Kotlin copy. They must stay identical.
+
+| Concern | Web | Android |
+|---|---|---|
+| Brew math (`calc`, `scale`, grind) | `web/src/lib/brew.ts` | `android/app/src/main/java/app/coffeecalc/domain/Brew.kt` |
+| Water math | `web/src/lib/water.ts` | `.../domain/Water.kt` |
+| Units / formatting | `web/src/lib/units.ts` | `.../domain/Units.kt` |
+| Data types | `web/src/lib/data.ts` | `.../domain/Model.kt` |
+| Vector tests | `web/src/lib/domain.test.ts` | `android/app/src/test/java/app/coffeecalc/VectorsTest.kt` |
+
+To change a formula:
+1. Add or adjust a case in `shared/test-vectors/`.
+2. Change **both** implementations.
+3. Run both test suites.
+
+Never change only one side.
+
+Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.round` and Kotlin `Math.round`. Never use Kotlin `round()`, because it rounds half-even.
+
+## Domain rules
+
+### Brew
+- Modes: `dose` (coffee → water), `water` (water → coffee), `beverage` (cup → coffee).
+- Beverage formula: `beverage = water − dose × absorption`.
+  - `absorption` is set per method in `methods.json`. Default is 2.0 g/g, OXO is 1.5 and cold brew is 2.5.
+  - Espresso methods have `yieldBased: true` and absorption 0. For them, "water" means the **yield in the cup**.
+- Scaling: `scale(recipe, dose)` multiplies `water`, `ice` and each step's cumulative `to` grams by `dose / recipe.dose`. Step times (`at`) never scale.
+- Ratio edits keep the step proportions. `scaleTo` first scales by dose, then stretches the pours so the last `to` equals the new water.
+- Iced recipes keep `water` (hot) and `ice` separate. Beverage shown = beverage + ice.
+- Grind: recipes store `grindUm: [min, max]`. Grinder setting is `round(µm / umPerStep)`.
+  - The model is linear and only valid for hand grinders. Stepped electric grinders (Ode, Encore, Niche, DF64) need a table model before they can be added.
+  - The default grinder is the Comandante C40 at 30 µm/click.
+
+### Water (all values in ppm as CaCO3)
+- Each concentrate is 1000 ppm, so **1 g of concentrate per 1 L of finished water adds 1 ppm**.
+- Salt per litre of distilled water is computed from the molar masses in `water.json`:
+  - NaHCO3: `1000 / 100.087 × 2 × 84.007 / 1000` ≈ 1.6787 g. HCO3⁻ counts as ½ CaCO3 equivalent.
+  - MgSO4·7H2O: `1000 / 100.087 × 246.47 / 1000` ≈ 2.4626 g. Barista Hustle rounds these to 1.68 g and 2.45 g.
+- Concentrate mode: `hardnessG = GH × L`, `bufferG = KH × L`, `distilled = 1000·L − both`. Shown in g and in ml (assumes 1 g/ml).
+- Direct mode: `salt g = ppm × L × saltPerLitre / 1000`. Below 0.1 g, the UI warns that a 0.01 g scale is needed.
+- Unit conversions: °dH = ppm / 17.848, gpg = ppm / 17.118.
+- Salts in v1: NaHCO3 and MgSO4·7H2O only, because these are what the user owns. Adding KHCO3 or CaCl2 means:
+  1. Add the molar mass and concentrate to `water.json`.
+  2. Add the math on both sides.
+  3. Add vectors.
+
+## Data content policy (important)
+
+- Every recipe carries `source {author, title, url}` and `verified: boolean`.
+- Set `verified: true` **only** if the numbers come from a source that was actually read: a fetched page, a transcript, or user confirmation. Otherwise use `false`. The UI then shows a "do sprawdzenia / unverified" badge.
+- Never invent a precise URL. If the exact video or article is unknown, use a YouTube search URL (`https://www.youtube.com/results?search_query=...`) or leave `url` empty.
+- Generic starting-point recipes use author `"Ogólny / generic"`.
+- The Barista Hustle articles are paywalled (HTTP 402). Values in `water.json` come from public secondary sources:
+  - SCA 68/40 and BH #4 80/40 come from jayarr.coffee.
+  - Melbourne 23.7/11.5 comes from a BH redux snippet. It is unverified because the redux concentrates may differ from 1000 ppm.
+  - Rao/Perger 85/40 is unverified.
+  - Hendon, Pretty Hard/Light, and copies of Third Wave Water, Lotus, Aquacode and Peak are **not added yet**. They need verified numbers first. The commercial waters also contain calcium, so a two-salt recipe can only match their GH/KH.
+- OXO "SOUP" data came from these sources:
+  - Lance Hedrick's soup shot (22 g / 80 g / 99 °C) and Zuppa Lunga (22 g / 220 g / ~95 °C), via pourist.app and beanbook.
+  - Hoffmann (20 g / 93 g / 85 °C, paper sandwich) from video `-TBz5sokkoI`.
+  - The OXO manual (hot concentrate 20 g / 160 ml / 94 °C / 2 min; cold concentrate 40 g / 160 ml / 5 min) via shelf.coffee.
+  - The EAF guide (espressoaf.com/guides/orb_soup.html) for the ~450 µm grind and the paper/puck-screen notes.
+- The user brews mostly pour-over and OXO. They own a C40, V60, AeroPress, Chemex, moka pot, OXO, siphon and phin, and have **no espresso machine**. They can check filter and OXO recipes, but not espresso ones.
+- The data integrity test (`web/src/lib/domain.test.ts` → "data integrity") enforces these rules:
+  - ids are unique and every method exists;
+  - step `at` and `to` values are non-decreasing;
+  - **the last `to` equals `water`**;
+  - every name has both PL and EN.
+
+  Keep it green when editing JSON.
+
+## Web (web/)
+
+Commands, run inside `web/`:
+```
+npm ci
+npm test          # vitest: shared vectors + data integrity
+npm run check     # svelte-check (types)
+npm run build     # static site in web/build (SPA fallback 404.html + service worker)
+npm run preview   # serve the build
+npm run dev
+```
+
+SvelteKit 3 differs from v2, and these points have caused build failures before:
+- **There is no `svelte.config.js`.** Kit options (`adapter`, `paths`) are passed to `withPwa(kitOptions, pwaOptions)` in `vite.config.ts`. `withPwa` replaces the old `SvelteKitPWA()` plugin and runs `sveltekit()` internally.
+- **`$lib` is gone; use `#lib/...`.** It is a Node subpath import declared in `package.json` `"imports"`. Imports need the real extension, for example `'#lib/data.ts'` or `'#lib/settings.svelte.ts'`. `allowImportingTsExtensions` is on.
+- `tsconfig.json` extends `"$app/tsconfig"`.
+- The PWA uses `generateSW` (the old `workbox` key is deprecated). `magicast` is a required devDependency for the service-worker build.
+- `+layout.ts`: `ssr = false`, `prerender = true`. Pages are prerendered shells for precaching; content renders on the client.
+  - The recipe page reads `?id=` from the URL. Do not touch `page.url.searchParams` at module scope in a prerendered route other than `recipe`.
+- `BASE_PATH` env sets `paths.base`. CI sets it to `/<repo-name>` for GitHub Pages. Use `resolve()` from `$app/paths` for internal links.
+
+Other conventions:
+- State: `web/src/lib/settings.svelte.ts` holds `settings` and `mine` (custom recipes) as `$state`, persisted to `localStorage` keys `cc.settings` and `cc.mine`.
+- i18n: UI strings live in `web/src/lib/i18n.ts` (`tr(lang, key)`). Recipe strings come from JSON `{pl, en}`.
+- Timer: `web/src/lib/Timer.svelte` is timestamp-based. It uses the Wake Lock API, plus a beep (WebAudio) and vibration at each step.
+- Do not use `prompt()`, `alert()` or `confirm()` anywhere. They block browser automation, and the inline inputs fit the design better.
+
+## Android (android/)
+
+- `minSdk = targetSdk = compileSdk = 36` (Android 16). This was the user's choice, so no compatibility code is needed.
+- Shared data is served as assets straight from `../../shared/data` (`sourceSets["main"].assets.srcDir`). Do not copy the JSON files into `android/`.
+- Unit tests read `../../shared` relative to the module dir. Gradle runs tests with working dir `android/app`.
+- **There is no Gradle wrapper jar in the repo** (no local JDK or SDK when this was written). CI uses `gradle/actions/setup-gradle` with Gradle 8.14.3 and runs `gradle test assembleDebug`. Locally, install JDK 17+ and the Android SDK, then:
+  1. Run `gradle wrapper` once inside `android/`, and commit the wrapper.
+  2. Run `./gradlew test assembleDebug`.
+- **The Android code has never been compiled.** It was written without a toolchain. Expect compile fixes on the first build, most likely in the Expressive APIs (`ToggleButton`, `ButtonGroupDefaults`, `ShortNavigationBar`, `LargeFlexibleTopAppBar`, `LinearWavyProgressIndicator`, `MaterialExpressiveTheme`, `MotionScheme.expressive()`) and in `Notification.ProgressStyle`. Fix them against the actual library versions; do not downgrade the design.
+
+Structure (`app/src/main/java/app/coffeecalc/`):
+- `MainActivity.kt` holds `Dest` (sealed navigation keys) and a back stack as a `mutableStateListOf`. This follows the Navigation 3 model without the dependency. `ShortNavigationBar` has 4 tabs: Brew, Water, Mine, Settings.
+- `AppState.kt` is a singleton (`AppState.get(ctx)`):
+  - It holds the catalog, settings and custom recipes, in SharedPreferences `cc`, exposed as Compose state.
+  - `lastRecipeId` feeds the widget.
+- `ui/Theme.kt` sets up `MaterialExpressiveTheme` with the expressive motion scheme.
+  - The default is a fixed Swiss palette (white/ink + red `#E10600`). Dynamic color is opt-in in settings.
+  - It uses the system font. Inter is web-only for now, because Android needs a TTF in `res/font` and the npm package ships only woff2.
+- `ui/Common.kt` has `Section` (2 dp rule + label), `Label`, `Badge`, `Choice` (connected `ToggleButton` group) and `NumberField`.
+- `ui/RecipeScreen.kt`, `ui/WaterScreen.kt` and `ui/Screens.kt` (Brew list, Mine, Settings) are the screens.
+- Language switching goes through the platform `LocaleManager.applicationLocales`. `generateLocaleConfig = true` and `res/resources.properties` set the default locale to `en`. UI strings live in `res/values` (EN) and `res/values-pl`.
+- Timer:
+  - `timer/TimerState.kt` holds a process-wide start timestamp.
+  - `timer/TimerService.kt` is a foreground service of type `specialUse`. It posts an Android 16 **Live Update**: `Notification.ProgressStyle` with one segment per step, `setRequestPromotedOngoing(true)` and `setShortCriticalText`. It vibrates at each step.
+  - The Play Store needs a written justification for `specialUse`. The manifest property already contains one.
+- `widget/BrewWidget.kt` is a Glance widget that shows the last opened recipe. `RecipeScreen` updates it on open.
+
+## Design rules (both platforms)
+
+Swiss style:
+- strict 8 pt grid;
+- one grotesk typeface (Inter on web);
+- tabular figures;
+- huge result numbers;
+- asymmetric 12-column layout on web;
+- black/white plus **one** accent (red);
+- 2 px rules above sections, 1 px hairlines between rows;
+- no shadows, gradients, rounded cards or emoji.
+
+On Android, use M3 Expressive components and motion, but keep the same palette and typographic hierarchy. The web must work in light and dark mode (`prefers-color-scheme`).
+
+## Status / not done yet
+
+Things that are not built or not verified yet:
+- The Android code has never been compiled or run. See above.
+- The web UI has not been checked visually in a browser yet. The Chrome extension was offline; only HTTP 200 checks on all routes passed.
+- Lance Hedrick YouTube transcripts were not pulled. Use the `youtube-transcriber` skill to confirm the soup timings.
+- The Android timer runs only while the process lives (`START_NOT_STICKY`). There is no restore after process death.
+- No Bluetooth scale (out of scope for v1).
+- Google Play needs: a developer account (user-side), release signing config, store listing and the `specialUse` declaration.
+- GitHub Pages must be enabled in the repo settings (Source: GitHub Actions).
+- `shared/design-tokens.json` from the plan was not created. Colours are duplicated in `web/src/app.css` and `ui/Theme.kt`; keep them in sync by hand.
+- JSON Schema files from the plan were replaced by the data-integrity vitest.

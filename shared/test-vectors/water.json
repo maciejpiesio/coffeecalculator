@@ -1,0 +1,15 @@
+{
+  "concentrate": [
+    { "gh": 70, "kh": 40, "liters": 1, "expect": { "hardnessG": 70, "bufferG": 40, "distilledG": 890 } },
+    { "gh": 68, "kh": 40, "liters": 5, "expect": { "hardnessG": 340, "bufferG": 200, "distilledG": 4460 } }
+  ],
+  "direct": [
+    { "gh": 68, "kh": 40, "liters": 5, "expect": { "mgso4G": 0.8373, "nahco3G": 0.3357 } }
+  ],
+  "concentrateSalt": [
+    { "expect": { "nahco3GPerL": 1.6787, "mgso4GPerL": 2.4626 } }
+  ],
+  "units": [
+    { "ppm": 100, "expect": { "dh": 5.603, "gpg": 5.842 } }
+  ]
+}

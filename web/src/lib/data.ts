@@ -1,0 +1,37 @@
+import methodsJson from '../../../shared/data/methods.json';
+import grindersJson from '../../../shared/data/grinders.json';
+import waterJson from '../../../shared/data/water.json';
+
+export type Lang = 'pl' | 'en';
+export type Text = Record<Lang, string>;
+export type Step = { at: number; to?: number; text: Text };
+export type Recipe = {
+  id: string;
+  method: string;
+  verified: boolean;
+  name: Text;
+  dose: number;
+  water: number;
+  ice?: number;
+  tempC: number;
+  grindUm: number[];
+  timeSec: number;
+  steps: Step[];
+  source: { author: string; title: string; url: string };
+};
+export type Method = { id: string; group: string; name: Text; absorption: number; yieldBased?: boolean };
+export type Grinder = { id: string; name: string; umPerStep: number; unit: Text; verified: boolean };
+export type WaterRecipe = {
+  id: string; name: string; gh: number; kh: number; verified: boolean; note: Text;
+  source: { author: string; url: string };
+};
+
+export const groups: { id: string; name: Text }[] = methodsJson.groups;
+export const methods: Method[] = methodsJson.methods;
+export const recipes: Recipe[] = methodsJson.recipes;
+export const grinders: Grinder[] = grindersJson.grinders;
+export const grindDescriptors: { maxUm: number; text: Text }[] = grindersJson.descriptors;
+export const water = waterJson;
+export const waterRecipes: WaterRecipe[] = waterJson.recipes;
+
+export const methodById = (id: string) => methods.find((m) => m.id === id);

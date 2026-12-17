@@ -1,0 +1,3 @@
+-keepattributes *Annotation*, InnerClasses
+-keep,includedescriptorclasses class app.coffeecalc.**$$serializer { *; }
+-keepclassmembers class app.coffeecalc.** { *** Companion; }

@@ -1,0 +1,80 @@
+package app.coffeecalc.domain
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+@Serializable
+data class Txt(val pl: String, val en: String) {
+    fun of(lang: String) = if (lang == "pl") pl else en
+}
+
+@Serializable
+data class Step(val at: Int, val to: Double? = null, val text: Txt)
+
+@Serializable
+data class Source(val author: String, val title: String = "", val url: String = "")
+
+@Serializable
+data class Recipe(
+    val id: String,
+    val method: String,
+    val verified: Boolean,
+    val name: Txt,
+    val dose: Double,
+    val water: Double,
+    val ice: Double? = null,
+    val tempC: Double,
+    val grindUm: List<Int>,
+    val timeSec: Int,
+    val steps: List<Step>,
+    val source: Source,
+)
+
+@Serializable
+data class Method(val id: String, val group: String, val name: Txt, val absorption: Double, val yieldBased: Boolean = false)
+
+@Serializable
+data class Group(val id: String, val name: Txt)
+
+@Serializable
+data class MethodsFile(val groups: List<Group>, val methods: List<Method>, val recipes: List<Recipe>)
+
+@Serializable
+data class Grinder(val id: String, val name: String, val umPerStep: Double, val unit: Txt, val verified: Boolean)
+
+@Serializable
+data class Descriptor(val maxUm: Int, val text: Txt)
+
+@Serializable
+data class GrindersFile(val grinders: List<Grinder>, val descriptors: List<Descriptor>)
+
+@Serializable
+data class Concentrate(val salt: String, val name: Txt, val ppm: Double)
+
+@Serializable
+data class WaterSource(val author: String, val url: String)
+
+@Serializable
+data class WaterRecipe(
+    val id: String, val name: String, val gh: Double, val kh: Double,
+    val verified: Boolean, val note: Txt, val source: WaterSource,
+)
+
+@Serializable
+data class WaterFile(
+    val molarMass: Map<String, Double>,
+    val concentrates: Map<String, Concentrate>,
+    val recipes: List<WaterRecipe>,
+)
+
+val json = Json { ignoreUnknownKeys = true }
+
+/** All shared data, parsed from the JSON files in /shared/data. */
+class Catalog(methodsJson: String, grindersJson: String, waterJson: String) {
+    val brew = json.decodeFromString<MethodsFile>(methodsJson)
+    val grind = json.decodeFromString<GrindersFile>(grindersJson)
+    val water = json.decodeFromString<WaterFile>(waterJson)
+
+    fun method(id: String) = brew.methods.first { it.id == id }
+    fun descriptor(um: Int) = grind.descriptors.first { um <= it.maxUm }
+}
