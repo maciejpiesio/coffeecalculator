@@ -208,7 +208,7 @@ Android Expressive rule: shapes and shape morphing belong to interactive element
   - Android has an adaptive icon (`drawable/ic_launcher*.xml`) with a monochrome layer for themed icons.
   - The web uses `web/static/icon.svg`, and the header shows the mark inline.
 - Splash: `drawable/splash_icon.xml` is an animated vector. The dial turns from -40° to 0° while the red arc sweeps in, over 1000 ms.
-  - `MainActivity.holdSplash()` holds the splash for that time with a pre-draw listener, then fades and scales it out in 400 ms.
+  - `MainActivity.holdSplash()` holds the splash for that time with a pre-draw listener, then runs a 500 ms exit: the icon zooms to 4× while the whole splash fades out.
   - Keep the total at or under 1.5 s.
 - Distribution is GitHub Releases, which Obtainium tracks. The README has the Obtainium badge. Google Play comes later.
 - Release signing:

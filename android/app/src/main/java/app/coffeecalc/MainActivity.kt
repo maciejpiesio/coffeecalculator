@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         setContent { CoffeeTheme(dynamic = state.dynamicColor) { Root(state) } }
     }
 
-    /** Keeps the splash until the 1000 ms dial animation has played, then fades it out in 400 ms (1.4 s in total). */
+    /** Keeps the splash until the 1000 ms dial animation has played, then zooms and fades it out in 500 ms (1.5 s in total). */
     private fun holdSplash() {
         val start = SystemClock.uptimeMillis()
         val content = findViewById<View>(android.R.id.content)
@@ -76,8 +76,11 @@ class MainActivity : ComponentActivity() {
             }
         })
         splashScreen.setOnExitAnimationListener { view ->
-            view.animate().alpha(0f).scaleX(1.08f).scaleY(1.08f).setDuration(400)
-                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+            // Exit (500 ms): the dial zooms towards the viewer (4×, accelerating) while the whole splash fades out with it.
+            view.iconView?.animate()?.scaleX(4f)?.scaleY(4f)?.setDuration(500)
+                ?.setInterpolator(android.view.animation.PathInterpolator(0.4f, 0f, 0.9f, 0.4f))?.start()
+            view.animate().alpha(0f).setStartDelay(100).setDuration(400)
+                .setInterpolator(android.view.animation.PathInterpolator(0.4f, 0f, 1f, 1f))
                 .withEndAction { view.remove() }.start()
         }
     }
