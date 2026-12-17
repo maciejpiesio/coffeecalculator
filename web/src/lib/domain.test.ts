@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import brewV from '../../../shared/test-vectors/brew.json';
 import waterV from '../../../shared/test-vectors/water.json';
-import { calc, scale } from './brew';
+import { brewCup, kasuya, calc, scale } from './brew';
 import { concentrate, direct, ppmToDh, ppmToGpg, saltPerLitre } from './water';
 import { methods, recipes, grinders, waterRecipes } from './data';
 
@@ -138,5 +138,21 @@ describe('community recipes', () => {
       expect([recipe.method, recipe.dose, recipe.water, recipe.timeSec, recipe.steps.length]).toEqual([r.method, r.dose, r.water, r.timeSec, r.steps.length]);
       expect(validRecipe(recipe)).toBe(true);
     }
+  });
+});
+
+describe('cup mass and guided pours', () => {
+  it('uses the concentrate target plus bypass in both directions', () => {
+    const wac = recipes.find(r => r.id === 'aeropress-wac-2019')!;
+    expect(brewCup(wac, 'dose', 30, 100 / 30, 2).beverage).toBe(180);
+    expect(brewCup(wac, 'beverage', 180, 100 / 30, 2).dose).toBe(30);
+    expect(scale(wac, 15).bypass).toBe(60);
+    expect(validRecipe({...wac, bypass: -1})).toBe(false);
+  });
+  it('includes ice once and splits the last 60% independently', () => {
+    const flash = recipes.find(r => r.id === 'iced-hedrick-flash')!;
+    expect(brewCup(flash, 'beverage', 260, 12, 2).dose).toBe(20);
+    const base = recipes.find(r => r.id === 'v60-kasuya-46')!;
+    expect(kasuya(base, 50, 2, 93).steps.map(x => x.to)).toEqual([50,120,210,300,undefined]);
   });
 });

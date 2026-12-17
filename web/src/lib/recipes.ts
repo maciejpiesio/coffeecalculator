@@ -4,10 +4,15 @@ const finite = (x: any) => typeof x === 'number' && Number.isFinite(x);
 export function validRecipe(r: any): r is Recipe {
   return !!r && typeof r.id === 'string' && r.id.length > 0 && methods.some(m => m.id === r.method) &&
     typeof r.verified === 'boolean' && text(r.name) && finite(r.dose) && r.dose > 0 && finite(r.water) && r.water > 0 &&
+    [r.bypass, r.targetYield, r.minDose, r.maxDose, r.maxWater].every(v => v == null || finite(v) && v >= 0) &&
+    (r.verification == null || ['generic','primary','secondary','adapted','unverified'].includes(r.verification)) &&
+    (r.targetYield == null || r.targetYield > 0 && r.targetYield <= r.water) &&
     (r.ice == null || finite(r.ice) && r.ice >= 0) && finite(r.tempC) &&
     Array.isArray(r.grindUm) && r.grindUm.length === 2 && r.grindUm.every((n: any) => Number.isInteger(n) && n > 0) && r.grindUm[0] <= r.grindUm[1] &&
     Number.isInteger(r.timeSec) && r.timeSec > 0 && Array.isArray(r.steps) && r.steps.length > 0 &&
     r.steps.every((s: any, i: number) => s && Number.isInteger(s.at) && s.at >= 0 && s.at <= r.timeSec && text(s.text) &&
+      (s.tempC == null || finite(s.tempC)) && (s.valve == null || ['open','closed'].includes(s.valve)) &&
+      (s.durationSec == null || Number.isInteger(s.durationSec) && s.durationSec > 0) &&
       (i === 0 || s.at >= r.steps[i - 1].at) && (s.to == null || finite(s.to) && s.to >= 0)) &&
     r.steps.filter((s: any) => s.to != null).every((s: any, i: number, a: any[]) => i === 0 || s.to >= a[i - 1].to) &&
     r.steps.filter((s: any) => s.to != null).at(-1)?.to === r.water &&
@@ -19,7 +24,7 @@ export function importRecipes(raw: string, existing: Recipe[]): Recipe[] {
   const file = JSON.parse(raw);
   if (file?.version !== 1 || !Array.isArray(file.recipes) || !file.recipes.every(validRecipe)) throw Error('Invalid recipes');
   const result = [...existing];
-  const content = (r: Recipe) => JSON.stringify([r.method, r.verified, r.name.pl, r.name.en, r.dose, r.water, r.ice ?? null, r.tempC, r.grindUm, r.timeSec, r.steps.map(s => [s.at, s.to ?? null, s.text.pl, s.text.en]), r.source.author, r.source.title, r.source.url]);
+  const content = (r: Recipe) => JSON.stringify([r.method, r.verified, r.name.pl, r.name.en, r.dose, r.water, r.ice ?? null, r.bypass, r.targetYield, r.maxWater, r.minDose, r.maxDose, r.verification, r.tempC, r.grindUm, r.timeSec, r.steps.map(s => [s.at, s.to ?? null, s.text.pl, s.text.en, s.tempC, s.valve, s.durationSec]), r.source.author, r.source.title, r.source.url]);
   for (const recipe of file.recipes as Recipe[]) {
     if (result.some(r => content(r) === content(recipe))) continue;
     // A catalog id would be shadowed by the built-in recipe on open, so it counts as a conflict too.

@@ -3,6 +3,8 @@ package app.coffeecalc
 import app.coffeecalc.domain.Catalog
 import app.coffeecalc.domain.Mode
 import app.coffeecalc.domain.WaterCalc
+import app.coffeecalc.domain.brewCup
+import app.coffeecalc.domain.kasuya
 import app.coffeecalc.domain.calc
 import app.coffeecalc.domain.ppmToDh
 import app.coffeecalc.domain.ppmToGpg
@@ -135,5 +137,14 @@ class VectorsTest {
 
     @Test fun catalogParses() {
         assertTrue(catalog.brew.recipes.all { r -> catalog.brew.methods.any { it.id == r.method } })
+    }
+
+    @Test fun cupAndPours() {
+        val wac = catalog.brew.recipes.first { it.id == "aeropress-wac-2019" }
+        assertEquals(180.0, brewCup(wac, Mode.DOSE, 30.0, 100.0 / 30, 2.0).beverage, 0.01)
+        assertEquals(30.0, brewCup(wac, Mode.BEVERAGE, 180.0, 100.0 / 30, 2.0).dose, 0.01)
+        assertEquals(60.0, scale(wac, 15.0).bypass!!, 0.01)
+        val base = catalog.brew.recipes.first { it.id == "v60-kasuya-46" }
+        assertEquals(listOf(50.0, 120.0, 210.0, 300.0), kasuya(base, 50, 2, 93).steps.mapNotNull { it.to })
     }
 }

@@ -5,6 +5,11 @@ import java.util.UUID
 
 fun Recipe.valid(methods: List<Method>): Boolean = id.isNotBlank() && methods.any { it.id == method } &&
     dose.isFinite() && dose > 0 && water.isFinite() && water > 0 && (ice == null || ice.isFinite() && ice >= 0) &&
+    listOfNotNull(bypass, targetYield, minDose, maxDose, maxWater).all { it.isFinite() && it >= 0 } &&
+    (targetYield == null || targetYield > 0 && targetYield <= water) &&
+    (verification == null || verification in listOf("generic", "primary", "secondary", "adapted", "unverified")) &&
+    steps.all { (it.tempC == null || it.tempC.isFinite()) && (it.valve == null || it.valve in listOf("open", "closed")) &&
+        (it.durationSec == null || it.durationSec > 0) } &&
     tempC.isFinite() && grindUm.size == 2 && grindUm.all { it > 0 } && grindUm[0] <= grindUm[1] && timeSec > 0 && steps.isNotEmpty() &&
     steps.all { it.at in 0..timeSec && (it.to == null || it.to.isFinite() && it.to >= 0) } &&
     steps.zipWithNext().all { (a,b) -> a.at <= b.at } &&

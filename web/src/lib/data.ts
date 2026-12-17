@@ -4,7 +4,7 @@ import waterJson from '../../../shared/data/water.json';
 
 export type Lang = 'pl' | 'en';
 export type Text = Record<Lang, string>;
-export type Step = { at: number; to?: number; text: Text };
+export type Step = { at: number; to?: number; tempC?: number; valve?: string; durationSec?: number; text: Text };
 export type Recipe = {
   id: string;
   method: string;
@@ -12,6 +12,12 @@ export type Recipe = {
   name: Text;
   dose: number;
   water: number;
+  verification?: string;
+  bypass?: number;
+  targetYield?: number;
+  minDose?: number;
+  maxDose?: number;
+  maxWater?: number;
   ice?: number;
   tempC: number;
   grindUm: number[];

@@ -85,7 +85,8 @@ import app.coffeecalc.R
 import app.coffeecalc.domain.Mode
 import app.coffeecalc.domain.Txt
 import app.coffeecalc.domain.validBrew
-import app.coffeecalc.domain.calc
+import app.coffeecalc.domain.brewCup
+import app.coffeecalc.domain.kasuya
 import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.fmtTemp
 import app.coffeecalc.domain.fmtTime
@@ -103,10 +104,20 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () -> Unit) {
-    val base = state.recipe(id) ?: return
+    val original = state.recipe(id) ?: return
+    var balance by remember(id) { mutableIntStateOf(60) }
+    var strength by remember(id) { mutableIntStateOf(3) }
+    var roast by remember(id) { mutableIntStateOf(92) }
+    val base = kasuya(original, balance, strength, roast)
     val method = state.catalog.method(base.method)
     val l = lang()
     val u = state.units
+    fun instruction(step: app.coffeecalc.domain.Step) = buildList {
+        step.valve?.let { add(if (l != "pl") it else if (it == "open") "Otwarty" else "Zamknięty") }
+        step.tempC?.let { add(fmtTemp(it, u)) }
+        add(step.text.of(l))
+        step.durationSec?.let { add("$it s") }
+    }.joinToString(" · ")
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -119,8 +130,9 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
     // The slider shows 1 decimal; while it still holds the recipe's value, compute with the exact ratio (30 g → 500 g, not 501 g).
     val r = if (ratio == shownRatio) base.ratio else ratio
     var input by remember { mutableStateOf(fromGrams(base.dose, u)) }
-    val valid = validBrew(toGrams(input, u), r, method.absorption)
-    val res = calc(mode, toGrams(input, u), r, method.absorption)
+    val res = brewCup(base, mode, toGrams(input, u), r, method.absorption)
+    val withinFill = base.method != "oxo" || res.water <= 160.0
+    val valid = withinFill && res.dose > 0 && res.water > 0 && validBrew(toGrams(input, u), r, method.absorption)
     val scaled = if (TimerState.runningFor(id)) TimerState.snapshot ?: scaleTo(base, res) else scaleTo(base, res)
 
     // Ticks the UI while the timer runs.
@@ -135,7 +147,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
         TimerService.start(
             ctx, id, scaled.name.of(l),
             scaled.steps.map { it.at }.toIntArray(),
-            scaled.steps.map { s -> (s.to?.let { fmtMass(it, u) + " · " } ?: "") + s.text.of(l) }.toTypedArray(),
+            scaled.steps.map { s -> (s.to?.let { fmtMass(it, u) + " · " } ?: "") + instruction(s) }.toTypedArray(),
             scaled.timeSec,
         )
     }
@@ -200,6 +212,11 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                 }
 
                 Section(stringResource(R.string.from)) {
+                    if (base.id == "v60-kasuya-46") {
+                        Choice(listOf(70 to (if (l == "pl") "Kwaskowa" else "Bright"), 60 to (if (l == "pl") "Balans" else "Balanced"), 50 to (if (l == "pl") "Słodka" else "Sweet")), balance, { if (!running) balance = it })
+                        Choice(listOf(2 to (if (l == "pl") "Lekka" else "Light"), 3 to (if (l == "pl") "Średnia" else "Medium"), 4 to (if (l == "pl") "Mocna" else "Strong")), strength, { if (!running) strength = it })
+                        Choice(listOf(93 to (if (l == "pl") "Jasne" else "Light roast"), 92 to (if (l == "pl") "Średnie" else "Medium roast"), 83 to (if (l == "pl") "Ciemne" else "Dark roast")), roast, { if (!running) roast = it })
+                    }
                     val options = buildList {
                         add(Mode.DOSE to stringResource(R.string.coffee))
                         add(Mode.WATER to waterLabel)
@@ -213,8 +230,13 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                     RatioSlider(ratio, base.ratio, method.absorption, enabled = !running) { ratio = it }
                 }
 
-                if (!valid) Text(if (l == "pl") "Podaj poprawne dodatnie wartości; ratio musi przekraczać absorpcję." else "Enter valid positive values; ratio must exceed absorption.")
+                if (!withinFill) Text(if (l == "pl") "OXO · Maksymalnie do linii (160 ml)" else "OXO · Do not exceed fill line (160 ml)")
+                else if (!valid) Text(if (l == "pl") "Podaj poprawne dodatnie wartości; ratio musi przekraczać absorpcję." else "Enter valid positive values; ratio must exceed absorption.")
+                if (res.water > (base.maxWater ?: Double.MAX_VALUE) || res.dose < (base.minDose ?: 0.0) || res.dose > (base.maxDose ?: Double.MAX_VALUE))
+                    Text(if (l == "pl") "Poza zakresem przepisu. Sprawdź pojemność sprzętu." else "Outside recipe range. Check brewer capacity.")
                 if (valid) Section {
+                    scaled.bypass?.let { Text("Bypass · " + fmtMass(it, u)) }
+                    scaled.targetYield?.let { Text((if (l == "pl") "Koncentrat · " else "Concentrate · ") + fmtMass(it, u)) }
                     Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
                         Column(Modifier.weight(1f)) {
                             Label(stringResource(R.string.coffee))
@@ -234,7 +256,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                         }
                         if (!yieldBased) Column(Modifier.weight(1f)) {
                             Label(stringResource(R.string.beverage) + " ≈")
-                            Text(fmtMass(res.beverage + (scaled.ice ?: 0.0), u), style = MaterialTheme.typography.headlineMedium)
+                            Text(fmtMass(res.beverage, u), style = MaterialTheme.typography.headlineMedium)
                         }
                     }
                 }
@@ -246,7 +268,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                         Fact(stringResource(R.string.time), fmtTime(base.timeSec), Modifier.weight(1f))
                     }
                     Fact(
-                        stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm",
+                        stringResource(R.string.grind), "≈ ${base.grindUm[0]}–${base.grindUm[1]} µm",
                         Modifier.padding(top = 16.dp),
                         state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
                             (g?.let { " · ${it.name}: ${grindSetting(base.grindUm[0], it.umPerStep)}–${grindSetting(base.grindUm[1], it.umPerStep)} ${it.unit.of(l)}" } ?: ""),
@@ -256,7 +278,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                 Column(Modifier.bringIntoViewRequester(stepsView)) {
                     Section(stringResource(R.string.steps)) {
                         if (TimerState.recipeId == id && TimerState.completed) Text(if (l == "pl") "Parzenie zakończone" else "Brew completed")
-                        TimerDial(shown, scaled.timeSec, running, scaled.steps.getOrNull(current)?.text?.of(l))
+                        TimerDial(shown, scaled.timeSec, running, scaled.steps.getOrNull(current)?.let { instruction(it) })
                         ToggleButton(
                             checked = running,
                             onCheckedChange = ::toggleTimer,
@@ -279,7 +301,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                             Row(Modifier.padding(vertical = 12.dp)) {
                                 Text(fmtTime(s.at), Modifier.width(56.dp), color = color, fontWeight = FontWeight.SemiBold)
                                 Text(s.to?.let { fmtMass(it, u) } ?: "", Modifier.width(88.dp), color = color, fontWeight = FontWeight.SemiBold)
-                                Text(s.text.of(l), color = color, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                                Text(instruction(s), color = color, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
                             }
                         }
                     }
@@ -287,7 +309,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
 
                 Section(stringResource(R.string.source)) {
                     if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed")
-                    Text("${base.source.author} — ${base.source.title}")
+                    Text("${base.verification ?: "unverified"} · ${base.source.author} — ${base.source.title}")
                     if (base.source.url.startsWith("https://")) TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(base.source.url)))
                     }) { Text(base.source.url, maxLines = 1) }
@@ -349,7 +371,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                     val text = buildString {
                         appendLine("${scaled.name.of(l)} · ${method.name.of(l)}")
                         appendLine("${fmtMass(res.dose, u)} → ${fmtMass(res.water, u)} · ${fmtTemp(base.tempC, u)} · ${base.grindUm[0]}–${base.grindUm[1]} µm")
-                        scaled.steps.forEach { s -> appendLine("${fmtTime(s.at)}  ${s.to?.let { fmtMass(it, u) + "  " } ?: ""}${s.text.of(l)}") }
+                        scaled.steps.forEach { s -> appendLine("${fmtTime(s.at)}  ${s.to?.let { fmtMass(it, u) + "  " } ?: ""}${instruction(s)}") }
                         if (base.source.url.isNotEmpty()) append(base.source.url)
                     }
                     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))

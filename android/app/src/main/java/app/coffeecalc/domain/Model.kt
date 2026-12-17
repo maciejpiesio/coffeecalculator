@@ -9,7 +9,8 @@ data class Txt(val pl: String, val en: String) {
 }
 
 @Serializable
-data class Step(val at: Int, val to: Double? = null, val text: Txt)
+data class Step(val at: Int, val to: Double? = null, val text: Txt,
+    val tempC: Double? = null, val valve: String? = null, val durationSec: Int? = null)
 
 @Serializable
 data class Source(val author: String, val title: String = "", val url: String = "")
@@ -28,6 +29,12 @@ data class Recipe(
     val timeSec: Int,
     val steps: List<Step>,
     val source: Source,
+    val verification: String? = null,
+    val bypass: Double? = null,
+    val targetYield: Double? = null,
+    val minDose: Double? = null,
+    val maxDose: Double? = null,
+    val maxWater: Double? = null,
 )
 
 @Serializable
