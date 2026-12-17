@@ -1,5 +1,11 @@
 package app.coffeecalc.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.remember
+import app.coffeecalc.domain.RecipeFile
+import app.coffeecalc.domain.importRecipes
+import app.coffeecalc.domain.json
 import android.app.LocaleManager
 import android.os.LocaleList
 import androidx.compose.foundation.clickable
@@ -100,8 +106,37 @@ fun BrewScreen(state: AppState, onOpen: (String) -> Unit) {
 
 @Composable
 fun MineScreen(state: AppState, onOpen: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val l = lang()
+    var message by remember { mutableStateOf("") }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            message = runCatching {
+                val raw = json.encodeToString(RecipeFile(1, state.mine.toList()))
+                requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(raw) }
+                if (l == "pl") "Wyeksportowano" else "Exported"
+            }.getOrElse { if (l == "pl") "Błąd eksportu" else "Export failed" }
+        }
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            message = runCatching {
+                val raw = requireNotNull(ctx.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
+                check(state.replaceMine(importRecipes(raw, state.mine.toList(), state.catalog.brew.methods)))
+                if (l == "pl") "Zaimportowano" else "Imported"
+            }.getOrElse { if (l == "pl") "Błąd importu" else "Import failed" }
+        }
+    }
     LazyColumn(Modifier.padding(horizontal = 24.dp)) {
         item { Title(stringResource(R.string.mine)) }
+        item {
+            Row {
+                TextButton(onClick = { export.launch("coffee-recipes.json") }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
+                TextButton(onClick = { import.launch(arrayOf("application/json", "text/plain")) }) { Text("Import JSON") }
+            }
+            Text(message)
+            if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed")
+        }
         item { Section {} }
         if (state.mine.isEmpty()) item { Text(stringResource(R.string.no_mine), Modifier.padding(top = 16.dp)) }
         items(state.mine.toList(), key = { it.id }) { r ->

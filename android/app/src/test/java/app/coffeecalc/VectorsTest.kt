@@ -98,6 +98,7 @@ class VectorsTest {
     @Test fun portableRecipes() {
         val r = catalog.brew.recipes.first().copy(verified = false)
         val raw = app.coffeecalc.domain.json.encodeToString(app.coffeecalc.domain.RecipeFile(1, listOf(r)))
+        assertTrue(raw.contains("\"url\""))
         val first = app.coffeecalc.domain.importRecipes(raw, emptyList(), catalog.brew.methods)
         assertEquals(first, app.coffeecalc.domain.importRecipes(raw, first, catalog.brew.methods))
         val conflict = app.coffeecalc.domain.importRecipes(raw, listOf(r.copy(dose = r.dose + 1)), catalog.brew.methods)

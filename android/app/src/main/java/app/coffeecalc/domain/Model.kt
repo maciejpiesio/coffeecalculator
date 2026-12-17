@@ -67,7 +67,7 @@ data class WaterFile(
     val recipes: List<WaterRecipe>,
 )
 
-val json = Json { ignoreUnknownKeys = true }
+val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
 /** All shared data, parsed from the JSON files in /shared/data. */
 class Catalog(methodsJson: String, grindersJson: String, waterJson: String) {
