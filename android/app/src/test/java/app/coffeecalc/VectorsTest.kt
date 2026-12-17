@@ -75,6 +75,15 @@ class VectorsTest {
         assertEquals(u.getValue("expect").jsonObject.d("gpg"), ppmToGpg(u.d("ppm")), 1e-3)
     }
 
+    @Test fun copiedRecipePreservesProvenance() {
+        for (verified in listOf(true, false)) {
+            val original = catalog.brew.recipes.first().copy(verified = verified)
+            val copy = scale(original, original.dose * 2).copy(id = "mine-copy")
+            assertEquals(verified, copy.verified)
+            assertEquals(original.source, copy.source)
+        }
+    }
+
     @Test fun catalogParses() {
         assertTrue(catalog.brew.recipes.all { r -> catalog.brew.methods.any { it.id == r.method } })
     }

@@ -53,3 +53,13 @@ describe('data integrity', () => {
     expect(grinders.length).toBeGreaterThan(0);
   });
 });
+
+
+describe('saved recipe provenance', () => {
+  it.each([true, false])('preserves verified=%s and source when scaling a copy', (verified) => {
+    const original = { ...recipes[0], verified };
+    const copy = { ...scale(original, original.dose * 2), id: 'mine-copy' };
+    expect(copy.verified).toBe(verified);
+    expect(copy.source).toEqual(original.source);
+  });
+});

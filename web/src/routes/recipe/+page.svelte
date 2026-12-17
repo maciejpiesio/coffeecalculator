@@ -41,7 +41,7 @@
   function saveMine() {
     if (!scaled) return;
     const name = saveName.trim() || scaled.name[L];
-    const r: Recipe = { ...$state.snapshot(scaled), id: 'mine-' + Date.now(), name: { pl: name, en: name }, verified: true };
+    const r: Recipe = { ...$state.snapshot(scaled), id: 'mine-' + Date.now(), name: { pl: name, en: name } };
     mine.list.push(r);
     goto(resolve('/mine'));
   }

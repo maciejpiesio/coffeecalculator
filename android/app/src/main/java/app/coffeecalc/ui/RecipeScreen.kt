@@ -202,7 +202,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
                 Button(onClick = {
-                    state.addMine(scaled.copy(id = "mine-${System.currentTimeMillis()}", name = Txt(name, name), verified = true))
+                    state.addMine(scaled.copy(id = "mine-${System.currentTimeMillis()}", name = Txt(name, name)))
                     onSaved()
                 }, Modifier.padding(top = 8.dp, bottom = 48.dp)) { Text(stringResource(R.string.save_mine)) }
             }
