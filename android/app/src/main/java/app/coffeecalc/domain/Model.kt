@@ -31,7 +31,7 @@ data class Recipe(
 )
 
 @Serializable
-data class Method(val id: String, val group: String, val name: Txt, val absorption: Double, val yieldBased: Boolean = false)
+data class Method(val id: String, val group: String, val name: Txt, val icon: String, val absorption: Double, val yieldBased: Boolean = false)
 
 @Serializable
 data class Group(val id: String, val name: Txt)

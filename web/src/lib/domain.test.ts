@@ -49,6 +49,7 @@ describe('data integrity', () => {
       expect(tos.at(-1), r.id).toBe(r.water);
       expect(r.name.pl && r.name.en, r.id).toBeTruthy();
     }
+    for (const m of methods) expect(m.icon, m.id).toMatch(/^M[\d\sMLHVCSQTAZmlhvcsqtaz.,-]+$/);
     expect(grinders.length).toBeGreaterThan(0);
   });
 });

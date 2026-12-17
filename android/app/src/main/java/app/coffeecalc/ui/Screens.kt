@@ -3,6 +3,16 @@ package app.coffeecalc.ui
 import android.app.LocaleManager
 import android.os.LocaleList
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,20 +61,40 @@ private fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, trai
 fun BrewScreen(state: AppState, onOpen: (String) -> Unit) {
     val l = lang()
     val c = state.catalog.brew
+    // Methods start collapsed; expanded ids survive rotation.
+    var expanded by rememberSaveable { mutableStateOf(setOf<String>()) }
     LazyColumn(Modifier.padding(horizontal = 24.dp)) {
         item { Title(stringResource(R.string.brew)) }
         c.groups.forEach { g ->
             item(g.id) { Section(g.name.of(l)) {} }
             c.methods.filter { it.group == g.id }.forEach { m ->
+                val list = c.recipes.filter { it.method == m.id }
+                val open = m.id in expanded
                 item(m.id) {
-                    Text(m.name.of(l), Modifier.padding(top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.headlineMedium)
+                    val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
+                    Row(
+                        Modifier.fillMaxWidth().animateItem()
+                            .clickable { expanded = if (open) expanded - m.id else expanded + m.id }
+                            .padding(vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        MethodIcon(m.icon)
+                        Text(m.name.of(l), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        Text("${list.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(painterResource(R.drawable.ic_chevron), null, Modifier.rotate(turn))
+                    }
                 }
-                items(c.recipes.filter { it.method == m.id }, key = { it.id }) { r ->
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    RecipeRow(r, state, onOpen)
+                if (open) items(list, key = { it.id }) { r ->
+                    Column(Modifier.animateItem().padding(start = 44.dp)) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        RecipeRow(r, state, onOpen)
+                    }
                 }
+                item("${m.id}-rule") { HorizontalDivider(Modifier.animateItem(), color = MaterialTheme.colorScheme.outlineVariant) }
             }
         }
+        item { Spacer(Modifier.height(48.dp)) }
     }
 }
 
