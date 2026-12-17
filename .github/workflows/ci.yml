@@ -20,17 +20,21 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm run build
-        env: { BASE_PATH: /${{ github.event.repository.name }} }
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
         with: { path: web/build }
 
   deploy-web:
-    if: github.ref == 'refs/heads/main'
+    # Pages needs a public repo (or a paid plan). Set repo variable PAGES_ENABLED=true once it is on.
+    if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
     needs: web
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
-    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
