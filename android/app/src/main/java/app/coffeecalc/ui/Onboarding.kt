@@ -32,7 +32,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,7 +65,9 @@ fun Onboarding(state: AppState, onDone: () -> Unit) {
     val last = pager.currentPage == PAGES - 1
     BackHandler(pager.currentPage > 0) { scope.launch { pager.animateScrollToPage(pager.currentPage - 1, animationSpec = motion.defaultSpatialSpec()) } }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding()) {
+    // Surface supplies onSurface as the content colour; without it text and icons default to black.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         // Progress: Swiss rules that grow with a spring as the user advances.
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -80,16 +85,15 @@ fun Onboarding(state: AppState, onDone: () -> Unit) {
             }
         }
 
-        HorizontalPager(pager, Modifier.weight(1f)) { page ->
-            // Pages drift and fade with the swipe, so the motion follows the finger.
+        HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 24.dp) { page ->
+            // The pager already moves pages; only fade and shrink the leaving one, so pages never overlap.
             val offset = (pager.currentPage - page) + pager.currentPageOffsetFraction
             Column(
                 Modifier.fillMaxSize()
                     .graphicsLayer {
                         val f = offset.absoluteValue.coerceIn(0f, 1f)
-                        alpha = 1f - f * 0.6f
-                        translationX = offset * size.width * 0.25f
-                        scaleX = 1f - f * 0.05f; scaleY = scaleX
+                        alpha = 1f - f
+                        scaleX = 1f - f * 0.08f; scaleY = scaleX
                     }
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
@@ -142,11 +146,13 @@ fun Onboarding(state: AppState, onDone: () -> Unit) {
             }
         }
     }
+    }
 }
 
 @Composable
 private fun Big(text: String) =
-    Text(text, Modifier.padding(top = 40.dp, bottom = 16.dp), style = MaterialTheme.typography.displayMedium)
+    Text(text, Modifier.padding(top = 40.dp, bottom = 16.dp), style = MaterialTheme.typography.displayMedium, maxLines = 2,
+        autoSize = TextAutoSize.StepBased(minFontSize = 32.sp, maxFontSize = MaterialTheme.typography.displayMedium.fontSize))
 
 /** Huge type plus the method icons popping in one by one with the expressive spring. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -159,7 +165,9 @@ private fun Welcome(state: AppState) {
         anims.forEachIndexed { i, a -> launch { delay(120L + i * 70L); a.animateTo(1f, motion.slowSpatialSpec()) } }
     }
     Spacer(Modifier.height(56.dp))
-    Text(stringResource(R.string.ob_welcome_title), style = MaterialTheme.typography.displayLarge)
+    // Shrinks until the two lines fit, so a long word never breaks mid-word.
+    Text(stringResource(R.string.ob_welcome_title), style = MaterialTheme.typography.displayLarge, maxLines = 2,
+        autoSize = TextAutoSize.StepBased(minFontSize = 40.sp, maxFontSize = MaterialTheme.typography.displayLarge.fontSize))
     Box(Modifier.padding(vertical = 24.dp).width(64.dp).height(6.dp).background(MaterialTheme.colorScheme.primary))
     Text(stringResource(R.string.ob_welcome_body), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(48.dp))
