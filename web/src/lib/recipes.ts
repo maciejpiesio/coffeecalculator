@@ -1,0 +1,26 @@
+import { methods, type Recipe } from './data';
+const text = (x: any) => x && typeof x.pl === 'string' && typeof x.en === 'string';
+const finite = (x: any) => typeof x === 'number' && Number.isFinite(x);
+export function validRecipe(r: any): r is Recipe {
+  return !!r && typeof r.id === 'string' && r.id.length > 0 && methods.some(m => m.id === r.method) &&
+    typeof r.verified === 'boolean' && text(r.name) && finite(r.dose) && r.dose > 0 && finite(r.water) && r.water > 0 &&
+    (r.ice == null || finite(r.ice) && r.ice >= 0) && finite(r.tempC) &&
+    Array.isArray(r.grindUm) && r.grindUm.length === 2 && r.grindUm.every((n: any) => Number.isInteger(n) && n > 0) && r.grindUm[0] <= r.grindUm[1] &&
+    Number.isInteger(r.timeSec) && r.timeSec > 0 && Array.isArray(r.steps) && r.steps.length > 0 &&
+    r.steps.every((s: any, i: number) => s && Number.isInteger(s.at) && s.at >= 0 && s.at <= r.timeSec && text(s.text) &&
+      (i === 0 || s.at >= r.steps[i - 1].at) && (s.to == null || finite(s.to) && s.to >= 0)) &&
+    r.steps.filter((s: any) => s.to != null).every((s: any, i: number, a: any[]) => i === 0 || s.to >= a[i - 1].to) &&
+    r.steps.filter((s: any) => s.to != null).at(-1)?.to === r.water &&
+    r.source && ['author', 'title', 'url'].every(k => typeof r.source[k] === 'string');
+}
+export function importRecipes(raw: string, existing: Recipe[]): Recipe[] {
+  const file = JSON.parse(raw);
+  if (file?.version !== 1 || !Array.isArray(file.recipes) || !file.recipes.every(validRecipe)) throw Error('Invalid recipes');
+  const result = [...existing];
+  const content = (r: Recipe) => JSON.stringify([r.method, r.verified, r.name.pl, r.name.en, r.dose, r.water, r.ice ?? null, r.tempC, r.grindUm, r.timeSec, r.steps.map(s => [s.at, s.to ?? null, s.text.pl, s.text.en]), r.source.author, r.source.title, r.source.url]);
+  for (const recipe of file.recipes as Recipe[]) {
+    if (result.some(r => content(r) === content(recipe))) continue;
+    result.push(result.some(r => r.id === recipe.id) ? { ...recipe, id: 'mine-' + crypto.randomUUID() } : recipe);
+  }
+  return result;
+}

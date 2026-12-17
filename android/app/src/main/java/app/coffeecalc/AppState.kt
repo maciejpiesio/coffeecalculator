@@ -11,6 +11,7 @@ import app.coffeecalc.domain.Recipe
 import app.coffeecalc.domain.Units
 import app.coffeecalc.domain.WaterCalc
 import app.coffeecalc.domain.json
+import app.coffeecalc.domain.valid
 
 enum class Hardness { PPM, DH, GPG }
 
@@ -22,25 +23,56 @@ class AppState(private val context: Context) {
     val catalog = Catalog(asset("methods.json"), asset("grinders.json"), asset("water.json"))
     val water = WaterCalc(catalog.water.molarMass)
 
-    var units by mutableStateOf(Units.valueOf(prefs.getString("units", "METRIC")!!))
+    var storageError by mutableStateOf(false)
         private set
-    var grinder by mutableStateOf(prefs.getString("grinder", "c40")!!)
+    private var blocked = false
+    private fun <T> setting(key: String, fallback: T, read: () -> T): T = try { read() } catch (_: Exception) {
+        storageError = true
+        val raw = prefs.all[key]?.toString() ?: "null"
+        if (!prefs.edit().putString("$key.damaged.${System.currentTimeMillis()}", raw).commit()) blocked = true
+        fallback
+    }
+    private fun backup(raw: String) {
+        storageError = true
+        if (!prefs.edit().putString("mine.damaged.${System.currentTimeMillis()}", raw).commit()) blocked = true
+    }
+    var units by mutableStateOf(setting("units", Units.METRIC) { Units.valueOf(prefs.getString("units", "METRIC")!!) })
         private set
-    var hardness by mutableStateOf(Hardness.valueOf(prefs.getString("hardness", "PPM")!!))
+    var grinder by mutableStateOf(setting("grinder", "c40") { prefs.getString("grinder", "c40")!!.also { id -> require(catalog.grind.grinders.any { it.id == id }) } })
         private set
-    var dynamicColor by mutableStateOf(prefs.getBoolean("dynamic", false))
+    var hardness by mutableStateOf(setting("hardness", Hardness.PPM) { Hardness.valueOf(prefs.getString("hardness", "PPM")!!) })
+        private set
+    var dynamicColor by mutableStateOf(setting("dynamic", false) { prefs.getBoolean("dynamic", false) })
         private set
     val mine = mutableStateListOf<Recipe>().apply {
-        prefs.getString("mine", null)?.let { addAll(json.decodeFromString<List<Recipe>>(it)) }
+        setting("mine", null as String?) { prefs.getString("mine", null) }?.let { raw ->
+            try {
+                val parsed = json.decodeFromString<List<kotlinx.serialization.json.JsonElement>>(raw)
+                val list = parsed.mapNotNull { runCatching { json.decodeFromString<Recipe>(it.toString()) }.getOrNull()?.takeIf { it.valid(catalog.brew.methods) } }.distinctBy { it.id }
+                if (list.size != parsed.size) backup(raw)
+                addAll(list)
+            } catch (_: Exception) { backup(raw) }
+        }
     }
 
-    fun updateUnits(v: Units) { units = v; prefs.edit { putString("units", v.name) } }
-    fun updateGrinder(v: String) { grinder = v; prefs.edit { putString("grinder", v) } }
-    fun updateHardness(v: Hardness) { hardness = v; prefs.edit { putString("hardness", v.name) } }
-    fun updateDynamicColor(v: Boolean) { dynamicColor = v; prefs.edit { putBoolean("dynamic", v) } }
-    fun addMine(r: Recipe) { mine.add(r); saveMine() }
-    fun removeMine(r: Recipe) { mine.remove(r); saveMine() }
-    private fun saveMine() = prefs.edit { putString("mine", json.encodeToString(mine.toList())) }
+    fun updateUnits(v: Units) { if (saveSetting("units", v.name)) units = v }
+    fun updateGrinder(v: String) { if (saveSetting("grinder", v)) grinder = v }
+    fun updateHardness(v: Hardness) { if (saveSetting("hardness", v.name)) hardness = v }
+    private fun saveSetting(key: String, value: String): Boolean {
+        val ok = !blocked && runCatching { prefs.edit().putString(key, value).commit() }.getOrDefault(false)
+        if (!ok) storageError = true
+        return ok
+    }
+    fun updateDynamicColor(v: Boolean) {
+        if (!blocked && runCatching { prefs.edit().putBoolean("dynamic", v).commit() }.getOrDefault(false)) dynamicColor = v else storageError = true
+    }
+    fun replaceMine(list: List<Recipe>): Boolean {
+        val ok = !blocked && runCatching { prefs.edit().putString("mine", json.encodeToString(list)).commit() }.getOrDefault(false)
+        if (ok) { mine.clear(); mine.addAll(list) } else storageError = true
+        return ok
+    }
+    fun addMine(r: Recipe) = replaceMine(mine.toList() + r)
+    fun removeMine(r: Recipe) = replaceMine(mine.toList() - r)
 
     fun recipe(id: String) = catalog.brew.recipes.firstOrNull { it.id == id } ?: mine.firstOrNull { it.id == id }
 

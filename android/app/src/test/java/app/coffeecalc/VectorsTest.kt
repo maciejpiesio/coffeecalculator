@@ -84,6 +84,30 @@ class VectorsTest {
         }
     }
 
+    @Test fun validationVectors() {
+        val v = vectors("test-vectors/validation.json")
+        for (c in v.getValue("brew").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.getValue("valid").jsonPrimitive.content.toBoolean(), app.coffeecalc.domain.validBrew(c.d("value"), c.d("ratio"), c.d("absorption")))
+        }
+        for (c in v.getValue("water").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.getValue("valid").jsonPrimitive.content.toBoolean(), app.coffeecalc.domain.validWater(c.d("gh"), c.d("kh"), c.d("liters"), c.getValue("direct").jsonPrimitive.content.toBoolean()))
+        }
+        assertTrue(!app.coffeecalc.domain.validBrew(Double.NaN, 16.0, 2.0))
+    }
+
+    @Test fun portableRecipes() {
+        val r = catalog.brew.recipes.first().copy(verified = false)
+        val raw = app.coffeecalc.domain.json.encodeToString(app.coffeecalc.domain.RecipeFile(1, listOf(r)))
+        val first = app.coffeecalc.domain.importRecipes(raw, emptyList(), catalog.brew.methods)
+        assertEquals(first, app.coffeecalc.domain.importRecipes(raw, first, catalog.brew.methods))
+        val conflict = app.coffeecalc.domain.importRecipes(raw, listOf(r.copy(dose = r.dose + 1)), catalog.brew.methods)
+        assertEquals(2, conflict.size)
+        assertTrue(conflict.last().id != r.id)
+        assertEquals(r.source, conflict.last().source)
+        assertEquals(false, conflict.last().verified)
+        assertTrue(runCatching { app.coffeecalc.domain.importRecipes("{", first, catalog.brew.methods) }.isFailure)
+    }
+
     @Test fun catalogParses() {
         assertTrue(catalog.brew.recipes.all { r -> catalog.brew.methods.any { it.id == r.method } })
     }

@@ -63,3 +63,36 @@ describe('saved recipe provenance', () => {
     expect(copy.source).toEqual(original.source);
   });
 });
+
+import validation from '../../../shared/test-vectors/validation.json';
+import { validBrew, scaleTo } from './brew';
+import { validWater } from './water';
+import { validRecipe, importRecipes } from './recipes';
+describe('validation and portable recipes', () => {
+  it.each(validation.brew)('brew $value $ratio', v => expect(validBrew(v.value, v.ratio, v.absorption)).toBe(v.valid));
+  it.each(validation.water)('water $gh $kh', v => expect(validWater(v.gh, v.kh, v.liters, v.direct)).toBe(v.valid));
+  it('rejects non-finite inputs', () => {
+    expect(validBrew(NaN, 16, 2)).toBe(false);
+    expect(validWater(68, 40, Infinity, true)).toBe(false);
+  });
+  it('keeps zero rounded water finite', () => {
+    expect(scaleTo(recipes[0], { dose: 0.00001, water: 0, beverage: 0 }).steps.every(s => s.to === undefined || Number.isFinite(s.to))).toBe(true);
+  });
+  it('validates catalog and rejects malformed recipes', () => {
+    expect(recipes.every(validRecipe)).toBe(true);
+    expect(validRecipe({ ...recipes[0], method: 'unknown' })).toBe(false);
+    expect(() => importRecipes('{', [])).toThrow();
+    expect(() => importRecipes(JSON.stringify({version: 1, recipes: [{}]}), [])).toThrow();
+  });
+  it('round trips, deduplicates and resolves conflicts without changing provenance', () => {
+    const r = {...recipes[0], verified: false};
+    const raw = JSON.stringify({version: 1, recipes: [r]});
+    const first = importRecipes(raw, []);
+    expect(importRecipes(raw, first)).toEqual(first);
+    const result = importRecipes(raw, [{...r, dose: r.dose + 1}]);
+    expect(result).toHaveLength(2);
+    expect(result[1].id).not.toBe(r.id);
+    expect(result[1].verified).toBe(false);
+    expect(result[1].source).toEqual(r.source);
+  });
+});

@@ -198,6 +198,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
             }
 
             Section(stringResource(R.string.source)) {
+                if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed")
                 Text("${base.source.author} — ${base.source.title}")
                 if (base.source.url.isNotEmpty()) TextButton(onClick = {
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(base.source.url)))
@@ -207,8 +208,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
                 Button(enabled = valid, onClick = {
-                    state.addMine(scaled.copy(id = "mine-${System.currentTimeMillis()}", name = Txt(name, name)))
-                    onSaved()
+                    if (state.addMine(scaled.copy(id = "mine-${System.currentTimeMillis()}", name = Txt(name, name)))) onSaved()
                 }, modifier = Modifier.padding(top = 8.dp, bottom = 48.dp)) { Text(stringResource(R.string.save_mine)) }
             }
         }

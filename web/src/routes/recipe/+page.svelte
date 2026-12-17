@@ -4,7 +4,7 @@
   import { resolve } from '$app/paths';
   import { recipes, methodById, grinders, grindDescriptors, type Recipe } from '#lib/data.ts';
   import { calc, scaleTo, validBrew, ratioOf, grindSetting, type Mode } from '#lib/brew.ts';
-  import { settings, mine } from '#lib/settings.svelte.ts';
+  import { settings, mine, saveRecipes } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import Timer from '#lib/Timer.svelte';
@@ -38,7 +38,7 @@
     if (!scaled || !valid) return;
     const name = saveName.trim() || scaled.name[L];
     const r: Recipe = { ...$state.snapshot(scaled), id: 'mine-' + Date.now(), name: { pl: name, en: name } };
-    mine.list.push(r);
+    if (!saveRecipes([...mine.list, r])) return;
     goto(resolve('/mine'));
   }
   const yieldBased = method?.yieldBased;
