@@ -6,6 +6,18 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -61,7 +73,12 @@ fun App(state: AppState) {
     )
     Scaffold(
         bottomBar = {
-            if (top !is Dest.Recipe) ShortNavigationBar {
+            val motion = MaterialTheme.motionScheme
+            AnimatedVisibility(
+                top !is Dest.Recipe,
+                enter = slideInVertically(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()),
+                exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec()),
+            ) { ShortNavigationBar {
                 tabs.forEach { (d, label, icon) ->
                     ShortNavigationBarItem(
                         selected = stack.first() == d,
@@ -70,10 +87,34 @@ fun App(state: AppState) {
                         label = { Text(stringResource(label)) },
                     )
                 }
-            }
+            } }
         },
     ) { pad ->
-        AnimatedContent(top, Modifier.padding(pad), label = "nav") { d ->
+        val motion = MaterialTheme.motionScheme
+        AnimatedContent(top, Modifier.padding(pad), label = "nav", transitionSpec = {
+            // Expressive springs from the theme's MotionScheme: they overshoot slightly and follow the gesture's direction.
+            val spatial = motion.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+            val scale = motion.defaultSpatialSpec<Float>()
+            val fadeIn = fadeIn(motion.defaultEffectsSpec())
+            val fadeOut = fadeOut(motion.fastEffectsSpec())
+            val from = initialState; val to = targetState
+            when {
+                // Push: the recipe slides in over the list, which drifts back and shrinks a little.
+                to is Dest.Recipe && from !is Dest.Recipe ->
+                    (slideInHorizontally(spatial) { it } + fadeIn) togetherWith
+                        (slideOutHorizontally(spatial) { -it / 4 } + scaleOut(scale, 0.94f) + fadeOut)
+                // Pop: the reverse.
+                from is Dest.Recipe && to !is Dest.Recipe ->
+                    (slideInHorizontally(spatial) { -it / 4 } + scaleIn(scale, 0.94f) + fadeIn) togetherWith
+                        (slideOutHorizontally(spatial) { it } + fadeOut)
+                // Tabs: a short shared-axis move in the direction of the tapped tab.
+                else -> {
+                    val dir = if (tabIndex(to) >= tabIndex(from)) 1 else -1
+                    (slideInHorizontally(spatial) { dir * it / 5 } + scaleIn(scale, 0.97f) + fadeIn) togetherWith
+                        (slideOutHorizontally(spatial) { -dir * it / 5 } + scaleOut(scale, 0.97f) + fadeOut)
+                }
+            }.let { ContentTransform(it.targetContentEnter, it.initialContentExit, sizeTransform = null) }
+        }) { d ->
             when (d) {
                 Dest.Brew -> BrewScreen(state) { open(Dest.Recipe(it)) }
                 Dest.Water -> WaterScreen(state)
@@ -84,3 +125,5 @@ fun App(state: AppState) {
         }
     }
 }
+
+private fun tabIndex(d: Dest) = when (d) { Dest.Brew -> 0; Dest.Water -> 1; Dest.Mine -> 2; Dest.Settings -> 3; is Dest.Recipe -> 0 }
