@@ -22,6 +22,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -167,7 +172,20 @@ fun SettingsScreen(state: AppState) {
             Choice(listOf(Hardness.PPM to "ppm", Hardness.DH to "°dH", Hardness.GPG to "gpg"), state.hardness, state::updateHardness)
         }
         Section(stringResource(R.string.grinder)) {
-            Choice(state.catalog.grind.grinders.map { it.id to it.name }, state.grinder, state::updateGrinder)
+            // A vertical list: full model names do not fit a connected button group, and the list will grow.
+            Column(Modifier.selectableGroup().padding(top = 8.dp)) {
+                state.catalog.grind.grinders.forEachIndexed { i, g ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .selectable(selected = g.id == state.grinder, role = Role.RadioButton) { state.updateGrinder(g.id) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(g.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        RadioButton(selected = g.id == state.grinder, onClick = null)
+                    }
+                }
+            }
         }
         Section {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
