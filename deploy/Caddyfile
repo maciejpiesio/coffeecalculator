@@ -1,0 +1,14 @@
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	root * /srv
+	encode zstd gzip
+	# Prerendered shells are recipe.html etc.; anything else boots the SPA via 404.html.
+	try_files {path} {path}.html /404.html
+	file_server
+	header /sw.js Cache-Control "no-cache"
+	header /_app/immutable/* Cache-Control "public, max-age=31536000, immutable"
+}

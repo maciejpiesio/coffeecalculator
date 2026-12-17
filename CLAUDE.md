@@ -162,6 +162,26 @@ Swiss style:
 
 On Android, use M3 Expressive components and motion, but keep the same palette and typographic hierarchy. The web must work in light and dark mode (`prefers-color-scheme`).
 
+## Deploy (web → Hostinger VPS)
+
+The live site is https://coffee.179-67-213-209.sslip.io/. It is a free sslip.io subdomain that resolves to the VPS IP, and Let's Encrypt issues its certificate automatically.
+
+To deploy, run `scripts/deploy.sh`. It builds, tests, uploads, wires the proxy and checks the result.
+- It uses the SSH alias `hostinger` (user `manequin`, Ubuntu 26.04, Docker).
+- `HOST=…` and `DOMAIN=…` override the defaults.
+
+How the server is set up:
+- Ports 80 and 443 belong to the **nod** stack's Caddy: container `nod-edba2bb04f34bacb-https-1`, files in `~/nod/nod-server-linux-amd64`. **Do not edit nod's `compose.yaml`.**
+- Our app runs as its own stack in `~/coffee`:
+  - `deploy/compose.yaml` defines service `web`, image `caddy:2-alpine`.
+  - `deploy/Caddyfile` serves `./site` on `:80` with plain HTTP, SPA `try_files` and cache headers.
+  - The container joins nod's network `nod-edba2bb04f34bacb_outbound` under the alias `coffee`.
+- nod's `Caddyfile` has one extra block appended: `<DOMAIN> { reverse_proxy coffee:80 }`.
+  - The deploy script re-adds the block if a nod update removes it.
+  - It appends in place, because the file is bind-mounted and its inode must not change. Never use `sed -i`.
+  - It validates the config, then runs `caddy reload` with no restart. If either step fails, it restores `Caddyfile.bak-coffee`.
+- Content updates are a plain `rsync --delete --delay-updates` into `~/coffee/site`. The container mounts it read-only, so no restart is needed.
+
 ## Status / not done yet
 
 Things that are not built or not verified yet:
@@ -171,6 +191,7 @@ Things that are not built or not verified yet:
 - The Android timer runs only while the process lives (`START_NOT_STICKY`). There is no restore after process death.
 - No Bluetooth scale (out of scope for v1).
 - Google Play needs: a developer account (user-side), release signing config, store listing and the `specialUse` declaration.
-- GitHub Pages must be enabled in the repo settings (Source: GitHub Actions).
+- GitHub Pages is not available: the repo is private on a free plan (API returned HTTP 422). The web app is hosted on the VPS instead (see Deploy). The Pages jobs in CI stay off unless the repo variable `PAGES_ENABLED=true` is set.
+- CI `actions/checkout` fails because this repo uses the SHA-256 object format. A converted SHA-1 copy needs a force push to `main`, and the user must approve that push.
 - `shared/design-tokens.json` from the plan was not created. Colours are duplicated in `web/src/app.css` and `ui/Theme.kt`; keep them in sync by hand.
 - JSON Schema files from the plan were replaced by the data-integrity vitest.

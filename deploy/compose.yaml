@@ -1,0 +1,18 @@
+# Static file server for the web build. Runs on the VPS in ~/coffee.
+# Public HTTPS is terminated by the nod stack's Caddy, which proxies to "coffee:80"
+# over nod's docker network.
+name: coffee
+services:
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+    networks:
+      nod:
+        aliases: [coffee]
+networks:
+  nod:
+    external: true
+    name: nod-edba2bb04f34bacb_outbound
