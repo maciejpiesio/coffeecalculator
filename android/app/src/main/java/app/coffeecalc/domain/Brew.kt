@@ -35,10 +35,13 @@ fun scale(recipe: Recipe, dose: Double): Recipe {
 fun scaleTo(recipe: Recipe, res: BrewResult): Recipe {
     if (res.dose <= 0) return recipe
     val s = scale(recipe, res.dose)
-    val k = res.water / s.water
+    val k = if (s.water > 0) res.water / s.water else 0.0
     return s.copy(water = res.water, steps = s.steps.map { st -> st.to?.let { st.copy(to = r0(it * k)) } ?: st })
 }
 
 val Recipe.ratio get() = water / dose
 
 fun grindSetting(um: Int, umPerStep: Double) = Math.round(um / umPerStep).toInt()
+
+fun validBrew(value: Double, ratio: Double, absorption: Double) =
+    value.isFinite() && ratio.isFinite() && absorption.isFinite() && value > 0 && absorption >= 0 && ratio > absorption

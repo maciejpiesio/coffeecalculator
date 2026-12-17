@@ -66,12 +66,13 @@ fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Uni
 
 /** Decimal field that keeps the user's text while typing and reports parsed values. */
 @Composable
-fun NumberField(label: String, value: Double, onValue: (Double) -> Unit, modifier: Modifier = Modifier) {
+fun NumberField(label: String, value: Double, onValue: (Double) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     var text by remember { mutableStateOf(num(value, 1)) }
-    LaunchedEffect(value) { if (text.replace(',', '.').toDoubleOrNull() != value) text = num(value, 1) }
+    LaunchedEffect(value) { if (value.isFinite() && text.replace(',', '.').toDoubleOrNull() != value) text = num(value, 1) }
     OutlinedTextField(
         value = text,
-        onValueChange = { t -> text = t; t.replace(',', '.').toDoubleOrNull()?.let(onValue) },
+        enabled = enabled,
+        onValueChange = { t -> text = t; onValue(t.replace(',', '.').toDoubleOrNull() ?: Double.NaN) },
         label = { Text(label) },
         singleLine = true,
         textStyle = MaterialTheme.typography.headlineMedium,

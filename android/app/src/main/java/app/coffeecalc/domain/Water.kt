@@ -26,3 +26,6 @@ class WaterCalc(molarMass: Map<String, Double>) {
 
 fun ppmToDh(ppm: Double) = ppm / 17.848
 fun ppmToGpg(ppm: Double) = ppm / 17.118
+
+fun validWater(gh: Double, kh: Double, liters: Double, direct: Boolean) =
+    gh.isFinite() && kh.isFinite() && liters.isFinite() && gh >= 0 && kh >= 0 && liters > 0 && (direct || gh + kh <= 1000)

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { waterRecipes, water } from '#lib/data.ts';
-  import { concentrate, direct, ppmToDh, ppmToGpg, saltPerLitre } from '#lib/water.ts';
+  import { concentrate, direct, validWater, ppmToDh, ppmToGpg, saltPerLitre } from '#lib/water.ts';
   import { settings } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt } from '#lib/units.ts';
@@ -17,9 +17,10 @@
     const r = waterRecipes.find((w) => w.id === id);
     if (r) { gh = r.gh; kh = r.kh; }
   }
+  const valid = $derived(validWater(Number(gh), Number(kh), Number(liters), String(mode) === 'direct'));
   const cur = $derived(waterRecipes.find((w) => w.id === pick));
-  const c = $derived(concentrate(Number(gh) || 0, Number(kh) || 0, Number(liters) || 0));
-  const d = $derived(direct(Number(gh) || 0, Number(kh) || 0, Number(liters) || 0));
+  const c = $derived(concentrate(Number(gh), Number(kh), Number(liters)));
+  const d = $derived(direct(Number(gh), Number(kh), Number(liters)));
   const hard = (ppm: number) =>
     settings.hardness === 'ppm' ? `${fmt(ppm, 1)} ppm` : settings.hardness === 'dh' ? `${fmt(ppmToDh(ppm), 2)} °dH` : `${fmt(ppmToGpg(ppm), 2)} gpg`;
   const g = (x: number, digits = 1) => `${fmt(x, digits)} g`;
@@ -53,7 +54,8 @@
 </section>
 
 <section class="rule out">
-  {#if mode === 'conc'}
+  {#if !valid}<p role="alert">{L === 'pl' ? 'Podaj poprawne wartości: GH/KH ≥ 0, litry > 0; suma koncentratów ≤ 1000 ppm.' : 'Enter valid values: GH/KH ≥ 0, litres > 0; concentrate sum ≤ 1000 ppm.'}</p>
+  {:else if mode === 'conc'}
     <div><p class="label">{water.concentrates.hardness.name[L]}</p><div class="big">{g(c.hardnessG)}</div><p class="muted">≈ {fmt(c.hardnessG, 1)} ml</p></div>
     <div><p class="label">{water.concentrates.buffer.name[L]}</p><div class="big">{g(c.bufferG)}</div><p class="muted">≈ {fmt(c.bufferG, 1)} ml</p></div>
     <div><p class="label">{tr(L, 'distilled')}</p><div class="big accent">{g(c.distilledG, 0)}</div></div>

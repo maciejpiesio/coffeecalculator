@@ -31,3 +31,12 @@ export const ratioOf = (r: Recipe) => r.water / r.dose;
 export function grindSetting(um: number, umPerStep: number) {
   return Math.round(um / umPerStep);
 }
+
+export const validBrew = (value: number, ratio: number, absorption: number) =>
+  [value, ratio, absorption].every(Number.isFinite) && value > 0 && absorption >= 0 && ratio > absorption;
+
+export function scaleTo(recipe: Recipe, res: BrewResult): Recipe {
+  const s = scale(recipe, res.dose);
+  const k = s.water > 0 ? res.water / s.water : 0;
+  return { ...s, water: res.water, steps: s.steps.map(x => x.to === undefined ? x : { ...x, to: r0(x.to * k) }) };
+}

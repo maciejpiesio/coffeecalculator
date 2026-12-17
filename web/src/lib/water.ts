@@ -27,3 +27,6 @@ export function direct(gh: number, kh: number, liters: number) {
 
 export const ppmToDh = (ppm: number) => ppm / 17.848;
 export const ppmToGpg = (ppm: number) => ppm / 17.118;
+
+export const validWater = (gh: number, kh: number, liters: number, direct: boolean) =>
+  [gh, kh, liters].every(Number.isFinite) && gh >= 0 && kh >= 0 && liters > 0 && (direct || gh + kh <= 1000);

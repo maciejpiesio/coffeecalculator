@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.coffeecalc.AppState
 import app.coffeecalc.Hardness
 import app.coffeecalc.R
+import app.coffeecalc.domain.validWater
 import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ppmToDh
 import app.coffeecalc.domain.ppmToGpg
@@ -73,7 +74,8 @@ fun WaterScreen(state: AppState) {
                 Modifier.padding(top = 16.dp))
         }
         Section {
-            if (!direct) {
+            if (!validWater(gh, kh, liters, direct)) Text(if (l == "pl") "Niepoprawne wartości: GH/KH ≥ 0, litry > 0; suma koncentratów ≤ 1000 ppm." else "Invalid values: GH/KH ≥ 0, litres > 0; concentrate sum ≤ 1000 ppm.")
+            else if (!direct) {
                 val c = w.concentrate(gh, kh, liters)
                 Big(stringResource(R.string.hardness_conc), "${num(c.hardnessG, 1)} g", "≈ ${num(c.hardnessG, 1)} ml")
                 Big(stringResource(R.string.buffer_conc), "${num(c.bufferG, 1)} g", "≈ ${num(c.bufferG, 1)} ml")
