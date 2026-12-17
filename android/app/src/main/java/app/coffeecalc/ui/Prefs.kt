@@ -15,7 +15,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import app.coffeecalc.domain.num
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -73,7 +75,14 @@ fun GrinderList(state: AppState) {
 fun MethodList(state: AppState) {
     val l = lang()
     val list = state.catalog.brew.methods
+    val allShown = state.hiddenMethods.isEmpty()
     Column {
+        // One button flips the whole list: hide all when everything is shown, otherwise show all.
+        OutlinedButton(
+            onClick = { state.updateHidden(if (allShown) list.map { it.id }.toSet() else emptySet()) },
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.padding(bottom = 12.dp),
+        ) { Text(stringResource(if (allShown) R.string.hide_all else R.string.show_all)) }
         list.forEachIndexed { i, m ->
             val shown = m.id !in state.hiddenMethods
             SegmentedListItem(

@@ -70,4 +70,6 @@
     <string name="save_open">Zapisz i otwórz Moje</string>
     <string name="saved">Zapisano</string>
     <string name="working">Pracuję…</string>
+    <string name="show_all">Pokaż wszystkie</string>
+    <string name="hide_all">Ukryj wszystkie</string>
 </resources>

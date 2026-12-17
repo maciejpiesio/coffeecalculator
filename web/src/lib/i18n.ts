@@ -32,6 +32,8 @@ const dict = {
   imperial: { pl: 'Imperialne', en: 'Imperial' },
   grinder: { pl: 'Młynek', en: 'Grinder' },
   methods: { pl: 'Metody parzenia', en: 'Brew methods' },
+  showAll: { pl: 'Pokaż wszystkie', en: 'Show all' },
+  hideAll: { pl: 'Ukryj wszystkie', en: 'Hide all' },
   methodsHint: { pl: 'Ukryte metody znikają z listy Parzenie.', en: 'Hidden methods disappear from the Brew list.' },
   allHidden: { pl: 'Wszystkie metody są ukryte. Włącz je w Ustawieniach.', en: 'All methods are hidden. Show them in Settings.' },
   hardnessUnit: { pl: 'Jednostka twardości', en: 'Hardness unit' },

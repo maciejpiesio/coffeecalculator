@@ -70,4 +70,6 @@
     <string name="save_open">Save and open My recipes</string>
     <string name="saved">Saved</string>
     <string name="working">Working…</string>
+    <string name="show_all">Show all</string>
+    <string name="hide_all">Hide all</string>
 </resources>

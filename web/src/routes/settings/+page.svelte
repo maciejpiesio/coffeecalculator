@@ -23,6 +23,7 @@
 <section class="rule methods">
   <h2>{tr(L, 'methods')}</h2>
   <p class="muted">{tr(L, 'methodsHint')}</p>
+  <button class="all" onclick={() => (settings.hidden = settings.hidden.length ? [] : methods.map((m) => m.id))}>{tr(L, settings.hidden.length ? 'showAll' : 'hideAll')}</button>
   {#each methods as m}
     <label class="m hair">
       <MethodIcon d={m.icon} />
@@ -38,6 +39,7 @@
   .row { display: grid; grid-template-columns: 4fr 8fr; align-items: center; gap: 24px; padding: 16px 0; }
   .methods { margin-top: 48px; }
   .muted { color: var(--muted); }
+  .all { margin-bottom: 16px; }
   .m { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 16px; padding: 12px 0; cursor: pointer; font-size: 17px; }
   .m input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--accent); }
   @media (max-width: 640px) { .row { grid-template-columns: 1fr; gap: 8px; } }
