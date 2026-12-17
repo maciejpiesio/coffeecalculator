@@ -1,4 +1,60 @@
 {
   "version": 1,
-  "recipes": []
+  "recipes": [
+    {
+      "id": "community-bot-test-to-be-deleted-1",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Test bota (do usunięcia)",
+        "en": "Bot test (to be deleted)"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 93,
+      "grindUm": [
+        550,
+        700
+      ],
+      "timeSec": 180,
+      "steps": [
+        {
+          "at": 0,
+          "text": {
+            "pl": "Bloom",
+            "en": "Bloom"
+          },
+          "to": 45
+        },
+        {
+          "at": 45,
+          "text": {
+            "pl": "Kółka",
+            "en": "Circles"
+          },
+          "to": 150
+        },
+        {
+          "at": 75,
+          "text": {
+            "pl": "Do pełna",
+            "en": "To the top"
+          },
+          "to": 250
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Koniec",
+            "en": "Done"
+          }
+        }
+      ],
+      "source": {
+        "author": "Test",
+        "title": "Bot test (to be deleted) (community #1)",
+        "url": ""
+      }
+    }
+  ]
 }
