@@ -33,9 +33,10 @@ import app.coffeecalc.domain.ppmToGpg
 fun WaterScreen(state: AppState) {
     val l = lang()
     val recipes = state.catalog.water.recipes
-    var pick by remember { mutableStateOf("sca") }
-    var gh by remember { mutableDoubleStateOf(68.0) }
-    var kh by remember { mutableDoubleStateOf(40.0) }
+    // The first recipe in water.json is the default (Holy Water, the app creator's pick).
+    var pick by remember { mutableStateOf(recipes.first().id) }
+    var gh by remember { mutableDoubleStateOf(recipes.first().gh) }
+    var kh by remember { mutableDoubleStateOf(recipes.first().kh) }
     var liters by remember { mutableDoubleStateOf(1.0) }
     var direct by remember { mutableStateOf(false) }
     fun hard(ppm: Double) = when (state.hardness) {

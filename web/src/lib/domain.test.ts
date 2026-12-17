@@ -3,7 +3,7 @@ import brewV from '../../../shared/test-vectors/brew.json';
 import waterV from '../../../shared/test-vectors/water.json';
 import { calc, scale } from './brew';
 import { concentrate, direct, ppmToDh, ppmToGpg, saltPerLitre } from './water';
-import { methods, recipes, grinders } from './data';
+import { methods, recipes, grinders, waterRecipes } from './data';
 
 describe('brew vectors', () => {
   it.each(brewV.calc)('calc $mode $value', (c) => {
@@ -54,6 +54,7 @@ describe('data integrity', () => {
     expect(new Set(grinders.map(g => g.id)).size).toBe(grinders.length);
     expect(grinders.every(g => g.umPerStep > 0 && g.unit.pl && g.unit.en)).toBe(true);
     expect(grinders[0].id).toBe('c40'); // default grinder stays first
+    expect(waterRecipes[0].id).toBe('holy-water'); // default water: the app creator's pick
   });
 });
 

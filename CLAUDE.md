@@ -83,6 +83,7 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
   - SCA 68/40 and BH #4 80/40 come from jayarr.coffee.
   - Melbourne 23.7/11.5 comes from a BH redux snippet. It is unverified because the redux concentrates may differ from 1000 ppm.
   - Rao/Perger 85/40 is unverified.
+  - Holy Water 60/23 is the app creator's preferred water. It is first in `water.json`, and both apps select the first recipe by default.
   - Hendon, Pretty Hard/Light, and copies of Third Wave Water, Lotus, Aquacode and Peak are **not added yet**. They need verified numbers first. The commercial waters also contain calcium, so a two-salt recipe can only match their GH/KH.
 - OXO "SOUP" data came from these sources:
   - Lance Hedrick's soup shot (22 g / 80 g / 99 °C) and Zuppa Lunga (22 g / 220 g / ~95 °C), via pourist.app and beanbook.

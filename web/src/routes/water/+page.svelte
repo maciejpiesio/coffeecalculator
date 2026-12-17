@@ -6,9 +6,10 @@
   import { fmt } from '#lib/units.ts';
 
   const L = $derived(settings.lang);
-  let pick = $state('sca');
-  let gh = $state(68);
-  let kh = $state(40);
+  // The first recipe in water.json is the default (Holy Water, the app creator's pick).
+  let pick = $state(waterRecipes[0].id);
+  let gh = $state(waterRecipes[0].gh);
+  let kh = $state(waterRecipes[0].kh);
   let liters = $state(1);
   let mode: 'conc' | 'direct' = $state('conc');
 

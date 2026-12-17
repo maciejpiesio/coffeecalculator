@@ -25,6 +25,21 @@
   },
   "recipes": [
     {
+      "id": "holy-water",
+      "name": "Holy Water",
+      "gh": 60,
+      "kh": 23,
+      "verified": true,
+      "note": {
+        "pl": "Preferowana woda twórcy aplikacji",
+        "en": "The app creator's preferred water"
+      },
+      "source": {
+        "author": "Twórca aplikacji / App creator",
+        "url": ""
+      }
+    },
+    {
       "id": "sca",
       "name": "SCA",
       "gh": 68,
@@ -82,21 +97,6 @@
       "source": {
         "author": "Scott Rao / Matt Perger",
         "url": "https://www.baristahustle.com/diy-water-recipes-the-world-in-two-bottles/"
-      }
-    },
-    {
-      "id": "holy-water",
-      "name": "Holy Water",
-      "gh": 60,
-      "kh": 23,
-      "verified": true,
-      "note": {
-        "pl": "Wartości podane przez użytkownika",
-        "en": "Values provided by the user"
-      },
-      "source": {
-        "author": "User",
-        "url": ""
       }
     }
   ]
