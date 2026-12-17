@@ -227,7 +227,7 @@ Android Expressive rule: shapes and shape morphing belong to interactive element
 The live site is https://coffee.179-67-213-209.sslip.io/. It is a free sslip.io subdomain that resolves to the VPS IP, and Let's Encrypt issues its certificate automatically.
 
 To deploy, run `scripts/deploy.sh`. It builds, tests, uploads, wires the proxy and checks the result.
-- It uses the SSH alias `hostinger` (user `manequin`, Ubuntu 26.04, Docker).
+- It uses the SSH alias `hostinger` (a Docker host).
 - `HOST=…` and `DOMAIN=…` override the defaults.
 
 How the server is set up:

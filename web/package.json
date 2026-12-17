@@ -1,5 +1,6 @@
 {
   "name": "dial-web",
+  "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
   "scripts": {

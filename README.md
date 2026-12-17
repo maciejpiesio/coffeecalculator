@@ -34,3 +34,7 @@ The app needs Android 16 (API 36) or newer. Release builds are signed with a sin
 | `docs/brand/` | logo, wordmark and graphics |
 
 Build and contribution notes are in [CLAUDE.md](CLAUDE.md).
+
+## License
+
+[GPL-3.0](LICENSE). Recipe values are facts credited to their authors. The names of people and brands belong to their owners and do not imply endorsement.
