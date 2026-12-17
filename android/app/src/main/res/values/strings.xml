@@ -81,4 +81,5 @@
     <string name="community_error">Download failed. Using the last copy.</string>
     <string name="suggest">Suggest to the catalogue</string>
     <string name="suggest_hint">Opens a GitHub form (account needed) filled in with this recipe.</string>
+    <string name="report">Report a problem with this recipe</string>
 </resources>

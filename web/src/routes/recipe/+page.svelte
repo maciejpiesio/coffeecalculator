@@ -9,7 +9,7 @@
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import Timer from '#lib/Timer.svelte';
   import { community } from '#lib/community.svelte.ts';
-  import { suggestUrl } from '#lib/community.ts';
+  import { suggestUrl, reportUrl } from '#lib/community.ts';
 
   const id = page.url.searchParams.get('id');
   const base: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
@@ -92,6 +92,9 @@
     <p class="label">{tr(L, 'source')}</p>
     <p>{base.source.author} — {#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
     <div class="save"><input class="name" placeholder={tr(L, 'name')} bind:value={saveName} /><button disabled={!valid} onclick={saveMine}>{tr(L, 'saveMine')}</button></div>
+    {#if base.id.startsWith('community-')}
+      <p class="suggest"><a class="button" href={reportUrl(base)} target="_blank" rel="noopener">{tr(L, 'report')} ↗</a> <span class="muted">{tr(L, 'suggestHint')}</span></p>
+    {/if}
     {#if base.id.startsWith('mine-')}
       <p class="suggest"><a class="button" href={suggestUrl(base)} target="_blank" rel="noopener">{tr(L, 'suggest')} ↗</a> <span class="muted">{tr(L, 'suggestHint')}</span></p>
     {/if}

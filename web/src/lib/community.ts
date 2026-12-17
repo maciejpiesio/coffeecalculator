@@ -43,3 +43,7 @@ export function suggestUrl(r: Recipe): string {
   if (r.ice !== undefined) q.set('ice', String(r.ice));
   return `${REPO}/issues/new?${q}`;
 }
+
+/** Link to the "Report a community recipe" issue form for one recipe. */
+export const reportUrl = (r: Recipe) =>
+  `${REPO}/issues/new?${new URLSearchParams({ template: 'report.yml', title: `Report: ${r.id}`, recipe_id: r.id })}`;

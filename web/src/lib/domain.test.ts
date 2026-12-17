@@ -109,7 +109,7 @@ describe('validation and portable recipes', () => {
 
 
 import communityFile from '../../../shared/community/recipes.json';
-import { parseCommunity, suggestUrl } from './community';
+import { parseCommunity, suggestUrl, reportUrl } from './community';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
 describe('community recipes', () => {
   it('every entry in shared/community/recipes.json is valid, community-prefixed and unique', () => {
@@ -121,6 +121,12 @@ describe('community recipes', () => {
     expect(list.map(r => r.id)).toEqual(['community-x-1']);
     expect(list[0].verified).toBe(false);
     expect(() => parseCommunity({ recipes: [] })).toThrow();
+    const evil = { ...recipes[0], id: 'community-evil-2', source: { ...recipes[0].source, url: 'javascript:alert(1)' } };
+    expect(parseCommunity({ version: 1, recipes: [evil] })).toEqual([]);
+    expect(validRecipe({ ...recipes[0], source: { ...recipes[0].source, url: 'intent://x' } })).toBe(false);
+  });
+  it('the report link prefills the recipe id', () => {
+    expect(new URL(reportUrl({ ...recipes[0], id: 'community-x-1' })).searchParams.get('recipe_id')).toBe('community-x-1');
   });
   it('the suggest link round-trips through the issue form parser', () => {
     for (const r of recipes) {

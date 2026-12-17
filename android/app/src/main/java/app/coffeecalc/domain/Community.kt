@@ -39,3 +39,9 @@ fun suggestUrl(r: Recipe): String {
     }
     return "$REPO_URL/issues/new?" + q.joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, Charsets.UTF_8).replace("+", "%20") }
 }
+
+/** Link to the "Report a community recipe" issue form for one recipe. */
+fun reportUrl(r: Recipe): String {
+    fun e(v: String) = URLEncoder.encode(v, Charsets.UTF_8).replace("+", "%20")
+    return "$REPO_URL/issues/new?template=report.yml&title=${e("Report: ${r.id}")}&recipe_id=${e(r.id)}"
+}

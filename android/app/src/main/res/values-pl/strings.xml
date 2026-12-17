@@ -81,4 +81,5 @@
     <string name="community_error">Nie udało się pobrać. Używam ostatniej kopii.</string>
     <string name="suggest">Zaproponuj do katalogu</string>
     <string name="suggest_hint">Otwiera formularz na GitHubie (potrzebne konto) wypełniony tym przepisem.</string>
+    <string name="report">Zgłoś problem z przepisem</string>
 </resources>

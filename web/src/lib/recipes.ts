@@ -11,7 +11,9 @@ export function validRecipe(r: any): r is Recipe {
       (i === 0 || s.at >= r.steps[i - 1].at) && (s.to == null || finite(s.to) && s.to >= 0)) &&
     r.steps.filter((s: any) => s.to != null).every((s: any, i: number, a: any[]) => i === 0 || s.to >= a[i - 1].to) &&
     r.steps.filter((s: any) => s.to != null).at(-1)?.to === r.water &&
-    r.source && ['author', 'title', 'url'].every(k => typeof r.source[k] === 'string');
+    r.source && ['author', 'title', 'url'].every(k => typeof r.source[k] === 'string') &&
+    // Source links become clickable; only https (or none) is allowed, never javascript:/data:/intent: etc.
+    (r.source.url === '' || /^https:\/\/[^\s]+$/.test(r.source.url));
 }
 export function importRecipes(raw: string, existing: Recipe[]): Recipe[] {
   const file = JSON.parse(raw);

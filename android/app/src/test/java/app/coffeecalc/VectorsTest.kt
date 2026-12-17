@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import app.coffeecalc.domain.valid
 import java.io.File
 
 /** Same vectors as web/src/lib/domain.test.ts: both implementations must agree. */
@@ -127,6 +128,7 @@ class VectorsTest {
         val list = app.coffeecalc.domain.parseCommunity(raw, catalog.brew.recipes, catalog.brew.methods)
         assertEquals(listOf("community-x-1"), list.map { it.id })
         assertFalse(list.single().verified)
+        assertFalse(ok.copy(source = ok.source.copy(url = "javascript:alert(1)")).valid(catalog.brew.methods))
         val url = app.coffeecalc.domain.suggestUrl(catalog.brew.recipes.first { it.timeSec >= 3600 })
         assertTrue(url, url.contains("template=recipe.yml") && Regex("time=\\d+%3A\\d{2}%3A\\d{2}").containsMatchIn(url))
     }

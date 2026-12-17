@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import app.coffeecalc.domain.num
 import app.coffeecalc.domain.suggestUrl
+import app.coffeecalc.domain.reportUrl
 import androidx.compose.material3.OutlinedButton
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
@@ -287,7 +288,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                 Section(stringResource(R.string.source)) {
                     if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed")
                     Text("${base.source.author} — ${base.source.title}")
-                    if (base.source.url.isNotEmpty()) TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                    if (base.source.url.startsWith("https://")) TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(base.source.url)))
                     }) { Text(base.source.url, maxLines = 1) }
 
@@ -313,6 +314,13 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                             }
                         }
                         if (savedNote) Text(savedText, Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.primary)
+                    }
+                    if (id.startsWith("community-")) {
+                        OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
+                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(reportUrl(base))))
+                        }, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.report)) }
+                        Text(stringResource(R.string.suggest_hint), Modifier.padding(top = 4.dp, bottom = 8.dp),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (id.startsWith("mine-")) {
                         OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {

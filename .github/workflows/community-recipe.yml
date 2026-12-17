@@ -64,4 +64,9 @@ jobs:
               --body "Adds \`$id\` from #$N. It stays \`verified: false\` until a maintainer checks the source. Closes #$N."
             pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
             gh issue comment "$N" --body "Thanks! The recipe passed the checks and is waiting for review in #$pr."
+          else
+            # The issue was edited after the PR opened: never let a reviewed PR change silently.
+            # Back to draft (cannot be merged) until a maintainer re-reviews and marks it ready.
+            gh pr ready "$pr" --undo || true
+            gh pr comment "$pr" --body "The submitter edited #$N, so this PR now holds commit $(git rev-parse --short HEAD). It is a draft again: review the new diff, then mark it ready."
           fi

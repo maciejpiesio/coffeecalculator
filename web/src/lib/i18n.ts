@@ -39,6 +39,7 @@ const dict = {
   refresh: { pl: 'Odśwież teraz', en: 'Refresh now' },
   communityCount: { pl: 'Przepisów: ', en: 'Recipes: ' },
   communityError: { pl: 'Nie udało się pobrać. Używam ostatniej kopii.', en: 'Download failed. Using the last copy.' },
+  report: { pl: 'Zgłoś problem z przepisem', en: 'Report a problem with this recipe' },
   suggest: { pl: 'Zaproponuj do katalogu', en: 'Suggest to the catalogue' },
   suggestHint: { pl: 'Otwiera formularz na GitHubie (potrzebne konto) wypełniony tym przepisem.', en: 'Opens a GitHub form (account needed) filled in with this recipe.' },
   showAll: { pl: 'Pokaż wszystkie', en: 'Show all' },

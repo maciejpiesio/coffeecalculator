@@ -230,6 +230,7 @@ Android Expressive rule: shapes and shape morphing belong to interactive element
 - `.github/workflows/community-recipe.yml` runs `scripts/community/issue-to-recipe.mjs` on the issue body, which it passes through env vars only. On bad input it comments what to fix. Otherwise it runs the web tests and opens or updates the PR `community/issue-<n>`, which closes the issue on merge.
   - The repo setting "Allow GitHub Actions to create pull requests" must stay on.
   - PRs created with `GITHUB_TOKEN` do not trigger CI. The workflow runs the data tests itself before it opens the PR.
+- Problems with community recipes are reported through `.github/ISSUE_TEMPLATE/report.yml` (label `recipe-report`, no bot). Community recipes show a "Report a problem" button that prefills `recipe_id`. A maintainer fixes or removes the entry in `shared/community/recipes.json`.
 - Reviewed recipes live in `shared/community/recipes.json`, outside `shared/data`, so they are **not** bundled.
   - Ids are `community-<slug>-<issue>`. They are always treated as `verified: false`.
   - A maintainer may move a checked recipe into `methods.json`.

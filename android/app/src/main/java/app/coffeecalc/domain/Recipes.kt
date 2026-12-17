@@ -8,7 +8,9 @@ fun Recipe.valid(methods: List<Method>): Boolean = id.isNotBlank() && methods.an
     tempC.isFinite() && grindUm.size == 2 && grindUm.all { it > 0 } && grindUm[0] <= grindUm[1] && timeSec > 0 && steps.isNotEmpty() &&
     steps.all { it.at in 0..timeSec && (it.to == null || it.to.isFinite() && it.to >= 0) } &&
     steps.zipWithNext().all { (a,b) -> a.at <= b.at } &&
-    steps.mapNotNull { it.to }.let { it.lastOrNull() == water && it.zipWithNext().all { (a,b) -> a <= b } }
+    steps.mapNotNull { it.to }.let { it.lastOrNull() == water && it.zipWithNext().all { (a,b) -> a <= b } } &&
+    // Source links open in a browser intent; only https (or none) is allowed.
+    (source.url.isEmpty() || Regex("^https://\\S+$").matches(source.url))
 
 @Serializable
 data class RecipeFile(val version: Int, val recipes: List<Recipe>)
