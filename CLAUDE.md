@@ -1,4 +1,4 @@
-# CLAUDE.md: Coffee Calculator
+# CLAUDE.md: Dial (coffee calculator)
 
 This is a monorepo with two apps that share one data set:
 - **web/**: a SvelteKit PWA, hosted on the Hostinger VPS (optional GitHub Pages workflow).
@@ -198,6 +198,26 @@ Android Expressive rule: shapes and shape morphing belong to interactive element
   - `PredictiveBackHandler` scales the screen with the back gesture.
   - Haptics on timer toggle and save.
 - My recipes: `ContainedLoadingIndicator` while import/export runs on `Dispatchers.IO`. The web must work in light and dark mode (`prefers-color-scheme`).
+
+## Brand and release
+
+- The product name is **Dial** ("Coffee, measured."). The repo and the Kotlin package keep the old names (`coffeecalculator`, `app.coffeecalc`).
+- `applicationId` is `app.dial.coffee`. Never change it after a release, or installs cannot update.
+  - Debug builds use the suffix `.debug`, so they install next to the release build.
+- Logo: a ring with a red arc (a dial set to one third) and a centre knob. Sources are in `docs/brand/`: `icon.svg`, `mark.svg`, `mark-light.svg`, plus rendered `hero.png`, `wordmark.png` and `icon-512.png`.
+  - Android has an adaptive icon (`drawable/ic_launcher*.xml`) with a monochrome layer for themed icons.
+  - The web uses `web/static/icon.svg`, and the header shows the mark inline.
+- Distribution is GitHub Releases, which Obtainium tracks. The README has the Obtainium badge. Google Play comes later.
+- Release signing:
+  - The keystore is `~/.config/dial/dial-release.jks`. Its passwords are in `android/keystore.properties` (gitignored).
+  - **Back both up.** A lost key means users must uninstall to update.
+  - Without the properties file, release builds are unsigned.
+- To release:
+  1. Bump `versionCode` and `versionName` in `android/app/build.gradle.kts`.
+  2. Commit and push.
+  3. Run `scripts/release.sh`. It tests, builds, verifies the signature and runs `gh release create v<version>` with `dial-<version>.apk`.
+- R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
+  - Test every release build on a device. Unit tests do not catch R8 problems.
 
 ## Deploy (web → Hostinger VPS)
 

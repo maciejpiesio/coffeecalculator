@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kalkulator kawy</string>
+    <string name="app_name">Dial</string>
     <string name="brew">Parzenie</string>
     <string name="water">Woda</string>
     <string name="mine">Moje</string>

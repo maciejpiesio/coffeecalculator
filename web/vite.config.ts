@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       kit: { adapterFallback: '404.html' },
       manifest: {
-        name: 'Coffee Calculator',
-        short_name: 'Coffee',
+        name: 'Dial — Coffee, measured',
+        short_name: 'Dial',
         theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',
