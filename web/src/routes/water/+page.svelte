@@ -39,7 +39,7 @@
     {/each}
     <button aria-pressed={pick === 'custom'} onclick={() => (pick = 'custom')}><strong>{tr(L, 'custom')}</strong></button>
   </div>
-  {#if cur}<p class="muted">{cur.note[L]} · <a href={cur.source.url} target="_blank" rel="noopener">{cur.source.author} ↗</a></p>{/if}
+  {#if cur}<p class="muted">{cur.note[L]} · {#if cur.source.url}<a href={cur.source.url} target="_blank" rel="noopener">{cur.source.author} ↗</a>{:else}{cur.source.author}{/if}</p>{/if}
 </section>
 
 <section class="rule inputs">

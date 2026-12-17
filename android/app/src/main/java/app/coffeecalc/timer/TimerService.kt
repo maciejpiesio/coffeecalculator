@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -79,7 +80,8 @@ class TimerService : Service() {
             .setStyle(style)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setRequestPromotedOngoing(true)
+            // Live Update request; SDK 36 has no setter, this is the extra NotificationCompat sets.
+            .addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
             .setShortCriticalText("%d:%02d".format(remaining / 60, remaining % 60))
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, getString(R.string.stop), stopIntent).build())

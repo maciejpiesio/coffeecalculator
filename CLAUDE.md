@@ -17,8 +17,8 @@ shared/
   data/water.json        # molar masses, 1000 ppm concentrates, water recipes (GH/KH)
   test-vectors/*.json    # input → expected output; BOTH implementations must pass them
 web/                     # SvelteKit 3 + Svelte 5 (runes), adapter-static, @vite-pwa/sveltekit
-android/                 # single :app module, Kotlin 2.2, AGP 8.13, Compose BOM + material3 1.4
-.github/workflows/ci.yml # web: test/check/build → Pages; android: gradle test assembleDebug
+android/                 # single :app module, AGP 9.5.3 (built-in Kotlin 2.5), Gradle 9.7.1, Compose BOM 2026.12 + material3 1.5
+.github/workflows/ci.yml # web: test/check/build → Pages; android: ./gradlew testDebugUnitTest assembleDebug
 ```
 
 ## The golden rule: logic exists twice, data and vectors once
@@ -123,13 +123,25 @@ Other conventions:
 
 ## Android (android/)
 
-- `minSdk = targetSdk = compileSdk = 36` (Android 16). This was the user's choice, so no compatibility code is needed.
+- `minSdk = targetSdk = 36` (Android 16). This was the user's choice, so no compatibility code is needed.
+- `compileSdk { version = release(37) { minorApiLevel = 1 } }`. Compose 1.13 and material3 1.5 require compileSdk 37.1 and AGP ≥ 9.1.
+  - material3 1.4 is not an option: its Expressive APIs (`MaterialExpressiveTheme`, `ToggleButton`, `ButtonGroupDefaults`, `LargeFlexibleTopAppBar`, `LinearWavyProgressIndicator`, `MotionScheme`) are `internal` there.
+- AGP 9 has **built-in Kotlin**. Do not apply `org.jetbrains.kotlin.android`. Only the `plugin.compose` and `plugin.serialization` plugins are applied, both at 2.5.0.
+- Kotlin 2.5 pitfalls:
+  - A constructor parameter named `context` that is used inside member functions must be a `val`. Otherwise it resolves to the stdlib `context()` function.
+  - Property `var x` with `private set` clashes with a hand-written `fun setX()`. Name such functions `updateX()`.
 - Shared data is served as assets straight from `../../shared/data` (`sourceSets["main"].assets.srcDir`). Do not copy the JSON files into `android/`.
 - Unit tests read `../../shared` relative to the module dir. Gradle runs tests with working dir `android/app`.
-- **There is no Gradle wrapper jar in the repo** (no local JDK or SDK when this was written). CI uses `gradle/actions/setup-gradle` with Gradle 8.14.3 and runs `gradle test assembleDebug`. Locally, install JDK 17+ and the Android SDK, then:
-  1. Run `gradle wrapper` once inside `android/`, and commit the wrapper.
-  2. Run `./gradlew test assembleDebug`.
-- **The Android code has never been compiled.** It was written without a toolchain. Expect compile fixes on the first build, most likely in the Expressive APIs (`ToggleButton`, `ButtonGroupDefaults`, `ShortNavigationBar`, `LargeFlexibleTopAppBar`, `LinearWavyProgressIndicator`, `MaterialExpressiveTheme`, `MotionScheme.expressive()`) and in `Notification.ProgressStyle`. Fix them against the actual library versions; do not downgrade the design.
+- Local build on this Mac. The toolchain was installed with Homebrew: `openjdk@17`, `android-commandlinetools`, SDK platforms 36 / 37.0 / 37.1, build-tools 36.0.0 / 37.0.0, platform-tools.
+  ```
+  cd android
+  export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+  ./gradlew testDebugUnitTest assembleDebug      # APK: app/build/outputs/apk/debug/app-debug.apk
+  ```
+  `local.properties` (gitignored) sets `sdk.dir=/opt/homebrew/share/android-commandlinetools`.
+  Use `testDebugUnitTest`, not `test`: `test` also compiles the release variant (R8), which is slow.
+- `Notification.Builder.setRequestPromotedOngoing` does not exist in SDK 36/37.1 stubs. The timer sets the extra `android.requestPromotedOngoing` instead, which is what `NotificationCompat` does.
+- The app compiles and the unit tests pass (4/4). It has **not been run on a device or emulator yet**.
 
 Structure (`app/src/main/java/app/coffeecalc/`):
 - `MainActivity.kt` holds `Dest` (sealed navigation keys) and a back stack as a `mutableStateListOf`. This follows the Navigation 3 model without the dependency. `ShortNavigationBar` has 4 tabs: Brew, Water, Mine, Settings.
@@ -185,7 +197,7 @@ How the server is set up:
 ## Status / not done yet
 
 Things that are not built or not verified yet:
-- The Android code has never been compiled or run. See above.
+- The Android app builds, but it has not been run on a device or emulator yet.
 - The web UI has not been checked visually in a browser yet. The Chrome extension was offline; only HTTP 200 checks on all routes passed.
 - Lance Hedrick YouTube transcripts were not pulled. Use the `youtube-transcriber` skill to confirm the soup timings.
 - The Android timer runs only while the process lives (`START_NOT_STICKY`). There is no restore after process death.

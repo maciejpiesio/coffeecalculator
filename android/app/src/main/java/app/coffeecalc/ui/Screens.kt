@@ -96,18 +96,18 @@ fun SettingsScreen(state: AppState) {
             })
         }
         Section(stringResource(R.string.units)) {
-            Choice(listOf(Units.METRIC to stringResource(R.string.metric), Units.IMPERIAL to stringResource(R.string.imperial)), state.units, state::setUnits)
+            Choice(listOf(Units.METRIC to stringResource(R.string.metric), Units.IMPERIAL to stringResource(R.string.imperial)), state.units, state::updateUnits)
         }
         Section(stringResource(R.string.hardness_unit)) {
-            Choice(listOf(Hardness.PPM to "ppm", Hardness.DH to "°dH", Hardness.GPG to "gpg"), state.hardness, state::setHardness)
+            Choice(listOf(Hardness.PPM to "ppm", Hardness.DH to "°dH", Hardness.GPG to "gpg"), state.hardness, state::updateHardness)
         }
         Section(stringResource(R.string.grinder)) {
-            Choice(state.catalog.grind.grinders.map { it.id to it.name }, state.grinder, state::setGrinder)
+            Choice(state.catalog.grind.grinders.map { it.id to it.name }, state.grinder, state::updateGrinder)
         }
         Section {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.dynamic_color), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Switch(state.dynamicColor, state::setDynamicColor)
+                Switch(state.dynamicColor, state::updateDynamicColor)
             }
         }
     }

@@ -15,7 +15,7 @@ import app.coffeecalc.domain.json
 enum class Hardness { PPM, DH, GPG }
 
 /** Settings + custom recipes in SharedPreferences, exposed as Compose state. */
-class AppState(context: Context) {
+class AppState(private val context: Context) {
     private val prefs = context.getSharedPreferences("cc", Context.MODE_PRIVATE)
     private fun asset(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
 
@@ -34,10 +34,10 @@ class AppState(context: Context) {
         prefs.getString("mine", null)?.let { addAll(json.decodeFromString<List<Recipe>>(it)) }
     }
 
-    fun setUnits(v: Units) { units = v; prefs.edit { putString("units", v.name) } }
-    fun setGrinder(v: String) { grinder = v; prefs.edit { putString("grinder", v) } }
-    fun setHardness(v: Hardness) { hardness = v; prefs.edit { putString("hardness", v.name) } }
-    fun setDynamicColor(v: Boolean) { dynamicColor = v; prefs.edit { putBoolean("dynamic", v) } }
+    fun updateUnits(v: Units) { units = v; prefs.edit { putString("units", v.name) } }
+    fun updateGrinder(v: String) { grinder = v; prefs.edit { putString("grinder", v) } }
+    fun updateHardness(v: Hardness) { hardness = v; prefs.edit { putString("hardness", v.name) } }
+    fun updateDynamicColor(v: Boolean) { dynamicColor = v; prefs.edit { putBoolean("dynamic", v) } }
     fun addMine(r: Recipe) { mine.add(r); saveMine() }
     fun removeMine(r: Recipe) { mine.remove(r); saveMine() }
     private fun saveMine() = prefs.edit { putString("mine", json.encodeToString(mine.toList())) }
