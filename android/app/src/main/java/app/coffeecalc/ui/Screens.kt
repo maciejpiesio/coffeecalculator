@@ -69,7 +69,8 @@ private fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, inde
         },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!r.verified) Badge(stringResource(R.string.unverified))
+                if (r.id.startsWith("community-")) Badge(stringResource(R.string.community_badge))
+                else if (!r.verified) Badge(stringResource(R.string.unverified))
                 trailing()
             }
         },
@@ -91,7 +92,7 @@ fun BrewScreen(state: AppState, onOpen: (String) -> Unit) {
             if (inGroup.isEmpty()) return@forEach
             item("group-${g.id}") { Section(g.name.of(l)) {} }
             inGroup.forEach { m ->
-                val list = c.recipes.filter { it.method == m.id }
+                val list = (c.recipes + state.communityVisible).filter { it.method == m.id }
                 val open = m.id in expanded
                 item("method-${m.id}") {
                     val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
@@ -180,6 +181,26 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
         Section(stringResource(R.string.units)) { UnitsChoice(state) }
         Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
         Section(stringResource(R.string.grinder)) { GrinderList(state) }
+        Section(stringResource(R.string.community)) {
+            Hint(stringResource(R.string.community_hint))
+            val scope = rememberCoroutineScope()
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.community_on), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Switch(state.communityEnabled, { on -> state.updateCommunityEnabled(on); if (on) scope.launch { state.refreshCommunity(force = true) } })
+            }
+            if (state.communityEnabled) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(shapes = ButtonDefaults.shapes(), enabled = !state.communityLoading, onClick = { scope.launch { state.refreshCommunity(force = true) } }) {
+                    Text(stringResource(R.string.refresh))
+                }
+                if (state.communityLoading) ContainedLoadingIndicator(Modifier.size(40.dp))
+                else Text(
+                    if (state.communityError) stringResource(R.string.community_error)
+                    else stringResource(R.string.community_count, state.community.size,
+                        if (state.communityAt == 0L) "—" else java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(state.communityAt))),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Section(stringResource(R.string.methods)) { Hint(stringResource(R.string.methods_hint)); MethodList(state) }
         Section {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {

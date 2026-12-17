@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,8 @@ fun Root(state: AppState) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun App(state: AppState, onOnboarding: () -> Unit) {
+    // Opt-in only: refreshCommunity() returns at once unless community recipes are turned on (and a day has passed).
+    LaunchedEffect(state.communityEnabled) { state.refreshCommunity() }
     val stack = remember { mutableStateListOf<Dest>(Dest.Brew) }
     val top = stack.last()
     BackHandler(stack.size > 1) { stack.removeAt(stack.lastIndex) }

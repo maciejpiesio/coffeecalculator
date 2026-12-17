@@ -6,6 +6,8 @@
   import { tr } from '#lib/i18n.ts';
   import { fmt } from '#lib/units.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
+  import { communityRecipes } from '#lib/community.svelte.ts';
+  const all = $derived([...recipes, ...communityRecipes()]);
   const visible = $derived(methods.filter((m) => !settings.hidden.includes(m.id)));
 </script>
 
@@ -16,7 +18,7 @@
   <section class="rule">
     <h2>{g.name[settings.lang]}</h2>
     {#each visible.filter((m) => m.group === g.id) as m}
-      {@const list = recipes.filter((r) => r.method === m.id)}
+      {@const list = all.filter((r) => r.method === m.id)}
       <details class="method hair">
         <summary>
           <MethodIcon d={m.icon} />
@@ -30,7 +32,7 @@
               <a href={resolve('/recipe') + '?id=' + r.id}>
                 <span>{r.name[settings.lang]}</span>
                 <span class="meta">1:{fmt(ratioOf(r), 1)} · {r.source.author}</span>
-                {#if !r.verified}<span class="badge">{tr(settings.lang, 'unverified')}</span>{/if}
+                {#if r.id.startsWith('community-')}<span class="badge">{tr(settings.lang, 'communityBadge')}</span>{:else if !r.verified}<span class="badge">{tr(settings.lang, 'unverified')}</span>{/if}
               </a>
             </li>
           {/each}

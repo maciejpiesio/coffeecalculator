@@ -106,3 +106,31 @@ describe('validation and portable recipes', () => {
     expect(result[1].source).toEqual(r.source);
   });
 });
+
+
+import communityFile from '../../../shared/community/recipes.json';
+import { parseCommunity, suggestUrl } from './community';
+import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
+describe('community recipes', () => {
+  it('every entry in shared/community/recipes.json is valid, community-prefixed and unique', () => {
+    expect(parseCommunity(communityFile)).toHaveLength(communityFile.recipes.length);
+  });
+  it('drops invalid, catalog-shadowing and duplicate entries, and never trusts verified', () => {
+    const ok = { ...recipes[0], id: 'community-x-1', verified: true };
+    const list = parseCommunity({ version: 1, recipes: [ok, ok, { ...recipes[0] }, { id: 'community-bad' }] });
+    expect(list.map(r => r.id)).toEqual(['community-x-1']);
+    expect(list[0].verified).toBe(false);
+    expect(() => parseCommunity({ recipes: [] })).toThrow();
+  });
+  it('the suggest link round-trips through the issue form parser', () => {
+    for (const r of recipes) {
+      const q = new URL(suggestUrl(r)).searchParams;
+      const labels: Record<string, string> = { method: 'Method', name_pl: 'Name (Polish)', name_en: 'Name (English)', dose: 'Coffee (g)', water: 'Water (g)', ice: 'Ice (g)', temp: 'Water temperature (°C)', grind: 'Grind range (µm)', time: 'Total time (m:ss)', steps: 'Steps', author: 'Recipe author', source: 'Source link' };
+      const body = Object.entries(labels).map(([k, label]) => `### ${label}\n\n${q.get(k) || '_No response_'}`).join('\n\n');
+      const { recipe, errors } = toRecipe(parseForm(body), 5, 'me');
+      expect(errors, r.id).toEqual([]);
+      expect([recipe.method, recipe.dose, recipe.water, recipe.timeSec, recipe.steps.length]).toEqual([r.method, r.dose, r.water, r.timeSec, r.steps.length]);
+      expect(validRecipe(recipe)).toBe(true);
+    }
+  });
+});

@@ -8,9 +8,11 @@
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import Timer from '#lib/Timer.svelte';
+  import { community } from '#lib/community.svelte.ts';
+  import { suggestUrl } from '#lib/community.ts';
 
   const id = page.url.searchParams.get('id');
-  const base: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id);
+  const base: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
   const method = base && methodById(base.method);
   const L = $derived(settings.lang);
   const U = $derived(settings.units);
@@ -90,6 +92,9 @@
     <p class="label">{tr(L, 'source')}</p>
     <p>{base.source.author} — {#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
     <div class="save"><input class="name" placeholder={tr(L, 'name')} bind:value={saveName} /><button disabled={!valid} onclick={saveMine}>{tr(L, 'saveMine')}</button></div>
+    {#if base.id.startsWith('mine-')}
+      <p class="suggest"><a class="button" href={suggestUrl(base)} target="_blank" rel="noopener">{tr(L, 'suggest')} ↗</a> <span class="muted">{tr(L, 'suggestHint')}</span></p>
+    {/if}
   </section>
 {/if}
 
@@ -105,6 +110,9 @@
   .accent { color: var(--accent); }
   .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
   .facts p:not(.label) { color: var(--muted); margin: 4px 0 0; }
+  .suggest { margin-top: 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .suggest .button { border: 1px solid var(--line); padding: 10px 16px; font-weight: 600; text-decoration: none; }
+  .suggest .muted { color: var(--muted); font-size: 14px; }
   .save { display: flex; gap: 8px; width: 100%; max-width: 560px; margin-top: 16px; }
   .name { font-size: 17px; font-weight: 400; }
   .foot { display: grid; gap: 8px; justify-items: start; }

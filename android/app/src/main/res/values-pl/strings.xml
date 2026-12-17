@@ -72,4 +72,13 @@
     <string name="working">Pracuję…</string>
     <string name="show_all">Pokaż wszystkie</string>
     <string name="hide_all">Ukryj wszystkie</string>
+    <string name="community">Przepisy społeczności</string>
+    <string name="community_badge">społeczność</string>
+    <string name="community_hint">Opcjonalne. Po włączeniu aplikacja raz dziennie pobiera z GitHuba listę przepisów zatwierdzonych przez autora. GitHub widzi wtedy twój adres IP. Przepisy społeczności są oznaczone i niesprawdzone.</string>
+    <string name="community_on">Pobieraj przepisy społeczności</string>
+    <string name="refresh">Odśwież teraz</string>
+    <string name="community_count">Przepisów: %1$d · %2$s</string>
+    <string name="community_error">Nie udało się pobrać. Używam ostatniej kopii.</string>
+    <string name="suggest">Zaproponuj do katalogu</string>
+    <string name="suggest_hint">Otwiera formularz na GitHubie (potrzebne konto) wypełniony tym przepisem.</string>
 </resources>

@@ -222,6 +222,22 @@ Android Expressive rule: shapes and shape morphing belong to interactive element
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
 
+## Community recipes
+
+- Submissions go through the GitHub issue form `.github/ISSUE_TEMPLATE/recipe.yml` (label `recipe`).
+  - Its field ids are an API: the app's "Suggest to the catalogue" link prefills them (`suggestUrl` in `web/src/lib/community.ts` and `domain/Community.kt`).
+  - The method dropdown is generated from `methods.json`. Regenerate it when methods change.
+- `.github/workflows/community-recipe.yml` runs `scripts/community/issue-to-recipe.mjs` on the issue body, which it passes through env vars only. On bad input it comments what to fix. Otherwise it runs the web tests and opens or updates the PR `community/issue-<n>`, which closes the issue on merge.
+  - The repo setting "Allow GitHub Actions to create pull requests" must stay on.
+  - PRs created with `GITHUB_TOKEN` do not trigger CI. The workflow runs the data tests itself before it opens the PR.
+- Reviewed recipes live in `shared/community/recipes.json`, outside `shared/data`, so they are **not** bundled.
+  - Ids are `community-<slug>-<issue>`. They are always treated as `verified: false`.
+  - A maintainer may move a checked recipe into `methods.json`.
+- The apps download that file only when the user turns on "Community recipes" in Settings (default off). They fetch it from raw.githubusercontent.com at most once a day and cache the last good copy (localStorage `cc.community`, Android `filesDir/community.json`).
+  - `parseCommunity` drops invalid, duplicate or catalog-shadowing entries.
+  - Android declares `INTERNET` only for this download.
+- Tests cover the shipped file, the filtering, and a round trip from the suggest link through the issue parser for every catalog recipe.
+
 ## CI/CD
 
 - `.github/workflows/ci.yml` runs on every push and PR:

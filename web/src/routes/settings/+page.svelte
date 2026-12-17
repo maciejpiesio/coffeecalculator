@@ -1,6 +1,8 @@
 <script lang="ts">
   import { grinders, methods } from '#lib/data.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
+  import { community, refreshCommunity } from '#lib/community.svelte.ts';
+  const fmtDate = (t: number) => (t ? new Date(t).toLocaleString(settings.lang) : '—');
   import { settings } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   const L = $derived(settings.lang);
@@ -18,6 +20,22 @@
     <div class="seg">{#each ['ppm', 'dh', 'gpg'] as const as h}<button aria-pressed={settings.hardness === h} onclick={() => (settings.hardness = h)}>{h === 'dh' ? '°dH' : h}</button>{/each}</div></div>
   <div class="row hair"><span class="label">{tr(L, 'grinder')}</span>
     <select bind:value={settings.grinder}>{#each grinders as g}<option value={g.id}>{g.name}</option>{/each}</select></div>
+</section>
+
+<section class="rule methods">
+  <h2>{tr(L, 'community')}</h2>
+  <p class="muted">{tr(L, 'communityHint')}</p>
+  <label class="m hair">
+    <span></span><span>{tr(L, 'communityOn')}</span>
+    <input type="checkbox" checked={settings.community} onchange={(e) => { settings.community = e.currentTarget.checked; void refreshCommunity(true); }} />
+  </label>
+  {#if settings.community}
+    <p class="status">
+      <button onclick={() => refreshCommunity(true)} disabled={community.loading}>{tr(L, 'refresh')}</button>
+      <span class="muted">{community.loading ? '…' : tr(L, 'communityCount') + community.list.length + ' · ' + fmtDate(community.at)}</span>
+      {#if community.error}<span role="alert">{tr(L, 'communityError')}</span>{/if}
+    </p>
+  {/if}
 </section>
 
 <section class="rule methods">
@@ -40,6 +58,7 @@
   .methods { margin-top: 48px; }
   .muted { color: var(--muted); }
   .all { margin-bottom: 16px; }
+  .status { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
   .m { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 16px; padding: 12px 0; cursor: pointer; font-size: 17px; }
   .m input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--accent); }
   @media (max-width: 640px) { .row { grid-template-columns: 1fr; gap: 8px; } }

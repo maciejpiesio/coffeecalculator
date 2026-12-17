@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import app.coffeecalc.domain.num
+import app.coffeecalc.domain.suggestUrl
+import androidx.compose.material3.OutlinedButton
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.ceil
@@ -291,7 +293,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
 
                     OutlinedTextField(name, { name = it; savedNote = false }, label = { Text(stringResource(R.string.name)) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
-                    Row(Modifier.padding(top = 8.dp, bottom = 120.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box {
                             // Split button: the main action saves and opens My recipes; the menu offers "save and stay".
                             SplitButtonLayout(
@@ -312,6 +314,15 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                         }
                         if (savedNote) Text(savedText, Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.primary)
                     }
+                    if (id.startsWith("mine-")) {
+                        OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = {
+                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(suggestUrl(base))))
+                        }, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.suggest)) }
+                        Text(stringResource(R.string.suggest_hint), Modifier.padding(top = 4.dp, bottom = 8.dp),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    // Room for the floating toolbar.
+                    Spacer(Modifier.height(120.dp))
                 }
             }
 

@@ -1,0 +1,67 @@
+name: Community recipe
+
+# Turns a "New community recipe" issue (label: recipe) into a pull request that adds the recipe to
+# shared/community/recipes.json. Issue text reaches the scripts only through env vars, never through
+# shell interpolation. A maintainer reviews and merges; merging closes the issue.
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: community-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  recipe:
+    if: github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'recipe')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      N: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+        working-directory: web
+
+      - id: parse
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ERRORS_FILE: ${{ runner.temp }}/errors.md
+        run: node scripts/community/issue-to-recipe.mjs > "$RUNNER_TEMP/id.txt"
+
+      - name: Explain what to fix
+        if: failure() && steps.parse.outcome == 'failure'
+        run: |
+          { echo "Thanks! The recipe could not be added yet. Please edit the issue and fix:"; echo; cat "$RUNNER_TEMP/errors.md"; } \
+            | gh issue comment "$N" --body-file -
+
+      - name: Data-integrity tests
+        run: npm test
+        working-directory: web
+
+      - name: Open or update the pull request
+        run: |
+          id=$(cat "$RUNNER_TEMP/id.txt")
+          branch="community/issue-$N"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add shared/community/recipes.json
+          git commit -m "feat(community): add $id (#$N)"
+          git push -f origin "$branch"
+          pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
+          if [ -z "$pr" ]; then
+            gh pr create --head "$branch" --title "Community recipe: $id" \
+              --body "Adds \`$id\` from #$N. It stays \`verified: false\` until a maintainer checks the source. Closes #$N."
+            pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
+            gh issue comment "$N" --body "Thanks! The recipe passed the checks and is waiting for review in #$pr."
+          fi

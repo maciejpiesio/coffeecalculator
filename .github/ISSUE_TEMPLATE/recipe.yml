@@ -1,0 +1,96 @@
+# Community recipe submission. Field ids are used by the app's "Suggest to catalogue" link (query-string prefill)
+# and by scripts/community/issue-to-recipe.mjs. Keep labels and ids in sync with that script.
+# The method list is generated from shared/data/methods.json; regenerate it when methods change.
+name: New community recipe
+description: Suggest a brew recipe. A bot turns it into a pull request for review.
+title: "Recipe: "
+labels: [recipe]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Weights are in grams and temperatures in °C. Every recipe needs a source: a link, or "own" for your own recipe.
+        A bot checks the values and opens a pull request. A maintainer reviews it before it reaches the app.
+  - type: dropdown
+    id: method
+    attributes:
+      label: Method
+      options:
+        - v60
+        - kalita
+        - chemex
+        - origami
+        - orea
+        - april
+        - melitta
+        - aeropress
+        - frenchpress
+        - clever
+        - switch
+        - siphon
+        - phin
+        - oxo
+        - espresso
+        - moka
+        - coldbrew
+        - iced
+    validations: { required: true }
+  - type: input
+    id: name_pl
+    attributes: { label: Name (Polish), placeholder: "Mój V60 na 2 filiżanki" }
+    validations: { required: true }
+  - type: input
+    id: name_en
+    attributes: { label: Name (English), placeholder: "My two-cup V60" }
+    validations: { required: true }
+  - type: input
+    id: dose
+    attributes: { label: Coffee (g), placeholder: "18" }
+    validations: { required: true }
+  - type: input
+    id: water
+    attributes: { label: Water (g), description: "Total water. For espresso: yield in the cup.", placeholder: "300" }
+    validations: { required: true }
+  - type: input
+    id: ice
+    attributes: { label: Ice (g), description: "Only for iced recipes." }
+  - type: input
+    id: temp
+    attributes: { label: Water temperature (°C), placeholder: "94" }
+    validations: { required: true }
+  - type: input
+    id: grind
+    attributes: { label: Grind range (µm), placeholder: "600-800" }
+    validations: { required: true }
+  - type: input
+    id: time
+    attributes: { label: Total time (m:ss), placeholder: "3:00" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: |
+        One step per line: `m:ss | grams poured so far (or empty) | text`. Write the text as `Polish // English`, or in one language.
+        The last step that has grams must equal the total water.
+      placeholder: |
+        0:00 | 40 | Bloom, swirl // Bloom, swirl
+        0:45 | 180 | Pour slowly in circles // Pour slowly in circles
+        1:30 | 300 | Pour to the top // Pour to the top
+        3:00 |  | Drawdown done // Drawdown done
+    validations: { required: true }
+  - type: input
+    id: author
+    attributes: { label: Recipe author, placeholder: "James Hoffmann, or your name" }
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes: { label: Source link, description: 'A URL, or "own" for your own recipe.', placeholder: "https://…" }
+    validations: { required: true }
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License
+      options:
+        - label: I agree that this recipe is published under the project's GPL-3.0 license.
+          required: true

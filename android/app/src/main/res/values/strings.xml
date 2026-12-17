@@ -72,4 +72,13 @@
     <string name="working">Working…</string>
     <string name="show_all">Show all</string>
     <string name="hide_all">Hide all</string>
+    <string name="community">Community recipes</string>
+    <string name="community_badge">community</string>
+    <string name="community_hint">Optional. When on, the app downloads the list of maintainer-approved recipes from GitHub once a day. GitHub then sees your IP address. Community recipes are labelled and unverified.</string>
+    <string name="community_on">Download community recipes</string>
+    <string name="refresh">Refresh now</string>
+    <string name="community_count">Recipes: %1$d · %2$s</string>
+    <string name="community_error">Download failed. Using the last copy.</string>
+    <string name="suggest">Suggest to the catalogue</string>
+    <string name="suggest_hint">Opens a GitHub form (account needed) filled in with this recipe.</string>
 </resources>

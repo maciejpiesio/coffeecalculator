@@ -12,6 +12,8 @@ import app.coffeecalc.domain.Units
 import app.coffeecalc.domain.WaterCalc
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.valid
+import app.coffeecalc.domain.COMMUNITY_URL
+import app.coffeecalc.domain.parseCommunity
 
 enum class Hardness { PPM, DH, GPG }
 
@@ -92,7 +94,52 @@ class AppState(private val context: Context) {
     fun addMine(r: Recipe) = replaceMine(mine.toList() + r)
     fun removeMine(r: Recipe) = replaceMine(mine.toList() - r)
 
+    // Community recipes: opt-in. The last good download is cached in filesDir and refreshed at most once a day.
+    var communityEnabled by mutableStateOf(setting("community", false) { prefs.getBoolean("community", false) })
+        private set
+    val community = mutableStateListOf<Recipe>()
+    var communityAt by mutableStateOf(prefs.getLong("community.at", 0L))
+        private set
+    var communityLoading by mutableStateOf(false)
+        private set
+    var communityError by mutableStateOf(false)
+        private set
+    private val communityCache get() = java.io.File(context.filesDir, "community.json")
+    init {
+        runCatching { community.addAll(parseCommunity(communityCache.readText(), catalog.brew.recipes, catalog.brew.methods)) }
+    }
+    /** Recipes visible right now: the cached list, or nothing when the option is off. */
+    val communityVisible: List<Recipe> get() = if (communityEnabled) community else emptyList()
+
+    fun updateCommunityEnabled(v: Boolean) {
+        if (!blocked && runCatching { prefs.edit().putBoolean("community", v).commit() }.getOrDefault(false)) communityEnabled = v else storageError = true
+    }
+
+    suspend fun refreshCommunity(force: Boolean = false) {
+        if (!communityEnabled || communityLoading) return
+        if (!force && System.currentTimeMillis() - communityAt < 24 * 60 * 60 * 1000L) return
+        communityLoading = true
+        communityError = false
+        try {
+            val raw = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val c = java.net.URL(COMMUNITY_URL).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 10_000; c.readTimeout = 10_000; c.useCaches = false
+                try { check(c.responseCode == 200); c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
+            }
+            val list = parseCommunity(raw, catalog.brew.recipes, catalog.brew.methods)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { communityCache.writeText(raw) }
+            community.clear(); community.addAll(list)
+            communityAt = System.currentTimeMillis()
+            prefs.edit().putLong("community.at", communityAt).apply()
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {
+            communityError = true // keep the last good copy
+        } finally {
+            communityLoading = false
+        }
+    }
+
     fun recipe(id: String) = catalog.brew.recipes.firstOrNull { it.id == id } ?: mine.firstOrNull { it.id == id }
+        ?: community.firstOrNull { it.id == id }
 
     /** Last opened recipe, shown by the home screen widget. */
     var lastRecipeId: String?

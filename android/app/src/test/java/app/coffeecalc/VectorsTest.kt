@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.io.File
 
@@ -114,6 +115,20 @@ class VectorsTest {
         val raw = app.coffeecalc.domain.json.encodeToString(app.coffeecalc.domain.RecipeFile(1, listOf(r)))
         val imported = app.coffeecalc.domain.importRecipes(raw, emptyList(), catalog.brew.methods, catalog.brew.recipes).single()
         assertTrue(imported.id.startsWith("mine-"))
+    }
+
+    @Test fun communityFileAndFiltering() {
+        val shipped = java.io.File("../../shared/community/recipes.json").readText()
+        val count = kotlinx.serialization.json.Json.parseToJsonElement(shipped).jsonObject.getValue("recipes").jsonArray.size
+        assertEquals(count, app.coffeecalc.domain.parseCommunity(shipped, catalog.brew.recipes, catalog.brew.methods).size)
+        val ok = catalog.brew.recipes.first().copy(id = "community-x-1", verified = true)
+        val enc = { r: app.coffeecalc.domain.Recipe -> app.coffeecalc.domain.json.encodeToString(app.coffeecalc.domain.Recipe.serializer(), r) }
+        val raw = "{\"version\":1,\"recipes\":[${enc(ok)},${enc(ok)},${enc(catalog.brew.recipes.first())},{\"id\":\"community-bad\"}]}"
+        val list = app.coffeecalc.domain.parseCommunity(raw, catalog.brew.recipes, catalog.brew.methods)
+        assertEquals(listOf("community-x-1"), list.map { it.id })
+        assertFalse(list.single().verified)
+        val url = app.coffeecalc.domain.suggestUrl(catalog.brew.recipes.first { it.timeSec >= 3600 })
+        assertTrue(url, url.contains("template=recipe.yml") && Regex("time=\\d+%3A\\d{2}%3A\\d{2}").containsMatchIn(url))
     }
 
     @Test fun catalogParses() {

@@ -5,6 +5,9 @@
   import { resolve } from '$app/paths';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { tr, type Key } from '#lib/i18n.ts';
+  import { refreshCommunity } from '#lib/community.svelte.ts';
+  // Opt-in only: does nothing unless community recipes are turned on in Settings.
+  $effect(() => { void refreshCommunity(); });
 
   let { children } = $props();
   const nav: [string, Key][] = [['/', 'brew'], ['/water', 'water'], ['/mine', 'mine'], ['/settings', 'settings']];

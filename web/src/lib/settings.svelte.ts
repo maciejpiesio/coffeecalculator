@@ -1,7 +1,7 @@
 import { grinders, methods, type Lang, type Recipe } from './data';
 import type { Units } from './units';
 import { validRecipe } from './recipes';
-type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[] };
+type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean };
 const KEY = 'cc.settings';
 const MINE = 'cc.mine';
 export const storageStatus = $state({ failed: false });
@@ -24,13 +24,14 @@ function backup(key: string, raw: string) {
   try { localStorage.setItem(key + '.damaged.' + Date.now(), raw); }
   catch { blocked.add(key); }
 }
-const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [] };
+const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [], community: false };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
   grinder: v => grinders.some(g => g.id === v),
   hardness: v => v === 'ppm' || v === 'dh' || v === 'gpg',
-  hidden: v => Array.isArray(v) && v.every(x => typeof x === 'string')
+  hidden: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
+  community: v => typeof v === 'boolean'
 };
 // Missing keys (older or newer formats) take defaults silently; only present-but-invalid values count as damage.
 export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
