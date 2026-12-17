@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,40 +14,43 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: web } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - run: npm test
       - run: npm run check
       - run: npm run build
         env:
+          # GitHub Pages serves the site under /<repo-name>/.
           BASE_PATH: /${{ github.event.repository.name }}
-      - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with: { path: web/build }
 
-  deploy-web:
-    # Pages needs a public repo (or a paid plan). Set repo variable PAGES_ENABLED=true once it is on.
-    if: github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
-    needs: web
+  android:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: android } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      # Release (R8) is built too, unsigned, so minification problems fail CI instead of crashing on devices.
+      - run: ./gradlew testDebugUnitTest assembleDebug assembleRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: app-debug, path: android/app/build/outputs/apk/debug/*.apk }
+
+  pages:
+    # Deploys only after both apps build and pass their tests.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [web, android]
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
+    concurrency: { group: pages, cancel-in-progress: false }
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
-
-  android:
-    runs-on: ubuntu-latest
-    defaults: { run: { working-directory: android } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew testDebugUnitTest assembleDebug
-      - uses: actions/upload-artifact@v4
-        with: { name: app-debug, path: android/app/build/outputs/apk/debug/*.apk }

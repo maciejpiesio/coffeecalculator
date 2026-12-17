@@ -8,7 +8,7 @@
 
 - **Android (Obtainium):** add this repository in [Obtainium](https://github.com/ImranR98/Obtainium). It installs the APK from GitHub Releases and keeps it updated.
 - **Android (manual):** download `dial-<version>.apk` from [Releases](https://github.com/maciejpiesio/coffeecalculator/releases/latest).
-- **Web:** <https://coffee.179-67-213-209.sslip.io/> works as an installable PWA.
+- **Web:** <https://maciejpiesio.github.io/coffeecalculator/> works as an installable PWA.
 
 The app needs Android 16 (API 36) or newer. Release builds are signed with a single key, `CN=Dial`, whose SHA-256 certificate digest starts with `01b4931766b03147`.
 

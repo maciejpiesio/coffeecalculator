@@ -16,8 +16,8 @@ export default defineConfig({
       manifest: {
         name: 'Dial — Coffee, measured',
         short_name: 'Dial',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#0a0a0a',
+        background_color: '#0a0a0a',
         display: 'standalone',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }]
       },

@@ -18,7 +18,7 @@ shared/
   test-vectors/*.json    # input → expected output; BOTH implementations must pass them
 web/                     # SvelteKit 3 + Svelte 5 (runes), adapter-static, @vite-pwa/sveltekit
 android/                 # single :app module, AGP 9.5.3 (built-in Kotlin 2.5), Gradle 9.7.1, Compose BOM 2026.12 + material3 1.5
-.github/workflows/ci.yml # web: test/check/build → Pages; android: ./gradlew testDebugUnitTest assembleDebug
+.github/workflows/ci.yml # web test/check/build + android tests, debug and release builds; on main, deploys GitHub Pages
 ```
 
 ## The golden rule: logic exists twice, data and vectors once
@@ -222,7 +222,15 @@ Android Expressive rule: shapes and shape morphing belong to interactive element
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
 
-## Deploy (web → Hostinger VPS)
+## CI/CD
+
+- `.github/workflows/ci.yml` runs on every push and PR:
+  - **web:** tests, svelte-check, and a build with `BASE_PATH=/<repo>`.
+  - **android:** unit tests plus debug and release (R8, unsigned) builds.
+- On `main`, the `pages` job deploys `web/build` to GitHub Pages at https://maciejpiesio.github.io/coffeecalculator/. It runs only after both jobs pass. The repo is public and Pages uses the "GitHub Actions" source.
+- Android releases are still made locally with `scripts/release.sh`. CI has no signing key. Moving releases into CI would mean storing the keystore as repo secrets.
+
+## Deploy (web → Hostinger VPS, secondary)
 
 The live site is https://coffee.179-67-213-209.sslip.io/. It is a free sslip.io subdomain that resolves to the VPS IP, and Let's Encrypt issues its certificate automatically.
 
@@ -250,7 +258,6 @@ Things that are not built or not verified yet:
 - The Android timer runs only while the process lives (`START_NOT_STICKY`). There is no restore after process death.
 - No Bluetooth scale (out of scope for v1).
 - Google Play needs: a developer account (user-side), release signing config, store listing and the `specialUse` declaration.
-- GitHub Pages is not available: the repo is private on a free plan (API returned HTTP 422). The web app is hosted on the VPS instead (see Deploy). The Pages jobs in CI stay off unless the repo variable `PAGES_ENABLED=true` is set.
 - Local Git object format is SHA-1 (GitHub Actions checkout fails on SHA-256 repos).
 - `shared/design-tokens.json` from the plan was not created. Colours are duplicated in `web/src/app.css` and `ui/Theme.kt`; keep them in sync by hand.
 - JSON Schema files from the plan were replaced by the data-integrity vitest.
