@@ -72,11 +72,11 @@ fun BrewScreen(state: AppState, onOpen: (String) -> Unit) {
     LazyColumn(Modifier.padding(horizontal = 24.dp)) {
         item { Title(stringResource(R.string.brew)) }
         c.groups.forEach { g ->
-            item(g.id) { Section(g.name.of(l)) {} }
+            item("group-${g.id}") { Section(g.name.of(l)) {} }
             c.methods.filter { it.group == g.id }.forEach { m ->
                 val list = c.recipes.filter { it.method == m.id }
                 val open = m.id in expanded
-                item(m.id) {
+                item("method-${m.id}") {
                     val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
                     Row(
                         Modifier.fillMaxWidth().animateItem()
@@ -91,13 +91,13 @@ fun BrewScreen(state: AppState, onOpen: (String) -> Unit) {
                         Icon(painterResource(R.drawable.ic_chevron), null, Modifier.rotate(turn))
                     }
                 }
-                if (open) items(list, key = { it.id }) { r ->
+                if (open) items(list, key = { "recipe-${it.id}" }) { r ->
                     Column(Modifier.animateItem().padding(start = 44.dp)) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         RecipeRow(r, state, onOpen)
                     }
                 }
-                item("${m.id}-rule") { HorizontalDivider(Modifier.animateItem(), color = MaterialTheme.colorScheme.outlineVariant) }
+                item("rule-${m.id}") { HorizontalDivider(Modifier.animateItem(), color = MaterialTheme.colorScheme.outlineVariant) }
             }
         }
         item { Spacer(Modifier.height(48.dp)) }

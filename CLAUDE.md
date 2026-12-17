@@ -223,3 +223,9 @@ Validation results for this change:
 - The PWA build reports duplicate precache entries; build succeeds, offline behavior still needs browser verification.
 - Storage recovery and write-failure paths have not received injected-storage integration tests. Cross-platform JSON uses the same fields and has domain round-trip tests; actual file exchange through both system pickers remains unverified.
 - The provenance commit already existed before the rest of this implementation. It was retained, so the six local commits do not follow the original proposed order. No push or VPS deployment was performed.
+
+Device follow-up (2026-12-17):
+- Phone unlocked; Polish method list and V60 recipe opened successfully.
+- Scrolling reproduced a crash: group `oxo` and method `oxo` shared a LazyColumn key. Group, method, recipe and divider keys now have distinct prefixes.
+- Rebuilt APK and 8 unit tests passed; installed fix. Scrolling past OXO to espresso/cold methods then succeeded without that crash.
+- Further UI testing paused to avoid racing with manual use of the phone. Timer, notifications and file-picker acceptance checks are still pending.
