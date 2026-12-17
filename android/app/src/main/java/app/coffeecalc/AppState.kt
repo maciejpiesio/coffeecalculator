@@ -29,12 +29,16 @@ class AppState(private val context: Context) {
     private fun <T> setting(key: String, fallback: T, read: () -> T): T = try { read() } catch (_: Exception) {
         storageError = true
         val raw = prefs.all[key]?.toString() ?: "null"
-        if (!prefs.edit().putString("$key.damaged.${System.currentTimeMillis()}", raw).commit()) blocked = true
+        // Back up and drop the bad value in one commit, or it is backed up again on every start.
+        if (!prefs.edit().putString("$key.damaged.${System.currentTimeMillis()}", raw).remove(key).commit()) blocked = true
         fallback
     }
-    private fun backup(raw: String) {
+    /** Backs up damaged mine data and stores [clean] in its place (null removes it). */
+    private fun backup(raw: String, clean: String?) {
         storageError = true
-        if (!prefs.edit().putString("mine.damaged.${System.currentTimeMillis()}", raw).commit()) blocked = true
+        val edit = prefs.edit().putString("mine.damaged.${System.currentTimeMillis()}", raw)
+        if (clean == null) edit.remove("mine") else edit.putString("mine", clean)
+        if (!edit.commit()) blocked = true
     }
     var units by mutableStateOf(setting("units", Units.METRIC) { Units.valueOf(prefs.getString("units", "METRIC")!!) })
         private set
@@ -49,9 +53,9 @@ class AppState(private val context: Context) {
             try {
                 val parsed = json.decodeFromString<List<kotlinx.serialization.json.JsonElement>>(raw)
                 val list = parsed.mapNotNull { runCatching { json.decodeFromString<Recipe>(it.toString()) }.getOrNull()?.takeIf { it.valid(catalog.brew.methods) } }.distinctBy { it.id }
-                if (list.size != parsed.size) backup(raw)
+                if (list.size != parsed.size) backup(raw, json.encodeToString(list))
                 addAll(list)
-            } catch (_: Exception) { backup(raw) }
+            } catch (_: Exception) { backup(raw, null) }
         }
     }
 

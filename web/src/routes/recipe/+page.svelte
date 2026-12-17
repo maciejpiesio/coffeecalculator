@@ -17,12 +17,15 @@
 
   let running = $state(false);
   let mode: Mode = $state('dose');
-  let ratio = $state(base ? Math.round(ratioOf(base) * 10) / 10 : 16);
+  const shownRatio = base ? Math.round(ratioOf(base) * 10) / 10 : 16;
+  let ratio = $state(shownRatio);
+  // The field shows 1 decimal; while it still holds the recipe's value, compute with the exact ratio (30 g → 500 g, not 501 g).
+  const r = $derived(base && Number(ratio) === shownRatio ? ratioOf(base) : Number(ratio));
   let input = $state(base ? fromGrams(base.dose, settings.units) : 15);
 
   const valueG = $derived(toGrams(Number(input), U));
-  const res = $derived(calc(mode, valueG, Number(ratio), method?.absorption ?? 2));
-  const valid = $derived(validBrew(valueG, Number(ratio), method?.absorption ?? 2));
+  const res = $derived(calc(mode, valueG, r, method?.absorption ?? 2));
+  const valid = $derived(validBrew(valueG, r, method?.absorption ?? 2));
   const scaled = $derived(base && valid ? scaleTo(base, res) : base);
 
   const grinder = $derived(grinders.find((g) => g.id === settings.grinder));

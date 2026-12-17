@@ -17,7 +17,9 @@
     const r = waterRecipes.find((w) => w.id === id);
     if (r) { gh = r.gh; kh = r.kh; }
   }
-  const valid = $derived(validWater(Number(gh), Number(kh), Number(liters), String(mode) === 'direct'));
+  // An empty number field binds to null, which Number() would turn into 0.
+  const n = (v: unknown) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+  const valid = $derived(validWater(n(gh), n(kh), n(liters), String(mode) === 'direct'));
   const cur = $derived(waterRecipes.find((w) => w.id === pick));
   const c = $derived(concentrate(Number(gh), Number(kh), Number(liters)));
   const d = $derived(direct(Number(gh), Number(kh), Number(liters)));

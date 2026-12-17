@@ -109,6 +109,13 @@ class VectorsTest {
         assertTrue(runCatching { app.coffeecalc.domain.importRecipes("{", first, catalog.brew.methods) }.isFailure)
     }
 
+    @Test fun importRenamesCatalogIds() {
+        val r = catalog.brew.recipes.first().let { it.copy(dose = it.dose + 1) }
+        val raw = app.coffeecalc.domain.json.encodeToString(app.coffeecalc.domain.RecipeFile(1, listOf(r)))
+        val imported = app.coffeecalc.domain.importRecipes(raw, emptyList(), catalog.brew.methods, catalog.brew.recipes).single()
+        assertTrue(imported.id.startsWith("mine-"))
+    }
+
     @Test fun catalogParses() {
         assertTrue(catalog.brew.recipes.all { r -> catalog.brew.methods.any { it.id == r.method } })
     }

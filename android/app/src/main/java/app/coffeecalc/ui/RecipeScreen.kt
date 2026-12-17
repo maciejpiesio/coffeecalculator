@@ -74,10 +74,13 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
     LaunchedEffect(id) { state.lastRecipeId = id; BrewWidget().updateAll(ctx) }
 
     var mode by remember { mutableStateOf(Mode.DOSE) }
-    var ratio by remember { mutableStateOf((base.ratio * 10).roundToInt() / 10.0) }
+    val shownRatio = (base.ratio * 10).roundToInt() / 10.0
+    var ratio by remember { mutableStateOf(shownRatio) }
+    // The field shows 1 decimal; while it still holds the recipe's value, compute with the exact ratio (30 g → 500 g, not 501 g).
+    val r = if (ratio == shownRatio) base.ratio else ratio
     var input by remember { mutableStateOf(fromGrams(base.dose, u)) }
-    val valid = validBrew(toGrams(input, u), ratio, method.absorption)
-    val res = calc(mode, toGrams(input, u), ratio, method.absorption)
+    val valid = validBrew(toGrams(input, u), r, method.absorption)
+    val res = calc(mode, toGrams(input, u), r, method.absorption)
     val scaled = if (TimerState.runningFor(id)) TimerState.snapshot ?: scaleTo(base, res) else scaleTo(base, res)
 
     // Ticks the UI while the timer runs.

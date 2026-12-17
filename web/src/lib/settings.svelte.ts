@@ -13,27 +13,45 @@ function load<T>(key: string, fallback: T, validate: (v: any, raw: string) => T)
     if (!raw) return fallback;
     return validate(JSON.parse(raw), raw);
   } catch {
-    storageStatus.failed = true;
-    if (raw !== null) {
-      try { localStorage.setItem(key + '.damaged.' + Date.now(), raw); }
-      catch { blocked.add(key); }
-    }
+    if (raw !== null) backup(key, raw); else storageStatus.failed = true;
+    // Unparseable mine data stays in place (nothing overwrites it), so clear it once it is backed up.
+    if (raw !== null && key === MINE && !blocked.has(MINE)) try { localStorage.removeItem(MINE); } catch { /* reported above */ }
     return fallback;
   }
 }
+function backup(key: string, raw: string) {
+  storageStatus.failed = true;
+  try { localStorage.setItem(key + '.damaged.' + Date.now(), raw); }
+  catch { blocked.add(key); }
+}
 const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm' };
-export const settings: Settings = $state(load(KEY, defaults, v => {
-  if (!v || !['pl','en'].includes(v.lang) || !['metric','imperial'].includes(v.units) || !grinders.some(g => g.id === v.grinder) || !['ppm','dh','gpg'].includes(v.hardness)) throw Error();
-  return v;
+const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
+  lang: v => v === 'pl' || v === 'en',
+  units: v => v === 'metric' || v === 'imperial',
+  grinder: v => grinders.some(g => g.id === v),
+  hardness: v => v === 'ppm' || v === 'dh' || v === 'gpg'
+};
+// Missing keys (older or newer formats) take defaults silently; only present-but-invalid values count as damage.
+export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
+  if (!v || typeof v !== 'object') throw Error();
+  const out = { ...defaults };
+  let damaged = false;
+  for (const k of Object.keys(allowed) as (keyof Settings)[]) {
+    if (!(k in v)) continue;
+    if (allowed[k](v[k])) (out as any)[k] = v[k]; else damaged = true;
+  }
+  if (damaged) backup(KEY, raw); // the settings effect then overwrites the bad value, so this happens once
+  return out;
 }));
 export const mine: { list: Recipe[] } = $state(load(MINE, { list: [] as Recipe[] }, (v, raw) => {
   if (!v || !Array.isArray(v.list)) throw Error();
-  const list = v.list.filter(validRecipe);
-  if (list.length !== v.list.length || new Set(list.map((r: Recipe) => r.id)).size !== list.length) {
-    storageStatus.failed = true;
-    try { localStorage.setItem(MINE + '.damaged.' + Date.now(), raw); } catch { blocked.add(MINE); }
+  const list = v.list.filter((r: unknown, i: number, a: any[]) => validRecipe(r) && a.findIndex(x => x?.id === r.id) === i);
+  if (list.length !== v.list.length) {
+    backup(MINE, raw);
+    // Write the cleaned list back, or the same damage is backed up again on every load.
+    if (!blocked.has(MINE)) try { localStorage.setItem(MINE, JSON.stringify({ list })); } catch { storageStatus.failed = true; }
   }
-  return { list: list.filter((r: Recipe, i: number) => list.findIndex((x: Recipe) => x.id === r.id) === i) };
+  return { list };
 }));
 export function saveRecipes(list: Recipe[]): boolean {
   try {

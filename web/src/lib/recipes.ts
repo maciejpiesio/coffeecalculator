@@ -1,4 +1,4 @@
-import { methods, type Recipe } from './data';
+import { methods, recipes as catalog, type Recipe } from './data';
 const text = (x: any) => x && typeof x.pl === 'string' && typeof x.en === 'string';
 const finite = (x: any) => typeof x === 'number' && Number.isFinite(x);
 export function validRecipe(r: any): r is Recipe {
@@ -20,7 +20,8 @@ export function importRecipes(raw: string, existing: Recipe[]): Recipe[] {
   const content = (r: Recipe) => JSON.stringify([r.method, r.verified, r.name.pl, r.name.en, r.dose, r.water, r.ice ?? null, r.tempC, r.grindUm, r.timeSec, r.steps.map(s => [s.at, s.to ?? null, s.text.pl, s.text.en]), r.source.author, r.source.title, r.source.url]);
   for (const recipe of file.recipes as Recipe[]) {
     if (result.some(r => content(r) === content(recipe))) continue;
-    result.push(result.some(r => r.id === recipe.id) ? { ...recipe, id: 'mine-' + crypto.randomUUID() } : recipe);
+    // A catalog id would be shadowed by the built-in recipe on open, so it counts as a conflict too.
+    result.push(result.some(r => r.id === recipe.id) || catalog.some(r => r.id === recipe.id) ? { ...recipe, id: 'mine-' + crypto.randomUUID() } : recipe);
   }
   return result;
 }

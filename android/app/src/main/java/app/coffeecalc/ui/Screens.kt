@@ -122,7 +122,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit) {
         if (uri != null) {
             message = runCatching {
                 val raw = requireNotNull(ctx.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
-                check(state.replaceMine(importRecipes(raw, state.mine.toList(), state.catalog.brew.methods)))
+                check(state.replaceMine(importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)))
                 if (l == "pl") "Zaimportowano" else "Imported"
             }.getOrElse { if (l == "pl") "Błąd importu" else "Import failed" }
         }
@@ -132,7 +132,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit) {
         item {
             Row {
                 TextButton(onClick = { export.launch("coffee-recipes.json") }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
-                TextButton(onClick = { import.launch(arrayOf("application/json", "text/plain")) }) { Text("Import JSON") }
+                TextButton(onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import JSON") }
             }
             Text(message)
             if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed")

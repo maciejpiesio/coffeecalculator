@@ -141,7 +141,7 @@ Other conventions:
   `local.properties` (gitignored) sets `sdk.dir=/opt/homebrew/share/android-commandlinetools`.
   Use `testDebugUnitTest`, not `test`: `test` also compiles the release variant (R8), which is slow.
 - `Notification.Builder.setRequestPromotedOngoing` does not exist in SDK 36/37.1 stubs. The timer sets the extra `android.requestPromotedOngoing` instead, which is what `NotificationCompat` does.
-- The app compiles and the unit tests pass (8/8). It has **not been run on a device or emulator yet**.
+- The app compiles and the unit tests pass (9). It runs on the user's CPH2581 (Android 16) over wireless ADB; see the verification notes below.
 
 Structure (`app/src/main/java/app/coffeecalc/`):
 - `MainActivity.kt` holds `Dest` (sealed navigation keys) and a back stack as a `mutableStateListOf`. This follows the Navigation 3 model without the dependency. `ShortNavigationBar` has 4 tabs: Brew, Water, Mine, Settings.
@@ -197,20 +197,18 @@ How the server is set up:
 ## Status / not done yet
 
 Things that are not built or not verified yet:
-- Wireless ADB sees the CPH2581 phone; device verification results are recorded below.
-- The web UI has not been checked visually in a browser yet. The Chrome extension was offline; only HTTP 200 checks on all routes passed.
+- The web UI was checked in headless Chrome over CDP (recipe, water, mine, storage recovery, import). Small viewports, light mode and offline mode are still unchecked.
 - Lance Hedrick YouTube transcripts were not pulled. Use the `youtube-transcriber` skill to confirm the soup timings.
 - The Android timer runs only while the process lives (`START_NOT_STICKY`). There is no restore after process death.
 - No Bluetooth scale (out of scope for v1).
 - Google Play needs: a developer account (user-side), release signing config, store listing and the `specialUse` declaration.
 - GitHub Pages is not available: the repo is private on a free plan (API returned HTTP 422). The web app is hosted on the VPS instead (see Deploy). The Pages jobs in CI stay off unless the repo variable `PAGES_ENABLED=true` is set.
-- Local Git object format is SHA-1. Remote CI status has not been verified during this implementation.
+- Local Git object format is SHA-1 (GitHub Actions checkout fails on SHA-256 repos).
 - `shared/design-tokens.json` from the plan was not created. Colours are duplicated in `web/src/app.css` and `ui/Theme.kt`; keep them in sync by hand.
 - JSON Schema files from the plan were replaced by the data-integrity vitest.
 
 ## Implementation verification (2026-12-17)
 
-`RTK.md` is absent; no replacement instructions were created.
 Timer state is retained only in process on Android. Web timers stop when the recipe screen is destroyed.
 Import/export uses version 1 JSON containing custom recipes only. Existing saved verification flags are retained.
 
@@ -223,6 +221,13 @@ Validation results for this change:
 - The PWA build reports duplicate precache entries; build succeeds, offline behavior still needs browser verification.
 - Storage recovery and write-failure paths have not received injected-storage integration tests. Cross-platform JSON uses the same fields and has domain round-trip tests; actual file exchange through both system pickers remains unverified.
 - The provenance commit already existed before the rest of this implementation. It was retained, so the six local commits do not follow the original proposed order. No push or VPS deployment was performed.
+
+Review fixes (2026-12-17, tested live in headless Chrome and on the phone):
+- Damaged stored data is backed up once and then replaced by the cleaned value. Before, the same damage was backed up again on every start (web and Android).
+- Web settings merge per key: a missing key takes its default; only a present, invalid value counts as damage.
+- Import treats a catalog recipe id as a conflict and assigns `mine-<uuid>`, because `recipe(id)` looks in the catalog first.
+- While the ratio field still shows the recipe's rounded ratio, the calculation uses the exact ratio (Ultimate V60: 30 g gives 500 g, not 501 g).
+- Global `fieldset` reset in `app.css`; the Mine import control is styled as a button.
 
 Device follow-up (2026-12-17):
 - Phone unlocked; Polish method list and V60 recipe opened successfully.

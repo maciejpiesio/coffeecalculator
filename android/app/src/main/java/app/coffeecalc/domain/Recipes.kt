@@ -13,13 +13,14 @@ fun Recipe.valid(methods: List<Method>): Boolean = id.isNotBlank() && methods.an
 @Serializable
 data class RecipeFile(val version: Int, val recipes: List<Recipe>)
 
-fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>): List<Recipe> {
+fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, catalog: List<Recipe> = emptyList()): List<Recipe> {
     val file = json.decodeFromString<RecipeFile>(raw)
     require(file.version == 1 && file.recipes.all { it.valid(methods) })
     val result = existing.toMutableList()
     for (r in file.recipes) {
         if (result.any { it.copy(id = r.id) == r }) continue
-        result.add(if (result.any { it.id == r.id }) r.copy(id = "mine-${UUID.randomUUID()}") else r)
+        // A catalog id would be shadowed by the built-in recipe on open, so it counts as a conflict too.
+        result.add(if (result.any { it.id == r.id } || catalog.any { it.id == r.id }) r.copy(id = "mine-${UUID.randomUUID()}") else r)
     }
     return result
 }

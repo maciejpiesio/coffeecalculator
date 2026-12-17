@@ -84,6 +84,12 @@ describe('validation and portable recipes', () => {
     expect(() => importRecipes('{', [])).toThrow();
     expect(() => importRecipes(JSON.stringify({version: 1, recipes: [{}]}), [])).toThrow();
   });
+  it('renames imports that reuse a catalog id', () => {
+    const r = { ...recipes[0], dose: recipes[0].dose + 1, name: { pl: 'x', en: 'x' } };
+    const [imported] = importRecipes(JSON.stringify({ version: 1, recipes: [r] }), []);
+    expect(imported.id).not.toBe(recipes[0].id);
+    expect(imported.id.startsWith('mine-')).toBe(true);
+  });
   it('round trips, deduplicates and resolves conflicts without changing provenance', () => {
     const r = {...recipes[0], verified: false};
     const raw = JSON.stringify({version: 1, recipes: [r]});
