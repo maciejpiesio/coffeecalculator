@@ -60,7 +60,7 @@ fun WaterScreen(state: AppState) {
                 FilterChip(selected = pick == "custom", onClick = { pick = "custom" }, label = { Text(stringResource(R.string.custom)) })
             }
             recipes.firstOrNull { it.id == pick }?.let { r ->
-                Text("${r.note.of(l)} · GH ${hard(r.gh)} · KH ${hard(r.kh)} · ${r.source.author}",
+                Text(listOf(r.note.of(l), "GH ${hard(r.gh)}", "KH ${hard(r.kh)}", r.source.author).filter { it.isNotEmpty() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!r.verified) Row(Modifier.padding(top = 8.dp)) { Badge(stringResource(R.string.unverified)) }
             }

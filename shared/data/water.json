@@ -31,11 +31,11 @@
       "kh": 23,
       "verified": true,
       "note": {
-        "pl": "Preferowana woda twórcy aplikacji",
-        "en": "The app creator's preferred water"
+        "pl": "Preferowana woda twórcy aplikacji. Autor przepisu nieustalony.",
+        "en": "The app creator's preferred water. Original author unknown."
       },
       "source": {
-        "author": "Twórca aplikacji / App creator",
+        "author": "",
         "url": ""
       }
     },
