@@ -46,6 +46,7 @@ import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.Mode
 import app.coffeecalc.domain.Txt
+import app.coffeecalc.domain.validBrew
 import app.coffeecalc.domain.calc
 import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.fmtTemp
@@ -75,15 +76,17 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
     var mode by remember { mutableStateOf(Mode.DOSE) }
     var ratio by remember { mutableStateOf((base.ratio * 10).roundToInt() / 10.0) }
     var input by remember { mutableStateOf(fromGrams(base.dose, u)) }
-    val res = calc(mode, toGrams(input, u), ratio.coerceAtLeast(1.0), method.absorption)
-    val scaled = scaleTo(base, res)
+    val valid = validBrew(toGrams(input, u), ratio, method.absorption)
+    val res = calc(mode, toGrams(input, u), ratio, method.absorption)
+    val scaled = if (TimerState.runningFor(id)) TimerState.snapshot ?: scaleTo(base, res) else scaleTo(base, res)
 
     // Ticks the UI while the timer runs.
     var elapsed by remember { mutableIntStateOf(TimerState.elapsedSec()) }
     val running = TimerState.runningFor(id)
-    LaunchedEffect(running) { while (running) { elapsed = TimerState.elapsedSec(); delay(250) } }
+    LaunchedEffect(running) { elapsed = TimerState.elapsedSec(); while (running) { elapsed = TimerState.elapsedSec(); delay(250) } }
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        TimerState.snapshot = scaled
         TimerService.start(
             ctx, id, scaled.name.of(l),
             scaled.steps.map { it.at }.toIntArray(),
@@ -117,16 +120,17 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                     if (!yieldBased) add(Mode.BEVERAGE to stringResource(R.string.beverage))
                 }
                 Choice(options, mode, { m ->
-                    input = fromGrams(when (m) { Mode.DOSE -> res.dose; Mode.WATER -> res.water; Mode.BEVERAGE -> res.beverage }, u)
-                    mode = m
+                    if (!running) input = fromGrams(when (m) { Mode.DOSE -> res.dose; Mode.WATER -> res.water; Mode.BEVERAGE -> res.beverage }, u)
+                    if (!running) mode = m
                 })
                 Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    NumberField(if (u.name == "METRIC") "g" else "oz", input, { input = it }, Modifier.weight(1f))
-                    NumberField(stringResource(R.string.ratio), ratio, { ratio = it }, Modifier.weight(1f))
+                    NumberField(if (u.name == "METRIC") "g" else "oz", input, { input = it }, Modifier.weight(1f), enabled = !running)
+                    NumberField(stringResource(R.string.ratio), ratio, { ratio = it }, Modifier.weight(1f), enabled = !running)
                 }
             }
 
-            Section {
+            if (!valid) Text(if (l == "pl") "Podaj poprawne dodatnie wartości; ratio musi przekraczać absorpcję." else "Enter valid positive values; ratio must exceed absorption.")
+            if (valid) Section {
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
                     Column(Modifier.weight(1f)) {
                         Label(stringResource(R.string.coffee))
@@ -166,10 +170,11 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
             }
 
             Section(stringResource(R.string.steps)) {
+                if (TimerState.recipeId == id && TimerState.completed) Text(if (l == "pl") "Parzenie zakończone" else "Brew completed")
                 Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
-                    Text(fmtTime(if (running) elapsed else 0), style = MaterialTheme.typography.displayLarge, modifier = Modifier.weight(1f))
+                    Text(fmtTime(if (TimerState.recipeId == id) elapsed else 0), style = MaterialTheme.typography.displayLarge, modifier = Modifier.weight(1f))
                     if (running) OutlinedButton(onClick = { TimerService.stop(ctx) }) { Text(stringResource(R.string.stop)) }
-                    else Button(onClick = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(stringResource(R.string.start)) }
+                    else Button(enabled = valid, onClick = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(stringResource(R.string.start)) }
                 }
                 if (running) LinearWavyProgressIndicator(
                     progress = { elapsed.toFloat() / scaled.timeSec.coerceAtLeast(1) },
@@ -201,10 +206,10 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                 var name by remember { mutableStateOf(base.name.of(l)) }
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
-                Button(onClick = {
+                Button(enabled = valid, onClick = {
                     state.addMine(scaled.copy(id = "mine-${System.currentTimeMillis()}", name = Txt(name, name)))
                     onSaved()
-                }, Modifier.padding(top = 8.dp, bottom = 48.dp)) { Text(stringResource(R.string.save_mine)) }
+                }, modifier = Modifier.padding(top = 8.dp, bottom = 48.dp)) { Text(stringResource(R.string.save_mine)) }
             }
         }
     }

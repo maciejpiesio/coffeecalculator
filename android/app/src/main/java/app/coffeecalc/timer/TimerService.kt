@@ -95,7 +95,7 @@ class TimerService : Service() {
 
     private fun stop() {
         handler.removeCallbacksAndMessages(null)
-        TimerState.startedAt = null
+        TimerState.finish()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -109,6 +109,8 @@ class TimerService : Service() {
         private const val EXTRA_TEXTS = "texts"
 
         fun start(ctx: Context, recipeId: String, title: String, ats: IntArray, texts: Array<String>, total: Int) {
+            TimerState.saved = 0
+            TimerState.completed = false
             TimerState.recipeId = recipeId
             TimerState.total = total
             TimerState.startedAt = System.currentTimeMillis()

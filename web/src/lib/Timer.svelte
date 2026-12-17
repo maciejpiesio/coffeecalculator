@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { signalSteps } from './timer';
+  import { onDestroy } from 'svelte';
   import type { Step, Lang } from './data';
   import { fmtTime, fmtMass, type Units } from './units';
 
-  let { steps, total, lang, units }: { steps: Step[]; total: number; lang: Lang; units: Units } = $props();
+  let { steps, total, lang, units, running = $bindable(false) }: { steps: Step[]; total: number; lang: Lang; units: Units; running?: boolean } = $props();
 
   let startedAt = $state<number | null>(null);
   let now = $state(Date.now());
@@ -10,7 +12,10 @@
   let fired = new Set<number>();
   let audio: AudioContext | null = null;
 
-  const elapsed = $derived(startedAt === null ? 0 : (now - startedAt) / 1000);
+  let saved = $state(0);
+  let completed = $state(false);
+  let generation = 0;
+  const elapsed = $derived(startedAt === null ? saved : Math.min(total, (now - startedAt) / 1000));
   const current = $derived(steps.findLastIndex((s) => s.at <= elapsed));
 
   function beep() {
@@ -27,31 +32,51 @@
     if (startedAt === null) return;
     const id = setInterval(() => {
       now = Date.now();
-      steps.forEach((s, i) => {
-        if (s.at > 0 && s.at <= elapsed && !fired.has(i)) { fired.add(i); beep(); }
-      });
-      if (elapsed >= total) stop();
+      const seconds = Math.min(total, (now - startedAt!) / 1000);
+      signalSteps(steps, seconds, fired, beep);
+      if (seconds >= total) { completed = true; stop(); }
     }, 100);
     return () => clearInterval(id);
   });
 
   async function start() {
-    audio ??= new AudioContext();
+    completed = false;
+    saved = 0;
+    running = true;
+    try { audio = new AudioContext(); } catch { audio = null; }
     fired = new Set();
     startedAt = Date.now();
     now = startedAt;
     beep();
-    lock = await navigator.wakeLock?.request('screen').catch(() => null) ?? null;
+    await acquire();
   }
   function stop() {
+    saved = completed ? total : elapsed;
+    running = false;
+    generation++;
     startedAt = null;
     lock?.release();
     lock = null;
+    void audio?.close().catch(() => {});
+    audio = null;
   }
+  async function acquire() {
+    const token = generation;
+    const next = await navigator.wakeLock?.request('screen').catch(() => null);
+    if (!running || token !== generation) { void next?.release(); return; }
+    lock = next ?? null;
+  }
+  $effect(() => {
+    const visible = () => { if (running && document.visibilityState === 'visible') void acquire(); };
+    document.addEventListener('visibilitychange', visible);
+    return () => document.removeEventListener('visibilitychange', visible);
+  });
+  onDestroy(stop);
 </script>
 
 <div class="timer">
   <div class="big">{fmtTime(elapsed)}</div>
+  {#if completed}<p role="status">{lang === 'pl' ? 'Parzenie zakończone' : 'Brew completed'}</p>{/if}
   <div class="ctrl">
     {#if startedAt === null}
       <button class="primary" onclick={start}>Start</button>

@@ -10,6 +10,14 @@ object TimerState {
     var startedAt by mutableStateOf<Long?>(null)
     var total by mutableStateOf(0)
 
-    fun elapsedSec(now: Long = System.currentTimeMillis()) = startedAt?.let { ((now - it) / 1000).toInt() } ?: 0
+    var snapshot by mutableStateOf<app.coffeecalc.domain.Recipe?>(null)
+    var saved by mutableStateOf(0)
+    var completed by mutableStateOf(false)
+    fun finish() {
+        saved = elapsedSec().coerceAtMost(total)
+        completed = saved >= total
+        startedAt = null
+    }
+    fun elapsedSec(now: Long = System.currentTimeMillis()) = startedAt?.let { ((now - it) / 1000).toInt() }?.coerceIn(0, total) ?: saved
     fun runningFor(id: String) = startedAt != null && recipeId == id
 }

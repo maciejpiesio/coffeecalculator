@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { recipes, methodById, grinders, grindDescriptors, type Recipe } from '#lib/data.ts';
-  import { calc, scale, ratioOf, grindSetting, type Mode } from '#lib/brew.ts';
+  import { calc, scaleTo, validBrew, ratioOf, grindSetting, type Mode } from '#lib/brew.ts';
   import { settings, mine } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
@@ -15,19 +15,15 @@
   const L = $derived(settings.lang);
   const U = $derived(settings.units);
 
+  let running = $state(false);
   let mode: Mode = $state('dose');
   let ratio = $state(base ? Math.round(ratioOf(base) * 10) / 10 : 16);
   let input = $state(base ? fromGrams(base.dose, settings.units) : 15);
 
-  const valueG = $derived(toGrams(Number(input) || 0, U));
-  const res = $derived(calc(mode, valueG, Number(ratio) || 1, method?.absorption ?? 2));
-  // Ratio change keeps the recipe's step proportions: scale by dose, then stretch pours to the new water.
-  const scaled = $derived.by(() => {
-    if (!base || res.dose <= 0) return base;
-    const s = scale(base, res.dose);
-    const k = res.water / s.water;
-    return { ...s, water: res.water, steps: s.steps.map((x) => (x.to === undefined ? x : { ...x, to: Math.round(x.to * k) })) };
-  });
+  const valueG = $derived(toGrams(Number(input), U));
+  const res = $derived(calc(mode, valueG, Number(ratio), method?.absorption ?? 2));
+  const valid = $derived(validBrew(valueG, Number(ratio), method?.absorption ?? 2));
+  const scaled = $derived(base && valid ? scaleTo(base, res) : base);
 
   const grinder = $derived(grinders.find((g) => g.id === settings.grinder));
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
@@ -39,7 +35,7 @@
   }
 
   function saveMine() {
-    if (!scaled) return;
+    if (!scaled || !valid) return;
     const name = saveName.trim() || scaled.name[L];
     const r: Recipe = { ...$state.snapshot(scaled), id: 'mine-' + Date.now(), name: { pl: name, en: name } };
     mine.list.push(r);
@@ -57,7 +53,7 @@
   {#if !base.verified}<p class="warn"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
 
   <section class="rule calc">
-    <div class="inputs">
+    <fieldset disabled={running} class="inputs">
       <p class="label">{tr(L, 'from')}</p>
       <div class="seg" role="group">
         <button aria-pressed={mode === 'dose'} onclick={() => switchMode('dose')}>{tr(L, 'coffee')}</button>
@@ -66,13 +62,13 @@
       </div>
       <label><span class="label">{U === 'metric' ? 'g' : 'oz'}</span><input type="number" inputmode="decimal" min="0" step="0.1" bind:value={input} /></label>
       <label><span class="label">{tr(L, 'ratio')} 1:</span><input type="number" inputmode="decimal" min="1" step="0.1" bind:value={ratio} /></label>
-    </div>
-    <div class="out">
+    </fieldset>
+    {#if valid}<div class="out">
       <div><p class="label">{tr(L, 'coffee')}</p><div class="big">{fmtMass(res.dose, U)}</div></div>
       <div><p class="label">{tr(L, yieldBased ? 'yield' : 'waterIn')}</p><div class="big accent">{fmtMass(res.water, U)}</div></div>
       {#if scaled.ice !== undefined}<div><p class="label">{tr(L, 'ice')}</p><div class="mid">{fmtMass(scaled.ice, U)}</div></div>{/if}
       {#if !yieldBased}<div><p class="label">{tr(L, 'beverage')} ≈</p><div class="mid">{fmtMass(res.beverage + (scaled.ice ?? 0), U)}</div></div>{/if}
-    </div>
+    </div>{:else}<p role="alert">{L === 'pl' ? 'Podaj poprawne dodatnie wartości; ratio musi przekraczać absorpcję.' : 'Enter valid positive values; ratio must exceed absorption.'}</p>{/if}
   </section>
 
   <section class="rule facts">
@@ -84,13 +80,13 @@
 
   <section class="rule">
     <h2>{tr(L, 'steps')}</h2>
-    <Timer steps={scaled.steps} total={base.timeSec} lang={L} units={U} />
+    {#if valid}<Timer bind:running steps={scaled.steps} total={base.timeSec} lang={L} units={U} />{/if}
   </section>
 
   <section class="rule foot">
     <p class="label">{tr(L, 'source')}</p>
     <p>{base.source.author} — {#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
-    <div class="save"><input class="name" placeholder={tr(L, 'name')} bind:value={saveName} /><button onclick={saveMine}>{tr(L, 'saveMine')}</button></div>
+    <div class="save"><input class="name" placeholder={tr(L, 'name')} bind:value={saveName} /><button disabled={!valid} onclick={saveMine}>{tr(L, 'saveMine')}</button></div>
   </section>
 {/if}
 
