@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -7,6 +8,12 @@ import app.coffeecalc.domain.RecipeFile
 import app.coffeecalc.domain.importRecipes
 import app.coffeecalc.domain.json
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedButton
@@ -26,8 +33,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -45,21 +55,25 @@ import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ratio
 
-@Composable
-fun Title(text: String) = Text(text, Modifier.padding(top = 32.dp, bottom = 8.dp), style = MaterialTheme.typography.displaySmall)
 
+/** Expressive segmented row: rows of one list share a container, corners round only at the group's ends. */
 @Composable
-private fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, trailing: @Composable () -> Unit = {}) {
+private fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, index: Int, count: Int, trailing: @Composable () -> Unit = {}) {
     val l = lang()
-    Row(Modifier.fillMaxWidth().clickable { onOpen(r.id) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(r.name.of(l), style = MaterialTheme.typography.titleMedium)
-            Text("1:${num(r.ratio, 1)} · ${fmtMass(r.dose, state.units)} · ${r.source.author}",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (!r.verified) Badge(stringResource(R.string.unverified))
-        trailing()
-    }
+    SegmentedListItem(
+        onClick = { onOpen(r.id) },
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        modifier = Modifier.padding(bottom = 2.dp),
+        supportingContent = {
+            Text("1:${num(r.ratio, 1)} · ${fmtMass(r.dose, state.units)} · ${r.source.author}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!r.verified) Badge(stringResource(R.string.unverified))
+                trailing()
+            }
+        },
+    ) { Text(r.name.of(l), style = MaterialTheme.typography.titleMedium) }
 }
 
 @Composable
@@ -68,8 +82,8 @@ fun BrewScreen(state: AppState, onOpen: (String) -> Unit) {
     val c = state.catalog.brew
     // Methods start collapsed; expanded ids survive rotation.
     var expanded by rememberSaveable { mutableStateOf(setOf<String>()) }
-    LazyColumn(Modifier.padding(horizontal = 24.dp)) {
-        item { Title(stringResource(R.string.brew)) }
+    TabScaffold(stringResource(R.string.brew)) { pad, scroll ->
+    LazyColumn(scroll.padding(pad).padding(horizontal = 24.dp)) {
         val visible = c.methods.filter { it.id !in state.hiddenMethods }
         if (visible.isEmpty()) item { Hint(stringResource(R.string.all_hidden)) }
         c.groups.forEach { g ->
@@ -94,16 +108,16 @@ fun BrewScreen(state: AppState, onOpen: (String) -> Unit) {
                         Icon(painterResource(R.drawable.ic_chevron), null, Modifier.rotate(turn))
                     }
                 }
-                if (open) items(list, key = { "recipe-${it.id}" }) { r ->
-                    Column(Modifier.animateItem().padding(start = 44.dp)) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        RecipeRow(r, state, onOpen)
+                if (open) itemsIndexed(list, key = { _, r -> "recipe-${r.id}" }) { i, r ->
+                    Column(Modifier.animateItem().padding(bottom = if (i == list.lastIndex) 12.dp else 0.dp)) {
+                        RecipeRow(r, state, onOpen, i, list.size)
                     }
                 }
                 item("rule-${m.id}") { HorizontalDivider(Modifier.animateItem(), color = MaterialTheme.colorScheme.outlineVariant) }
             }
         }
         item { Spacer(Modifier.height(48.dp)) }
+    }
     }
 }
 
@@ -112,49 +126,56 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     val l = lang()
     var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // File IO runs off the main thread; the loading indicator shows while it works.
+    fun work(ok: String, fail: String, block: suspend () -> Unit) = scope.launch {
+        busy = true
+        message = runCatching { withContext(Dispatchers.IO) { block() }; ok }.getOrElse { fail }
+        busy = false
+    }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) {
-            message = runCatching {
-                val raw = json.encodeToString(RecipeFile(1, state.mine.toList()))
-                requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(raw) }
-                if (l == "pl") "Wyeksportowano" else "Exported"
-            }.getOrElse { if (l == "pl") "Błąd eksportu" else "Export failed" }
+        if (uri != null) work(if (l == "pl") "Wyeksportowano" else "Exported", if (l == "pl") "Błąd eksportu" else "Export failed") {
+            val raw = json.encodeToString(RecipeFile(1, state.mine.toList()))
+            requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(raw) }
         }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            message = runCatching {
-                val raw = requireNotNull(ctx.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
-                check(state.replaceMine(importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)))
-                if (l == "pl") "Zaimportowano" else "Imported"
-            }.getOrElse { if (l == "pl") "Błąd importu" else "Import failed" }
+        if (uri != null) work(if (l == "pl") "Zaimportowano" else "Imported", if (l == "pl") "Błąd importu" else "Import failed") {
+            val raw = requireNotNull(ctx.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
+            val merged = importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)
+            withContext(Dispatchers.Main) { check(state.replaceMine(merged)) }
         }
     }
-    LazyColumn(Modifier.padding(horizontal = 24.dp)) {
-        item { Title(stringResource(R.string.mine)) }
+    TabScaffold(stringResource(R.string.mine)) { pad, scroll ->
+    LazyColumn(scroll.padding(pad).padding(horizontal = 24.dp)) {
         item {
             Row {
-                TextButton(onClick = { export.launch("coffee-recipes.json") }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
-                TextButton(onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import JSON") }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { export.launch("coffee-recipes.json") }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import JSON") }
             }
-            Text(message)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (busy) ContainedLoadingIndicator(Modifier.size(40.dp))
+                Text(if (busy) stringResource(R.string.working) else message)
+            }
             if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed")
         }
         item { Section {} }
         if (state.mine.isEmpty()) item { Text(stringResource(R.string.no_mine), Modifier.padding(top = 16.dp)) }
-        items(state.mine.toList(), key = { it.id }) { r ->
-            RecipeRow(r, state, onOpen) {
-                TextButton(onClick = { state.removeMine(r) }) { Text(stringResource(R.string.delete)) }
+        val list = state.mine.toList()
+        itemsIndexed(list, key = { _, r -> r.id }) { i, r ->
+            RecipeRow(r, state, onOpen, i, list.size) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { state.removeMine(r) }) { Text(stringResource(R.string.delete)) }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
+    }
     }
 }
 
 @Composable
 fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Title(stringResource(R.string.settings))
+    TabScaffold(stringResource(R.string.settings)) { pad, scroll ->
+    Column(scroll.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Section(stringResource(R.string.language)) { LanguageChoice() }
         Section(stringResource(R.string.units)) { UnitsChoice(state) }
         Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
@@ -167,7 +188,8 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
             }
         }
         Section {
-            OutlinedButton(onClick = onOnboarding, modifier = Modifier.padding(top = 16.dp, bottom = 48.dp)) { Text(stringResource(R.string.show_onboarding)) }
+            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onOnboarding, modifier = Modifier.padding(top = 16.dp, bottom = 48.dp)) { Text(stringResource(R.string.show_onboarding)) }
         }
+    }
     }
 }

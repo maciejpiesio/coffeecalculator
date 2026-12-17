@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
 import android.app.LocaleManager
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
+import app.coffeecalc.domain.num
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -47,42 +50,40 @@ fun UnitsChoice(state: AppState) =
 fun HardnessChoice(state: AppState) =
     Choice(listOf(Hardness.PPM to "ppm", Hardness.DH to "°dH", Hardness.GPG to "gpg"), state.hardness, state::updateHardness)
 
-/** Vertical radio list: full model names do not fit a connected button group, and the list grows. */
+/** Segmented radio list: full model names do not fit a connected button group, and the list grows. */
 @Composable
 fun GrinderList(state: AppState) {
+    val list = state.catalog.grind.grinders
     Column(Modifier.selectableGroup()) {
-        state.catalog.grind.grinders.forEachIndexed { i, g ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .selectable(selected = g.id == state.grinder, role = Role.RadioButton) { state.updateGrinder(g.id) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(g.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                RadioButton(selected = g.id == state.grinder, onClick = null)
-            }
+        list.forEachIndexed { i, g ->
+            SegmentedListItem(
+                selected = g.id == state.grinder,
+                onClick = { state.updateGrinder(g.id) },
+                shapes = ListItemDefaults.segmentedShapes(i, list.size),
+                modifier = Modifier.padding(bottom = 2.dp),
+                supportingContent = { Text("${num(g.umPerStep, 1)} µm / ${g.unit.of(lang())}") },
+                trailingContent = { RadioButton(selected = g.id == state.grinder, onClick = null) },
+            ) { Text(g.name, style = MaterialTheme.typography.titleMedium) }
         }
     }
 }
 
-/** One switch per method; off hides it from the Brew list. */
+/** One segmented switch row per method; off hides it from the Brew list. */
 @Composable
 fun MethodList(state: AppState) {
     val l = lang()
+    val list = state.catalog.brew.methods
     Column {
-        state.catalog.brew.methods.forEachIndexed { i, m ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        list.forEachIndexed { i, m ->
             val shown = m.id !in state.hiddenMethods
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .toggleable(value = shown, role = Role.Switch) { state.setMethodHidden(m.id, !it) },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                MethodIcon(m.icon)
-                Text(m.name.of(l), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Switch(checked = shown, onCheckedChange = null)
-            }
+            SegmentedListItem(
+                checked = shown,
+                onCheckedChange = { state.setMethodHidden(m.id, !it) },
+                shapes = ListItemDefaults.segmentedShapes(i, list.size),
+                modifier = Modifier.padding(bottom = 2.dp),
+                leadingContent = { MethodIcon(m.icon) },
+                trailingContent = { Switch(checked = shown, onCheckedChange = null) },
+            ) { Text(m.name.of(l), style = MaterialTheme.typography.titleMedium) }
         }
     }
 }

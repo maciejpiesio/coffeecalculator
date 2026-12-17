@@ -182,7 +182,22 @@ Swiss style:
 - 2 px rules above sections, 1 px hairlines between rows;
 - no shadows, gradients, rounded cards or emoji.
 
-On Android, use M3 Expressive components and motion, but keep the same palette and typographic hierarchy. The web must work in light and dark mode (`prefers-color-scheme`).
+On Android, use M3 Expressive components and motion, but keep the same palette and typographic hierarchy.
+
+Android Expressive rule: shapes and shape morphing belong to interactive elements (buttons, toggles, timer, indicators, segmented list rows). Layout stays flat, with 2 dp rules and one red accent. What is in use (material3 1.5):
+- Tab screens use `TabScaffold` (`ui/Common.kt`): a `LargeFlexibleTopAppBar` that collapses on scroll. The activity Scaffold only pads the bottom.
+- Every button passes `shapes = ButtonDefaults.shapes()` and every icon button `IconButtonDefaults.shapes()`, so they morph on press. Keep this on new buttons.
+- Lists use `SegmentedListItem` with `ListItemDefaults.segmentedShapes(index, count)`: recipe rows, My recipes, grinder radio list, method switches.
+- Key numbers use the `*Emphasized` styles defined in `ui/Theme.kt`.
+- Recipe screen:
+  - `CircularWavyProgressIndicator` timer dial (the wave moves only while running).
+  - A large `ToggleButton` Start/Stop that morphs to its checked shape.
+  - `HorizontalFloatingToolbar` (start/stop, jump to steps, share). It hides on scroll via `FloatingToolbarDefaults.floatingToolbarVerticalNestedScroll`, which is a member extension, so call it inside `with(FloatingToolbarDefaults)`.
+  - A ratio `Slider` snapping to 0.1. Its range is 0.6–1.5× the recipe ratio and stays above absorption.
+  - `SplitButtonLayout` save: the main button saves and opens My recipes; the menu offers save-and-stay.
+  - `PredictiveBackHandler` scales the screen with the back gesture.
+  - Haptics on timer toggle and save.
+- My recipes: `ContainedLoadingIndicator` while import/export runs on `Dispatchers.IO`. The web must work in light and dark mode (`prefers-color-scheme`).
 
 ## Deploy (web → Hostinger VPS)
 

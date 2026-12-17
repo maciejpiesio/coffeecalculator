@@ -48,6 +48,12 @@ val SwissType = base.copy(
     headlineLarge = base.headlineLarge.tight(36),
     headlineMedium = base.headlineMedium.tight(28, FontWeight.SemiBold),
     labelMedium = base.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.08.em),
+    // Emphasized styles carry the key numbers (dose, water, timer): same sizes, heaviest weight.
+    displayLargeEmphasized = base.displayLarge.tight(88, FontWeight.Black),
+    displayMediumEmphasized = base.displayMedium.tight(64, FontWeight.Black),
+    displaySmallEmphasized = base.displaySmall.tight(44, FontWeight.Black),
+    headlineMediumEmphasized = base.headlineMedium.tight(28, FontWeight.Bold),
+    titleLargeEmphasized = base.titleLarge.copy(fontWeight = FontWeight.Bold),
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

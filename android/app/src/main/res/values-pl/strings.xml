@@ -63,4 +63,11 @@
     <string name="next">Dalej</string>
     <string name="skip">Pomiń</string>
     <string name="start_brewing">Zaczynamy</string>
+    <string name="share">Udostępnij</string>
+    <string name="jump_steps">Przejdź do kroków</string>
+    <string name="save_more">Więcej opcji zapisu</string>
+    <string name="save_stay">Zapisz i zostań tutaj</string>
+    <string name="save_open">Zapisz i otwórz Moje</string>
+    <string name="saved">Zapisano</string>
+    <string name="working">Pracuję…</string>
 </resources>

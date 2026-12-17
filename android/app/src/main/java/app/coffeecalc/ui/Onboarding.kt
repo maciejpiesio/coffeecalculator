@@ -81,7 +81,7 @@ fun Onboarding(state: AppState, onDone: () -> Unit) {
                 }
             }
             AnimatedVisibility(!last, enter = fadeIn(), exit = fadeOut()) {
-                TextButton(onClick = onDone) { Text(stringResource(R.string.skip)) }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDone) { Text(stringResource(R.string.skip)) }
             }
         }
 
@@ -127,7 +127,7 @@ fun Onboarding(state: AppState, onDone: () -> Unit) {
 
         Row(Modifier.fillMaxWidth().padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
             AnimatedVisibility(pager.currentPage > 0, enter = fadeIn(), exit = fadeOut()) {
-                TextButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1, animationSpec = motion.defaultSpatialSpec()) } }) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1, animationSpec = motion.defaultSpatialSpec()) } }) {
                     Text(stringResource(R.string.back))
                 }
             }

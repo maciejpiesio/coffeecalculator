@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -46,8 +47,8 @@ fun WaterScreen(state: AppState) {
     }
     val w = state.water
 
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-        Title(stringResource(R.string.water))
+    TabScaffold(stringResource(R.string.water)) { pad, scroll ->
+    Column(scroll.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
         Section(stringResource(R.string.water)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 recipes.forEach { r ->
@@ -94,6 +95,7 @@ fun WaterScreen(state: AppState) {
             Text("${stringResource(R.string.buffer_conc)}: ${num(w.nahco3PerLitre, 2)} g NaHCO3 ${stringResource(R.string.per_litre)}",
                 Modifier.padding(top = 8.dp, bottom = 48.dp))
         }
+    }
     }
 }
 

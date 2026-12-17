@@ -111,7 +111,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
         },
     ) { pad ->
         val motion = MaterialTheme.motionScheme
-        AnimatedContent(top, Modifier.padding(pad), label = "nav", transitionSpec = {
+        // Each screen draws its own top app bar (with status bar insets); only the bottom bar padding comes from here.
+        AnimatedContent(top, Modifier.padding(bottom = pad.calculateBottomPadding()), label = "nav", transitionSpec = {
             // Expressive springs from the theme's MotionScheme: they overshoot slightly and follow the gesture's direction.
             val spatial = motion.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
             val scale = motion.defaultSpatialSpec<Float>()
