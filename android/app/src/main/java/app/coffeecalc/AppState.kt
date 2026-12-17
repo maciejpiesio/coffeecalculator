@@ -48,6 +48,13 @@ class AppState(private val context: Context) {
         private set
     var dynamicColor by mutableStateOf(setting("dynamic", false) { prefs.getBoolean("dynamic", false) })
         private set
+    /** Method ids the user hid from the Brew list. Unknown ids (removed methods) are dropped. */
+    var hiddenMethods by mutableStateOf(setting("hidden", emptySet<String>()) {
+        prefs.getStringSet("hidden", emptySet())!!.filterTo(mutableSetOf()) { id -> catalog.brew.methods.any { it.id == id } }
+    })
+        private set
+    var onboarded by mutableStateOf(setting("onboarded", false) { prefs.getBoolean("onboarded", false) })
+        private set
     val mine = mutableStateListOf<Recipe>().apply {
         setting("mine", null as String?) { prefs.getString("mine", null) }?.let { raw ->
             try {
@@ -69,6 +76,13 @@ class AppState(private val context: Context) {
     }
     fun updateDynamicColor(v: Boolean) {
         if (!blocked && runCatching { prefs.edit().putBoolean("dynamic", v).commit() }.getOrDefault(false)) dynamicColor = v else storageError = true
+    }
+    fun updateHidden(v: Set<String>) {
+        if (!blocked && runCatching { prefs.edit().putStringSet("hidden", v).commit() }.getOrDefault(false)) hiddenMethods = v else storageError = true
+    }
+    fun setMethodHidden(id: String, hidden: Boolean) = updateHidden(if (hidden) hiddenMethods + id else hiddenMethods - id)
+    fun finishOnboarding() {
+        if (!blocked && runCatching { prefs.edit().putBoolean("onboarded", true).commit() }.getOrDefault(false)) onboarded = true else storageError = true
     }
     fun replaceMine(list: List<Recipe>): Boolean {
         val ok = !blocked && runCatching { prefs.edit().putString("mine", json.encodeToString(list)).commit() }.getOrDefault(false)

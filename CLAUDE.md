@@ -162,6 +162,11 @@ Structure (`app/src/main/java/app/coffeecalc/`):
   - `timer/TimerState.kt` holds a process-wide start timestamp.
   - `timer/TimerService.kt` is a foreground service of type `specialUse`. It posts an Android 16 **Live Update**: `Notification.ProgressStyle` with one segment per step, `setRequestPromotedOngoing(true)` and `setShortCriticalText`. It vibrates at each step.
   - The Play Store needs a written justification for `specialUse`. The manifest property already contains one.
+- `ui/Onboarding.kt` is the first-run setup: a 5-page `HorizontalPager` (welcome, language + units + hardness, grinder, methods, done).
+  - It shows while the pref `onboarded` is false. The Settings button "Show introduction" opens it again.
+  - `Root` in `MainActivity` keeps the flag in `rememberSaveable`, because a language change recreates the activity.
+  - Its controls come from `ui/Prefs.kt`, which Settings uses too. Change a preference control there once.
+- Hidden brew methods are stored in the pref `hidden` (Android, string set) and in `settings.hidden` (web). The Brew list skips them, and groups with no visible method.
 - `widget/BrewWidget.kt` is a Glance widget that shows the last opened recipe. `RecipeScreen` updates it on open.
 
 ## Design rules (both platforms)

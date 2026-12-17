@@ -47,4 +47,20 @@
     <string name="widget_desc">Your last recipe, one tap away</string>
     <string name="back">Back</string>
     <string name="system">System</string>
+    <string name="methods">Brew methods</string>
+    <string name="methods_hint">Hidden methods disappear from the Brew list.</string>
+    <string name="all_hidden">All methods are hidden. Show them in Settings.</string>
+    <string name="show_onboarding">Show introduction</string>
+    <string name="ob_welcome_title">Coffee,\nmeasured.</string>
+    <string name="ob_welcome_body">Brew ratios from well-known recipes and DIY water for your coffee. Set up the essentials in four steps.</string>
+    <string name="ob_basics">Language and units</string>
+    <string name="ob_grinder">Your grinder</string>
+    <string name="ob_grinder_body">Recipes show grind settings in clicks for this grinder.</string>
+    <string name="ob_methods">What do you brew with?</string>
+    <string name="ob_methods_body">Turn off the methods you don\'t use. You can change this later in Settings.</string>
+    <string name="ob_done_title">Ready.</string>
+    <string name="ob_done_body">Pick a recipe, set your dose, start the timer.</string>
+    <string name="next">Next</string>
+    <string name="skip">Skip</string>
+    <string name="start_brewing">Start brewing</string>
 </resources>

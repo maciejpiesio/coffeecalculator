@@ -47,4 +47,20 @@
     <string name="widget_desc">Ostatni przepis pod ręką</string>
     <string name="back">Wstecz</string>
     <string name="system">Systemowy</string>
+    <string name="methods">Metody parzenia</string>
+    <string name="methods_hint">Ukryte metody znikają z listy Parzenie.</string>
+    <string name="all_hidden">Wszystkie metody są ukryte. Włącz je w Ustawieniach.</string>
+    <string name="show_onboarding">Pokaż wprowadzenie</string>
+    <string name="ob_welcome_title">Kawa,\nodmierzona.</string>
+    <string name="ob_welcome_body">Proporcje ze znanych przepisów i woda DIY do kawy. Ustaw najważniejsze rzeczy w czterech krokach.</string>
+    <string name="ob_basics">Język i jednostki</string>
+    <string name="ob_grinder">Twój młynek</string>
+    <string name="ob_grinder_body">Przepisy pokażą ustawienie mielenia w klikach tego młynka.</string>
+    <string name="ob_methods">W czym parzysz?</string>
+    <string name="ob_methods_body">Wyłącz metody, których nie używasz. Zmienisz to później w Ustawieniach.</string>
+    <string name="ob_done_title">Gotowe.</string>
+    <string name="ob_done_body">Wybierz przepis, ustaw dawkę, włącz minutnik.</string>
+    <string name="next">Dalej</string>
+    <string name="skip">Pomiń</string>
+    <string name="start_brewing">Zaczynamy</string>
 </resources>

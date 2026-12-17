@@ -28,12 +28,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.coffeecalc.ui.BrewScreen
 import app.coffeecalc.ui.CoffeeTheme
 import app.coffeecalc.ui.MineScreen
+import app.coffeecalc.ui.Onboarding
 import app.coffeecalc.ui.RecipeScreen
 import app.coffeecalc.ui.SettingsScreen
 import app.coffeecalc.ui.WaterScreen
@@ -52,13 +57,28 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val state = AppState.get(this)
-        setContent { CoffeeTheme(dynamic = state.dynamicColor) { App(state) } }
+        setContent { CoffeeTheme(dynamic = state.dynamicColor) { Root(state) } }
+    }
+}
+
+/** Onboarding on first run (or on request from Settings), otherwise the app. Saveable: a language change recreates the activity. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun Root(state: AppState) {
+    var onboarding by rememberSaveable { mutableStateOf(!state.onboarded) }
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(onboarding, label = "root", transitionSpec = {
+        (fadeIn(motion.slowEffectsSpec()) + scaleIn(motion.slowSpatialSpec(), 1.04f)) togetherWith
+            (fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.slowSpatialSpec(), 0.96f))
+    }) { show ->
+        if (show) Onboarding(state) { state.finishOnboarding(); onboarding = false }
+        else App(state) { onboarding = true }
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun App(state: AppState) {
+fun App(state: AppState, onOnboarding: () -> Unit) {
     val stack = remember { mutableStateListOf<Dest>(Dest.Brew) }
     val top = stack.last()
     BackHandler(stack.size > 1) { stack.removeAt(stack.lastIndex) }
@@ -119,7 +139,7 @@ fun App(state: AppState) {
                 Dest.Brew -> BrewScreen(state) { open(Dest.Recipe(it)) }
                 Dest.Water -> WaterScreen(state)
                 Dest.Mine -> MineScreen(state) { open(Dest.Recipe(it)) }
-                Dest.Settings -> SettingsScreen(state)
+                Dest.Settings -> SettingsScreen(state, onOnboarding)
                 is Dest.Recipe -> RecipeScreen(state, d.id, onBack = { stack.removeAt(stack.lastIndex) }, onSaved = { tab(Dest.Mine) })
             }
         }

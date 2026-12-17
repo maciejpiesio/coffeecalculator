@@ -6,14 +6,16 @@
   import { tr } from '#lib/i18n.ts';
   import { fmt } from '#lib/units.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
+  const visible = $derived(methods.filter((m) => !settings.hidden.includes(m.id)));
 </script>
 
 <h1>{tr(settings.lang, 'brew')}</h1>
 
-{#each groups as g}
+{#if visible.length === 0}<p><a href={resolve('/settings')}>{tr(settings.lang, 'allHidden')}</a></p>{/if}
+{#each groups.filter((g) => visible.some((m) => m.group === g.id)) as g}
   <section class="rule">
     <h2>{g.name[settings.lang]}</h2>
-    {#each methods.filter((m) => m.group === g.id) as m}
+    {#each visible.filter((m) => m.group === g.id) as m}
       {@const list = recipes.filter((r) => r.method === m.id)}
       <details class="method hair">
         <summary>

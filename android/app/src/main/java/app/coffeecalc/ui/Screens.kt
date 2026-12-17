@@ -6,9 +6,10 @@ import androidx.compose.runtime.remember
 import app.coffeecalc.domain.RecipeFile
 import app.coffeecalc.domain.importRecipes
 import app.coffeecalc.domain.json
-import android.app.LocaleManager
-import android.os.LocaleList
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -22,11 +23,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.RadioButton
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,10 +39,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.coffeecalc.AppState
-import app.coffeecalc.Hardness
 import app.coffeecalc.R
 import app.coffeecalc.domain.Recipe
-import app.coffeecalc.domain.Units
 import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ratio
@@ -76,9 +70,13 @@ fun BrewScreen(state: AppState, onOpen: (String) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(setOf<String>()) }
     LazyColumn(Modifier.padding(horizontal = 24.dp)) {
         item { Title(stringResource(R.string.brew)) }
+        val visible = c.methods.filter { it.id !in state.hiddenMethods }
+        if (visible.isEmpty()) item { Hint(stringResource(R.string.all_hidden)) }
         c.groups.forEach { g ->
+            val inGroup = visible.filter { it.group == g.id }
+            if (inGroup.isEmpty()) return@forEach
             item("group-${g.id}") { Section(g.name.of(l)) {} }
-            c.methods.filter { it.group == g.id }.forEach { m ->
+            inGroup.forEach { m ->
                 val list = c.recipes.filter { it.method == m.id }
                 val open = m.id in expanded
                 item("method-${m.id}") {
@@ -154,44 +152,22 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(state: AppState) {
-    val ctx = LocalContext.current
-    val lm = ctx.getSystemService(LocaleManager::class.java)
-    val current = lm.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language ?: ""
-    Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Title(stringResource(R.string.settings))
-        Section(stringResource(R.string.language)) {
-            Choice(listOf("" to stringResource(R.string.system), "pl" to "Polski", "en" to "English"), current, { tag ->
-                lm.applicationLocales = if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
-            })
-        }
-        Section(stringResource(R.string.units)) {
-            Choice(listOf(Units.METRIC to stringResource(R.string.metric), Units.IMPERIAL to stringResource(R.string.imperial)), state.units, state::updateUnits)
-        }
-        Section(stringResource(R.string.hardness_unit)) {
-            Choice(listOf(Hardness.PPM to "ppm", Hardness.DH to "°dH", Hardness.GPG to "gpg"), state.hardness, state::updateHardness)
-        }
-        Section(stringResource(R.string.grinder)) {
-            // A vertical list: full model names do not fit a connected button group, and the list will grow.
-            Column(Modifier.selectableGroup().padding(top = 8.dp)) {
-                state.catalog.grind.grinders.forEachIndexed { i, g ->
-                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .selectable(selected = g.id == state.grinder, role = Role.RadioButton) { state.updateGrinder(g.id) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(g.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        RadioButton(selected = g.id == state.grinder, onClick = null)
-                    }
-                }
-            }
-        }
+        Section(stringResource(R.string.language)) { LanguageChoice() }
+        Section(stringResource(R.string.units)) { UnitsChoice(state) }
+        Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
+        Section(stringResource(R.string.grinder)) { GrinderList(state) }
+        Section(stringResource(R.string.methods)) { Hint(stringResource(R.string.methods_hint)); MethodList(state) }
         Section {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.dynamic_color), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 Switch(state.dynamicColor, state::updateDynamicColor)
             }
+        }
+        Section {
+            OutlinedButton(onClick = onOnboarding, modifier = Modifier.padding(top = 16.dp, bottom = 48.dp)) { Text(stringResource(R.string.show_onboarding)) }
         }
     }
 }

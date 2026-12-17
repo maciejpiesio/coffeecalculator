@@ -1,7 +1,7 @@
-import { grinders, type Lang, type Recipe } from './data';
+import { grinders, methods, type Lang, type Recipe } from './data';
 import type { Units } from './units';
 import { validRecipe } from './recipes';
-type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg' };
+type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[] };
 const KEY = 'cc.settings';
 const MINE = 'cc.mine';
 export const storageStatus = $state({ failed: false });
@@ -24,12 +24,13 @@ function backup(key: string, raw: string) {
   try { localStorage.setItem(key + '.damaged.' + Date.now(), raw); }
   catch { blocked.add(key); }
 }
-const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm' };
+const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [] };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
   grinder: v => grinders.some(g => g.id === v),
-  hardness: v => v === 'ppm' || v === 'dh' || v === 'gpg'
+  hardness: v => v === 'ppm' || v === 'dh' || v === 'gpg',
+  hidden: v => Array.isArray(v) && v.every(x => typeof x === 'string')
 };
 // Missing keys (older or newer formats) take defaults silently; only present-but-invalid values count as damage.
 export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
@@ -39,6 +40,8 @@ export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
   for (const k of Object.keys(allowed) as (keyof Settings)[]) {
     if (!(k in v)) continue;
     if (allowed[k](v[k])) (out as any)[k] = v[k]; else damaged = true;
+    // Drop ids of methods that no longer exist; that is not damage.
+    if (k === 'hidden' && allowed[k](v[k])) out.hidden = v[k].filter((id: string) => methods.some(m => m.id === id));
   }
   if (damaged) backup(KEY, raw); // the settings effect then overwrites the bad value, so this happens once
   return out;

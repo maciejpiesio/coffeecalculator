@@ -1,8 +1,11 @@
 <script lang="ts">
-  import { grinders } from '#lib/data.ts';
+  import { grinders, methods } from '#lib/data.ts';
+  import MethodIcon from '#lib/MethodIcon.svelte';
   import { settings } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   const L = $derived(settings.lang);
+  const toggle = (id: string, shown: boolean) =>
+    (settings.hidden = shown ? settings.hidden.filter((x) => x !== id) : [...settings.hidden, id]);
 </script>
 
 <h1>{tr(L, 'settings')}</h1>
@@ -17,9 +20,25 @@
     <select bind:value={settings.grinder}>{#each grinders as g}<option value={g.id}>{g.name}</option>{/each}</select></div>
 </section>
 
+<section class="rule methods">
+  <h2>{tr(L, 'methods')}</h2>
+  <p class="muted">{tr(L, 'methodsHint')}</p>
+  {#each methods as m}
+    <label class="m hair">
+      <MethodIcon d={m.icon} />
+      <span>{m.name[L]}</span>
+      <input type="checkbox" checked={!settings.hidden.includes(m.id)} onchange={(e) => toggle(m.id, e.currentTarget.checked)} />
+    </label>
+  {/each}
+</section>
+
 <style>
   h1 { margin: 48px 0 64px; }
   section { padding-top: 16px; }
   .row { display: grid; grid-template-columns: 4fr 8fr; align-items: center; gap: 24px; padding: 16px 0; }
+  .methods { margin-top: 48px; }
+  .muted { color: var(--muted); }
+  .m { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 16px; padding: 12px 0; cursor: pointer; font-size: 17px; }
+  .m input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--accent); }
   @media (max-width: 640px) { .row { grid-template-columns: 1fr; gap: 8px; } }
 </style>
