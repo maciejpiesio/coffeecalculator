@@ -1,7 +1,7 @@
 # CLAUDE.md: Coffee Calculator
 
 This is a monorepo with two apps that share one data set:
-- **web/**: a SvelteKit PWA, hosted on GitHub Pages.
+- **web/**: a SvelteKit PWA, hosted on the Hostinger VPS (optional GitHub Pages workflow).
 - **android/**: a native Kotlin + Jetpack Compose app that uses Material 3 Expressive.
 
 Both apps contain two calculators:
@@ -141,7 +141,7 @@ Other conventions:
   `local.properties` (gitignored) sets `sdk.dir=/opt/homebrew/share/android-commandlinetools`.
   Use `testDebugUnitTest`, not `test`: `test` also compiles the release variant (R8), which is slow.
 - `Notification.Builder.setRequestPromotedOngoing` does not exist in SDK 36/37.1 stubs. The timer sets the extra `android.requestPromotedOngoing` instead, which is what `NotificationCompat` does.
-- The app compiles and the unit tests pass (4/4). It has **not been run on a device or emulator yet**.
+- The app compiles and the unit tests pass (8/8). It has **not been run on a device or emulator yet**.
 
 Structure (`app/src/main/java/app/coffeecalc/`):
 - `MainActivity.kt` holds `Dest` (sealed navigation keys) and a back stack as a `mutableStateListOf`. This follows the Navigation 3 model without the dependency. `ShortNavigationBar` has 4 tabs: Brew, Water, Mine, Settings.
@@ -197,13 +197,29 @@ How the server is set up:
 ## Status / not done yet
 
 Things that are not built or not verified yet:
-- The Android app builds, but it has not been run on a device or emulator yet.
+- Wireless ADB sees the CPH2581 phone; device verification results are recorded below.
 - The web UI has not been checked visually in a browser yet. The Chrome extension was offline; only HTTP 200 checks on all routes passed.
 - Lance Hedrick YouTube transcripts were not pulled. Use the `youtube-transcriber` skill to confirm the soup timings.
 - The Android timer runs only while the process lives (`START_NOT_STICKY`). There is no restore after process death.
 - No Bluetooth scale (out of scope for v1).
 - Google Play needs: a developer account (user-side), release signing config, store listing and the `specialUse` declaration.
 - GitHub Pages is not available: the repo is private on a free plan (API returned HTTP 422). The web app is hosted on the VPS instead (see Deploy). The Pages jobs in CI stay off unless the repo variable `PAGES_ENABLED=true` is set.
-- CI `actions/checkout` fails because this repo uses the SHA-256 object format. A converted SHA-1 copy needs a force push to `main`, and the user must approve that push.
+- Local Git object format is SHA-1. Remote CI status has not been verified during this implementation.
 - `shared/design-tokens.json` from the plan was not created. Colours are duplicated in `web/src/app.css` and `ui/Theme.kt`; keep them in sync by hand.
 - JSON Schema files from the plan were replaced by the data-integrity vitest.
+
+## Implementation verification (2026-12-17)
+
+`RTK.md` is absent; no replacement instructions were created.
+Timer state is retained only in process on Android. Web timers stop when the recipe screen is destroyed.
+Import/export uses version 1 JSON containing custom recipes only. Existing saved verification flags are retained.
+
+Validation results for this change:
+- Web: 42 tests passed; `npm run check` passed with no diagnostics; production build passed.
+- Android: `testDebugUnitTest assembleDebug` passed, 8 tests, no failures.
+- Final debug APK installed successfully over wireless ADB on CPH2581.
+- Device UI checks are blocked by the phone lock screen. Timer/background notifications, permission denial, larger fonts and the system document picker remain unverified on hardware.
+- Browser automation host is unavailable. Small viewport, light/dark, keyboard, PL/EN and offline browser checks remain unverified.
+- The PWA build reports duplicate precache entries; build succeeds, offline behavior still needs browser verification.
+- Storage recovery and write-failure paths have not received injected-storage integration tests. Cross-platform JSON uses the same fields and has domain round-trip tests; actual file exchange through both system pickers remains unverified.
+- The provenance commit already existed before the rest of this implementation. It was retained, so the six local commits do not follow the original proposed order. No push or VPS deployment was performed.

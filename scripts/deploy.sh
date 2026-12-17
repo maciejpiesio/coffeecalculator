@@ -13,7 +13,7 @@ NOD_CADDY="nod-edba2bb04f34bacb-https-1"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "1/4 build"
-(cd "$root/web" && npm ci --silent && npm test --silent && BASE_PATH='' npm run build --silent)
+(cd "$root/web" && npm ci --silent && npm test --silent && npm run check --silent && BASE_PATH='' npm run build --silent)
 
 echo "2/4 upload"
 ssh "$HOST" "mkdir -p $REMOTE_DIR/site"
