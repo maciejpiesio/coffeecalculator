@@ -51,6 +51,9 @@ describe('data integrity', () => {
     }
     for (const m of methods) expect(m.icon, m.id).toMatch(/^M[\d\sMLHVCSQTAZmlhvcsqtaz.,-]+$/);
     expect(grinders.length).toBeGreaterThan(0);
+    expect(new Set(grinders.map(g => g.id)).size).toBe(grinders.length);
+    expect(grinders.every(g => g.umPerStep > 0 && g.unit.pl && g.unit.en)).toBe(true);
+    expect(grinders[0].id).toBe('c40'); // default grinder stays first
   });
 });
 

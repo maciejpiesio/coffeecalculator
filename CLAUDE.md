@@ -55,6 +55,10 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 - Grind: recipes store `grindUm: [min, max]`. Grinder setting is `round(µm / umPerStep)`.
   - The model is linear and only valid for hand grinders. Stepped electric grinders (Ode, Encore, Niche, DF64) need a table model before they can be added.
   - The default grinder is the Comandante C40 at 30 µm/click.
+  - `grinders.json` holds 17 hand grinders. Each has a `source` URL, which the apps ignore.
+    - The 1Zpresso values come from the manufacturer's table (https://1zpresso.coffee/grind-setting/) and are `verified: true`.
+    - Comandante, KINGrinder K6 and Timemore S3 come from retailers or reviews and are `verified: false`.
+  - Timemore C2/C3 are left out: sources give 83 µm/click, which does not fit typical pour-over click counts.
 
 ### Water (all values in ppm as CaCO3)
 - Each concentrate is 1000 ppm, so **1 g of concentrate per 1 L of finished water adds 1 ppm**.

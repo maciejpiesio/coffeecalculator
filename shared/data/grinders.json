@@ -1,15 +1,229 @@
 {
-  "_note": "Linear model: setting = round(um / umPerStep). Approximate; burr wear and calibration shift it. shortcut: only linear hand grinders, add table-based models for stepped electrics (Ode, Encore, Niche, DF64) later.",
+  "_note": "Linear model: setting = round(um / umPerStep). Approximate; burr wear and calibration shift it. shortcut: only linear hand grinders, add table-based models for stepped electrics (Ode, Encore, Niche, DF64) later. verified=true only for steps read on the manufacturer's page (source).",
   "grinders": [
-    { "id": "c40", "name": "Comandante C40", "umPerStep": 30, "unit": { "pl": "klików", "en": "clicks" }, "verified": false },
-    { "id": "jmax", "name": "1Zpresso J-Max", "umPerStep": 8.8, "unit": { "pl": "klików", "en": "clicks" }, "verified": false },
-    { "id": "kultra", "name": "1Zpresso K-Ultra", "umPerStep": 20, "unit": { "pl": "klików", "en": "clicks" }, "verified": false }
+    {
+      "id": "c40",
+      "name": "Comandante C40",
+      "umPerStep": 30,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": false,
+      "source": "https://www.idrinkcoffee.com/products/comandante-red-clix-rx-35"
+    },
+    {
+      "id": "c40-redclix",
+      "name": "Comandante C40 + Red Clix",
+      "umPerStep": 15,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": false,
+      "source": "https://www.idrinkcoffee.com/products/comandante-red-clix-rx-35"
+    },
+    {
+      "id": "jultra",
+      "name": "1Zpresso J-Ultra",
+      "umPerStep": 8,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "jmax",
+      "name": "1Zpresso J-Max",
+      "umPerStep": 8.8,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "j",
+      "name": "1Zpresso J",
+      "umPerStep": 25,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "jxpro",
+      "name": "1Zpresso JX-Pro",
+      "umPerStep": 12.5,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "xultra",
+      "name": "1Zpresso X-Ultra",
+      "umPerStep": 12.5,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "xpro",
+      "name": "1Zpresso X-Pro",
+      "umPerStep": 12.5,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "kultra",
+      "name": "1Zpresso K-Ultra",
+      "umPerStep": 20,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "kmax",
+      "name": "1Zpresso K-Max",
+      "umPerStep": 22,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "kplus",
+      "name": "1Zpresso K-Plus",
+      "umPerStep": 22,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "kpro",
+      "name": "1Zpresso K-Pro",
+      "umPerStep": 22,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "zp6",
+      "name": "1Zpresso ZP6 Special",
+      "umPerStep": 22,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "q2",
+      "name": "1Zpresso Q2",
+      "umPerStep": 25,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "qair",
+      "name": "1Zpresso Q Air",
+      "umPerStep": 25,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/"
+    },
+    {
+      "id": "k6",
+      "name": "KINGrinder K6",
+      "umPerStep": 16,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": false,
+      "source": "https://www.9barbenchmark.com/grinders/kingrinder-k6-review"
+    },
+    {
+      "id": "s3",
+      "name": "Timemore Chestnut S3",
+      "umPerStep": 15,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": false,
+      "source": "https://www.corvuscoffee.com/products/timemore-hand-grinder"
+    }
   ],
   "descriptors": [
-    { "maxUm": 300, "text": { "pl": "bardzo drobno (espresso)", "en": "very fine (espresso)" } },
-    { "maxUm": 500, "text": { "pl": "drobno", "en": "fine" } },
-    { "maxUm": 700, "text": { "pl": "średnio-drobno", "en": "medium-fine" } },
-    { "maxUm": 900, "text": { "pl": "średnio", "en": "medium" } },
-    { "maxUm": 99999, "text": { "pl": "grubo", "en": "coarse" } }
+    {
+      "maxUm": 300,
+      "text": {
+        "pl": "bardzo drobno (espresso)",
+        "en": "very fine (espresso)"
+      }
+    },
+    {
+      "maxUm": 500,
+      "text": {
+        "pl": "drobno",
+        "en": "fine"
+      }
+    },
+    {
+      "maxUm": 700,
+      "text": {
+        "pl": "średnio-drobno",
+        "en": "medium-fine"
+      }
+    },
+    {
+      "maxUm": 900,
+      "text": {
+        "pl": "średnio",
+        "en": "medium"
+      }
+    },
+    {
+      "maxUm": 99999,
+      "text": {
+        "pl": "grubo",
+        "en": "coarse"
+      }
+    }
   ]
 }
