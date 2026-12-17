@@ -107,7 +107,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
     val original = state.recipe(id) ?: return
     var balance by remember(id) { mutableIntStateOf(60) }
     var strength by remember(id) { mutableIntStateOf(3) }
-    var roast by remember(id) { mutableIntStateOf(92) }
+    var roast by remember(id) { mutableIntStateOf(93) }
     val base = kasuya(original, balance, strength, roast)
     val method = state.catalog.method(base.method)
     val l = lang()
@@ -131,8 +131,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
     val r = if (ratio == shownRatio) base.ratio else ratio
     var input by remember { mutableStateOf(fromGrams(base.dose, u)) }
     val res = brewCup(base, mode, toGrams(input, u), r, method.absorption)
-    val withinFill = base.method != "oxo" || res.water <= 160.0
-    val valid = withinFill && res.dose > 0 && res.water > 0 && validBrew(toGrams(input, u), r, method.absorption)
+    val valid = res.dose > 0 && res.water > 0 && validBrew(toGrams(input, u), r, method.absorption)
     val scaled = if (TimerState.runningFor(id)) TimerState.snapshot ?: scaleTo(base, res) else scaleTo(base, res)
 
     // Ticks the UI while the timer runs.
@@ -213,9 +212,12 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
 
                 Section(stringResource(R.string.from)) {
                     if (base.id == "v60-kasuya-46") {
+                        Label(if (l == "pl") "Smak (pierwsze 40%)" else "Taste (first 40%)", Modifier.padding(bottom = 8.dp))
                         Choice(listOf(70 to (if (l == "pl") "Kwaskowa" else "Bright"), 60 to (if (l == "pl") "Balans" else "Balanced"), 50 to (if (l == "pl") "Słodka" else "Sweet")), balance, { if (!running) balance = it })
+                        Label(if (l == "pl") "Moc (ostatnie 60%)" else "Strength (last 60%)", Modifier.padding(top = 12.dp, bottom = 8.dp))
                         Choice(listOf(2 to (if (l == "pl") "Lekka" else "Light"), 3 to (if (l == "pl") "Średnia" else "Medium"), 4 to (if (l == "pl") "Mocna" else "Strong")), strength, { if (!running) strength = it })
-                        Choice(listOf(93 to (if (l == "pl") "Jasne" else "Light roast"), 92 to (if (l == "pl") "Średnie" else "Medium roast"), 83 to (if (l == "pl") "Ciemne" else "Dark roast")), roast, { if (!running) roast = it })
+                        Label(if (l == "pl") "Palenie" else "Roast", Modifier.padding(top = 12.dp, bottom = 8.dp))
+                        Choice(listOf(93 to (if (l == "pl") "Jasne" else "Light roast"), 88 to (if (l == "pl") "Średnie" else "Medium roast"), 83 to (if (l == "pl") "Ciemne" else "Dark roast")), roast, { if (!running) roast = it })
                     }
                     val options = buildList {
                         add(Mode.DOSE to stringResource(R.string.coffee))
@@ -230,8 +232,7 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
                     RatioSlider(ratio, base.ratio, method.absorption, enabled = !running) { ratio = it }
                 }
 
-                if (!withinFill) Text(if (l == "pl") "OXO · Maksymalnie do linii (160 ml)" else "OXO · Do not exceed fill line (160 ml)")
-                else if (!valid) Text(if (l == "pl") "Podaj poprawne dodatnie wartości; ratio musi przekraczać absorpcję." else "Enter valid positive values; ratio must exceed absorption.")
+                if (!valid) Text(if (l == "pl") "Podaj poprawne dodatnie wartości; ratio musi przekraczać absorpcję." else "Enter valid positive values; ratio must exceed absorption.")
                 if (res.water > (base.maxWater ?: Double.MAX_VALUE) || res.dose < (base.minDose ?: 0.0) || res.dose > (base.maxDose ?: Double.MAX_VALUE))
                     Text(if (l == "pl") "Poza zakresem przepisu. Sprawdź pojemność sprzętu." else "Outside recipe range. Check brewer capacity.")
                 if (valid) Section {
@@ -309,7 +310,12 @@ fun RecipeScreen(state: AppState, id: String, onBack: () -> Unit, onSaved: () ->
 
                 Section(stringResource(R.string.source)) {
                     if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed")
-                    Text("${base.verification ?: "unverified"} · ${base.source.author} — ${base.source.title}")
+                    base.verification?.let { v ->
+                        val label = mapOf("primary" to ("źródło pierwotne" to "primary source"), "secondary" to ("źródło wtórne" to "secondary source"),
+                            "adapted" to ("adaptacja" to "adaptation"), "generic" to ("punkt startowy" to "starting point"), "unverified" to ("niesprawdzone" to "unverified"))[v]
+                        Badge(label?.let { if (l == "pl") it.first else it.second } ?: v)
+                    }
+                    Text("${base.source.author} — ${base.source.title}", Modifier.padding(top = 8.dp))
                     if (base.source.url.startsWith("https://")) TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(base.source.url)))
                     }) { Text(base.source.url, maxLines = 1) }

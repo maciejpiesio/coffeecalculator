@@ -13,7 +13,7 @@
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
-  let balance = $state(60), strength = $state(3), roast = $state(92);
+  let balance = $state(60), strength = $state(3), roast = $state(93);
   const base = $derived(original && kasuya(original, balance, strength, roast));
   const method = original && methodById(original.method);
   const L = $derived(settings.lang);
@@ -29,8 +29,12 @@
 
   const valueG = $derived(toGrams(Number(input), U));
   const res = $derived(base ? brewCup(base, mode, valueG, r, method?.absorption ?? 2) : {dose:0,water:0,beverage:0});
-  const withinFill = $derived(base?.method !== "oxo" || res.water <= 160);
-  const valid = $derived(withinFill && res.dose > 0 && res.water > 0 && validBrew(valueG, r, method?.absorption ?? 2));
+  const valid = $derived(res.dose > 0 && res.water > 0 && validBrew(valueG, r, method?.absorption ?? 2));
+  const VERIFICATION: Record<string, { pl: string; en: string }> = {
+    primary: { pl: 'źródło pierwotne', en: 'primary source' }, secondary: { pl: 'źródło wtórne', en: 'secondary source' },
+    adapted: { pl: 'adaptacja', en: 'adaptation' }, generic: { pl: 'punkt startowy', en: 'starting point' },
+    unverified: { pl: 'niesprawdzone', en: 'unverified' }
+  };
   const scaled = $derived(base && valid ? scaleTo(base, res) : base);
 
   const grinder = $derived(grinders.find((g) => g.id === settings.grinder));
@@ -72,9 +76,12 @@
   <section class="rule calc">
     <fieldset disabled={running} class="inputs">
       {#if base.id === 'v60-kasuya-46'}
+        <p class="label">{L === 'pl' ? 'Smak (pierwsze 40%)' : 'Taste (first 40%)'}</p>
         <div class="seg"><button aria-pressed={balance === 70} onclick={() => balance = 70}>{L === 'pl' ? 'Kwaskowa' : 'Bright'}</button><button aria-pressed={balance === 60} onclick={() => balance = 60}>{L === 'pl' ? 'Balans' : 'Balanced'}</button><button aria-pressed={balance === 50} onclick={() => balance = 50}>{L === 'pl' ? 'Słodka' : 'Sweet'}</button></div>
+        <p class="label">{L === 'pl' ? 'Moc (ostatnie 60%)' : 'Strength (last 60%)'}</p>
         <div class="seg"><button aria-pressed={strength === 2} onclick={() => strength = 2}>{L === 'pl' ? 'Lekka' : 'Light'}</button><button aria-pressed={strength === 3} onclick={() => strength = 3}>{L === 'pl' ? 'Średnia' : 'Medium'}</button><button aria-pressed={strength === 4} onclick={() => strength = 4}>{L === 'pl' ? 'Mocna' : 'Strong'}</button></div>
-        <div class="seg"><button aria-pressed={roast === 93} onclick={() => roast = 93}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button aria-pressed={roast === 92} onclick={() => roast = 92}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button aria-pressed={roast === 83} onclick={() => roast = 83}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
+        <p class="label">{L === 'pl' ? 'Palenie' : 'Roast'}</p>
+        <div class="seg"><button aria-pressed={roast === 93} onclick={() => roast = 93}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button aria-pressed={roast === 88} onclick={() => roast = 88}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button aria-pressed={roast === 83} onclick={() => roast = 83}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
       {/if}
       <p class="label">{tr(L, 'from')}</p>
       <div class="seg" role="group">
@@ -85,8 +92,7 @@
       <label><span class="label">{U === 'metric' ? 'g' : 'oz'}</span><input type="number" inputmode="decimal" min="0" step="0.1" bind:value={input} /></label>
       <label><span class="label">{tr(L, 'ratio')} 1:</span><input type="number" inputmode="decimal" min="1" step="0.1" bind:value={ratio} /></label>
     </fieldset>
-    {#if !withinFill}<p role="alert">OXO · {L === 'pl' ? 'Maksymalnie do linii' : 'Do not exceed fill line'} (160 ml)</p>
-    {:else if valid}<div class="out">
+    {#if valid}<div class="out">
       <div><p class="label">{tr(L, 'coffee')}</p><div class="big">{fmtMass(res.dose, U)}</div></div>
       <div><p class="label">{tr(L, yieldBased ? 'yield' : 'waterIn')}</p><div class="big accent">{fmtMass(res.water, U)}</div></div>
       {#if scaled.bypass}<div><p class="label">Bypass</p><div class="mid">{fmtMass(scaled.bypass, U)}</div></div>{/if}
@@ -113,7 +119,7 @@
 
   <section class="rule foot">
     <p class="label">{tr(L, 'source')}</p>
-    <p>{base.verification ?? "unverified"} · {base.source.author} — {#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
+    <p>{#if base.verification}<span class="badge vbadge">{VERIFICATION[base.verification]?.[L] ?? base.verification}</span> {/if}{base.source.author} — {#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
     <div class="save"><input class="name" placeholder={tr(L, 'name')} bind:value={saveName} /><button disabled={!valid} onclick={saveMine}>{tr(L, 'saveMine')}</button></div>
     {#if base.id.startsWith('community-')}
       <p class="suggest"><a class="button" href={reportUrl(base)} target="_blank" rel="noopener">{tr(L, 'report')} ↗</a> <span class="muted">{tr(L, 'suggestHint')}</span></p>
@@ -136,6 +142,7 @@
   .accent { color: var(--accent); }
   .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
   .facts p:not(.label) { color: var(--muted); margin: 4px 0 0; }
+  .vbadge { margin-right: 8px; }
   .suggest { margin-top: 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
   .suggest .button { border: 1px solid var(--line); padding: 10px 16px; font-weight: 600; text-decoration: none; }
   .suggest .muted { color: var(--muted); font-size: 14px; }

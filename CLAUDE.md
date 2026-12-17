@@ -51,7 +51,10 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
   - Espresso methods have `yieldBased: true` and absorption 0. For them, "water" means the **yield in the cup**.
 - Scaling: `scale(recipe, dose)` multiplies `water`, `ice` and each step's cumulative `to` grams by `dose / recipe.dose`. Step times (`at`) never scale.
 - Ratio edits keep the step proportions. `scaleTo` first scales by dose, then stretches the pours so the last `to` equals the new water.
-- Iced recipes keep `water` (hot) and `ice` separate. Beverage shown = beverage + ice.
+- Iced recipes keep `water` (hot) and `ice` separate.
+- `brewCup` (both sides) computes the cup. Water is the extraction input; `ice` and `bypass` only enter the cup. With `targetYield` (concentrate), retention is `(water - targetYield) / dose` instead of method absorption.
+- Optional recipe fields: `verification` (`primary | secondary | adapted | generic | unverified`, shown as a badge), `bypass`, `targetYield`, and `minDose`/`maxDose`/`maxWater`. The last three give a soft "outside recipe range" warning, never a hard block. Steps may carry `tempC`, `valve` (`open | closed`) and `durationSec`.
+- `kasuya()` makes 4:6 interactive. The first 40% is split by taste (sweet, balanced or bright first pour). The last 60% is split into 2, 3 or 4 pours by strength. Temperature follows the roast: 93, 88 or 83 °C.
 - Grind: recipes store `grindUm: [min, max]`. Grinder setting is `round(µm / umPerStep)`.
   - The model is linear and only valid for hand grinders. Stepped electric grinders (Ode, Encore, Niche, DF64) need a table model before they can be added.
   - The default grinder is the Comandante C40 at 30 µm/click.

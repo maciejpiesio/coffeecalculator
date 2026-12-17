@@ -1,752 +1,3274 @@
 {
   "groups": [
-    { "id": "pourover", "name": { "pl": "Przelewy", "en": "Pour-over" } },
-    { "id": "immersion", "name": { "pl": "Immersja i hybrydy", "en": "Immersion & hybrid" } },
-    { "id": "oxo", "name": { "pl": "OXO Rapid Brewer", "en": "OXO Rapid Brewer" } },
-    { "id": "espresso", "name": { "pl": "Espresso i moka", "en": "Espresso & moka" } },
-    { "id": "cold", "name": { "pl": "Na zimno", "en": "Cold" } }
+    {
+      "id": "pourover",
+      "name": {
+        "pl": "Przelewy",
+        "en": "Pour-over"
+      }
+    },
+    {
+      "id": "immersion",
+      "name": {
+        "pl": "Immersja i hybrydy",
+        "en": "Immersion & hybrid"
+      }
+    },
+    {
+      "id": "oxo",
+      "name": {
+        "pl": "OXO Rapid Brewer",
+        "en": "OXO Rapid Brewer"
+      }
+    },
+    {
+      "id": "espresso",
+      "name": {
+        "pl": "Espresso i moka",
+        "en": "Espresso & moka"
+      }
+    },
+    {
+      "id": "cold",
+      "name": {
+        "pl": "Na zimno",
+        "en": "Cold"
+      }
+    }
   ],
   "methods": [
-    { "id": "v60", "group": "pourover", "name": { "pl": "Hario V60", "en": "Hario V60" }, "icon": "M3 6h18 M5 6l5 9h4l5-9 M12 15v3 M8 19h8", "absorption": 2.0 },
-    { "id": "kalita", "group": "pourover", "name": { "pl": "Kalita Wave", "en": "Kalita Wave" }, "icon": "M3 6h18 M5 6l3 9h8l3-9 M9 15v3 M15 15v3 M7 19h10", "absorption": 2.0 },
-    { "id": "chemex", "group": "pourover", "name": { "pl": "Chemex", "en": "Chemex" }, "icon": "M6 3h12 M6 3l5 9-5 9h12l-5-9 5-9 M9 12h6", "absorption": 2.0 },
-    { "id": "origami", "group": "pourover", "name": { "pl": "Origami", "en": "Origami" }, "icon": "M3 6l3 3 3-3 3 3 3-3 3 3 3-3 M4.5 7.5L12 18l7.5-10.5", "absorption": 2.0 },
-    { "id": "orea", "group": "pourover", "name": { "pl": "Orea", "en": "Orea" }, "icon": "M3 8h18 M4 8l3 7h10l3-7 M9 15v3h6v-3", "absorption": 2.0 },
-    { "id": "april", "group": "pourover", "name": { "pl": "April", "en": "April" }, "icon": "M4 7h16 M5 7l4 8h6l4-8 M10 15v3h4v-3", "absorption": 2.0 },
-    { "id": "melitta", "group": "pourover", "name": { "pl": "Melitta", "en": "Melitta" }, "icon": "M4 6h16 M6 6l4 12h4l4-12 M11 18h2", "absorption": 2.0 },
-    { "id": "aeropress", "group": "immersion", "name": { "pl": "AeroPress", "en": "AeroPress" }, "icon": "M8 3h8 M12 3v4 M7 7h10v13H7z M7 11h10", "absorption": 2.0 },
-    { "id": "frenchpress", "group": "immersion", "name": { "pl": "French press", "en": "French press" }, "icon": "M6 6h10v14H6z M11 2v10 M8 12h6 M16 9h3v7h-3", "absorption": 2.0 },
-    { "id": "clever", "group": "immersion", "name": { "pl": "Clever Dripper", "en": "Clever Dripper" }, "icon": "M3 6h18 M5 6l4 10h6l4-10 M10 16v2h4v-2 M5 21h14", "absorption": 2.0 },
-    { "id": "switch", "group": "immersion", "name": { "pl": "Hario Switch", "en": "Hario Switch" }, "icon": "M3 6h18 M5 6l5 9h4l5-9 M12 15v6 M9 18h6", "absorption": 2.0 },
-    { "id": "siphon", "group": "immersion", "name": { "pl": "Syfon", "en": "Siphon" }, "icon": "M9 3h6v5l3 4H6l3-4z M12 12v3 M6 15h12 M7 15a5 5 0 0 0 10 0", "absorption": 2.0 },
-    { "id": "phin", "group": "immersion", "name": { "pl": "Phin", "en": "Phin" }, "icon": "M5 6h14 M6 6v6h12V6 M4 12h16 M9 12v3h6v-3 M8 20h8", "absorption": 2.0 },
-    { "id": "oxo", "group": "oxo", "name": { "pl": "OXO Rapid Brewer", "en": "OXO Rapid Brewer" }, "icon": "M10 2h4 M12 2v4 M8 6h8v10H8z M6 16h12 M10 16v4h4v-4", "absorption": 1.5 },
-    { "id": "espresso", "group": "espresso", "name": { "pl": "Espresso", "en": "Espresso" }, "icon": "M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z M16 11h2a2 2 0 0 1 0 4h-2 M8 3v3 M11 3v3", "absorption": 0, "yieldBased": true },
-    { "id": "moka", "group": "espresso", "name": { "pl": "Kawiarka (moka)", "en": "Moka pot" }, "icon": "M8 3h8l1 8H7z M6 11h12 M7 11l-1 10h12l-1-10 M17 5h3l-1 4", "absorption": 2.0 },
-    { "id": "coldbrew", "group": "cold", "name": { "pl": "Cold brew", "en": "Cold brew" }, "icon": "M8 3h8v3 M8 3v3 M6 6h12v15H6z M6 10h12", "absorption": 2.5 },
-    { "id": "iced", "group": "cold", "name": { "pl": "Japanese iced", "en": "Japanese iced" }, "icon": "M6 4h12l-1.5 17h-9z M9 9h3v3H9z M13 12h3v3h-3z", "absorption": 2.0 }
+    {
+      "id": "v60",
+      "group": "pourover",
+      "name": {
+        "pl": "Hario V60",
+        "en": "Hario V60"
+      },
+      "icon": "M3 6h18 M5 6l5 9h4l5-9 M12 15v3 M8 19h8",
+      "absorption": 2.0
+    },
+    {
+      "id": "kalita",
+      "group": "pourover",
+      "name": {
+        "pl": "Kalita Wave",
+        "en": "Kalita Wave"
+      },
+      "icon": "M3 6h18 M5 6l3 9h8l3-9 M9 15v3 M15 15v3 M7 19h10",
+      "absorption": 2.0
+    },
+    {
+      "id": "chemex",
+      "group": "pourover",
+      "name": {
+        "pl": "Chemex",
+        "en": "Chemex"
+      },
+      "icon": "M6 3h12 M6 3l5 9-5 9h12l-5-9 5-9 M9 12h6",
+      "absorption": 2.0
+    },
+    {
+      "id": "origami",
+      "group": "pourover",
+      "name": {
+        "pl": "Origami",
+        "en": "Origami"
+      },
+      "icon": "M3 6l3 3 3-3 3 3 3-3 3 3 3-3 M4.5 7.5L12 18l7.5-10.5",
+      "absorption": 2.0
+    },
+    {
+      "id": "orea",
+      "group": "pourover",
+      "name": {
+        "pl": "Orea",
+        "en": "Orea"
+      },
+      "icon": "M3 8h18 M4 8l3 7h10l3-7 M9 15v3h6v-3",
+      "absorption": 2.0
+    },
+    {
+      "id": "april",
+      "group": "pourover",
+      "name": {
+        "pl": "April",
+        "en": "April"
+      },
+      "icon": "M4 7h16 M5 7l4 8h6l4-8 M10 15v3h4v-3",
+      "absorption": 2.0
+    },
+    {
+      "id": "melitta",
+      "group": "pourover",
+      "name": {
+        "pl": "Melitta",
+        "en": "Melitta"
+      },
+      "icon": "M4 6h16 M6 6l4 12h4l4-12 M11 18h2",
+      "absorption": 2.0
+    },
+    {
+      "id": "aeropress",
+      "group": "immersion",
+      "name": {
+        "pl": "AeroPress",
+        "en": "AeroPress"
+      },
+      "icon": "M8 3h8 M12 3v4 M7 7h10v13H7z M7 11h10",
+      "absorption": 2.0
+    },
+    {
+      "id": "frenchpress",
+      "group": "immersion",
+      "name": {
+        "pl": "French press",
+        "en": "French press"
+      },
+      "icon": "M6 6h10v14H6z M11 2v10 M8 12h6 M16 9h3v7h-3",
+      "absorption": 2.0
+    },
+    {
+      "id": "clever",
+      "group": "immersion",
+      "name": {
+        "pl": "Clever Dripper",
+        "en": "Clever Dripper"
+      },
+      "icon": "M3 6h18 M5 6l4 10h6l4-10 M10 16v2h4v-2 M5 21h14",
+      "absorption": 2.0
+    },
+    {
+      "id": "switch",
+      "group": "immersion",
+      "name": {
+        "pl": "Hario Switch",
+        "en": "Hario Switch"
+      },
+      "icon": "M3 6h18 M5 6l5 9h4l5-9 M12 15v6 M9 18h6",
+      "absorption": 2.0
+    },
+    {
+      "id": "siphon",
+      "group": "immersion",
+      "name": {
+        "pl": "Syfon",
+        "en": "Siphon"
+      },
+      "icon": "M9 3h6v5l3 4H6l3-4z M12 12v3 M6 15h12 M7 15a5 5 0 0 0 10 0",
+      "absorption": 2.0
+    },
+    {
+      "id": "phin",
+      "group": "immersion",
+      "name": {
+        "pl": "Phin",
+        "en": "Phin"
+      },
+      "icon": "M5 6h14 M6 6v6h12V6 M4 12h16 M9 12v3h6v-3 M8 20h8",
+      "absorption": 2.0
+    },
+    {
+      "id": "oxo",
+      "group": "oxo",
+      "name": {
+        "pl": "OXO Rapid Brewer",
+        "en": "OXO Rapid Brewer"
+      },
+      "icon": "M10 2h4 M12 2v4 M8 6h8v10H8z M6 16h12 M10 16v4h4v-4",
+      "absorption": 1.5
+    },
+    {
+      "id": "espresso",
+      "group": "espresso",
+      "name": {
+        "pl": "Espresso",
+        "en": "Espresso"
+      },
+      "icon": "M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z M16 11h2a2 2 0 0 1 0 4h-2 M8 3v3 M11 3v3",
+      "absorption": 0,
+      "yieldBased": true
+    },
+    {
+      "id": "moka",
+      "group": "espresso",
+      "name": {
+        "pl": "Kawiarka (moka)",
+        "en": "Moka pot"
+      },
+      "icon": "M8 3h8l1 8H7z M6 11h12 M7 11l-1 10h12l-1-10 M17 5h3l-1 4",
+      "absorption": 2.0
+    },
+    {
+      "id": "coldbrew",
+      "group": "cold",
+      "name": {
+        "pl": "Cold brew",
+        "en": "Cold brew"
+      },
+      "icon": "M8 3h8v3 M8 3v3 M6 6h12v15H6z M6 10h12",
+      "absorption": 2.5
+    },
+    {
+      "id": "iced",
+      "group": "cold",
+      "name": {
+        "pl": "Japanese iced",
+        "en": "Japanese iced"
+      },
+      "icon": "M6 4h12l-1.5 17h-9z M9 9h3v3H9z M13 12h3v3h-3z",
+      "absorption": 2.0
+    }
   ],
   "recipes": [
     {
-      "id": "v60-hoffmann-ultimate", "method": "v60", "verified": true,
-      "name": { "pl": "Ultimate V60", "en": "Ultimate V60" },
-      "dose": 30, "water": 500, "tempC": 100, "grindUm": [500, 700], "timeSec": 210,
-      "verification": "primary", "maxWater": 600,
-      "steps": [
-        { "at": 0, "to": 60, "text": { "pl": "Bloom, zamieszaj okrężnie", "en": "Bloom, swirl" } },
-        { "at": 45, "to": 300, "text": { "pl": "Nalewaj do 60% w 30 s", "en": "Pour to 60% within 30 s" } },
-        { "at": 75, "to": 500, "text": { "pl": "Nalewaj do 100% w 30 s", "en": "Pour to 100% within 30 s" } },
-        { "at": 105, "text": { "pl": "Delikatnie zamieszaj łyżką i zawiruj", "en": "Gently stir with a spoon, then swirl" } },
-        { "at": 210, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+      "id": "v60-hoffmann-ultimate",
+      "method": "v60",
+      "verified": true,
+      "name": {
+        "pl": "Ultimate V60",
+        "en": "Ultimate V60"
+      },
+      "dose": 30,
+      "water": 500,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
       ],
-      "source": { "author": "James Hoffmann", "title": "The Ultimate V60 Technique", "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo" }
+      "timeSec": 210,
+      "verification": "primary",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zamieszaj okrężnie",
+            "en": "Bloom, swirl"
+          }
+        },
+        {
+          "at": 45,
+          "to": 300,
+          "text": {
+            "pl": "Nalewaj do 60% w 30 s",
+            "en": "Pour to 60% within 30 s"
+          }
+        },
+        {
+          "at": 75,
+          "to": 500,
+          "text": {
+            "pl": "Nalewaj do 100% w 30 s",
+            "en": "Pour to 100% within 30 s"
+          }
+        },
+        {
+          "at": 105,
+          "text": {
+            "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+            "en": "Gently stir with a spoon, then swirl"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate V60 Technique",
+        "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
     },
     {
-      "id": "v60-hoffmann-1cup", "method": "v60", "verified": true,
-      "name": { "pl": "V60 na 1 filiżankę", "en": "Better 1-cup V60" },
-      "dose": 15, "water": 250, "tempC": 100, "grindUm": [500, 700], "timeSec": 180,
-      "verification": "primary", "maxWater": 600,
-      "steps": [
-        { "at": 0, "to": 50, "text": { "pl": "Bloom, zawiruj", "en": "Bloom, swirl" }, "durationSec": 15 },
-        { "at": 45, "to": 100, "text": { "pl": "Nalewanie 2", "en": "Pour 2" }, "durationSec": 10 },
-        { "at": 70, "to": 150, "text": { "pl": "Nalewanie 3", "en": "Pour 3" }, "durationSec": 10 },
-        { "at": 90, "to": 200, "text": { "pl": "Nalewanie 4", "en": "Pour 4" }, "durationSec": 10 },
-        { "at": 110, "to": 250, "text": { "pl": "Nalewanie 5, potem delikatnie zawiruj", "en": "Pour 5, then gently swirl" }, "durationSec": 10 },
-        { "at": 180, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+      "id": "v60-hoffmann-1cup",
+      "method": "v60",
+      "verified": true,
+      "name": {
+        "pl": "V60 na 1 filiżankę",
+        "en": "Better 1-cup V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
       ],
-      "source": { "author": "James Hoffmann", "title": "A Better 1 Cup V60 Technique", "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM" }
+      "timeSec": 180,
+      "verification": "primary",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Bloom, zawiruj",
+            "en": "Bloom, swirl"
+          },
+          "durationSec": 15
+        },
+        {
+          "at": 45,
+          "to": 100,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          },
+          "durationSec": 10
+        },
+        {
+          "at": 70,
+          "to": 150,
+          "text": {
+            "pl": "Nalewanie 3",
+            "en": "Pour 3"
+          },
+          "durationSec": 10
+        },
+        {
+          "at": 90,
+          "to": 200,
+          "text": {
+            "pl": "Nalewanie 4",
+            "en": "Pour 4"
+          },
+          "durationSec": 10
+        },
+        {
+          "at": 110,
+          "to": 250,
+          "text": {
+            "pl": "Nalewanie 5, potem delikatnie zawiruj",
+            "en": "Pour 5, then gently swirl"
+          },
+          "durationSec": 10
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "A Better 1 Cup V60 Technique",
+        "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+      }
     },
     {
-      "id": "v60-kasuya-46", "method": "v60", "verified": true,
-      "name": { "pl": "Metoda 4:6", "en": "4:6 Method" },
-      "dose": 20, "water": 300, "tempC": 92, "grindUm": [800, 1000], "timeSec": 210,
-      "verification": "primary", "maxWater": 600,
-      "steps": [
-        { "at": 0, "to": 60, "text": { "pl": "1. nalewanie (40% steruje słodyczą/kwasowością)", "en": "Pour 1 (first 40% tunes sweetness/acidity)" } },
-        { "at": 45, "to": 120, "text": { "pl": "2. nalewanie", "en": "Pour 2" } },
-        { "at": 90, "to": 180, "text": { "pl": "3. nalewanie (60% steruje mocą)", "en": "Pour 3 (last 60% tunes strength)" } },
-        { "at": 135, "to": 240, "text": { "pl": "4. nalewanie", "en": "Pour 4" } },
-        { "at": 180, "to": 300, "text": { "pl": "5. nalewanie", "en": "Pour 5" } },
-        { "at": 210, "text": { "pl": "Zdejmij dripper", "en": "Remove the dripper" } }
+      "id": "v60-kasuya-46",
+      "method": "v60",
+      "verified": true,
+      "name": {
+        "pl": "Metoda 4:6",
+        "en": "4:6 Method"
+      },
+      "dose": 20,
+      "water": 300,
+      "tempC": 92,
+      "grindUm": [
+        800,
+        1000
       ],
-      "source": { "author": "Tetsu Kasuya", "title": "4:6 Method (World Brewers Cup 2016)", "url": "https://www.youtube.com/watch?v=lJNPp-onikk" }
+      "timeSec": 210,
+      "verification": "primary",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "1. nalewanie (40% steruje słodyczą/kwasowością)",
+            "en": "Pour 1 (first 40% tunes sweetness/acidity)"
+          }
+        },
+        {
+          "at": 45,
+          "to": 120,
+          "text": {
+            "pl": "2. nalewanie",
+            "en": "Pour 2"
+          }
+        },
+        {
+          "at": 90,
+          "to": 180,
+          "text": {
+            "pl": "3. nalewanie (60% steruje mocą)",
+            "en": "Pour 3 (last 60% tunes strength)"
+          }
+        },
+        {
+          "at": 135,
+          "to": 240,
+          "text": {
+            "pl": "4. nalewanie",
+            "en": "Pour 4"
+          }
+        },
+        {
+          "at": 180,
+          "to": 300,
+          "text": {
+            "pl": "5. nalewanie",
+            "en": "Pour 5"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Zdejmij dripper",
+            "en": "Remove the dripper"
+          }
+        }
+      ],
+      "source": {
+        "author": "Tetsu Kasuya",
+        "title": "4:6 Method (World Brewers Cup 2016)",
+        "url": "https://www.youtube.com/watch?v=lJNPp-onikk"
+      }
     },
     {
-      "id": "v60-rao", "method": "v60", "verified": false,
-      "name": { "pl": "Rao · klasyczna wersja", "en": "Rao · original technique" },
-      "dose": 20, "water": 330, "tempC": 96, "grindUm": [500, 700], "timeSec": 180,
-      "verification": "adapted", "maxWater": 600,
-      "steps": [
-        { "at": 0, "to": 60, "text": { "pl": "Bloom, zamieszaj", "en": "Bloom, stir" } },
-        { "at": 45, "to": 330, "text": { "pl": "Jedno ciągłe nalewanie do końca", "en": "One continuous pour to the end" } },
-        { "at": 105, "text": { "pl": "Zamieszaj i zawiruj (Rao spin)", "en": "Stir, then give a Rao spin" } },
-        { "at": 180, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+      "id": "v60-rao",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Rao · klasyczna wersja",
+        "en": "Rao · original technique"
+      },
+      "dose": 20,
+      "water": 330,
+      "tempC": 96,
+      "grindUm": [
+        500,
+        700
       ],
-      "source": { "author": "Scott Rao", "title": "V60 technique", "url": "https://www.youtube.com/watch?v=c0Qe_ASxfNM" }
+      "timeSec": 180,
+      "verification": "adapted",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zamieszaj",
+            "en": "Bloom, stir"
+          }
+        },
+        {
+          "at": 45,
+          "to": 330,
+          "text": {
+            "pl": "Jedno ciągłe nalewanie do końca",
+            "en": "One continuous pour to the end"
+          }
+        },
+        {
+          "at": 105,
+          "text": {
+            "pl": "Zamieszaj i zawiruj (Rao spin)",
+            "en": "Stir, then give a Rao spin"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Scott Rao",
+        "title": "V60 technique",
+        "url": "https://www.youtube.com/watch?v=c0Qe_ASxfNM"
+      }
     },
     {
-      "id": "kalita-generic", "method": "kalita", "verified": false,
-      "name": { "pl": "Kalita Wave — punkt startowy", "en": "Kalita Wave — starting point" },
-      "dose": 20, "water": 320, "tempC": 95, "grindUm": [600, 800], "timeSec": 210,
+      "id": "kalita-generic",
+      "method": "kalita",
+      "verified": false,
+      "name": {
+        "pl": "Kalita Wave — punkt startowy",
+        "en": "Kalita Wave — starting point"
+      },
+      "dose": 20,
+      "water": 320,
+      "tempC": 95,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 210,
       "verification": "generic",
       "steps": [
-        { "at": 0, "to": 50, "text": { "pl": "Bloom", "en": "Bloom" } },
-        { "at": 40, "to": 150, "text": { "pl": "Nalewanie 2", "en": "Pour 2" } },
-        { "at": 75, "to": 240, "text": { "pl": "Nalewanie 3", "en": "Pour 3" } },
-        { "at": 110, "to": 320, "text": { "pl": "Nalewanie 4", "en": "Pour 4" } },
-        { "at": 210, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Bloom",
+            "en": "Bloom"
+          }
+        },
+        {
+          "at": 40,
+          "to": 150,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          }
+        },
+        {
+          "at": 75,
+          "to": 240,
+          "text": {
+            "pl": "Nalewanie 3",
+            "en": "Pour 3"
+          }
+        },
+        {
+          "at": 110,
+          "to": 320,
+          "text": {
+            "pl": "Nalewanie 4",
+            "en": "Pour 4"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
       ],
-      "source": { "author": "Ogólny / generic", "title": "Pulse pour 1:16", "url": "" }
+      "source": {
+        "author": "Ogólny / generic",
+        "title": "Pulse pour 1:16",
+        "url": ""
+      }
     },
     {
-      "id": "chemex-hoffmann", "method": "chemex", "verified": false,
-      "name": { "pl": "Chemex Hoffmanna", "en": "Hoffmann Chemex" },
-      "dose": 30, "water": 500, "tempC": 100, "grindUm": [700, 900], "timeSec": 270,
+      "id": "chemex-hoffmann",
+      "method": "chemex",
+      "verified": false,
+      "name": {
+        "pl": "Chemex Hoffmanna",
+        "en": "Hoffmann Chemex"
+      },
+      "dose": 30,
+      "water": 500,
+      "tempC": 100,
+      "grindUm": [
+        700,
+        900
+      ],
+      "timeSec": 270,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "to": 60, "text": { "pl": "Bloom, zamieszaj", "en": "Bloom, stir" } },
-        { "at": 45, "to": 300, "text": { "pl": "Nalewaj do 60%", "en": "Pour to 60%" } },
-        { "at": 90, "to": 500, "text": { "pl": "Nalewaj do 100%, zawiruj", "en": "Pour to 100%, swirl" } },
-        { "at": 270, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zamieszaj",
+            "en": "Bloom, stir"
+          }
+        },
+        {
+          "at": 45,
+          "to": 300,
+          "text": {
+            "pl": "Nalewaj do 60%",
+            "en": "Pour to 60%"
+          }
+        },
+        {
+          "at": 90,
+          "to": 500,
+          "text": {
+            "pl": "Nalewaj do 100%, zawiruj",
+            "en": "Pour to 100%, swirl"
+          }
+        },
+        {
+          "at": 270,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
       ],
-      "source": { "author": "James Hoffmann", "title": "Chemex technique", "url": "https://www.youtube.com/watch?v=ikt-X5x7yoc" }
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Chemex technique",
+        "url": "https://www.youtube.com/watch?v=ikt-X5x7yoc"
+      }
     },
     {
-      "id": "origami-generic", "method": "origami", "verified": false,
-      "name": { "pl": "Origami — punkt startowy", "en": "Origami — starting point" },
-      "dose": 15, "water": 250, "tempC": 96, "grindUm": [500, 700], "timeSec": 180,
+      "id": "origami-generic",
+      "method": "origami",
+      "verified": false,
+      "name": {
+        "pl": "Origami — punkt startowy",
+        "en": "Origami — starting point"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 96,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 180,
       "verification": "generic",
       "steps": [
-        { "at": 0, "to": 45, "text": { "pl": "Bloom", "en": "Bloom" } },
-        { "at": 40, "to": 150, "text": { "pl": "Nalewanie 2", "en": "Pour 2" } },
-        { "at": 80, "to": 250, "text": { "pl": "Nalewanie 3", "en": "Pour 3" } },
-        { "at": 180, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+        {
+          "at": 0,
+          "to": 45,
+          "text": {
+            "pl": "Bloom",
+            "en": "Bloom"
+          }
+        },
+        {
+          "at": 40,
+          "to": 150,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          }
+        },
+        {
+          "at": 80,
+          "to": 250,
+          "text": {
+            "pl": "Nalewanie 3",
+            "en": "Pour 3"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
       ],
-      "source": { "author": "Ogólny / generic", "title": "1:16.7", "url": "" }
+      "source": {
+        "author": "Ogólny / generic",
+        "title": "1:16.7",
+        "url": ""
+      }
     },
     {
-      "id": "orea-generic", "method": "orea", "verified": false,
-      "name": { "pl": "Orea — punkt startowy", "en": "Orea — starting point" },
-      "dose": 15, "water": 250, "tempC": 96, "grindUm": [600, 800], "timeSec": 165,
+      "id": "orea-generic",
+      "method": "orea",
+      "verified": false,
+      "name": {
+        "pl": "Orea — punkt startowy",
+        "en": "Orea — starting point"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 96,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 165,
       "verification": "generic",
       "steps": [
-        { "at": 0, "to": 50, "text": { "pl": "Bloom", "en": "Bloom" } },
-        { "at": 40, "to": 250, "text": { "pl": "Ciągłe nalewanie w środek", "en": "Continuous centre pour" } },
-        { "at": 165, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Bloom",
+            "en": "Bloom"
+          }
+        },
+        {
+          "at": 40,
+          "to": 250,
+          "text": {
+            "pl": "Ciągłe nalewanie w środek",
+            "en": "Continuous centre pour"
+          }
+        },
+        {
+          "at": 165,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
       ],
-      "source": { "author": "Ogólny / generic", "title": "1:16.7", "url": "" }
+      "source": {
+        "author": "Ogólny / generic",
+        "title": "1:16.7",
+        "url": ""
+      }
     },
     {
-      "id": "april-generic", "method": "april", "verified": false,
-      "name": { "pl": "April — punkt startowy", "en": "April — starting point" },
-      "dose": 13, "water": 200, "tempC": 96, "grindUm": [700, 900], "timeSec": 150,
+      "id": "april-generic",
+      "method": "april",
+      "verified": false,
+      "name": {
+        "pl": "April — punkt startowy",
+        "en": "April — starting point"
+      },
+      "dose": 13,
+      "water": 200,
+      "tempC": 96,
+      "grindUm": [
+        700,
+        900
+      ],
+      "timeSec": 150,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "to": 100, "text": { "pl": "30% porcji po okręgu, 70% w środek", "en": "Circle for 30% of this pour, then 70% in the centre" } },
-        { "at": 45, "to": 200, "text": { "pl": "30% porcji po okręgu, 70% w środek", "en": "Circle for 30% of this pour, then 70% in the centre" } },
-        { "at": 150, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+        {
+          "at": 0,
+          "to": 100,
+          "text": {
+            "pl": "30% porcji po okręgu, 70% w środek",
+            "en": "Circle for 30% of this pour, then 70% in the centre"
+          }
+        },
+        {
+          "at": 45,
+          "to": 200,
+          "text": {
+            "pl": "30% porcji po okręgu, 70% w środek",
+            "en": "Circle for 30% of this pour, then 70% in the centre"
+          }
+        },
+        {
+          "at": 150,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
       ],
-      "source": { "author": "April Coffee Roasters", "title": "Obata · adaptation", "url": "https://www.aprilcoffeeroasters.com/pages/obata-infos" }
+      "source": {
+        "author": "April Coffee Roasters",
+        "title": "April · Coffee info & recipes",
+        "url": "https://www.aprilcoffeeroasters.com/pages/coffee-inf-recipes"
+      }
     },
     {
-      "id": "melitta-generic", "method": "melitta", "verified": false,
-      "name": { "pl": "Melitta — punkt startowy", "en": "Melitta — starting point" },
-      "dose": 20, "water": 320, "tempC": 95, "grindUm": [600, 800], "timeSec": 240,
+      "id": "melitta-generic",
+      "method": "melitta",
+      "verified": false,
+      "name": {
+        "pl": "Melitta — punkt startowy",
+        "en": "Melitta — starting point"
+      },
+      "dose": 20,
+      "water": 320,
+      "tempC": 95,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 240,
       "verification": "generic",
       "steps": [
-        { "at": 0, "to": 50, "text": { "pl": "Bloom", "en": "Bloom" } },
-        { "at": 40, "to": 320, "text": { "pl": "Powolne nalewanie do końca", "en": "Slow pour to the end" } },
-        { "at": 240, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Bloom",
+            "en": "Bloom"
+          }
+        },
+        {
+          "at": 40,
+          "to": 320,
+          "text": {
+            "pl": "Powolne nalewanie do końca",
+            "en": "Slow pour to the end"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
       ],
-      "source": { "author": "Ogólny / generic", "title": "1:16", "url": "" }
+      "source": {
+        "author": "Ogólny / generic",
+        "title": "1:16",
+        "url": ""
+      }
     },
     {
-      "id": "aeropress-hoffmann", "method": "aeropress", "verified": true,
-      "name": { "pl": "Ultimate AeroPress", "en": "Ultimate AeroPress" },
-      "dose": 11, "water": 200, "tempC": 100, "grindUm": [400, 600], "timeSec": 180,
-      "verification": "primary", "maxWater": 260,
+      "id": "aeropress-hoffmann",
+      "method": "aeropress",
+      "verified": true,
+      "name": {
+        "pl": "Ultimate AeroPress",
+        "en": "Ultimate AeroPress"
+      },
+      "dose": 11,
+      "water": 200,
+      "tempC": 100,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 180,
+      "verification": "primary",
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 200, "text": { "pl": "Wlej całą wodę, załóż tłok (próżnia)", "en": "Add all water, insert plunger (vacuum)" } },
-        { "at": 120, "text": { "pl": "Delikatnie zawiruj", "en": "Gently swirl" } },
-        { "at": 150, "text": { "pl": "Wyciśnij powoli ~30 s", "en": "Press gently for ~30 s" } },
-        { "at": 180, "text": { "pl": "Gotowe", "en": "Done" } }
+        {
+          "at": 0,
+          "to": 200,
+          "text": {
+            "pl": "Wlej całą wodę, załóż tłok (próżnia)",
+            "en": "Add all water, insert plunger (vacuum)"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Delikatnie zawiruj",
+            "en": "Gently swirl"
+          }
+        },
+        {
+          "at": 150,
+          "text": {
+            "pl": "Wyciśnij powoli ~30 s",
+            "en": "Press gently for ~30 s"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Done"
+          }
+        }
       ],
-      "source": { "author": "James Hoffmann", "title": "The Ultimate AeroPress Technique", "url": "https://www.youtube.com/watch?v=j6VlT_jUVPc" }
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate AeroPress Technique",
+        "url": "https://www.youtube.com/watch?v=j6VlT_jUVPc"
+      }
     },
     {
-      "id": "aeropress-wendelboe", "method": "aeropress", "verified": false,
-      "name": { "pl": "AeroPress Wendelboe", "en": "Wendelboe AeroPress" },
-      "dose": 14, "water": 200, "tempC": 100, "grindUm": [500, 700], "timeSec": 90,
-      "verification": "adapted", "maxWater": 260,
+      "id": "aeropress-wendelboe",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "AeroPress Wendelboe",
+        "en": "Wendelboe AeroPress"
+      },
+      "dose": 14,
+      "water": 200,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 90,
+      "verification": "adapted",
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 200, "text": { "pl": "Zalej, zamieszaj 3× i od razu załóż tłok", "en": "Pour, stir 3 times and immediately insert plunger" } },
-        { "at": 60, "text": { "pl": "Wyjmij tłok, zamieszaj 3× od tyłu do przodu i delikatnie wyciśnij", "en": "Remove plunger, stir back to front 3 times and press gently" } },
-        { "at": 90, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 200,
+          "text": {
+            "pl": "Zalej, zamieszaj 3× i od razu załóż tłok",
+            "en": "Pour, stir 3 times and immediately insert plunger"
+          }
+        },
+        {
+          "at": 60,
+          "text": {
+            "pl": "Wyjmij tłok, zamieszaj 3× od tyłu do przodu i delikatnie wyciśnij",
+            "en": "Remove plunger, stir back to front 3 times and press gently"
+          }
+        },
+        {
+          "at": 90,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "Tim Wendelboe", "title": "AeroPress recipe", "url": "https://timwendelboe.no/pages/how-to-brew-with-an-aeropress" }
+      "source": {
+        "author": "Tim Wendelboe",
+        "title": "AeroPress recipe",
+        "url": "https://timwendelboe.no/pages/how-to-brew-with-an-aeropress"
+      }
     },
     {
-      "id": "frenchpress-hoffmann", "method": "frenchpress", "verified": true,
-      "name": { "pl": "Ultimate French press", "en": "Ultimate French press" },
-      "dose": 30, "water": 500, "tempC": 100, "grindUm": [700, 1000], "timeSec": 600,
+      "id": "frenchpress-hoffmann",
+      "method": "frenchpress",
+      "verified": true,
+      "name": {
+        "pl": "Ultimate French press",
+        "en": "Ultimate French press"
+      },
+      "dose": 30,
+      "water": 500,
+      "tempC": 100,
+      "grindUm": [
+        700,
+        1000
+      ],
+      "timeSec": 600,
       "verification": "primary",
       "steps": [
-        { "at": 0, "to": 500, "text": { "pl": "Wlej całą wodę", "en": "Add all water" } },
-        { "at": 240, "text": { "pl": "Rozbij skorupę, zbierz pianę i fusy z góry", "en": "Break the crust, skim foam and grounds" } },
-        { "at": 540, "text": { "pl": "Opuść tłok do powierzchni, przelej powoli", "en": "Plunge to the surface, pour slowly" } },
-        { "at": 600, "text": { "pl": "Gotowe", "en": "Done" } }
+        {
+          "at": 0,
+          "to": 500,
+          "text": {
+            "pl": "Wlej całą wodę",
+            "en": "Add all water"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Rozbij skorupę, zbierz pianę i fusy z góry",
+            "en": "Break the crust, skim foam and grounds"
+          }
+        },
+        {
+          "at": 540,
+          "text": {
+            "pl": "Opuść tłok do powierzchni, przelej powoli",
+            "en": "Plunge to the surface, pour slowly"
+          }
+        },
+        {
+          "at": 600,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Done"
+          }
+        }
       ],
-      "source": { "author": "James Hoffmann", "title": "The Ultimate French Press Technique", "url": "https://www.youtube.com/watch?v=st571DYYTR8" }
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate French Press Technique",
+        "url": "https://www.youtube.com/watch?v=st571DYYTR8"
+      }
     },
     {
-      "id": "clever-generic", "method": "clever", "verified": false,
-      "name": { "pl": "Clever — punkt startowy", "en": "Clever — starting point" },
-      "dose": 20, "water": 320, "tempC": 96, "grindUm": [600, 900], "timeSec": 210,
+      "id": "clever-generic",
+      "method": "clever",
+      "verified": false,
+      "name": {
+        "pl": "Clever — punkt startowy",
+        "en": "Clever — starting point"
+      },
+      "dose": 20,
+      "water": 320,
+      "tempC": 96,
+      "grindUm": [
+        600,
+        900
+      ],
+      "timeSec": 210,
       "verification": "generic",
       "steps": [
-        { "at": 0, "to": 320, "text": { "pl": "Wlej wodę, potem kawę, zamieszaj", "en": "Add water, then coffee, stir" } },
-        { "at": 120, "text": { "pl": "Zamieszaj, postaw na kubku", "en": "Stir, place on the cup" } },
-        { "at": 210, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+        {
+          "at": 0,
+          "to": 320,
+          "text": {
+            "pl": "Wlej wodę, potem kawę, zamieszaj",
+            "en": "Add water, then coffee, stir"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Zamieszaj, postaw na kubku",
+            "en": "Stir, place on the cup"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
       ],
-      "source": { "author": "Ogólny / generic", "title": "1:16", "url": "" }
+      "source": {
+        "author": "Ogólny / generic",
+        "title": "1:16",
+        "url": ""
+      }
     },
     {
-      "id": "switch-kasuya-hybrid", "method": "switch", "verified": false,
-      "name": { "pl": "God / Devil Recipe", "en": "God / Devil Recipe" },
-      "dose": 20, "water": 280, "tempC": 90, "grindUm": [700, 900], "timeSec": 180,
-      "verification": "adapted", "maxWater": 300,
+      "id": "switch-kasuya-hybrid",
+      "method": "switch",
+      "verified": false,
+      "name": {
+        "pl": "God / Devil Recipe",
+        "en": "God / Devil Recipe"
+      },
+      "dose": 20,
+      "water": 280,
+      "tempC": 90,
+      "grindUm": [
+        700,
+        900
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "maxWater": 300,
       "steps": [
-        { "at": 0, "to": 60, "text": { "pl": "Nalewanie 1", "en": "Pour 1" }, "valve": "open", "tempC": 90 },
-        { "at": 30, "to": 120, "text": { "pl": "Nalewanie 2", "en": "Pour 2" }, "valve": "open", "tempC": 90 },
-        { "at": 75, "to": 280, "text": { "pl": "Dolej chłodniejszą wodę", "en": "Add cooler water" }, "valve": "closed", "tempC": 70 },
-        { "at": 105, "text": { "pl": "Rozpocznij spływ", "en": "Start drawdown" }, "valve": "open" },
-        { "at": 180, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Nalewanie 1",
+            "en": "Pour 1"
+          },
+          "valve": "open",
+          "tempC": 90
+        },
+        {
+          "at": 30,
+          "to": 120,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          },
+          "valve": "open",
+          "tempC": 90
+        },
+        {
+          "at": 75,
+          "to": 280,
+          "text": {
+            "pl": "Dolej chłodniejszą wodę",
+            "en": "Add cooler water"
+          },
+          "valve": "closed",
+          "tempC": 70
+        },
+        {
+          "at": 105,
+          "text": {
+            "pl": "Rozpocznij spływ",
+            "en": "Start drawdown"
+          },
+          "valve": "open"
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
       ],
-      "source": { "author": "Tetsu Kasuya", "title": "Hario Switch hybrid", "url": "https://www.youtube.com/watch?v=gC8K40kZ_6E" }
+      "source": {
+        "author": "Tetsu Kasuya",
+        "title": "Hario Switch hybrid",
+        "url": "https://www.youtube.com/watch?v=gC8K40kZ_6E"
+      }
     },
     {
-      "id": "siphon-generic", "method": "siphon", "verified": false,
-      "name": { "pl": "Syfon — punkt startowy", "en": "Siphon — starting point" },
-      "dose": 20, "water": 300, "tempC": 92, "grindUm": [500, 800], "timeSec": 150,
+      "id": "siphon-generic",
+      "method": "siphon",
+      "verified": false,
+      "name": {
+        "pl": "Syfon — punkt startowy",
+        "en": "Siphon — starting point"
+      },
+      "dose": 20,
+      "water": 300,
+      "tempC": 92,
+      "grindUm": [
+        500,
+        800
+      ],
+      "timeSec": 150,
       "verification": "generic",
       "steps": [
-        { "at": 0, "to": 300, "text": { "pl": "Woda w górnej komorze: wsyp kawę, zamieszaj", "en": "Water in the top chamber: add coffee, stir" } },
-        { "at": 60, "text": { "pl": "Zamieszaj, zdejmij z ognia", "en": "Stir, remove from heat" } },
-        { "at": 150, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+        {
+          "at": 0,
+          "to": 300,
+          "text": {
+            "pl": "Woda w górnej komorze: wsyp kawę, zamieszaj",
+            "en": "Water in the top chamber: add coffee, stir"
+          }
+        },
+        {
+          "at": 60,
+          "text": {
+            "pl": "Zamieszaj, zdejmij z ognia",
+            "en": "Stir, remove from heat"
+          }
+        },
+        {
+          "at": 150,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
       ],
-      "source": { "author": "Ogólny / generic", "title": "1:15", "url": "" }
+      "source": {
+        "author": "Ogólny / generic",
+        "title": "1:15",
+        "url": ""
+      }
     },
     {
-      "id": "phin-traditional", "method": "phin", "verified": false,
-      "name": { "pl": "Phin tradycyjny", "en": "Traditional phin" },
-      "dose": 20, "water": 100, "tempC": 96, "grindUm": [400, 600], "timeSec": 300,
+      "id": "phin-traditional",
+      "method": "phin",
+      "verified": false,
+      "name": {
+        "pl": "Phin tradycyjny",
+        "en": "Traditional phin"
+      },
+      "dose": 20,
+      "water": 100,
+      "tempC": 96,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 300,
       "verification": "generic",
       "steps": [
-        { "at": 0, "to": 20, "text": { "pl": "Bloom; opcjonalnie 20–30 g mleka skondensowanego w kubku", "en": "Bloom; optional 20–30 g condensed milk in the cup" } },
-        { "at": 30, "to": 100, "text": { "pl": "Wypełnij, załóż pokrywkę", "en": "Fill up, put the lid on" } },
-        { "at": 300, "text": { "pl": "Koniec kapania", "en": "Dripping finished" } }
+        {
+          "at": 0,
+          "to": 20,
+          "text": {
+            "pl": "Bloom; opcjonalnie 20–30 g mleka skondensowanego w kubku",
+            "en": "Bloom; optional 20–30 g condensed milk in the cup"
+          }
+        },
+        {
+          "at": 30,
+          "to": 100,
+          "text": {
+            "pl": "Wypełnij, załóż pokrywkę",
+            "en": "Fill up, put the lid on"
+          }
+        },
+        {
+          "at": 300,
+          "text": {
+            "pl": "Koniec kapania",
+            "en": "Dripping finished"
+          }
+        }
       ],
-      "source": { "author": "Ogólny / generic", "title": "Vietnamese phin 1:5", "url": "" }
+      "source": {
+        "author": "Ogólny / generic",
+        "title": "Vietnamese phin 1:5",
+        "url": ""
+      }
     },
     {
-      "id": "oxo-soup-hedrick", "method": "oxo", "verified": false,
-      "name": { "pl": "SOUP shot", "en": "SOUP shot" },
-      "dose": 22, "water": 80, "tempC": 99, "grindUm": [400, 500], "timeSec": 40,
-      "verification": "adapted", "maxWater": 160,
+      "id": "oxo-soup-hedrick",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "SOUP shot",
+        "en": "SOUP shot"
+      },
+      "dose": 22,
+      "water": 80,
+      "tempC": 99,
+      "grindUm": [
+        400,
+        500
+      ],
+      "timeSec": 40,
+      "verification": "adapted",
+      "maxWater": 160,
       "steps": [
-        { "at": 0, "to": 80, "text": { "pl": "Papier, wyrównana i ubita kawa, wilgotny papier. Zalej i zdejmij z wagi", "en": "Layer paper, level tamped grounds and damp paper. Pour and remove from scale" } },
-        { "at": 10, "text": { "pl": "Pompuj raz powoli i odczekaj (łącznie 10 s)", "en": "One slow pump and a pause (10 s combined)" } },
-        { "at": 20, "text": { "pl": "Pompuj szybko do syku", "en": "Pump briskly until the hiss" } },
-        { "at": 40, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 80,
+          "text": {
+            "pl": "Papier, wyrównana i ubita kawa, wilgotny papier. Zalej i zdejmij z wagi",
+            "en": "Layer paper, level tamped grounds and damp paper. Pour and remove from scale"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Pompuj raz powoli i odczekaj (łącznie 10 s)",
+            "en": "One slow pump and a pause (10 s combined)"
+          }
+        },
+        {
+          "at": 20,
+          "text": {
+            "pl": "Pompuj szybko do syku",
+            "en": "Pump briskly until the hiss"
+          }
+        },
+        {
+          "at": 40,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "OXO Rapid Brewer SOUP", "url": "https://pourist.app/en/recipes/lance-hedrick-oxo-rapid-brewer-soup" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "OXO Rapid Brewer SOUP",
+        "url": "https://pourist.app/en/recipes/lance-hedrick-oxo-rapid-brewer-soup"
+      }
     },
     {
-      "id": "oxo-zuppa-lunga", "method": "oxo", "verified": false,
-      "name": { "pl": "Zuppa Lunga · 1:10", "en": "Zuppa Lunga · 1:10" },
-      "dose": 16, "water": 160, "tempC": 95, "grindUm": [500, 650], "timeSec": 65,
-      "verification": "adapted", "maxWater": 160,
+      "id": "oxo-zuppa-lunga",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "Zuppa Lunga · 1:10",
+        "en": "Zuppa Lunga · 1:10"
+      },
+      "dose": 16,
+      "water": 160,
+      "tempC": 95,
+      "grindUm": [
+        500,
+        650
+      ],
+      "timeSec": 65,
+      "verification": "adapted",
+      "maxWater": 160,
       "steps": [
-        { "at": 0, "to": 160, "text": { "pl": "Wariant 1:10. Miel grubiej niż SOUP. Nie przekraczaj linii", "en": "1:10 adaptation. Grind coarser than SOUP. Stay below the fill line" } },
-        { "at": 25, "text": { "pl": "Po namoczeniu pompuj delikatnie do pierwszego syku", "en": "Once saturated, pump gently until the first hiss" } },
-        { "at": 65, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 160,
+          "text": {
+            "pl": "Wariant 1:10. Miel grubiej niż SOUP. Nie przekraczaj linii",
+            "en": "1:10 adaptation. Grind coarser than SOUP. Stay below the fill line"
+          }
+        },
+        {
+          "at": 25,
+          "text": {
+            "pl": "Po namoczeniu pompuj delikatnie do pierwszego syku",
+            "en": "Once saturated, pump gently until the first hiss"
+          }
+        },
+        {
+          "at": 65,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "Zuppa Lunga", "url": "https://www.youtube.com/watch?v=xrKsjy7nh8Y" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Zuppa Lunga",
+        "url": "https://www.youtube.com/watch?v=xrKsjy7nh8Y"
+      }
     },
     {
-      "id": "oxo-soup-hoffmann", "method": "oxo", "verified": false,
-      "name": { "pl": "SOUP Hoffmanna", "en": "Hoffmann SOUP" },
-      "dose": 20, "water": 93, "tempC": 85, "grindUm": [450, 550], "timeSec": 90,
-      "verification": "adapted", "maxWater": 160,
+      "id": "oxo-soup-hoffmann",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "SOUP Hoffmanna",
+        "en": "Hoffmann SOUP"
+      },
+      "dose": 20,
+      "water": 93,
+      "tempC": 85,
+      "grindUm": [
+        450,
+        550
+      ],
+      "timeSec": 90,
+      "verification": "adapted",
+      "maxWater": 160,
       "steps": [
-        { "at": 0, "to": 93, "text": { "pl": "Kawa między dwoma papierami; lej, przechyl jeśli stoi", "en": "Coffee between two papers; pour, tilt if it stalls" } },
-        { "at": 30, "text": { "pl": "Przy pierwszych kroplach pompuj powoli", "en": "At the first drops, pump slowly" } },
-        { "at": 90, "text": { "pl": "Gotowe", "en": "Done" } }
+        {
+          "at": 0,
+          "to": 93,
+          "text": {
+            "pl": "Kawa między dwoma papierami; lej, przechyl jeśli stoi",
+            "en": "Coffee between two papers; pour, tilt if it stalls"
+          }
+        },
+        {
+          "at": 30,
+          "text": {
+            "pl": "Przy pierwszych kroplach pompuj powoli",
+            "en": "At the first drops, pump slowly"
+          }
+        },
+        {
+          "at": 90,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Done"
+          }
+        }
       ],
-      "source": { "author": "James Hoffmann", "title": "The OXO Rapid Brewer", "url": "https://www.youtube.com/watch?v=-TBz5sokkoI" }
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The OXO Rapid Brewer",
+        "url": "https://www.youtube.com/watch?v=-TBz5sokkoI"
+      }
     },
     {
-      "id": "oxo-hot-concentrate", "method": "oxo", "verified": true,
-      "name": { "pl": "Gorący koncentrat (instrukcja)", "en": "Hot concentrate (manual)" },
-      "dose": 20, "water": 160, "tempC": 94, "grindUm": [400, 600], "timeSec": 170,
-      "verification": "secondary", "maxWater": 160,
+      "id": "oxo-hot-concentrate",
+      "method": "oxo",
+      "verified": true,
+      "name": {
+        "pl": "Gorący koncentrat (instrukcja)",
+        "en": "Hot concentrate (manual)"
+      },
+      "dose": 20,
+      "water": 160,
+      "tempC": 94,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 170,
+      "verification": "secondary",
+      "maxWater": 160,
       "steps": [
-        { "at": 0, "to": 160, "text": { "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii", "en": "Grind fine, level, tamp and fill to target without exceeding the line" } },
-        { "at": 120, "text": { "pl": "Pompuj 4–5 razy, aż komora będzie pusta", "en": "Pump 4–5 times until empty" } },
-        { "at": 170, "text": { "pl": "Koncentrat gotowy. Opcjonalnie rozcieńcz w kubku", "en": "Concentrate ready. Optionally dilute in cup" } }
+        {
+          "at": 0,
+          "to": 160,
+          "text": {
+            "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii",
+            "en": "Grind fine, level, tamp and fill to target without exceeding the line"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Pompuj 4–5 razy, aż komora będzie pusta",
+            "en": "Pump 4–5 times until empty"
+          }
+        },
+        {
+          "at": 170,
+          "text": {
+            "pl": "Koncentrat gotowy. Opcjonalnie rozcieńcz w kubku",
+            "en": "Concentrate ready. Optionally dilute in cup"
+          }
+        }
       ],
-      "source": { "author": "OXO", "title": "Rapid Brewer manual", "url": "https://shelf.coffee/en/oxo-rapid-brewer/" }
+      "source": {
+        "author": "OXO",
+        "title": "Rapid Brewer manual",
+        "url": "https://shelf.coffee/en/oxo-rapid-brewer/"
+      }
     },
     {
-      "id": "oxo-cold-concentrate", "method": "oxo", "verified": true,
-      "name": { "pl": "Zimny koncentrat (instrukcja)", "en": "Cold concentrate (manual)" },
-      "dose": 40, "water": 160, "tempC": 20, "grindUm": [400, 600], "timeSec": 330,
-      "verification": "secondary", "maxWater": 160,
+      "id": "oxo-cold-concentrate",
+      "method": "oxo",
+      "verified": true,
+      "name": {
+        "pl": "Zimny koncentrat (instrukcja)",
+        "en": "Cold concentrate (manual)"
+      },
+      "dose": 40,
+      "water": 160,
+      "tempC": 20,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 330,
+      "verification": "secondary",
+      "maxWater": 160,
       "steps": [
-        { "at": 0, "to": 160, "text": { "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii", "en": "Grind fine, level, tamp and fill to target without exceeding the line" } },
-        { "at": 300, "text": { "pl": "Pompuj 4–5 razy, aż komora będzie pusta", "en": "Pump 4–5 times until empty" } },
-        { "at": 330, "text": { "pl": "Gotowe", "en": "Done" } }
+        {
+          "at": 0,
+          "to": 160,
+          "text": {
+            "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii",
+            "en": "Grind fine, level, tamp and fill to target without exceeding the line"
+          }
+        },
+        {
+          "at": 300,
+          "text": {
+            "pl": "Pompuj 4–5 razy, aż komora będzie pusta",
+            "en": "Pump 4–5 times until empty"
+          }
+        },
+        {
+          "at": 330,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Done"
+          }
+        }
       ],
-      "source": { "author": "OXO", "title": "Rapid Brewer manual", "url": "https://shelf.coffee/en/oxo-rapid-brewer/" }
+      "source": {
+        "author": "OXO",
+        "title": "Rapid Brewer manual",
+        "url": "https://shelf.coffee/en/oxo-rapid-brewer/"
+      }
     },
     {
-      "id": "espresso-classic", "method": "espresso", "verified": false,
-      "name": { "pl": "Espresso 1:2", "en": "Espresso 1:2" },
-      "dose": 18, "water": 36, "tempC": 93, "grindUm": [200, 300], "timeSec": 28,
+      "id": "espresso-classic",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Espresso 1:2",
+        "en": "Espresso 1:2"
+      },
+      "dose": 18,
+      "water": 36,
+      "tempC": 93,
+      "grindUm": [
+        200,
+        300
+      ],
+      "timeSec": 28,
       "verification": "generic",
       "steps": [
-        { "at": 0, "text": { "pl": "Start", "en": "Start" } },
-        { "at": 28, "to": 36, "text": { "pl": "Zatrzymaj przy wskazanym uzysku", "en": "Stop at the indicated yield" } }
+        {
+          "at": 0,
+          "text": {
+            "pl": "Start",
+            "en": "Start"
+          }
+        },
+        {
+          "at": 28,
+          "to": 36,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
       ],
-      "source": { "author": "Standard", "title": "Normale 1:2", "url": "" }
+      "source": {
+        "author": "Standard",
+        "title": "Normale 1:2",
+        "url": ""
+      }
     },
     {
-      "id": "espresso-ristretto", "method": "espresso", "verified": false,
-      "name": { "pl": "Ristretto", "en": "Ristretto" },
-      "dose": 18, "water": 27, "tempC": 93, "grindUm": [180, 260], "timeSec": 25,
+      "id": "espresso-ristretto",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Ristretto",
+        "en": "Ristretto"
+      },
+      "dose": 18,
+      "water": 27,
+      "tempC": 93,
+      "grindUm": [
+        180,
+        260
+      ],
+      "timeSec": 25,
       "verification": "generic",
       "steps": [
-        { "at": 0, "text": { "pl": "Start", "en": "Start" } },
-        { "at": 25, "to": 27, "text": { "pl": "Zatrzymaj przy wskazanym uzysku", "en": "Stop at the indicated yield" } }
+        {
+          "at": 0,
+          "text": {
+            "pl": "Start",
+            "en": "Start"
+          }
+        },
+        {
+          "at": 25,
+          "to": 27,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
       ],
-      "source": { "author": "Standard", "title": "1:1.5", "url": "" }
+      "source": {
+        "author": "Standard",
+        "title": "1:1.5",
+        "url": ""
+      }
     },
     {
-      "id": "espresso-lungo", "method": "espresso", "verified": false,
-      "name": { "pl": "Lungo", "en": "Lungo" },
-      "dose": 18, "water": 54, "tempC": 93, "grindUm": [200, 300], "timeSec": 35,
+      "id": "espresso-lungo",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Lungo",
+        "en": "Lungo"
+      },
+      "dose": 18,
+      "water": 54,
+      "tempC": 93,
+      "grindUm": [
+        200,
+        300
+      ],
+      "timeSec": 35,
       "verification": "generic",
       "steps": [
-        { "at": 0, "text": { "pl": "Start", "en": "Start" } },
-        { "at": 35, "to": 54, "text": { "pl": "Zatrzymaj przy wskazanym uzysku", "en": "Stop at the indicated yield" } }
+        {
+          "at": 0,
+          "text": {
+            "pl": "Start",
+            "en": "Start"
+          }
+        },
+        {
+          "at": 35,
+          "to": 54,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
       ],
-      "source": { "author": "Standard", "title": "1:3", "url": "" }
+      "source": {
+        "author": "Standard",
+        "title": "1:3",
+        "url": ""
+      }
     },
     {
-      "id": "espresso-turbo", "method": "espresso", "verified": false,
-      "name": { "pl": "Turbo shot", "en": "Turbo shot" },
-      "dose": 18, "water": 54, "tempC": 93, "grindUm": [300, 400], "timeSec": 15,
+      "id": "espresso-turbo",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Turbo shot",
+        "en": "Turbo shot"
+      },
+      "dose": 18,
+      "water": 54,
+      "tempC": 93,
+      "grindUm": [
+        300,
+        400
+      ],
+      "timeSec": 15,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "text": { "pl": "Grubsze mielenie, ~6 bar", "en": "Coarser grind, ~6 bar" } },
-        { "at": 15, "to": 54, "text": { "pl": "Zatrzymaj przy wskazanym uzysku", "en": "Stop at the indicated yield" } }
+        {
+          "at": 0,
+          "text": {
+            "pl": "Grubsze mielenie, ~6 bar",
+            "en": "Coarser grind, ~6 bar"
+          }
+        },
+        {
+          "at": 15,
+          "to": 54,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
       ],
-      "source": { "author": "Cameron, Hendon, Gagné et al.", "title": "Systematically Improving Espresso (Matter, 2020)", "url": "https://doi.org/10.1016/j.matt.2019.12.019" }
+      "source": {
+        "author": "Cameron, Hendon, Gagné et al.",
+        "title": "Systematically Improving Espresso (Matter, 2020)",
+        "url": "https://doi.org/10.1016/j.matt.2019.12.019"
+      }
     },
     {
-      "id": "espresso-allonge", "method": "espresso", "verified": false,
-      "name": { "pl": "Allongé", "en": "Allongé" },
-      "dose": 18, "water": 90, "tempC": 95, "grindUm": [300, 400], "timeSec": 30,
+      "id": "espresso-allonge",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Allongé",
+        "en": "Allongé"
+      },
+      "dose": 18,
+      "water": 90,
+      "tempC": 95,
+      "grindUm": [
+        300,
+        400
+      ],
+      "timeSec": 30,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "text": { "pl": "Jasne palenie, grubiej", "en": "Light roast, coarser" } },
-        { "at": 30, "to": 90, "text": { "pl": "Zatrzymaj przy wskazanym uzysku", "en": "Stop at the indicated yield" } }
+        {
+          "at": 0,
+          "text": {
+            "pl": "Jasne palenie, grubiej",
+            "en": "Light roast, coarser"
+          }
+        },
+        {
+          "at": 30,
+          "to": 90,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
       ],
-      "source": { "author": "Scott Rao", "title": "Allongé 1:5", "url": "https://www.decentespresso.com/docs/all_about_rao_allong" }
+      "source": {
+        "author": "Scott Rao",
+        "title": "Allongé 1:5",
+        "url": "https://www.decentespresso.com/docs/all_about_rao_allong"
+      }
     },
     {
-      "id": "moka-hoffmann", "method": "moka", "verified": false,
-      "name": { "pl": "Kawiarka Hoffmanna", "en": "Hoffmann moka pot" },
-      "dose": 16, "water": 150, "tempC": 95, "grindUm": [400, 600], "timeSec": 300,
-      "verification": "adapted", "minDose": 16, "maxDose": 16, "maxWater": 150,
+      "id": "moka-hoffmann",
+      "method": "moka",
+      "verified": false,
+      "name": {
+        "pl": "Kawiarka Hoffmanna",
+        "en": "Hoffmann moka pot"
+      },
+      "dose": 16,
+      "water": 150,
+      "tempC": 95,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 300,
+      "verification": "adapted",
+      "minDose": 16,
+      "maxDose": 16,
+      "maxWater": 150,
       "steps": [
-        { "at": 0, "to": 150, "text": { "pl": "Dopasuj do kawiarki. Woda poniżej zaworu, pełne sitko bez ubijania", "en": "Fit the pot. Hot water below valve, full loose basket" } },
-        { "at": 10, "text": { "pl": "Grzej łagodnie. Przy bulgotaniu zdejmij i schłodź dół, niezależnie od czasu", "en": "Heat gently. Stop and cool base at first sputter regardless of timer" } },
-        { "at": 300, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 150,
+          "text": {
+            "pl": "Dopasuj do kawiarki. Woda poniżej zaworu, pełne sitko bez ubijania",
+            "en": "Fit the pot. Hot water below valve, full loose basket"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Grzej łagodnie. Przy bulgotaniu zdejmij i schłodź dół, niezależnie od czasu",
+            "en": "Heat gently. Stop and cool base at first sputter regardless of timer"
+          }
+        },
+        {
+          "at": 300,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "James Hoffmann", "title": "The Ultimate Moka Pot Technique", "url": "https://www.youtube.com/watch?v=BfDLoIvb0w4" }
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate Moka Pot Technique",
+        "url": "https://www.youtube.com/watch?v=BfDLoIvb0w4"
+      }
     },
     {
-      "id": "coldbrew-concentrate", "method": "coldbrew", "verified": false,
-      "name": { "pl": "Cold brew koncentrat", "en": "Cold brew concentrate" },
-      "dose": 100, "water": 800, "tempC": 20, "grindUm": [1000, 1200], "timeSec": 57600,
-      "verification": "generic", "bypass": 550,
+      "id": "coldbrew-concentrate",
+      "method": "coldbrew",
+      "verified": false,
+      "name": {
+        "pl": "Cold brew koncentrat",
+        "en": "Cold brew concentrate"
+      },
+      "dose": 100,
+      "water": 800,
+      "tempC": 20,
+      "grindUm": [
+        1000,
+        1200
+      ],
+      "timeSec": 57600,
+      "verification": "generic",
+      "bypass": 550,
       "steps": [
-        { "at": 0, "to": 800, "text": { "pl": "Zalej wodą o podanej temperaturze, zamieszaj i parz w lodówce", "en": "Start at the indicated water temperature, stir and steep in the fridge" } },
-        { "at": 57600, "text": { "pl": "Przefiltruj i rozcieńcz do smaku (bypass orientacyjny)", "en": "Filter and dilute to taste (suggested bypass)" } }
+        {
+          "at": 0,
+          "to": 800,
+          "text": {
+            "pl": "Zalej wodą o podanej temperaturze, zamieszaj i parz w lodówce",
+            "en": "Start at the indicated water temperature, stir and steep in the fridge"
+          }
+        },
+        {
+          "at": 57600,
+          "text": {
+            "pl": "Przefiltruj i rozcieńcz do smaku (bypass orientacyjny)",
+            "en": "Filter and dilute to taste (suggested bypass)"
+          }
+        }
       ],
-      "source": { "author": "Ogólny / generic", "title": "1:8, 12–18 h", "url": "" }
+      "source": {
+        "author": "Ogólny / generic",
+        "title": "1:8, 12–18 h",
+        "url": ""
+      }
     },
     {
-      "id": "coldbrew-rtd", "method": "coldbrew", "verified": false,
-      "name": { "pl": "Cold brew do picia", "en": "Cold brew ready-to-drink" },
-      "dose": 60, "water": 1000, "tempC": 20, "grindUm": [1000, 1200], "timeSec": 57600,
+      "id": "coldbrew-rtd",
+      "method": "coldbrew",
+      "verified": false,
+      "name": {
+        "pl": "Cold brew do picia",
+        "en": "Cold brew ready-to-drink"
+      },
+      "dose": 60,
+      "water": 1000,
+      "tempC": 20,
+      "grindUm": [
+        1000,
+        1200
+      ],
+      "timeSec": 57600,
       "verification": "generic",
       "steps": [
-        { "at": 0, "to": 1000, "text": { "pl": "Zalej wodą o podanej temperaturze, zamieszaj i parz w lodówce", "en": "Start at the indicated water temperature, stir and steep in the fridge" } },
-        { "at": 57600, "text": { "pl": "Przefiltruj", "en": "Filter" } }
+        {
+          "at": 0,
+          "to": 1000,
+          "text": {
+            "pl": "Zalej wodą o podanej temperaturze, zamieszaj i parz w lodówce",
+            "en": "Start at the indicated water temperature, stir and steep in the fridge"
+          }
+        },
+        {
+          "at": 57600,
+          "text": {
+            "pl": "Przefiltruj",
+            "en": "Filter"
+          }
+        }
       ],
-      "source": { "author": "Ogólny / generic", "title": "1:16.7, 12–18 h", "url": "" }
+      "source": {
+        "author": "Ogólny / generic",
+        "title": "1:16.7, 12–18 h",
+        "url": ""
+      }
     },
     {
-      "id": "iced-hoffmann", "method": "iced", "verified": false,
-      "name": { "pl": "Japanese iced V60", "en": "Japanese iced V60" },
-      "dose": 32.5, "water": 300, "ice": 200, "tempC": 100, "grindUm": [450, 650], "timeSec": 180,
+      "id": "iced-hoffmann",
+      "method": "iced",
+      "verified": false,
+      "name": {
+        "pl": "Japanese iced V60",
+        "en": "Japanese iced V60"
+      },
+      "dose": 32.5,
+      "water": 300,
+      "ice": 200,
+      "tempC": 100,
+      "grindUm": [
+        450,
+        650
+      ],
+      "timeSec": 180,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "to": 65, "text": { "pl": "Lód w dzbanku. Bloom", "en": "Ice in the server. Bloom" } },
-        { "at": 45, "to": 180, "text": { "pl": "Nalewanie 2", "en": "Pour 2" } },
-        { "at": 75, "to": 300, "text": { "pl": "Nalewanie 3, zawiruj", "en": "Pour 3, swirl" } },
-        { "at": 180, "text": { "pl": "Zamieszaj, aż lód się rozpuści", "en": "Stir until the ice melts" } }
+        {
+          "at": 0,
+          "to": 65,
+          "text": {
+            "pl": "Lód w dzbanku. Bloom",
+            "en": "Ice in the server. Bloom"
+          }
+        },
+        {
+          "at": 45,
+          "to": 180,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          }
+        },
+        {
+          "at": 75,
+          "to": 300,
+          "text": {
+            "pl": "Nalewanie 3, zawiruj",
+            "en": "Pour 3, swirl"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Zamieszaj, aż lód się rozpuści",
+            "en": "Stir until the ice melts"
+          }
+        }
       ],
-      "source": { "author": "James Hoffmann", "title": "Japanese iced coffee (65 g/L, 60% hot / 40% ice)", "url": "https://www.youtube.com/watch?v=PApBycDrPo0" }
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Japanese iced coffee (65 g/L, 60% hot / 40% ice)",
+        "url": "https://www.youtube.com/watch?v=PApBycDrPo0"
+      }
     },
     {
-      "id": "v60-hedrick-ultimate", "method": "v60", "verified": false,
-      "name": { "pl": "Ultimate Pour Over", "en": "Ultimate Pour Over" },
-      "dose": 15, "water": 250, "tempC": 96, "grindUm": [600, 800], "timeSec": 165,
-      "verification": "adapted", "maxDose": 30, "maxWater": 600,
+      "id": "v60-hedrick-ultimate",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Ultimate Pour Over",
+        "en": "Ultimate Pour Over"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 96,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 165,
+      "verification": "adapted",
+      "maxDose": 30,
+      "maxWater": 600,
       "steps": [
-        { "at": 0, "to": 45, "text": { "pl": "Bloom, zwilż wszystkie drobiny", "en": "Bloom, wet all grounds" } },
-        { "at": 60, "to": 250, "text": { "pl": "Lej 6–8 g/s, przy wolnym spływie delikatnie zakręć", "en": "Pour at 6–8 g/s, swirl gently if draining slowly" } },
-        { "at": 165, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 45,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 60,
+          "to": 250,
+          "text": {
+            "pl": "Lej 6–8 g/s, przy wolnym spływie delikatnie zakręć",
+            "en": "Pour at 6–8 g/s, swirl gently if draining slowly"
+          }
+        },
+        {
+          "at": 165,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "Ultimate Pour Over", "url": "https://www.youtube.com/watch?v=BG5Tc8MR2_4" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Ultimate Pour Over",
+        "url": "https://www.youtube.com/watch?v=BG5Tc8MR2_4"
+      }
     },
     {
-      "id": "v60-hedrick-121", "method": "v60", "verified": false,
-      "name": { "pl": "1-2-1 · Easy V60", "en": "1-2-1 · Easy V60" },
-      "dose": 20, "water": 340, "tempC": 100, "grindUm": [600, 800], "timeSec": 225,
-      "verification": "adapted", "maxWater": 600,
+      "id": "v60-hedrick-121",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "1-2-1 · Easy V60",
+        "en": "1-2-1 · Easy V60"
+      },
+      "dose": 20,
+      "water": 340,
+      "tempC": 100,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 225,
+      "verification": "adapted",
+      "maxWater": 600,
       "steps": [
-        { "at": 0, "to": 60, "text": { "pl": "Bloom, zwilż wszystkie drobiny", "en": "Bloom, wet all grounds" } },
-        { "at": 120, "to": 340, "text": { "pl": "Dolej resztę mocnym strumieniem", "en": "Pour the rest in one vigorous stream" } },
-        { "at": 225, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 120,
+          "to": 340,
+          "text": {
+            "pl": "Dolej resztę mocnym strumieniem",
+            "en": "Pour the rest in one vigorous stream"
+          }
+        },
+        {
+          "at": 225,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "1-2-1 · Easy V60", "url": "https://www.youtube.com/watch?v=rAdgJNK0csc" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "1-2-1 · Easy V60",
+        "url": "https://www.youtube.com/watch?v=rAdgJNK0csc"
+      }
     },
     {
-      "id": "v60-hedrick-double", "method": "v60", "verified": false,
-      "name": { "pl": "Double Bloom · 4 pours", "en": "Double Bloom · 4 pours" },
-      "dose": 20, "water": 340, "tempC": 100, "grindUm": [680, 760], "timeSec": 180,
-      "verification": "adapted", "minDose": 15, "maxDose": 25, "maxWater": 600,
+      "id": "v60-hedrick-double",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Double Bloom · 4 pours",
+        "en": "Double Bloom · 4 pours"
+      },
+      "dose": 20,
+      "water": 340,
+      "tempC": 100,
+      "grindUm": [
+        680,
+        760
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "minDose": 15,
+      "maxDose": 25,
+      "maxWater": 600,
       "steps": [
-        { "at": 0, "to": 50, "text": { "pl": "Zalej i zakręć dripperem", "en": "Pour and swirl" } },
-        { "at": 30, "to": 100, "text": { "pl": "Zalej i zakręć dripperem", "en": "Pour and swirl" } },
-        { "at": 60, "to": 220, "text": { "pl": "Zalej i zakręć dripperem", "en": "Pour and swirl" } },
-        { "at": 90, "to": 340, "text": { "pl": "Zalej i zakręć dripperem", "en": "Pour and swirl" } },
-        { "at": 180, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 30,
+          "to": 100,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 60,
+          "to": 220,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 90,
+          "to": 340,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "Double Bloom · 4 pours", "url": "https://www.youtube.com/watch?v=Ji4lZTtRAoo" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Double Bloom · 4 pours",
+        "url": "https://www.youtube.com/watch?v=Ji4lZTtRAoo"
+      }
     },
     {
-      "id": "v60-hedrick-two", "method": "v60", "verified": false,
-      "name": { "pl": "2 and Through", "en": "2 and Through" },
-      "dose": 30, "water": 450, "tempC": 87, "grindUm": [700, 900], "timeSec": 140,
-      "verification": "adapted", "maxWater": 600,
+      "id": "v60-hedrick-two",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "2 and Through",
+        "en": "2 and Through"
+      },
+      "dose": 30,
+      "water": 450,
+      "tempC": 87,
+      "grindUm": [
+        700,
+        900
+      ],
+      "timeSec": 140,
+      "verification": "adapted",
+      "maxWater": 600,
       "steps": [
-        { "at": 0, "to": 90, "text": { "pl": "Bloom, zwilż wszystkie drobiny", "en": "Bloom, wet all grounds" } },
-        { "at": 20, "to": 150, "text": { "pl": "Lej łagodnie", "en": "Pour gently" } },
-        { "at": 40, "to": 200, "text": { "pl": "Zwilż suche miejsca", "en": "Wet dry spots" } },
-        { "at": 60, "to": 450, "text": { "pl": "Lej w środek", "en": "Pour in the centre" } },
-        { "at": 140, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 90,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 20,
+          "to": 150,
+          "text": {
+            "pl": "Lej łagodnie",
+            "en": "Pour gently"
+          }
+        },
+        {
+          "at": 40,
+          "to": 200,
+          "text": {
+            "pl": "Zwilż suche miejsca",
+            "en": "Wet dry spots"
+          }
+        },
+        {
+          "at": 60,
+          "to": 450,
+          "text": {
+            "pl": "Lej w środek",
+            "en": "Pour in the centre"
+          }
+        },
+        {
+          "at": 140,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "2 and Through", "url": "https://pourist.app/en/recipes/lance-hedrick-2-and-through" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "2 and Through",
+        "url": "https://pourist.app/en/recipes/lance-hedrick-2-and-through"
+      }
     },
     {
-      "id": "iced-hedrick-flash", "method": "iced", "verified": false,
-      "name": { "pl": "Ultimate Flash Brew", "en": "Ultimate Flash Brew" },
-      "dose": 20, "water": 240, "ice": 60, "tempC": 96, "grindUm": [600, 800], "timeSec": 180,
+      "id": "iced-hedrick-flash",
+      "method": "iced",
+      "verified": false,
+      "name": {
+        "pl": "Ultimate Flash Brew",
+        "en": "Ultimate Flash Brew"
+      },
+      "dose": 20,
+      "water": 240,
+      "ice": 60,
+      "tempC": 96,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 180,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "to": 60, "text": { "pl": "Bloom do pustego dzbanka, bez lodu", "en": "Bloom over empty server without ice" } },
-        { "at": 60, "to": 150, "text": { "pl": "Lej równomiernie", "en": "Pour evenly" } },
-        { "at": 105, "to": 240, "text": { "pl": "Dokończ w 20 s", "en": "Finish pouring in 20 s" } },
-        { "at": 125, "text": { "pl": "Delikatnie zakręć", "en": "Swirl gently" } },
-        { "at": 180, "text": { "pl": "Po spływie dodaj lód i mieszaj do schłodzenia", "en": "After drawdown add ice and stir to chill" } }
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom do pustego dzbanka, bez lodu",
+            "en": "Bloom over empty server without ice"
+          }
+        },
+        {
+          "at": 60,
+          "to": 150,
+          "text": {
+            "pl": "Lej równomiernie",
+            "en": "Pour evenly"
+          }
+        },
+        {
+          "at": 105,
+          "to": 240,
+          "text": {
+            "pl": "Dokończ w 20 s",
+            "en": "Finish pouring in 20 s"
+          }
+        },
+        {
+          "at": 125,
+          "text": {
+            "pl": "Delikatnie zakręć",
+            "en": "Swirl gently"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Po spływie dodaj lód i mieszaj do schłodzenia",
+            "en": "After drawdown add ice and stir to chill"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "Ultimate Flash Brew", "url": "https://www.youtube.com/watch?v=qwvnQcojq9Q" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Ultimate Flash Brew",
+        "url": "https://www.youtube.com/watch?v=qwvnQcojq9Q"
+      }
     },
     {
-      "id": "aeropress-hedrick-different", "method": "aeropress", "verified": false,
-      "name": { "pl": "A Different AeroPress", "en": "A Different AeroPress" },
-      "dose": 30, "water": 120, "tempC": 80, "grindUm": [1100, 1300], "timeSec": 130,
-      "verification": "adapted", "bypass": 80, "maxWater": 260,
+      "id": "aeropress-hedrick-different",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "A Different AeroPress",
+        "en": "A Different AeroPress"
+      },
+      "dose": 30,
+      "water": 120,
+      "tempC": 80,
+      "grindUm": [
+        1100,
+        1300
+      ],
+      "timeSec": 130,
+      "verification": "adapted",
+      "bypass": 80,
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 120, "text": { "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej", "en": "Inverted, scald risk. Check stability before pouring" } },
-        { "at": 15, "text": { "pl": "Mieszaj energicznie przez 10 s", "en": "Stir vigorously for 10 s" } },
-        { "at": 25, "text": { "pl": "Usuń nadmiar powietrza i odczekaj", "en": "Expel excess air and wait" } },
-        { "at": 60, "text": { "pl": "Zakręć sitko z mokrym filtrem i ostrożnie odwróć na kubek", "en": "Lock cap with wet filter and carefully invert onto mug" } },
-        { "at": 70, "text": { "pl": "Wyciśnij powoli do początku syku", "en": "Press slowly until the first hiss" } },
-        { "at": 130, "text": { "pl": "Dodaj wodę z pola bypass do smaku", "en": "Dilute to taste using the bypass amount" } }
+        {
+          "at": 0,
+          "to": 120,
+          "text": {
+            "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej",
+            "en": "Inverted, scald risk. Check stability before pouring"
+          }
+        },
+        {
+          "at": 15,
+          "text": {
+            "pl": "Mieszaj energicznie przez 10 s",
+            "en": "Stir vigorously for 10 s"
+          }
+        },
+        {
+          "at": 25,
+          "text": {
+            "pl": "Usuń nadmiar powietrza i odczekaj",
+            "en": "Expel excess air and wait"
+          }
+        },
+        {
+          "at": 60,
+          "text": {
+            "pl": "Zakręć sitko z mokrym filtrem i ostrożnie odwróć na kubek",
+            "en": "Lock cap with wet filter and carefully invert onto mug"
+          }
+        },
+        {
+          "at": 70,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 130,
+          "text": {
+            "pl": "Dodaj wodę z pola bypass do smaku",
+            "en": "Dilute to taste using the bypass amount"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "A Different AeroPress", "url": "https://pourist.app/en/recipes/lance-hedrick-different-aeropress" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "A Different AeroPress",
+        "url": "https://pourist.app/en/recipes/lance-hedrick-different-aeropress"
+      }
     },
     {
-      "id": "aeropress-hedrick-zuppa", "method": "aeropress", "verified": false,
-      "name": { "pl": "Zuppa Lunga · AeroPress", "en": "Zuppa Lunga · AeroPress" },
-      "dose": 22, "water": 220, "tempC": 95, "grindUm": [500, 650], "timeSec": 70,
-      "verification": "adapted", "maxWater": 260,
+      "id": "aeropress-hedrick-zuppa",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "Zuppa Lunga · AeroPress",
+        "en": "Zuppa Lunga · AeroPress"
+      },
+      "dose": 22,
+      "water": 220,
+      "tempC": 95,
+      "grindUm": [
+        500,
+        650
+      ],
+      "timeSec": 70,
+      "verification": "adapted",
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 220, "text": { "pl": "Papier pod i nad wyrównaną kawą. Powoli zalej", "en": "Place paper below and above the level bed. Pour slowly" } },
-        { "at": 25, "text": { "pl": "Wyciśnij powoli do początku syku", "en": "Press slowly until the first hiss" } },
-        { "at": 70, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 220,
+          "text": {
+            "pl": "Papier pod i nad wyrównaną kawą. Powoli zalej",
+            "en": "Place paper below and above the level bed. Pour slowly"
+          }
+        },
+        {
+          "at": 25,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 70,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "Zuppa Lunga · AeroPress", "url": "https://www.youtube.com/watch?v=xrKsjy7nh8Y" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Zuppa Lunga · AeroPress",
+        "url": "https://www.youtube.com/watch?v=xrKsjy7nh8Y"
+      }
     },
     {
-      "id": "aeropress-gagne", "method": "aeropress", "verified": false,
-      "name": { "pl": "Long Steep · Prismo", "en": "Long Steep · Prismo" },
-      "dose": 18, "water": 260, "tempC": 100, "grindUm": [400, 600], "timeSec": 610,
-      "verification": "adapted", "maxWater": 260,
+      "id": "aeropress-gagne",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "Long Steep · Prismo",
+        "en": "Long Steep · Prismo"
+      },
+      "dose": 18,
+      "water": 260,
+      "tempC": 100,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 610,
+      "verification": "adapted",
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 260, "text": { "pl": "Suchy filtr, zalej, mieszaj od dna w przód i w tył. Wsuń tłok, zdejmij z wagi i zakręć", "en": "Use dry filter, pour, stir back and forth from the bottom. Insert plunger, remove from scale and swirl" } },
-        { "at": 300, "text": { "pl": "Zakręć ponownie", "en": "Swirl again" } },
-        { "at": 540, "text": { "pl": "Wyciśnij powoli do początku syku", "en": "Press slowly until the first hiss" } },
-        { "at": 610, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 260,
+          "text": {
+            "pl": "Suchy filtr, zalej, mieszaj od dna w przód i w tył. Wsuń tłok, zdejmij z wagi i zakręć",
+            "en": "Use dry filter, pour, stir back and forth from the bottom. Insert plunger, remove from scale and swirl"
+          }
+        },
+        {
+          "at": 300,
+          "text": {
+            "pl": "Zakręć ponownie",
+            "en": "Swirl again"
+          }
+        },
+        {
+          "at": 540,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 610,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "Jonathan Gagné", "title": "Long Steep · Prismo", "url": "https://coffeeadastra.com/2021/09/07/reaching-fuller-flavor-profiles-with-the-aeropress/" }
+      "source": {
+        "author": "Jonathan Gagné",
+        "title": "Long Steep · Prismo",
+        "url": "https://coffeeadastra.com/2021/09/07/reaching-fuller-flavor-profiles-with-the-aeropress/"
+      }
     },
     {
-      "id": "aeropress-wac-2019", "method": "aeropress", "verified": false,
-      "name": { "pl": "WAC 2019", "en": "WAC 2019" },
-      "dose": 30, "water": 100, "tempC": 92, "grindUm": [850, 1100], "timeSec": 60,
-      "verification": "adapted", "bypass": 120, "targetYield": 60, "maxWater": 260,
+      "id": "aeropress-wac-2019",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "WAC 2019",
+        "en": "WAC 2019"
+      },
+      "dose": 30,
+      "water": 100,
+      "tempC": 92,
+      "grindUm": [
+        850,
+        1100
+      ],
+      "timeSec": 60,
+      "verification": "adapted",
+      "bypass": 120,
+      "targetYield": 60,
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 100, "text": { "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej", "en": "Inverted, scald risk. Check stability before pouring" } },
-        { "at": 10, "text": { "pl": "Zamieszaj 20 razy w 10 s", "en": "Stir 20 times in 10 s" } },
-        { "at": 20, "text": { "pl": "Zakręć sitko z opłukanym filtrem i usuń powietrze", "en": "Lock cap with rinsed filter and expel air" } },
-        { "at": 40, "text": { "pl": "Ostrożnie odwróć na kubek i wyciśnij", "en": "Carefully invert onto mug and press" } },
-        { "at": 60, "text": { "pl": "Dodaj wodę z pola bypass do smaku", "en": "Dilute to taste using the bypass amount" } }
+        {
+          "at": 0,
+          "to": 100,
+          "text": {
+            "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej",
+            "en": "Inverted, scald risk. Check stability before pouring"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Zamieszaj 20 razy w 10 s",
+            "en": "Stir 20 times in 10 s"
+          }
+        },
+        {
+          "at": 20,
+          "text": {
+            "pl": "Zakręć sitko z opłukanym filtrem i usuń powietrze",
+            "en": "Lock cap with rinsed filter and expel air"
+          }
+        },
+        {
+          "at": 40,
+          "text": {
+            "pl": "Ostrożnie odwróć na kubek i wyciśnij",
+            "en": "Carefully invert onto mug and press"
+          }
+        },
+        {
+          "at": 60,
+          "text": {
+            "pl": "Dodaj wodę z pola bypass do smaku",
+            "en": "Dilute to taste using the bypass amount"
+          }
+        }
       ],
-      "source": { "author": "Wendelien van Bunnik", "title": "WAC 2019", "url": "https://worldaeropresschampionship.com/pages/1st-wendelien-van-bunnik-the-netherlands" }
+      "source": {
+        "author": "Wendelien van Bunnik",
+        "title": "WAC 2019",
+        "url": "https://worldaeropresschampionship.com/pages/1st-wendelien-van-bunnik-the-netherlands"
+      }
     },
     {
-      "id": "aeropress-wendelboe-strong", "method": "aeropress", "verified": false,
-      "name": { "pl": "Strong Coffee", "en": "Strong Coffee" },
-      "dose": 20, "water": 100, "tempC": 100, "grindUm": [350, 500], "timeSec": 40,
-      "verification": "adapted", "maxWater": 260,
+      "id": "aeropress-wendelboe-strong",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "Strong Coffee",
+        "en": "Strong Coffee"
+      },
+      "dose": 20,
+      "water": 100,
+      "tempC": 100,
+      "grindUm": [
+        350,
+        500
+      ],
+      "timeSec": 40,
+      "verification": "adapted",
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 100, "text": { "pl": "Zalej i energicznie zamieszaj 3×", "en": "Pour and stir vigorously 3 times" } },
-        { "at": 10, "text": { "pl": "Wyciśnij powoli do początku syku", "en": "Press slowly until the first hiss" } },
-        { "at": 40, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 100,
+          "text": {
+            "pl": "Zalej i energicznie zamieszaj 3×",
+            "en": "Pour and stir vigorously 3 times"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 40,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "Tim Wendelboe", "title": "Strong Coffee", "url": "https://timwendelboe.no/pages/how-to-brew-with-an-aeropress" }
+      "source": {
+        "author": "Tim Wendelboe",
+        "title": "Strong Coffee",
+        "url": "https://timwendelboe.no/pages/how-to-brew-with-an-aeropress"
+      }
     },
     {
-      "id": "switch-chronicler", "method": "switch", "verified": false,
-      "name": { "pl": "Coffee Chronicler · 50/50", "en": "Coffee Chronicler · 50/50" },
-      "dose": 20, "water": 320, "tempC": 93, "grindUm": [600, 800], "timeSec": 180,
-      "verification": "adapted", "maxWater": 400,
+      "id": "switch-chronicler",
+      "method": "switch",
+      "verified": false,
+      "name": {
+        "pl": "Coffee Chronicler · 50/50",
+        "en": "Coffee Chronicler · 50/50"
+      },
+      "dose": 20,
+      "water": 320,
+      "tempC": 93,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "maxWater": 400,
       "steps": [
-        { "at": 0, "to": 160, "text": { "pl": "Otwórz zawór i zalej", "en": "Open valve and pour" }, "valve": "open" },
-        { "at": 45, "to": 320, "text": { "pl": "Zamknij i dolej resztę", "en": "Close valve and pour remaining water" }, "valve": "closed" },
-        { "at": 120, "text": { "pl": "Otwórz zawór", "en": "Open valve" }, "valve": "open" },
-        { "at": 180, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 160,
+          "text": {
+            "pl": "Otwórz zawór i zalej",
+            "en": "Open valve and pour"
+          },
+          "valve": "open"
+        },
+        {
+          "at": 45,
+          "to": 320,
+          "text": {
+            "pl": "Zamknij i dolej resztę",
+            "en": "Close valve and pour remaining water"
+          },
+          "valve": "closed"
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Otwórz zawór",
+            "en": "Open valve"
+          },
+          "valve": "open"
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Asser Christensen", "title": "Coffee Chronicler · 50/50", "url": "https://coffeechronicler.com/hario-switch/" }
+      "source": {
+        "author": "Asser Christensen",
+        "title": "Coffee Chronicler · 50/50",
+        "url": "https://coffeechronicler.com/hario-switch/"
+      }
     },
     {
-      "id": "clever-hoffmann", "method": "clever", "verified": false,
-      "name": { "pl": "Ultimate Clever", "en": "Ultimate Clever" },
-      "dose": 15, "water": 250, "tempC": 100, "grindUm": [500, 700], "timeSec": 195,
+      "id": "clever-hoffmann",
+      "method": "clever",
+      "verified": false,
+      "name": {
+        "pl": "Ultimate Clever",
+        "en": "Ultimate Clever"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 195,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "to": 250, "text": { "pl": "Najpierw woda, potem kawa. Zwilż wszystkie drobiny", "en": "Water first, then coffee. Wet all grounds" } },
-        { "at": 120, "text": { "pl": "Rozbij skorupę i odczekaj", "en": "Break crust and wait" } },
-        { "at": 150, "text": { "pl": "Postaw na kubku", "en": "Place on mug" } },
-        { "at": 195, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 250,
+          "text": {
+            "pl": "Najpierw woda, potem kawa. Zwilż wszystkie drobiny",
+            "en": "Water first, then coffee. Wet all grounds"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Rozbij skorupę i odczekaj",
+            "en": "Break crust and wait"
+          }
+        },
+        {
+          "at": 150,
+          "text": {
+            "pl": "Postaw na kubku",
+            "en": "Place on mug"
+          }
+        },
+        {
+          "at": 195,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "James Hoffmann", "title": "Ultimate Clever", "url": "https://www.youtube.com/watch?v=RpOdennxP24" }
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Ultimate Clever",
+        "url": "https://www.youtube.com/watch?v=RpOdennxP24"
+      }
     },
     {
-      "id": "switch-immersion", "method": "switch", "verified": false,
-      "name": { "pl": "Full Immersion", "en": "Full Immersion" },
-      "dose": 15, "water": 250, "tempC": 95, "grindUm": [600, 800], "timeSec": 180,
-      "verification": "adapted", "maxWater": 300,
+      "id": "switch-immersion",
+      "method": "switch",
+      "verified": false,
+      "name": {
+        "pl": "Full Immersion",
+        "en": "Full Immersion"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 95,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "maxWater": 300,
       "steps": [
-        { "at": 0, "to": 250, "text": { "pl": "Zamknij zawór, zalej i zamieszaj", "en": "Close valve, pour and stir" }, "valve": "closed" },
-        { "at": 120, "text": { "pl": "Otwórz zawór", "en": "Open valve" }, "valve": "open" },
-        { "at": 180, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 250,
+          "text": {
+            "pl": "Zamknij zawór, zalej i zamieszaj",
+            "en": "Close valve, pour and stir"
+          },
+          "valve": "closed"
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Otwórz zawór",
+            "en": "Open valve"
+          },
+          "valve": "open"
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Dial", "title": "Full Immersion", "url": "https://coffeechronicler.com/hario-switch/" }
+      "source": {
+        "author": "Dial",
+        "title": "Full Immersion",
+        "url": "https://coffeechronicler.com/hario-switch/"
+      }
     },
     {
-      "id": "oxo-soupacano", "method": "oxo", "verified": false,
-      "name": { "pl": "Soupacano", "en": "Soupacano" },
-      "dose": 22, "water": 80, "tempC": 99, "grindUm": [400, 500], "timeSec": 40,
-      "verification": "adapted", "maxWater": 160, "bypass": 125,
+      "id": "oxo-soupacano",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "Soupacano",
+        "en": "Soupacano"
+      },
+      "dose": 22,
+      "water": 80,
+      "tempC": 99,
+      "grindUm": [
+        400,
+        500
+      ],
+      "timeSec": 40,
+      "verification": "adapted",
+      "maxWater": 160,
+      "bypass": 125,
       "steps": [
-        { "at": 0, "to": 80, "text": { "pl": "Papier, wyrównana i ubita kawa, wilgotny papier. Zalej i zdejmij z wagi", "en": "Layer paper, level tamped grounds and damp paper. Pour and remove from scale" } },
-        { "at": 10, "text": { "pl": "Pompuj raz powoli i odczekaj (łącznie 10 s)", "en": "One slow pump and a pause (10 s combined)" } },
-        { "at": 20, "text": { "pl": "Pompuj szybko do syku", "en": "Pump briskly until the hiss" } },
-        { "at": 40, "text": { "pl": "Dodaj wodę z pola bypass do smaku", "en": "Dilute to taste using the bypass amount" } }
+        {
+          "at": 0,
+          "to": 80,
+          "text": {
+            "pl": "Papier, wyrównana i ubita kawa, wilgotny papier. Zalej i zdejmij z wagi",
+            "en": "Layer paper, level tamped grounds and damp paper. Pour and remove from scale"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Pompuj raz powoli i odczekaj (łącznie 10 s)",
+            "en": "One slow pump and a pause (10 s combined)"
+          }
+        },
+        {
+          "at": 20,
+          "text": {
+            "pl": "Pompuj szybko do syku",
+            "en": "Pump briskly until the hiss"
+          }
+        },
+        {
+          "at": 40,
+          "text": {
+            "pl": "Dodaj wodę z pola bypass do smaku",
+            "en": "Dilute to taste using the bypass amount"
+          }
+        }
       ],
-      "source": { "author": "Lance Hedrick", "title": "OXO Rapid Brewer SOUP", "url": "https://pourist.app/en/recipes/lance-hedrick-oxo-rapid-brewer-soup" }
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "OXO Rapid Brewer SOUP",
+        "url": "https://pourist.app/en/recipes/lance-hedrick-oxo-rapid-brewer-soup"
+      }
     },
     {
-      "id": "v60-mugen-kasuya", "method": "v60", "verified": false,
-      "name": { "pl": "Mugen · One Pour", "en": "Mugen · One Pour" },
-      "dose": 25, "water": 300, "tempC": 93, "grindUm": [400, 550], "timeSec": 90,
-      "verification": "adapted", "maxWater": 600,
+      "id": "v60-mugen-kasuya",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Mugen · One Pour",
+        "en": "Mugen · One Pour"
+      },
+      "dose": 25,
+      "water": 300,
+      "tempC": 93,
+      "grindUm": [
+        400,
+        550
+      ],
+      "timeSec": 90,
+      "verification": "adapted",
+      "maxWater": 600,
       "steps": [
-        { "at": 0, "to": 300, "text": { "pl": "Mugen: zwilż filtr, zalej jednym strumieniem w 15 s", "en": "Mugen: rinse paper, pour continuously for 15 s" } },
-        { "at": 90, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 300,
+          "text": {
+            "pl": "Mugen: zwilż filtr, zalej jednym strumieniem w 15 s",
+            "en": "Mugen: rinse paper, pour continuously for 15 s"
+          }
+        },
+        {
+          "at": 90,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Tetsu Kasuya", "title": "Mugen · One Pour", "url": "https://pourist.app/en/recipes/tetsu-kasuya-mugen-one-pour" }
+      "source": {
+        "author": "Tetsu Kasuya",
+        "title": "Mugen · One Pour",
+        "url": "https://pourist.app/en/recipes/tetsu-kasuya-mugen-one-pour"
+      }
     },
     {
-      "id": "v60-osmotic", "method": "v60", "verified": false,
-      "name": { "pl": "Osmotic Flow", "en": "Osmotic Flow" },
-      "dose": 20, "water": 300, "tempC": 92, "grindUm": [750, 950], "timeSec": 240,
-      "verification": "adapted", "maxWater": 600,
+      "id": "v60-osmotic",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Osmotic Flow",
+        "en": "Osmotic Flow"
+      },
+      "dose": 20,
+      "water": 300,
+      "tempC": 92,
+      "grindUm": [
+        750,
+        950
+      ],
+      "timeSec": 240,
+      "verification": "adapted",
+      "maxWater": 600,
       "steps": [
-        { "at": 0, "to": 40, "text": { "pl": "Powoli zwilż środek, zachowaj kopułę", "en": "Wet centre slowly, preserve the dome" } },
-        { "at": 30, "to": 100, "text": { "pl": "Krótkie dolewki w środek", "en": "Pulse gently into centre" } },
-        { "at": 100, "to": 300, "text": { "pl": "Cienki strumień, małe okręgi, bez mieszania", "en": "Thin stream, small circles, no agitation" } },
-        { "at": 240, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 40,
+          "text": {
+            "pl": "Powoli zwilż środek, zachowaj kopułę",
+            "en": "Wet centre slowly, preserve the dome"
+          }
+        },
+        {
+          "at": 30,
+          "to": 100,
+          "text": {
+            "pl": "Krótkie dolewki w środek",
+            "en": "Pulse gently into centre"
+          }
+        },
+        {
+          "at": 100,
+          "to": 300,
+          "text": {
+            "pl": "Cienki strumień, małe okręgi, bez mieszania",
+            "en": "Thin stream, small circles, no agitation"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Dial · CAFEC", "title": "Osmotic Flow", "url": "https://baristat.com/en/recipes/v60-osmotic-flow/" }
+      "source": {
+        "author": "Dial · CAFEC",
+        "title": "Osmotic Flow",
+        "url": "https://baristat.com/en/recipes/v60-osmotic-flow/"
+      }
     },
     {
-      "id": "v60-winton", "method": "v60", "verified": false,
-      "name": { "pl": "Five Pour", "en": "Five Pour" },
-      "dose": 20, "water": 300, "tempC": 93, "grindUm": [600, 800], "timeSec": 195,
-      "verification": "adapted", "maxWater": 600,
+      "id": "v60-winton",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Five Pour",
+        "en": "Five Pour"
+      },
+      "dose": 20,
+      "water": 300,
+      "tempC": 93,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 195,
+      "verification": "adapted",
+      "maxWater": 600,
       "steps": [
-        { "at": 0, "to": 60, "text": { "pl": "Bloom, zwilż wszystkie drobiny", "en": "Bloom, wet all grounds" } },
-        { "at": 35, "to": 120, "text": { "pl": "Lej po okręgu, gdy odsłoni się kawa", "en": "Pour in circles as the bed emerges" } },
-        { "at": 70, "to": 180, "text": { "pl": "Lej po okręgu, gdy odsłoni się kawa", "en": "Pour in circles as the bed emerges" } },
-        { "at": 105, "to": 240, "text": { "pl": "Lej po okręgu, gdy odsłoni się kawa", "en": "Pour in circles as the bed emerges" } },
-        { "at": 140, "to": 300, "text": { "pl": "Lej po okręgu, gdy odsłoni się kawa", "en": "Pour in circles as the bed emerges" } },
-        { "at": 195, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 35,
+          "to": 120,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 70,
+          "to": 180,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 105,
+          "to": 240,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 140,
+          "to": 300,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 195,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Matt Winton", "title": "Five Pour", "url": "https://baristat.com/en/recipes/v60-matt-winton-five-pour/" }
+      "source": {
+        "author": "Matt Winton",
+        "title": "Five Pour",
+        "url": "https://baristat.com/en/recipes/v60-matt-winton-five-pour/"
+      }
     },
     {
-      "id": "v60-rao-updated", "method": "v60", "verified": false,
-      "name": { "pl": "Updated Manual Pour Over", "en": "Updated Manual Pour Over" },
-      "dose": 20, "water": 340, "tempC": 97, "grindUm": [600, 800], "timeSec": 210,
-      "verification": "adapted", "maxWater": 600,
+      "id": "v60-rao-updated",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Updated Manual Pour Over",
+        "en": "Updated Manual Pour Over"
+      },
+      "dose": 20,
+      "water": 340,
+      "tempC": 97,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 210,
+      "verification": "adapted",
+      "maxWater": 600,
       "steps": [
-        { "at": 0, "to": 60, "text": { "pl": "Bloom, zwilż wszystkie drobiny", "en": "Bloom, wet all grounds" } },
-        { "at": 45, "to": 210, "text": { "pl": "Lej po okręgu, gdy odsłoni się kawa", "en": "Pour in circles as the bed emerges" } },
-        { "at": 90, "to": 340, "text": { "pl": "Zalej i zakręć dripperem", "en": "Pour and swirl" } },
-        { "at": 210, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 45,
+          "to": 210,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 90,
+          "to": 340,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "Scott Rao", "title": "Updated Manual Pour Over", "url": "https://www.youtube.com/watch?v=BjsGf3R9mc0" }
+      "source": {
+        "author": "Scott Rao",
+        "title": "Updated Manual Pour Over",
+        "url": "https://www.youtube.com/watch?v=BjsGf3R9mc0"
+      }
     },
     {
-      "id": "aeropress-adler", "method": "aeropress", "verified": false,
-      "name": { "pl": "Alan Adler · Original style", "en": "Alan Adler · Original style" },
-      "dose": 15, "water": 90, "tempC": 80, "grindUm": [350, 500], "timeSec": 50,
-      "verification": "adapted", "maxWater": 260,
+      "id": "aeropress-adler",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "Alan Adler · Original style",
+        "en": "Alan Adler · Original style"
+      },
+      "dose": 15,
+      "water": 90,
+      "tempC": 80,
+      "grindUm": [
+        350,
+        500
+      ],
+      "timeSec": 50,
+      "verification": "adapted",
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 90, "text": { "pl": "Pozycja klasyczna. Wyrównaj kawę i zalej", "en": "Upright. Level coffee and pour" } },
-        { "at": 10, "text": { "pl": "Mieszaj 10 s", "en": "Stir for 10 s" } },
-        { "at": 20, "text": { "pl": "Wyciśnij powoli do początku syku", "en": "Press slowly until the first hiss" } },
-        { "at": 50, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 90,
+          "text": {
+            "pl": "Pozycja klasyczna. Wyrównaj kawę i zalej",
+            "en": "Upright. Level coffee and pour"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Mieszaj 10 s",
+            "en": "Stir for 10 s"
+          }
+        },
+        {
+          "at": 20,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 50,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "Alan Adler", "title": "Alan Adler · Original style", "url": "https://aeroprecipe.com/recipes/alan-alder-in-his-kitchen" }
+      "source": {
+        "author": "Alan Adler",
+        "title": "Alan Adler · Original style",
+        "url": "https://aeroprecipe.com/recipes/alan-alder-in-his-kitchen"
+      }
     },
     {
-      "id": "aeropress-hoffmann-espresso", "method": "aeropress", "verified": false,
-      "name": { "pl": "Espresso-style", "en": "Espresso-style" },
-      "dose": 18, "water": 90, "tempC": 100, "grindUm": [300, 450], "timeSec": 120,
-      "verification": "adapted", "maxWater": 260,
+      "id": "aeropress-hoffmann-espresso",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "Espresso-style",
+        "en": "Espresso-style"
+      },
+      "dose": 18,
+      "water": 90,
+      "tempC": 100,
+      "grindUm": [
+        300,
+        450
+      ],
+      "timeSec": 120,
+      "verification": "adapted",
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 90, "text": { "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej", "en": "Inverted, scald risk. Check stability before pouring" } },
-        { "at": 10, "text": { "pl": "Zamieszaj, zamocuj filtr i odczekaj", "en": "Stir, attach filter cap and wait" } },
-        { "at": 90, "text": { "pl": "Ostrożnie odwróć na kubek i dociśnij do końca", "en": "Carefully invert onto mug and press through the hiss" } },
-        { "at": 120, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 90,
+          "text": {
+            "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej",
+            "en": "Inverted, scald risk. Check stability before pouring"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Zamieszaj, zamocuj filtr i odczekaj",
+            "en": "Stir, attach filter cap and wait"
+          }
+        },
+        {
+          "at": 90,
+          "text": {
+            "pl": "Ostrożnie odwróć na kubek i dociśnij do końca",
+            "en": "Carefully invert onto mug and press through the hiss"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "James Hoffmann", "title": "Espresso-style", "url": "https://aeroprecipe.com/recipes/james-hoffmann" }
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Espresso-style",
+        "url": "https://aeroprecipe.com/recipes/james-hoffmann"
+      }
     },
     {
-      "id": "aeropress-wac-2017", "method": "aeropress", "verified": false,
-      "name": { "pl": "WAC 2017", "en": "WAC 2017" },
-      "dose": 35, "water": 150, "tempC": 84, "grindUm": [900, 1150], "timeSec": 95,
-      "verification": "adapted", "targetYield": 90, "bypass": 180, "maxWater": 260,
+      "id": "aeropress-wac-2017",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "WAC 2017",
+        "en": "WAC 2017"
+      },
+      "dose": 35,
+      "water": 150,
+      "tempC": 84,
+      "grindUm": [
+        900,
+        1150
+      ],
+      "timeSec": 95,
+      "verification": "adapted",
+      "targetYield": 90,
+      "bypass": 180,
+      "maxWater": 260,
       "steps": [
-        { "at": 0, "to": 150, "text": { "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej", "en": "Inverted, scald risk. Check stability before pouring" } },
-        { "at": 15, "text": { "pl": "Mieszaj przez 20 s", "en": "Stir for 20 s" } },
-        { "at": 35, "text": { "pl": "Zamocuj sitko z mokrym filtrem", "en": "Lock cap with wet filter" } },
-        { "at": 65, "text": { "pl": "Ostrożnie odwróć na kubek i wyciśnij w 30 s", "en": "Carefully invert onto mug and press for 30 s" } },
-        { "at": 95, "text": { "pl": "Dodaj wodę z pola bypass do smaku", "en": "Dilute to taste using the bypass amount" } }
+        {
+          "at": 0,
+          "to": 150,
+          "text": {
+            "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej",
+            "en": "Inverted, scald risk. Check stability before pouring"
+          }
+        },
+        {
+          "at": 15,
+          "text": {
+            "pl": "Mieszaj przez 20 s",
+            "en": "Stir for 20 s"
+          }
+        },
+        {
+          "at": 35,
+          "text": {
+            "pl": "Zamocuj sitko z mokrym filtrem",
+            "en": "Lock cap with wet filter"
+          }
+        },
+        {
+          "at": 65,
+          "text": {
+            "pl": "Ostrożnie odwróć na kubek i wyciśnij w 30 s",
+            "en": "Carefully invert onto mug and press for 30 s"
+          }
+        },
+        {
+          "at": 95,
+          "text": {
+            "pl": "Dodaj wodę z pola bypass do smaku",
+            "en": "Dilute to taste using the bypass amount"
+          }
+        }
       ],
-      "source": { "author": "Paulina Miczka", "title": "WAC 2017", "url": "https://worldaeropresschampionship.com/pages/1st-paulina-miczka-england-2017" }
+      "source": {
+        "author": "Paulina Miczka",
+        "title": "WAC 2017",
+        "url": "https://worldaeropresschampionship.com/pages/1st-paulina-miczka-england-2017"
+      }
     },
     {
-      "id": "orea-wide", "method": "orea", "verified": false,
-      "name": { "pl": "V3 · The Wide", "en": "V3 · The Wide" },
-      "dose": 10, "water": 200, "tempC": 96, "grindUm": [400, 550], "timeSec": 240,
+      "id": "orea-wide",
+      "method": "orea",
+      "verified": false,
+      "name": {
+        "pl": "V3 · The Wide",
+        "en": "V3 · The Wide"
+      },
+      "dose": 10,
+      "water": 200,
+      "tempC": 96,
+      "grindUm": [
+        400,
+        550
+      ],
+      "timeSec": 240,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "to": 50, "text": { "pl": "Uformuj płaski filtr Negotiatorem i lej spiralnie", "en": "Fit flat filter with Negotiator and spiral pour" } },
-        { "at": 60, "to": 125, "text": { "pl": "Połowa porcji po okręgu, reszta w środek", "en": "Half the pour in circles, rest at centre" } },
-        { "at": 120, "to": 200, "text": { "pl": "Połowa porcji po okręgu, reszta w środek", "en": "Half the pour in circles, rest at centre" } },
-        { "at": 240, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Uformuj płaski filtr Negotiatorem i lej spiralnie",
+            "en": "Fit flat filter with Negotiator and spiral pour"
+          }
+        },
+        {
+          "at": 60,
+          "to": 125,
+          "text": {
+            "pl": "Połowa porcji po okręgu, reszta w środek",
+            "en": "Half the pour in circles, rest at centre"
+          }
+        },
+        {
+          "at": 120,
+          "to": 200,
+          "text": {
+            "pl": "Połowa porcji po okręgu, reszta w środek",
+            "en": "Half the pour in circles, rest at centre"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "OREA", "title": "V3 · The Wide", "url": "https://www.orea.uk/guides-v3" }
+      "source": {
+        "author": "OREA",
+        "title": "V3 · The Wide",
+        "url": "https://www.orea.uk/guides-v3"
+      }
     },
     {
-      "id": "april-obata", "method": "april", "verified": false,
-      "name": { "pl": "April · Obata", "en": "April · Obata" },
-      "dose": 13, "water": 200, "tempC": 94, "grindUm": [600, 800], "timeSec": 155,
+      "id": "april-obata",
+      "method": "april",
+      "verified": false,
+      "name": {
+        "pl": "April · Obata",
+        "en": "April · Obata"
+      },
+      "dose": 13,
+      "water": 200,
+      "tempC": 94,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 155,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "to": 100, "text": { "pl": "30% porcji po okręgu, 70% w środek", "en": "Circle for 30% of this pour, then 70% in the centre" } },
-        { "at": 35, "to": 200, "text": { "pl": "30% porcji po okręgu, 70% w środek", "en": "Circle for 30% of this pour, then 70% in the centre" } },
-        { "at": 155, "text": { "pl": "Orientacyjny koniec spływu", "en": "Estimated drawdown" } }
+        {
+          "at": 0,
+          "to": 100,
+          "text": {
+            "pl": "30% porcji po okręgu, 70% w środek",
+            "en": "Circle for 30% of this pour, then 70% in the centre"
+          }
+        },
+        {
+          "at": 35,
+          "to": 200,
+          "text": {
+            "pl": "30% porcji po okręgu, 70% w środek",
+            "en": "Circle for 30% of this pour, then 70% in the centre"
+          }
+        },
+        {
+          "at": 155,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
       ],
-      "source": { "author": "April Coffee Roasters", "title": "April · Obata", "url": "https://www.aprilcoffeeroasters.com/pages/obata-infos" }
+      "source": {
+        "author": "April Coffee Roasters",
+        "title": "April · Coffee info & recipes",
+        "url": "https://www.aprilcoffeeroasters.com/pages/coffee-inf-recipes"
+      }
     },
     {
-      "id": "iced-immersion", "method": "iced", "verified": false,
-      "name": { "pl": "Immersion Iced · Clever", "en": "Immersion Iced · Clever" },
-      "dose": 19, "water": 165, "ice": 85, "tempC": 100, "grindUm": [600, 800], "timeSec": 330,
+      "id": "iced-immersion",
+      "method": "iced",
+      "verified": false,
+      "name": {
+        "pl": "Immersion Iced · Clever",
+        "en": "Immersion Iced · Clever"
+      },
+      "dose": 19,
+      "water": 165,
+      "ice": 85,
+      "tempC": 100,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 330,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "to": 165, "text": { "pl": "Zamknij odpływ, zalej i zamieszaj", "en": "Close outlet, pour and stir" } },
-        { "at": 240, "text": { "pl": "Rozbij skorupę i odczekaj", "en": "Break crust and wait" } },
-        { "at": 270, "text": { "pl": "Spuść kawę na lód i wymieszaj", "en": "Drain over ice and stir" } },
-        { "at": 330, "text": { "pl": "Gotowe", "en": "Finish" } }
+        {
+          "at": 0,
+          "to": 165,
+          "text": {
+            "pl": "Zamknij odpływ, zalej i zamieszaj",
+            "en": "Close outlet, pour and stir"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Rozbij skorupę i odczekaj",
+            "en": "Break crust and wait"
+          }
+        },
+        {
+          "at": 270,
+          "text": {
+            "pl": "Spuść kawę na lód i wymieszaj",
+            "en": "Drain over ice and stir"
+          }
+        },
+        {
+          "at": 330,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
       ],
-      "source": { "author": "James Hoffmann", "title": "Immersion Iced · Clever", "url": "https://www.youtube.com/watch?v=8uGGeV8A-BM" }
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Immersion Iced · Clever",
+        "url": "https://www.youtube.com/watch?v=8uGGeV8A-BM"
+      }
     },
     {
-      "id": "espresso-blooming", "method": "espresso", "verified": false,
-      "name": { "pl": "Blooming Espresso", "en": "Blooming Espresso" },
-      "dose": 18, "water": 54, "tempC": 93, "grindUm": [200, 350], "timeSec": 65,
+      "id": "espresso-blooming",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Blooming Espresso",
+        "en": "Blooming Espresso"
+      },
+      "dose": 18,
+      "water": 54,
+      "tempC": 93,
+      "grindUm": [
+        200,
+        350
+      ],
+      "timeSec": 65,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "text": { "pl": "Zwilż krążek do pierwszych kropel", "en": "Preinfuse to first drops" } },
-        { "at": 8, "text": { "pl": "Wstrzymaj przepływ na 30 s", "en": "Pause flow for 30 s" } },
-        { "at": 38, "text": { "pl": "Wznów i stopniowo zmniejszaj ciśnienie", "en": "Resume and gradually reduce pressure" } },
-        { "at": 65, "to": 54, "text": { "pl": "Zatrzymaj przy docelowej masie", "en": "Stop at target yield" } }
+        {
+          "at": 0,
+          "text": {
+            "pl": "Zwilż krążek do pierwszych kropel",
+            "en": "Preinfuse to first drops"
+          }
+        },
+        {
+          "at": 8,
+          "text": {
+            "pl": "Wstrzymaj przepływ na 30 s",
+            "en": "Pause flow for 30 s"
+          }
+        },
+        {
+          "at": 38,
+          "text": {
+            "pl": "Wznów i stopniowo zmniejszaj ciśnienie",
+            "en": "Resume and gradually reduce pressure"
+          }
+        },
+        {
+          "at": 65,
+          "to": 54,
+          "text": {
+            "pl": "Zatrzymaj przy docelowej masie",
+            "en": "Stop at target yield"
+          }
+        }
       ],
-      "source": { "author": "Scott Rao", "title": "Blooming Espresso", "url": "https://decentespresso.com/profile_guide" }
+      "source": {
+        "author": "Scott Rao",
+        "title": "Blooming Espresso",
+        "url": "https://decentespresso.com/profile_guide"
+      }
     },
     {
-      "id": "espresso-sprover", "method": "espresso", "verified": false,
-      "name": { "pl": "Sprover · 1:12", "en": "Sprover · 1:12" },
-      "dose": 18, "water": 216, "tempC": 93, "grindUm": [400, 600], "timeSec": 65,
+      "id": "espresso-sprover",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Sprover · 1:12",
+        "en": "Sprover · 1:12"
+      },
+      "dose": 18,
+      "water": 216,
+      "tempC": 93,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 65,
       "verification": "adapted",
       "steps": [
-        { "at": 0, "text": { "pl": "Miel grubiej, ustaw przepływ 3–4 ml/s", "en": "Grind coarser and set flow to 3–4 ml/s" } },
-        { "at": 65, "to": 216, "text": { "pl": "Zatrzymaj przy docelowej masie", "en": "Stop at target yield" } }
+        {
+          "at": 0,
+          "text": {
+            "pl": "Miel grubiej, ustaw przepływ 3–4 ml/s",
+            "en": "Grind coarser and set flow to 3–4 ml/s"
+          }
+        },
+        {
+          "at": 65,
+          "to": 216,
+          "text": {
+            "pl": "Zatrzymaj przy docelowej masie",
+            "en": "Stop at target yield"
+          }
+        }
       ],
-      "source": { "author": "Community", "title": "Sprover · 1:12", "url": "https://www.reddit.com/r/LanceHedrick/comments/11ur8hm" }
+      "source": {
+        "author": "Community",
+        "title": "Sprover · 1:12",
+        "url": ""
+      }
     }
   ]
 }
