@@ -24,7 +24,7 @@ jobs:
         env:
           # GitHub Pages serves the site under /<repo-name>/.
           BASE_PATH: /${{ github.event.repository.name }}
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with: { path: web/build }
 
@@ -35,10 +35,10 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       # Release (R8) is built too, unsigned, so minification problems fail CI instead of crashing on devices.
       - run: ./gradlew testDebugUnitTest assembleDebug assembleRelease
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: app-debug, path: android/app/build/outputs/apk/debug/*.apk }
 
   pages:
@@ -53,4 +53,4 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
