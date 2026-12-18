@@ -366,7 +366,7 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
         Column(mod.verticalScroll(rememberScrollState())) {
             ResumeRow()
             ScreenTitle(stringResource(R.string.settings))
-            Section(stringResource(R.string.language)) { LanguageChoice() }
+            Section(stringResource(R.string.language), rule = false) { LanguageChoice() }
             Section(stringResource(R.string.appearance)) {
                 ThemeChoice(state)
                 Column(Modifier.padding(top = 16.dp)) { PaletteChoice(state) }

@@ -51,7 +51,7 @@ fun WaterScreen(state: AppState) {
     Column(mod.verticalScroll(rememberScrollState())) {
         ResumeRow()
         ScreenTitle(stringResource(R.string.water))
-        Section(stringResource(R.string.recipe_water)) {
+        Section(stringResource(R.string.recipe_water), rule = false) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 recipes.forEach { r ->
                     FilterChip(
