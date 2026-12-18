@@ -108,7 +108,7 @@
     <string name="repeat">Powtórz</string>
     <string name="brew_done">Parzenie zakończone</string>
     <string name="total_time">Całkowity czas</string>
-    <string name="since_start">Od początku</string>
+    <string name="total">Łącznie</string>
     <string name="of">z</string>
     <string name="close">Zamknij</string>
     <string name="at_the_end">Na koniec</string>

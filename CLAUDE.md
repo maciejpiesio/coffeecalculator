@@ -34,6 +34,7 @@ The domain logic has a TypeScript copy and a Kotlin copy. They must stay identic
 | Vector tests | `web/src/lib/domain.test.ts` | `android/app/src/test/java/app/coffeecalc/VectorsTest.kt` |
 | Session timeline + state machine | `web/src/lib/session.ts` | `.../domain/Session.kt` |
 | Search, dose dial geometry | `web/src/lib/search.ts`, `dial.ts` | `.../domain/Search.kt`, `Dial.kt` |
+| Brew-screen copy (`stepCopy`, `nextNote`) | `web/src/lib/session.ts` | `.../domain/Session.kt` |
 | Session, search, dial, QA vectors | `web/src/lib/session.test.ts` | `android/app/src/test/java/app/coffeecalc/SessionTest.kt` |
 
 To change a formula:
@@ -202,6 +203,7 @@ Precision Polish (package `Dial-Precision-Polish.zip`, after PR #3):
 - Extra type roles and the neutral segment colours live next to the other tokens (`t-recent-title`, `t-method`, `t-summary-*`, `t-active-target`, `t-next-target`… in `app.css`; `Swiss.recentTitle`, `Swiss.method`, `Swiss.summaryKey`… and `segTrack/segSelection/segActive/segInactive` in `Theme.kt`). `t-action`/`Swiss.action` stay as they were: dialogs and the result screen use them.
 - Home: Recent shows device, recipe and author on three lines (never cut, no `·`), one target with a 48 dp arrow. My gear and the full catalogue share one 64 dp row: icon 26, name 20/26, tabular count on the right, chevron 20; screen readers hear "name, N przepisów" once.
 - Calculator: Kawa / Woda / Napój is a neutral segment (`Segmented` on Android, `.seg.mode` on web); red stays for the dial index, the main action and warnings. The dose dial face has 60 ticks every 6° (bottom 90° dimmed) and a separate marker at the exact `angleFor` angle. Its diameter is `min(content width, 300, budget)`, where the budget is the measured viewport minus the head, the summary through Time and the bottom action, so Water…Time stay above Start on 412×915 dp / 390×844 px.
+- Brew screen: the ring is 0.78 × window width (321 dp on 412), capped at 336, the content width and the measured height left; its floor is 160 × text scale, so large text scrolls the middle instead of shrinking the clock. The clock (76/84) fits the inner diameter, and "of 0:45" scales with it. `stepCopy`/`nextNote` (both sides, vectors `shared/test-vectors/session-copy.json`) rewrite only recognised step texts: a bare "Nalewanie N / Pour N" under a target, and the exact "Bloom, zawiruj / Bloom, swirl" pair with a duration under a Bloom title. Never cut unknown sentences.
 
 Android Expressive rule: shapes and shape morphing belong to interactive elements (buttons, toggles, indicators). Layout stays flat, with 2 dp rules and one red accent. What is in use (material3 1.5):
 - Tab screens use `TabScaffold` (`ui/Common.kt`): a 56 dp bar with the vector mark and search, then a 40/44 title that scrolls away. The activity Scaffold only pads the bottom.

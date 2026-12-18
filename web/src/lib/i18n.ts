@@ -91,7 +91,7 @@ const dict = {
   repeat: { pl: 'Powtórz', en: 'Repeat' },
   brewDone: { pl: 'Parzenie zakończone', en: 'Brew complete' },
   totalTime: { pl: 'Całkowity czas', en: 'Total time' },
-  sinceStart: { pl: 'Od początku', en: 'Since start' },
+  total: { pl: 'Łącznie', en: 'Total' },
   of: { pl: 'z', en: 'of' },
   close: { pl: 'Zamknij', en: 'Close' },
   finally: { pl: 'Na koniec', en: 'Finally' },

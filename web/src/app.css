@@ -20,7 +20,7 @@
 }
 /* Active brew: black in both system modes. */
 .brew { --bg: #000000; --fg: #ffffff; --muted: #b4b4b4; --hair: #363636; --accent: #ff493c; --focus: #ff8279; --line: #ffffff;
-  --seg-track: #1e1e1e; --seg-selection: #414141; --seg-active: #ffffff; --seg-inactive: #c7c7c7; color: var(--fg); background: var(--bg); color-scheme: dark; }
+  --seg-track: #1e1e1e; --seg-selection: #414141; --seg-active: #ffffff; --seg-inactive: #c7c7c7; --soft: #c7c7c7; color: var(--fg); background: var(--bg); color-scheme: dark; }
 @media (max-width: 359px) { :root { --edge: 16px; } }
 @media (min-width: 480px) { :root { --edge: 24px; } }
 @media (prefers-reduced-motion: reduce) { :root { --t-state: 0ms; --t-open: 0ms; --t-fade: 0ms; } }

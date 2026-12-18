@@ -6,7 +6,7 @@
   import { tr } from './i18n';
   import { fmtClock, fmtMass, fmtTemp } from './units';
   import { brew, pauseBrew, resumeBrew, nextBrew, finishBrew, endBrew } from './swiss.svelte';
-  import { frame, planMs, activeMs, stepTitle, stepTarget, targetText } from './session';
+  import { frame, planMs, activeMs, stepTitle, stepTarget, targetText, stepCopy, nextNote } from './session';
   import Icon from './Icon.svelte';
 
   const L = $derived(settings.lang);
@@ -27,14 +27,21 @@
     const t = stepTarget(s.recipe.steps, f.current);
     return t && targetText(t, L, U);
   });
-  const delta = $derived(!f.done && !yieldBased ? stepTarget(s.recipe.steps, f.current)?.delta ?? null : null);
-  const details = (x: Step) => [x.valve && (L === 'pl' ? (x.valve === 'open' ? 'Zawór otwarty' : 'Zawór zamknięty') : x.valve === 'open' ? 'Valve open' : 'Valve closed'),
-    x.tempC != null && fmtTemp(x.tempC, U), x.durationSec && (L === 'pl' ? `nalewaj ${x.durationSec} s` : `pour for ${x.durationSec} s`)].filter(Boolean).join(' · ');
+  const stepT = $derived(f.done || yieldBased ? null : stepTarget(s.recipe.steps, f.current));
+  const delta = $derived(stepT?.delta ?? null);
+  const details = (x: Step, duration = true) => [x.valve && (L === 'pl' ? (x.valve === 'open' ? 'Zawór otwarty' : 'Zawór zamknięty') : x.valve === 'open' ? 'Valve open' : 'Valve closed'),
+    x.tempC != null && fmtTemp(x.tempC, U), duration && x.durationSec && (L === 'pl' ? `nalewaj ${x.durationSec} s` : `pour for ${x.durationSec} s`)].filter(Boolean).join(' · ');
+  // One instruction per current step (recognised templates only), then a quiet line with the increment and details.
+  const lines = $derived(f.done ? [] : f.current.map(x => {
+    const c = stepCopy(x, L, title ?? '', !!stepT);
+    return { text: c.text, meta: details(x, c.duration) };
+  }));
+  const meta = $derived([delta !== null ? '+' + fmtMass(delta, U) : '', ...lines.map(l => l.meta)].filter(Boolean).join(' · '));
   const nextLine = $derived.by(() => {
     if (f.done) return null;
     const terminal = f.nextAt >= end;
     const t = stepTarget(s.recipe.steps, f.next);
-    if (t && !yieldBased) return { label: tr(L, terminal ? 'finally' : 'then'), text: targetText(t, L, U), sub: f.next.map(x => x.text[L]).join(' ') };
+    if (t && !yieldBased) return { label: tr(L, terminal ? 'finally' : 'then'), text: targetText(t, L, U), sub: nextNote(f.next, L, true) };
     if (f.next.length) return { label: tr(L, terminal ? 'finally' : 'then'), text: f.next.map(x => x.text[L]).join(' '), sub: '' };
     return null;
   });
@@ -43,8 +50,18 @@
 
   let width = $state(390), height = $state(800);
   const wide = $derived(width >= 640 && width > height);
-  const D = $derived(Math.floor(Math.max(160, Math.min(wide ? width * 0.42 : width - 40, 320, height * (wide ? 0.7 : 0.38)))));
+  // Portrait: 78 % of the window width, at most 336, the content width and the height left after the header,
+  // the step head, the instruction blocks and the buttons (measured). Smaller windows shrink it; below 160 the middle scrolls.
+  let barH = $state(56), headH = $state(80), infoH = $state(200), actionsH = $state(80), contentW = $state(350);
+  const FIXED = 16 + 16 + 16 + 16; // bottom padding, actions margin, dial margins, body gaps
+  // Floor: 160, grown with the text size so the clock never ends up smaller than the text around it (200 % scrolls instead).
+  const textScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+  const floor = $derived(Math.min(160 * textScale, wide ? width * 0.42 : Math.min(width * 0.78, contentW)));
+  const D = $derived(Math.floor(Math.max(floor, wide ? Math.min(width * 0.42, 336, height - barH - headH - actionsH - FIXED)
+    : Math.min(width * 0.78, 336, contentW, height - barH - headH - infoH - actionsH - FIXED))));
   const R = $derived(D / 2 - 4);
+  // Clock fits the inner ring: tabular digits ≈ 0.62 em, colons ≈ 0.32 em at 76 px.
+  const clockPx = (t: string) => { const em = [...t].reduce((a, ch) => a + (ch === ':' ? 0.32 : 0.62), 0); return Math.min(76, Math.floor(((D - 52) * 0.9) / em)); };
   const C = $derived(2 * Math.PI * (R - 3));
   const ticks = Array.from({ length: 60 }, (_, i) => i);
   const pt = (deg: number, r: number) => { const t = (deg * Math.PI) / 180; return [D / 2 + r * Math.sin(t), D / 2 - r * Math.cos(t)]; };
@@ -70,7 +87,7 @@
 <svelte:window bind:innerWidth={width} bind:innerHeight={height} onkeydown={(e) => { if (e.key === 'Escape' && !dialog?.open) close(); }} />
 
 <div class="session brew" role="dialog" aria-modal="true" aria-labelledby="sess-title" tabindex="-1" bind:this={root}>
-  <header>
+  <header bind:offsetHeight={barH}>
     <p id="sess-title" class="t-row">{method?.name[L]} · {s.recipe.name[L]}</p>
     <button class="icon-btn" aria-label={tr(L, 'close')} onclick={() => (s.status === 'done' ? done() : ask('end'))}><Icon name="close" /></button>
   </header>
@@ -95,9 +112,12 @@
       <button class="primary" onclick={done}><Icon name="check" />{tr(L, 'done')}</button>
     </div>
   {:else}
-    <div class="body" class:wide>
-      <div class="head">
-        <p class="t-label">{tr(L, 'step')} {f.index} / {f.count}{#if paused}<span class="accent"> · {tr(L, 'paused')}</span>{/if}</p>
+    <div class="body" class:wide bind:clientWidth={contentW}>
+      <div class="head" bind:offsetHeight={headH}>
+        <div class="steprow">
+          <p class="t-label">{tr(L, 'step')} {f.index} / {f.count}{#if paused}<span class="accent">{' · ' + tr(L, 'paused')}</span>{/if}</p>
+          <p class="t-meta muted">{tr(L, 'total')} {fmtClock(activeMs(s, brew.now))}</p>
+        </div>
         <p class="t-title">{title}</p>
       </div>
       <div class="dial" style:width="{D}px" style:height="{D}px">
@@ -111,25 +131,25 @@
           <circle class="arc" cx={D / 2} cy={D / 2} r={R - 3} stroke-dasharray="{f.progress * C} {C}" transform="rotate(-90 {D / 2} {D / 2})" />
         </svg>
         <div class="centre" class:paused>
-          <span class="t-clock">{fmtClock(f.elapsed)}</span>
-          <span class="t-action muted">{tr(L, 'of')} {fmtClock(f.duration)}</span>
+          <span class="t-clock" style:font-size="{clockPx(fmtClock(f.elapsed))}px" style:line-height="1.1">{fmtClock(f.elapsed)}</span>
+          <!-- The segment length scales with the clock (24 at 76), so large text never leaves the ring. -->
+          <span class="of" style:font-size="{Math.round((clockPx(fmtClock(f.elapsed)) * 24) / 76)}px">{tr(L, 'of')} {fmtClock(f.duration)}</span>
         </div>
       </div>
-      <div class="info">
-        <p class="t-caption muted">{tr(L, 'sinceStart')} {fmtClock(plan)}</p>
-        {#if target}<p class="t-action target">{target}</p>{/if}
-        {#if delta !== null}<p class="t-caption muted">+{fmtMass(delta, U)}</p>{/if}
-        {#each f.current as x}<p class="t-body instr">{x.text[L]}</p>{#if details(x)}<p class="t-caption muted">{details(x)}</p>{/if}{/each}
-        {#if !f.current.length}<p class="t-body instr">{tr(L, 'waiting')}</p>{/if}
+      <div class="info" bind:offsetHeight={infoH}>
+        {#if target}<p class="t-active-target">{target}</p>{/if}
+        {#each lines as l}{#if l.text}<p class="t-instruction instr">{l.text}</p>{/if}{/each}
+        {#if !f.current.length}<p class="t-instruction instr">{tr(L, 'waiting')}</p>{/if}
+        {#if meta}<p class="t-meta muted">{meta}</p>{/if}
         {#if nextLine}
           <div class="hr"></div>
-          <p class="t-label">{nextLine.label}</p>
-          <p class="t-action">{nextLine.text}</p>
-          {#if nextLine.sub}<p class="t-body muted">{nextLine.sub}</p>{/if}
+          <p class="t-label next-label">{nextLine.label}</p>
+          <p class="t-next-target next">{nextLine.text}</p>
+          {#if nextLine.sub}<p class="t-meta muted">{nextLine.sub}</p>{/if}
         {/if}
       </div>
     </div>
-    <div class="actions" class:wide>
+    <div class="actions" class:wide bind:offsetHeight={actionsH}>
       {#if paused}
         <button class="outline" onclick={resumeBrew}><Icon name="play" />{tr(L, 'resume')}</button>
       {:else}
@@ -162,14 +182,18 @@
   .arc { fill: none; stroke: var(--accent); stroke-width: 6px; }
   .centre { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
   .centre.paused .t-clock { color: var(--muted); }
-  .target { margin-top: 4px; }
-  .instr { color: var(--fg); }
+  .steprow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 16px; }
+  .of { line-height: 1.25; font-weight: 600; color: var(--muted); }
+  .instr { color: var(--fg); margin-top: 4px; }
+  .info .hr { border-top: 2px solid var(--line); margin: 16px 0 12px; }
+  .next-label { margin-bottom: 4px; }
+  .next { color: var(--soft, var(--muted)); }
   .hr { border-top: 2px solid var(--line); margin: 12px 0 4px; }
   .actions { display: flex; gap: 16px; align-items: center; width: 100%; max-width: var(--max); margin: 16px auto 0; position: sticky; bottom: 0; background: var(--bg); padding-top: 8px; }
   .actions .outline, .actions .primary { flex: 1; min-height: var(--primary-h); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.25rem; }
-  .outline { border: 2px solid var(--fg); border-radius: 16px; }
+  .outline { border: 2px solid var(--fg); border-radius: var(--radius); }
   .actions.wide { max-width: 960px; }
-  .round { width: 64px; height: 64px; border: 2px solid var(--fg); flex: none; }
+  .round { width: var(--primary-h); height: var(--primary-h); border: 2px solid var(--fg); border-radius: var(--radius); flex: none; }
   .confirm { background: var(--bg); color: var(--fg); border: 2px solid var(--line); border-radius: var(--radius); padding: 24px; max-width: 360px; }
   .confirm::backdrop { background: rgb(0 0 0 / 0.7); }
   .row-btns { display: flex; gap: 12px; margin-top: 24px; justify-content: flex-end; }

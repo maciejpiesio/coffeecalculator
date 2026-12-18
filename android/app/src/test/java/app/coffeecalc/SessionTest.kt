@@ -19,6 +19,9 @@ import app.coffeecalc.domain.stepTarget
 import app.coffeecalc.domain.stepTitle
 import app.coffeecalc.domain.targetText
 import app.coffeecalc.domain.turn
+import app.coffeecalc.domain.StepCopy
+import app.coffeecalc.domain.nextNote
+import app.coffeecalc.domain.stepCopy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -236,5 +239,40 @@ class SessionTest {
         assertEquals(s, back.session)
         assertTrue(!app.coffeecalc.domain.Last("x", "dose", 0.0).valid())
         assertTrue(app.coffeecalc.domain.Last("x", "water", 300.0, null, app.coffeecalc.domain.Kasuya(50, 2, 93)).valid())
+    }
+
+    /** Brew-screen copy, shared with web/src/lib/session.test.ts (PL/EN formatter). */
+    @Test fun brewScreenCopy() {
+        val c = vectors("test-vectors/session-copy.json")
+        fun txt(o: JsonObject) = Txt(o.getValue("pl").jsonPrimitive.content, o.getValue("en").jsonPrimitive.content)
+        for (row in c.getValue("copy").jsonArray.map { it.jsonObject }) {
+            val st = row.getValue("step").jsonObject
+            val step = Step(0, null, txt(st), durationSec = st["durationSec"]?.jsonPrimitive?.int)
+            for (l in listOf("pl", "en")) {
+                val e = row.getValue("expect").jsonObject.getValue(l).jsonObject
+                val text = e.getValue("text").let { if (it is JsonNull) null else it.jsonPrimitive.content }
+                assertEquals("${row["id"]} $l", StepCopy(text, e.getValue("duration").jsonPrimitive.content.toBoolean()),
+                    stepCopy(step, l, row.getValue("title").jsonPrimitive.content, row.getValue("hasTarget").jsonPrimitive.content.toBoolean()))
+            }
+        }
+        for (row in c.getValue("next").jsonArray.map { it.jsonObject }) {
+            val st = row.getValue("steps").jsonArray.map { Step(0, null, txt(it.jsonObject)) }
+            for (l in listOf("pl", "en")) assertEquals("${row["id"]} $l", row.getValue("expect").jsonObject.getValue(l).jsonPrimitive.content,
+                nextNote(st, l, row.getValue("hasTarget").jsonPrimitive.content.toBoolean()))
+        }
+        for (row in c.getValue("screens").jsonArray.map { it.jsonObject }) {
+            val r = catalog.brew.recipes.first { it.id == row.getValue("id").jsonPrimitive.content }
+            val f = frame(r, row.getValue("ms").jsonPrimitive.long) as Frame.Running
+            val title = stepTitle(r.steps, f.current, f.index).pl
+            val t = stepTarget(r.steps, f.current)
+            val nt = stepTarget(r.steps, f.next)
+            val e = row.getValue("pl").jsonObject.mapValues { it.value.jsonPrimitive.content }
+            assertEquals(e, mapOf(
+                "step" to "${f.index} / ${f.count}", "title" to title, "clock" to fmtClock(f.elapsed), "of" to fmtClock(f.duration),
+                "target" to targetText(t!!, "pl", Units.METRIC), "text" to stepCopy(f.current[0], "pl", title, true).text,
+                "next" to (nt?.let { targetText(it, "pl", Units.METRIC) } ?: f.next.joinToString(" ") { it.text.pl }),
+                "nextNote" to (if (nt != null) nextNote(f.next, "pl", true) else ""),
+            ))
+        }
     }
 }

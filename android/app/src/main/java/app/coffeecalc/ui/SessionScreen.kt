@@ -53,6 +53,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -62,6 +63,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.unit.sp
+import app.coffeecalc.domain.stepCopy
+import app.coffeecalc.domain.nextNote
 import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.Frame
@@ -80,7 +88,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Full-screen brew session on black. Back hides it (the session goes on); X asks before ending. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Unit) {
     val s = TimerState.session ?: return
@@ -110,10 +118,10 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
     val paused = s.status == Status.PAUSED
     var ask by remember { mutableStateOf<String?>(null) } // "end" or "finish"
 
-    fun details(x: Step) = listOfNotNull(
+    fun details(x: Step, duration: Boolean = true) = listOfNotNull(
         x.valve?.let { if (l == "pl") (if (it == "open") "Zawór otwarty" else "Zawór zamknięty") else (if (it == "open") "Valve open" else "Valve closed") },
         x.tempC?.let { fmtTemp(it, u) },
-        x.durationSec?.let { if (l == "pl") "nalewaj $it s" else "pour for $it s" },
+        x.durationSec?.takeIf { duration }?.let { if (l == "pl") "nalewaj $it s" else "pour for $it s" },
     ).joinToString(" · ")
 
     Column(Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = edge())) {
@@ -150,54 +158,64 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
             }
             is Frame.Running -> BoxWithConstraints(Modifier.weight(1f)) {
                 val wide = maxWidth >= 640.dp && maxWidth > maxHeight
-                val d = maxOf(160.dp, minOf(if (wide) maxWidth * 0.42f else maxWidth, 320.dp, maxHeight * (if (wide) 0.75f else 0.42f)))
+                // Portrait: 78 % of the full window width, at most 336, the content width and the height left after
+                // the step head and the instruction blocks (measured; the bar and buttons are outside this box).
+                var headPx by remember { mutableIntStateOf(0) }
+                var infoPx by remember { mutableIntStateOf(0) }
+                val density = LocalDensity.current
+                val left = with(density) { maxHeight - headPx.toDp() - infoPx.toDp() - 16.dp }
+                // Floor: 160, grown with the font scale so the clock never ends up smaller than the text around it (200 % scrolls instead).
+                val floor = minOf(160.dp * density.fontScale, maxWidth)
+                val d = maxOf(floor, if (wide) minOf(maxWidth * 0.42f, Swiss.timerMax, with(density) { maxHeight - headPx.toDp() - 8.dp })
+                    else minOf(with(density) { LocalWindowInfo.current.containerSize.width.toDp() } * Swiss.timerFraction, Swiss.timerMax, maxWidth, left))
                 val title = stepTitle(s.recipe.steps, f.current, f.index).of(l)
                 val head = @Composable {
-                    Label("${stringResource(R.string.step)} ${f.index} / ${f.count}" + if (paused) " · ${stringResource(R.string.paused)}" else "",
-                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (paused) c.accent else c.ink)
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Label("${stringResource(R.string.step)} ${f.index} / ${f.count}" + if (paused) " · ${stringResource(R.string.paused)}" else "",
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (paused) c.accent else c.ink)
+                        Text("${stringResource(R.string.total)} ${fmtClock(s.activeMs(now))}", style = Swiss.meta, color = c.secondary)
+                    }
                     Text(title, style = Swiss.title, color = c.ink)
                 }
                 val dial = @Composable { TimerDial(d, f.progress.toFloat(), fmtClock(f.elapsed), "${stringResource(R.string.of)} ${fmtClock(f.duration)}", paused) }
                 val info = @Composable {
-                    Text("${stringResource(R.string.since_start)} ${fmtClock(plan)}", style = Swiss.caption, color = c.secondary)
-                    val target = if (yieldBased) targetText(app.coffeecalc.domain.Target(s.recipe.water, true, null), l, u, true)
-                        else stepTarget(s.recipe.steps, f.current)?.let { targetText(it, l, u) }
-                    target?.let { Text(it, Modifier.padding(top = 4.dp), style = Swiss.action, color = c.ink) }
-                    if (!yieldBased) stepTarget(s.recipe.steps, f.current)?.delta?.let { Text("+${fmtMass(it, u)}", style = Swiss.caption, color = c.secondary) }
-                    if (f.current.isEmpty()) Text(stringResource(R.string.waiting), style = Swiss.body, color = c.ink)
-                    f.current.forEach { x ->
-                        Text(x.text.of(l), style = Swiss.body, color = c.ink)
-                        details(x).takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.caption, color = c.secondary) }
-                    }
+                    val stepT = if (yieldBased) null else stepTarget(s.recipe.steps, f.current)
+                    val target = if (yieldBased) targetText(app.coffeecalc.domain.Target(s.recipe.water, true, null), l, u, true) else stepT?.let { targetText(it, l, u) }
+                    target?.let { Text(it, style = Swiss.activeTarget, color = c.ink) }
+                    // One instruction per current step (recognised templates only), then one quiet line with the increment and details.
+                    val copies = f.current.map { x -> x to stepCopy(x, l, title, stepT != null) }
+                    copies.forEach { (_, cp) -> cp.text?.let { Text(it, Modifier.padding(top = 4.dp), style = Swiss.instruction, color = c.ink) } }
+                    if (f.current.isEmpty()) Text(stringResource(R.string.waiting), Modifier.padding(top = 4.dp), style = Swiss.instruction, color = c.ink)
+                    val meta = (listOfNotNull(stepT?.delta?.let { "+${fmtMass(it, u)}" }) + copies.map { (x, cp) -> details(x, cp.duration) }).filter { it.isNotEmpty() }
+                    if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = Swiss.meta, color = c.secondary)
                     val terminal = f.nextAt >= s.end
                     val nt = stepTarget(s.recipe.steps, f.next)
                     if (f.next.isNotEmpty()) {
-                        Rule(Modifier.padding(top = 12.dp, bottom = 4.dp))
-                        Label(stringResource(if (terminal) R.string.at_the_end else R.string.then))
+                        Rule(Modifier.padding(top = 16.dp, bottom = 12.dp))
+                        Label(stringResource(if (terminal) R.string.at_the_end else R.string.then), Modifier.padding(bottom = 4.dp))
                         if (nt != null && !yieldBased) {
-                            Text(targetText(nt, l, u), style = Swiss.action, color = c.ink)
-                            Text(f.next.joinToString(" ") { it.text.of(l) }, style = Swiss.body, color = c.secondary)
-                        } else Text(f.next.joinToString(" ") { it.text.of(l) }, style = Swiss.action, color = c.ink)
+                            Text(targetText(nt, l, u), style = Swiss.nextTarget, color = c.segInactive)
+                            nextNote(f.next, l, true).takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.meta, color = c.secondary) }
+                        } else Text(f.next.joinToString(" ") { it.text.of(l) }, style = Swiss.nextTarget, color = c.segInactive)
                     }
                 }
                 if (wide) Column {
-                    head()
+                    Column(Modifier.onSizeChanged { headPx = it.height }) { head() }
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                         dial()
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { info() }
                     }
                 } else Column(Modifier.verticalScroll(rememberScrollState())) {
-                    head()
+                    Column(Modifier.onSizeChanged { headPx = it.height }) { head() }
                     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) { dial() }
-                    info()
-                    Spacer(Modifier.height(16.dp))
+                    Column(Modifier.onSizeChanged { infoPx = it.height }) { info() }
                 }
             }
         }
         if (f is Frame.Running) Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(colors = inkOutlined(),
                 onClick = { haptic.performHapticFeedback(HapticFeedbackType.ToggleOn); if (paused) TimerState.resume() else TimerState.pause() },
-                shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight),
+                shapes = ButtonDefaults.shapes(RoundedCornerShape(Swiss.radius), RoundedCornerShape(8.dp)), modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight),
                 border = androidx.compose.foundation.BorderStroke(2.dp, c.ink),
             ) {
                 Icon(painterResource(if (paused) R.drawable.ic_sp_play else R.drawable.ic_sp_pause), null, tint = c.ink)
@@ -206,7 +224,8 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
             }
             IconButton(
                 onClick = { if (TimerState.next()) ask = "finish" },
-                shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(64.dp).border(2.dp, c.ink, CircleShape),
+                shapes = IconButtonDefaults.shapes(RoundedCornerShape(Swiss.radius), RoundedCornerShape(8.dp)),
+                modifier = Modifier.size(Swiss.primaryHeight).border(2.dp, c.ink, RoundedCornerShape(Swiss.radius)),
             ) { Icon(painterResource(R.drawable.ic_sp_next), stringResource(R.string.next_step), tint = c.ink) }
         }
     }
@@ -248,10 +267,13 @@ private fun TimerDial(d: Dp, progress: Float, time: String, of: String, paused: 
             drawArc(c.accent, -90f, 360f * progress.coerceIn(0f, 1f), false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r), style = Stroke(6.dp.toPx(), cap = StrokeCap.Butt))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // h:mm:ss and small dials get a smaller clock so digits never overflow the ring.
-            val k = minOf(1f, d.value / 300f) * (if (time.length > 5) 0.72f else 1f)
-            Text(time, style = Swiss.clock.copy(fontSize = Swiss.clock.fontSize * k, lineHeight = Swiss.clock.lineHeight * k), color = if (paused) c.secondary else c.ink, maxLines = 1)
-            Text(of, style = Swiss.action, color = c.secondary)
+            // The clock fits the inner ring: tabular digits ≈ 0.62 em, colons ≈ 0.32 em, scaled with the user's font size.
+            val em = time.sumOf { if (it == ':') 0.32 else 0.62 }.toFloat()
+            val font = Swiss.clock.fontSize.value * LocalDensity.current.fontScale
+            val k = minOf(1f, ((d.value - 52f) * 0.9f) / (em * font))
+            Text(time, style = Swiss.clock.copy(fontSize = Swiss.clock.fontSize * k, lineHeight = Swiss.clock.lineHeight * k), color = if (paused) c.secondary else c.ink, maxLines = 1, softWrap = false)
+            // The segment length scales with the clock (24 at 76), so large text never leaves the ring.
+            Text(of, style = Swiss.nextTarget.copy(fontSize = 24.sp * k, lineHeight = 30.sp * k), color = c.secondary, maxLines = 1, softWrap = false)
         }
     }
 }

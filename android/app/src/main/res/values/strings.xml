@@ -108,7 +108,7 @@
     <string name="repeat">Repeat</string>
     <string name="brew_done">Brew complete</string>
     <string name="total_time">Total time</string>
-    <string name="since_start">Since start</string>
+    <string name="total">Total</string>
     <string name="of">of</string>
     <string name="close">Close</string>
     <string name="at_the_end">Finally</string>
