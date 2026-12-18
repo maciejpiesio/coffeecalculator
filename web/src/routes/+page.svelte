@@ -1,60 +1,135 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { groups, methods, recipes } from '#lib/data.ts';
-  import { ratioOf } from '#lib/brew.ts';
-  import { settings } from '#lib/settings.svelte.ts';
-  import { tr } from '#lib/i18n.ts';
-  import { fmt } from '#lib/units.ts';
-  import MethodIcon from '#lib/MethodIcon.svelte';
+  import { page } from '$app/state';
+  import { goto, replaceState } from '$app/navigation';
+  import { groups, methods, methodById, recipes, type Method } from '#lib/data.ts';
+  import { settings, mine } from '#lib/settings.svelte.ts';
+  import { tr, recipesN } from '#lib/i18n.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
-  const all = $derived([...recipes, ...communityRecipes()]);
+  import { swiss } from '#lib/swiss.svelte.ts';
+  import { search, normalize } from '#lib/search.ts';
+  import MethodIcon from '#lib/MethodIcon.svelte';
+  import RecipeRow from '#lib/RecipeRow.svelte';
+  import Icon from '#lib/Icon.svelte';
+
+  const L = $derived(settings.lang);
+  const catalog = $derived([...recipes, ...communityRecipes()]);
+  const findRecipe = (id: string) => recipes.find(r => r.id === id) ?? mine.list.find(r => r.id === id) ?? communityRecipes().find(r => r.id === id);
   const visible = $derived(methods.filter((m) => !settings.hidden.includes(m.id)));
+  const personal = $derived(settings.hidden.length > 0);
+  const listOf = (m: Method) => catalog.filter((r) => r.method === m.id);
+
+  // View state lives in the URL, so Back restores the list, the query and the scroll position.
+  // Typing updates the URL in place (no navigation, focus stays); Back from a result returns to the query.
+  let typed = $state<string | null>(null);
+  const q = $derived(typed ?? page.url.searchParams.get('q'));
+  const methodId = $derived(page.url.searchParams.get('m'));
+  const all = $derived(page.url.searchParams.has('all'));
+  const method = $derived(methodId ? methodById(methodId) : undefined);
+  const last = $derived(swiss.last && findRecipe(swiss.last.recipeId));
+  const results = $derived(q === null ? [] : search(q, [...catalog, ...mine.list], methods));
+
+  let field = $state<HTMLInputElement>();
+  $effect(() => { if (q !== null && field && document.activeElement !== field) field.focus(); });
+  const setQuery = (v: string) => { typed = v; void replaceState(resolve('/') + '?q=' + encodeURIComponent(v), {}); };
+  const closeSearch = () => { typed = null; void goto(resolve('/'), { replace: true }); };
+  $effect(() => { if (!page.url.searchParams.has('q')) typed = null; });
+  const open = (m: Method) => {
+    const list = listOf(m);
+    return list.length === 1 ? resolve('/recipe') + '?id=' + encodeURIComponent(list[0].id) : resolve('/') + '?m=' + m.id;
+  };
+  // A group with a single method of the same name (OXO) needs no separate heading.
+  const heading = (gid: string, list: Method[]) => !(list.length === 1 && (list[0].id === gid || normalize(list[0].name[L]).startsWith(normalize(groups.find(g => g.id === gid)!.name[L]))));
 </script>
 
-<h1>{tr(settings.lang, 'brew')}</h1>
+{#snippet methodRow(m: Method)}
+  <a class="row method" href={open(m)}>
+    <MethodIcon d={m.icon} />
+    <span class="grow"><span class="t-row">{m.name[L]}</span><span class="t-caption muted">{recipesN(L, listOf(m).length)}</span></span>
+    <Icon name="chevron" />
+  </a>
+{/snippet}
 
-{#if visible.length === 0}<p><a href={resolve('/settings')}>{tr(settings.lang, 'allHidden')}</a></p>{/if}
-{#each groups.filter((g) => visible.some((m) => m.group === g.id)) as g}
-  <section class="rule">
-    <h2>{g.name[settings.lang]}</h2>
-    {#each visible.filter((m) => m.group === g.id) as m}
-      {@const list = all.filter((r) => r.method === m.id)}
-      <details class="method hair">
-        <summary>
-          <MethodIcon d={m.icon} />
-          <span class="mname">{m.name[settings.lang]}</span>
-          <span class="count">{list.length}</span>
-          <span class="chev" aria-hidden="true"></span>
-        </summary>
-        <ul>
-          {#each list as r}
-            <li>
-              <a href={resolve('/recipe') + '?id=' + r.id}>
-                <span>{r.name[settings.lang]}</span>
-                <span class="meta">1:{fmt(ratioOf(r), 1)} · {r.source.author}</span>
-                {#if r.id.startsWith('community-')}<span class="badge">{tr(settings.lang, 'communityBadge')}</span>{:else if !r.verified}<span class="badge">{tr(settings.lang, 'unverified')}</span>{/if}
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </details>
-    {/each}
-  </section>
-{/each}
+{#snippet grouped(list: Method[])}
+  {#each groups.filter((g) => list.some((m) => m.group === g.id)) as g}
+    {@const inGroup = list.filter((m) => m.group === g.id)}
+    <section class="group">
+      {#if heading(g.id, inGroup)}<h2>{g.name[L]}</h2>{/if}
+      {#each inGroup as m}{@render methodRow(m)}{/each}
+    </section>
+  {/each}
+{/snippet}
+
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && q !== null) { e.preventDefault(); closeSearch(); } }} />
+
+{#if q !== null}
+  <div class="searchbar">
+    <label class="sr-only" for="q">{tr(L, 'search')}</label>
+    <Icon name="search" />
+    <input id="q" bind:this={field} type="search" enterkeyhint="search" autocomplete="off" placeholder={tr(L, 'searchHint')} value={q} oninput={(e) => setQuery(e.currentTarget.value)} />
+    <button class="icon-btn" aria-label={tr(L, 'closeSearch')} onclick={closeSearch}><Icon name="close" /></button>
+  </div>
+  <div class="rule" role="status" aria-live="polite">
+    {#if q.trim() && !results.length}
+      <p class="empty">{tr(L, 'noResults')}</p>
+      <button onclick={() => setQuery('')}>{tr(L, 'clear')}</button>
+    {:else if q.trim()}
+      <p class="sr-only">{recipesN(L, results.length)}</p>
+    {/if}
+  </div>
+  {#each results as r (r.id)}<RecipeRow {r} showMethod outside={settings.hidden.includes(r.method)} />{/each}
+{:else if method}
+  <a class="back" href={resolve('/')}><Icon name="back" /><span class="sr-only">{tr(L, 'back')}</span></a>
+  <h1 class="title">{method.name[L]}</h1>
+  <div class="rule"></div>
+  {#each listOf(method) as r (r.id)}<RecipeRow {r} />{/each}
+{:else if all}
+  <a class="back" href={resolve('/')}><Icon name="back" /><span class="sr-only">{tr(L, 'back')}</span></a>
+  <h1 class="title">{tr(L, 'allMethods')}</h1>
+  <div class="rule"></div>
+  {@render grouped(methods)}
+{:else}
+  <h1 class="title">{tr(L, 'brew')}</h1>
+  <div class="rule"></div>
+  {#if swiss.last && last}
+    <a class="last" href={resolve('/recipe') + '?id=' + encodeURIComponent(last.id) + '&last=1'}>
+      <span class="grow">
+        <span class="t-label accent">{tr(L, 'recent')}</span>
+        <span class="t-action">{methodById(last.method)?.name[L]} · {last.name[L]}</span>
+        {#if last.source.author}<span class="t-body muted">{last.source.author}</span>{/if}
+      </span>
+      <span class="go" aria-hidden="true"><Icon name="arrow" /></span>
+    </a>
+    <div class="rule"></div>
+  {/if}
+  <h2 class="gear">{tr(L, 'myGear')}</h2>
+  {#if visible.length === 0}
+    <a class="row" href={resolve('/settings')}><span class="grow t-row">{tr(L, 'chooseGear')}</span><Icon name="chevron" /></a>
+  {:else if personal}
+    {#each visible as m}{@render methodRow(m)}{/each}
+  {:else}
+    {@render grouped(visible)}
+  {/if}
+  {#if personal}
+    <a class="all" href={resolve('/') + '?all=1'}>{tr(L, 'allMethods')} <Icon name="arrow" size={20} /></a>
+  {/if}
+{/if}
 
 <style>
-  h1 { margin: 48px 0 64px; }
-  section { padding-top: 16px; margin-bottom: 64px; }
-  h2 { margin-bottom: 24px; }
-  .method { padding: 0; }
-  summary { display: grid; grid-template-columns: 28px 1fr auto 16px; align-items: center; gap: 16px; padding: 16px 0; cursor: pointer; list-style: none; }
-  summary::-webkit-details-marker { display: none; }
-  summary:hover { color: var(--accent); }
-  .mname { font-size: 20px; font-weight: 600; }
-  .count { color: var(--muted); font-size: 14px; font-weight: 600; }
-  .chev { width: 10px; height: 10px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform 0.2s; justify-self: center; margin-top: -4px; }
-  details[open] .chev { transform: rotate(225deg); margin-top: 4px; }
-  ul { list-style: none; margin: 0; padding: 0 0 16px 44px; display: grid; gap: 8px; }
-  li a { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; font-size: 17px; }
-  .meta { color: var(--muted); font-size: 14px; }
+  .title { margin: 12px 0 16px; }
+  .back { display: inline-grid; place-items: center; width: var(--hit); height: var(--hit); margin: 0 0 0 -12px; }
+  .grow { flex: 1; display: grid; gap: 2px; min-width: 0; }
+  .method { color: inherit; }
+  .method :global(svg:last-child) { flex: none; }
+  .last { display: flex; align-items: center; gap: 16px; padding: 16px 0; }
+  .go { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--button); color: var(--on-button); }
+  .gear { margin: 24px 0 8px; }
+  .group h2 { margin: 24px 0 8px; color: var(--muted); }
+  .group:first-of-type h2 { margin-top: 8px; }
+  .all { display: inline-flex; align-items: center; gap: 8px; min-height: var(--hit); margin-top: 16px; font-weight: 600; }
+  .searchbar { display: flex; align-items: center; gap: 8px; margin: 12px 0 16px; }
+  .searchbar input { border: 0; padding: 0 4px; font-size: 1.125rem; }
+  .searchbar input:focus-visible { outline: none; }
+  .searchbar:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  .empty { margin: 16px 0 8px; }
 </style>

@@ -17,7 +17,7 @@ function check(f: ReturnType<typeof frame<any>>, e: Record<string, any>) {
 const asRecipe = (r: any) => ({ ...recipes[0], ...r, steps: r.steps.map((s: any) => ({ text: { pl: '', en: '' }, ...s })) }) as Recipe;
 
 describe('timeline (tools/timer.test.mjs cases)', () => {
-  for (const g of V.frames) it.each(g.cases)(`${g.id} at $ms ms`, c => check(frame(g.recipe as any, c.ms), c.expect));
+  for (const g of V.frames) it.each(g.cases as any[])(`${g.id} at $ms ms`, c => check(frame(g.recipe as any, c.ms), c.expect));
   it('every catalog step starts its own segment or is terminal', () => {
     for (const r of recipes) {
       for (const s of r.steps) {
@@ -63,8 +63,8 @@ describe('step presentation', () => {
     for (const row of rows) {
       const f = frame({ timeSec: (steps as any).at(-1).at, steps: steps as any }, (steps as any)[row.index - 1].at * 1000);
       if (f.done) throw Error('unexpected end');
-      expect(stepTitle(steps as any, f.current, f.index)).toEqual(row.title);
-      const t = stepTarget(steps as any, f.current);
+      expect(stepTitle(steps as any, f.current as any, f.index)).toEqual(row.title);
+      const t = stepTarget(steps as any, f.current as any);
       expect(t && { pl: targetText(t, 'pl', 'metric'), en: targetText(t, 'en', 'metric') }).toEqual(row.target);
       expect(t?.delta ?? null).toBe(row.delta);
     }
