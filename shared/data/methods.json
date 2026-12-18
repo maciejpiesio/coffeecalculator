@@ -1239,42 +1239,40 @@
     {
       "id": "oxo-zuppa-lunga",
       "method": "oxo",
-      "verified": false,
+      "verified": true,
       "name": {
-        "pl": "Zuppa Lunga · 1:10",
-        "en": "Zuppa Lunga · 1:10"
+        "pl": "Zuppa lunga",
+        "en": "Zuppa lunga (long soup)"
       },
-      "dose": 16,
-      "water": 160,
+      "dose": 22,
+      "water": 220,
       "tempC": 95,
       "grindUm": [
         500,
         650
       ],
-      "timeSec": 65,
-      "verification": "adapted",
-      "maxWater": 160,
+      "timeSec": 120,
       "steps": [
         {
           "at": 0,
-          "to": 160,
+          "to": 220,
           "text": {
-            "pl": "Wariant 1:10. Miel grubiej niż SOUP. Nie przekraczaj linii",
-            "en": "1:10 adaptation. Grind coarser than SOUP. Stay below the fill line"
+            "pl": "Grubiej niż SOUP; lej powoli (ponad linię)",
+            "en": "Coarser than SOUP; pour slowly (past the fill line)"
           }
         },
         {
-          "at": 25,
+          "at": 30,
           "text": {
-            "pl": "Po namoczeniu pompuj delikatnie do pierwszego syku",
-            "en": "Once saturated, pump gently until the first hiss"
+            "pl": "Pompuj delikatnie",
+            "en": "Pump gently"
           }
         },
         {
-          "at": 65,
+          "at": 120,
           "text": {
             "pl": "Gotowe",
-            "en": "Finish"
+            "en": "Done"
           }
         }
       ],
@@ -1282,7 +1280,8 @@
         "author": "Lance Hedrick",
         "title": "Zuppa Lunga",
         "url": "https://www.youtube.com/watch?v=xrKsjy7nh8Y"
-      }
+      },
+      "verification": "secondary"
     },
     {
       "id": "oxo-soup-hoffmann",

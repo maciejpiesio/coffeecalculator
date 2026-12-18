@@ -89,7 +89,7 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
   - Holy Water 60/23 is the app creator's preferred water. Its author is unknown: sources credit Michael Cameron or strivefortone, or say the original cannot be traced. So `source.author` is empty and the UI leaves the author out. It is first in `water.json`, and both apps select the first recipe by default.
   - Hendon, Pretty Hard/Light, and copies of Third Wave Water, Lotus, Aquacode and Peak are **not added yet**. They need verified numbers first. The commercial waters also contain calcium, so a two-salt recipe can only match their GH/KH.
 - OXO "SOUP" data came from these sources:
-  - Lance Hedrick's soup shot (22 g / 80 g / 99 °C) and Zuppa Lunga (22 g / 220 g / ~95 °C), via pourist.app and beanbook.
+  - Lance Hedrick's soup shot (22 g / 80 g / 99 °C) and Zuppa Lunga (22 g / 220 g / ~95 °C), via pourist.app and beanbook. Zuppa Lunga deliberately pours past the OXO's 160 ml fill line (video `xrKsjy7nh8Y`), so it has no `maxWater`. Do not scale it down to fit.
   - Hoffmann (20 g / 93 g / 85 °C, paper sandwich) from video `-TBz5sokkoI`.
   - The OXO manual (hot concentrate 20 g / 160 ml / 94 °C / 2 min; cold concentrate 40 g / 160 ml / 5 min) via shelf.coffee.
   - The EAF guide (espressoaf.com/guides/orb_soup.html) for the ~450 µm grind and the paper/puck-screen notes.
