@@ -6,7 +6,8 @@
   import { settings, mine } from '#lib/settings.svelte.ts';
   import { tr, recipesN } from '#lib/i18n.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
-  import { swiss } from '#lib/swiss.svelte.ts';
+  import { swiss, gear } from '#lib/swiss.svelte.ts';
+  import { orderGear } from '#lib/gear.ts';
   import { search, normalize } from '#lib/search.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
   import RecipeRow from '#lib/RecipeRow.svelte';
@@ -15,8 +16,9 @@
   const L = $derived(settings.lang);
   const catalog = $derived([...recipes, ...communityRecipes()]);
   const findRecipe = (id: string) => recipes.find(r => r.id === id) ?? mine.list.find(r => r.id === id) ?? communityRecipes().find(r => r.id === id);
-  const visible = $derived(methods.filter((m) => !settings.hidden.includes(m.id)));
-  const personal = $derived(settings.hidden.length > 0);
+  // My gear: the user's order (if any), then the hidden filter, so a method shown again keeps its place.
+  const visible = $derived(orderGear(methods, gear.order).filter((m) => !settings.hidden.includes(m.id)));
+  const personal = $derived(settings.hidden.length > 0 || gear.order !== null);
   const listOf = (m: Method) => catalog.filter((r) => r.method === m.id);
 
   // View state lives in the URL, so Back restores the list, the query and the scroll position.

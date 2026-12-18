@@ -6,7 +6,32 @@
   const fmtDate = (t: number) => (t ? new Date(t).toLocaleString(settings.lang) : '—');
   import { settings } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
+  import { gear, setGearOrder } from '#lib/swiss.svelte.ts';
+  import { orderGear, moveGear } from '#lib/gear.ts';
+  import Icon from '#lib/Icon.svelte';
   const L = $derived(settings.lang);
+  const list = $derived(orderGear(methods, gear.order));
+  let reorder = $state(false);
+  const move = (id: string, by: -1 | 1) => setGearOrder(moveGear(list.map((m) => m.id), id, by));
+  // Drag on the handle: every half row moves the method one place. Arrow keys on the handle do the same.
+  let drag: { id: string; y: number; row: number } | null = null;
+  function down(e: PointerEvent, id: string) {
+    const el = e.currentTarget as HTMLElement;
+    drag = { id, y: e.clientY, row: el.closest('.m')!.getBoundingClientRect().height };
+    el.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+  function moveDrag(e: PointerEvent) {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dy) < drag.row / 2) return;
+    const by = dy > 0 ? 1 : -1;
+    move(drag.id, by);
+    drag.y += by * drag.row;
+  }
+  function key(e: KeyboardEvent, id: string) {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); move(id, e.key === 'ArrowUp' ? -1 : 1); }
+  }
   const toggle = (id: string, shown: boolean) =>
     (settings.hidden = shown ? settings.hidden.filter((x) => x !== id) : [...settings.hidden, id]);
 </script>
@@ -42,13 +67,29 @@
 <section class="rule methods">
   <h2>{tr(L, 'methods')}</h2>
   <p class="muted">{tr(L, 'methodsHint')}</p>
-  <button class="all" onclick={() => (settings.hidden = settings.hidden.length ? [] : methods.map((m) => m.id))}>{tr(L, settings.hidden.length ? 'showAll' : 'hideAll')}</button>
-  {#each methods as m}
-    <label class="m hair">
-      <MethodIcon d={m.icon} />
-      <span>{m.name[L]}</span>
-      <input type="checkbox" checked={!settings.hidden.includes(m.id)} onchange={(e) => toggle(m.id, e.currentTarget.checked)} />
-    </label>
+  <div class="tools">
+    {#if !reorder}<button onclick={() => (settings.hidden = settings.hidden.length ? [] : methods.map((m) => m.id))}>{tr(L, settings.hidden.length ? 'showAll' : 'hideAll')}</button>{/if}
+    <button aria-pressed={reorder} onclick={() => (reorder = !reorder)}>{tr(L, reorder ? 'reorderDone' : 'reorder')}</button>
+    {#if reorder && gear.order}<button onclick={() => setGearOrder(null)}>{tr(L, 'resetOrder')}</button>{/if}
+  </div>
+  {#if reorder}<p class="muted hint">{tr(L, 'dragHint')}</p>{/if}
+  {#each list as m, i (m.id)}
+    {#if reorder}
+      <div class="m order hair">
+        <button class="icon-btn handle" aria-label="{tr(L, 'reorder')}: {m.name[L]}" onpointerdown={(e) => down(e, m.id)} onpointermove={moveDrag}
+          onpointerup={() => (drag = null)} onpointercancel={() => (drag = null)} onkeydown={(e) => key(e, m.id)}><Icon name="grip" /></button>
+        <MethodIcon d={m.icon} />
+        <span class:muted={settings.hidden.includes(m.id)}>{m.name[L]}</span>
+        <button class="icon-btn" disabled={i === 0} aria-label="{tr(L, 'moveUp')}: {m.name[L]}" onclick={() => move(m.id, -1)}><Icon name="up" /></button>
+        <button class="icon-btn" disabled={i === list.length - 1} aria-label="{tr(L, 'moveDown')}: {m.name[L]}" onclick={() => move(m.id, 1)}><Icon name="down" /></button>
+      </div>
+    {:else}
+      <label class="m hair">
+        <MethodIcon d={m.icon} />
+        <span>{m.name[L]}</span>
+        <input type="checkbox" checked={!settings.hidden.includes(m.id)} onchange={(e) => toggle(m.id, e.currentTarget.checked)} />
+      </label>
+    {/if}
   {/each}
 </section>
 
@@ -64,7 +105,10 @@
   .row { display: grid; grid-template-columns: 4fr 8fr; align-items: center; gap: 24px; padding: 16px 0; }
   .methods { margin-top: 24px; }
   .muted { color: var(--muted); }
-  .all { margin-bottom: 16px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+  .hint { margin-bottom: 8px; }
+  .m.order { grid-template-columns: 48px 28px 1fr 48px 48px; gap: 4px 8px; cursor: default; }
+  .handle { touch-action: none; cursor: grab; margin-left: -12px; }
   .status { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
   .m { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; min-height: var(--row); cursor: pointer; font-size: 1.125rem; font-weight: 700; }
   .m input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--accent); }

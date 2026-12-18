@@ -174,8 +174,9 @@ private fun LazyListScope.grouped(state: AppState, list: List<Method>, l: String
 fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -> Unit, onMethod: (Method) -> Unit, onAll: () -> Unit, onSettings: () -> Unit) {
     val l = lang()
     val c = LocalSwiss.current
-    val visible = state.catalog.brew.methods.filter { it.id !in state.hiddenMethods }
-    val personal = state.hiddenMethods.isNotEmpty()
+    // My gear: the user's order (if any), then the hidden filter.
+    val visible = state.gear.filter { it.id !in state.hiddenMethods }
+    val personal = state.hiddenMethods.isNotEmpty() || state.gearOrder != null
     val last = state.last?.let { state.available(it.recipeId) }
     TabScaffold { mod ->
         LazyColumn(mod, state = list) {

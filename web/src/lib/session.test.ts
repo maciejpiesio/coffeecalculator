@@ -142,3 +142,16 @@ describe('brew screen copy (PL/EN formatter)', () => {
     }).toEqual(c.pl);
   });
 });
+
+import G from '../../../shared/test-vectors/gear-order.json';
+import { orderGear, moveGear } from './gear';
+describe('gear order', () => {
+  it.each(G.order)('$id', c => {
+    const hidden = c.hidden as string[];
+    const out = orderGear(methods, c.order as string[] | null).filter(m => !hidden.includes(m.id)).map(m => m.id);
+    expect(out.slice(0, c.expectStart.length)).toEqual(c.expectStart);
+    expect(out.length).toBe(methods.length - hidden.length);
+    expect(new Set(out).size).toBe(out.length);
+  });
+  it.each(G.move)('move $id', c => expect(moveGear(c.ids, c.move, c.by as -1 | 1)).toEqual(c.expect));
+});

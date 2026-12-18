@@ -19,6 +19,8 @@ import app.coffeecalc.domain.stepTarget
 import app.coffeecalc.domain.stepTitle
 import app.coffeecalc.domain.targetText
 import app.coffeecalc.domain.turn
+import app.coffeecalc.domain.moveGear
+import app.coffeecalc.domain.orderGear
 import app.coffeecalc.domain.StepCopy
 import app.coffeecalc.domain.nextNote
 import app.coffeecalc.domain.stepCopy
@@ -274,5 +276,23 @@ class SessionTest {
                 "nextNote" to (if (nt != null) nextNote(f.next, "pl", true) else ""),
             ))
         }
+    }
+
+    /** My gear order, shared with web/src/lib/session.test.ts. */
+    @Test fun gearOrder() {
+        val g = vectors("test-vectors/gear-order.json")
+        fun ids(e: JsonElement) = e.jsonArray.map { it.jsonPrimitive.content }
+        val methods = catalog.brew.methods
+        for (c in g.getValue("order").jsonArray.map { it.jsonObject }) {
+            val order = c.getValue("order").let { if (it is JsonNull) null else ids(it) }
+            val hidden = ids(c.getValue("hidden"))
+            val out = orderGear(methods, order).filter { it.id !in hidden }.map { it.id }
+            val start = ids(c.getValue("expectStart"))
+            assertEquals(c["id"].toString(), start, out.take(start.size))
+            assertEquals(methods.size - hidden.size, out.size)
+            assertEquals(out.size, out.toSet().size)
+        }
+        for (c in g.getValue("move").jsonArray.map { it.jsonObject })
+            assertEquals(c["id"].toString(), ids(c.getValue("expect")), moveGear(ids(c.getValue("ids")), c.getValue("move").jsonPrimitive.content, c.getValue("by").jsonPrimitive.int))
     }
 }

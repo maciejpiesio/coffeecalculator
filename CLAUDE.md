@@ -35,6 +35,7 @@ The domain logic has a TypeScript copy and a Kotlin copy. They must stay identic
 | Session timeline + state machine | `web/src/lib/session.ts` | `.../domain/Session.kt` |
 | Search, dose dial geometry | `web/src/lib/search.ts`, `dial.ts` | `.../domain/Search.kt`, `Dial.kt` |
 | Brew-screen copy (`stepCopy`, `nextNote`) | `web/src/lib/session.ts` | `.../domain/Session.kt` |
+| Gear order | `web/src/lib/gear.ts` | `.../domain/Gear.kt` |
 | Session, search, dial, QA vectors | `web/src/lib/session.test.ts` | `android/app/src/test/java/app/coffeecalc/SessionTest.kt` |
 
 To change a formula:
@@ -154,7 +155,7 @@ Other conventions:
   `local.properties` (gitignored) sets `sdk.dir=/opt/homebrew/share/android-commandlinetools`.
   Use `testDebugUnitTest`, not `test`: `test` also compiles the release variant (R8), which is slow.
 - `Notification.Builder.setRequestPromotedOngoing` does not exist in SDK 36/37.1 stubs. The timer sets the extra `android.requestPromotedOngoing` instead, which is what `NotificationCompat` does.
-- The app compiles and the unit tests pass (9). It runs on the user's CPH2581 (Android 16) over wireless ADB; see the verification notes below.
+- The app compiles and the unit tests pass (21). It runs on the user's CPH2581 (Android 16) over wireless ADB; see the verification notes below.
 
 Structure (`app/src/main/java/app/coffeecalc/`):
 - `MainActivity.kt` holds `Dest` (sealed navigation keys: tabs, Search, AllMethods, Method, Recipe) and a saveable back stack (survives rotation). This follows the Navigation 3 model without the dependency. `ShortNavigationBar` has 4 tabs: Brew, Water, Mine, Settings; it hides on Recipe and while the session covers the app. `Launch` handles the widget (`recipe_id`) and notification (`open_session`) intents.
@@ -204,6 +205,7 @@ Precision Polish (package `Dial-Precision-Polish.zip`, after PR #3):
 - Home: Recent shows device, recipe and author on three lines (never cut, no `·`), one target with a 48 dp arrow. My gear and the full catalogue share one 64 dp row: icon 26, name 20/26, tabular count on the right, chevron 20; screen readers hear "name, N przepisów" once.
 - Calculator: Kawa / Woda / Napój is a neutral segment (`Segmented` on Android, `.seg.mode` on web); red stays for the dial index, the main action and warnings. The dose dial face has 60 ticks every 6° (bottom 90° dimmed) and a separate marker at the exact `angleFor` angle. Its diameter is `min(content width, 300, budget)`, where the budget is the measured viewport minus the head, the summary through Time and the bottom action, so Water…Time stay above Start on 412×915 dp / 390×844 px.
 - Brew screen: the ring is 0.78 × window width (321 dp on 412), capped at 336, the content width and the measured height left; its floor is 160 × text scale, so large text scrolls the middle instead of shrinking the clock. The clock (76/84) fits the inner diameter, and "of 0:45" scales with it. `stepCopy`/`nextNote` (both sides, vectors `shared/test-vectors/session-copy.json`) rewrite only recognised step texts: a bare "Nalewanie N / Pour N" under a target, and the exact "Bloom, zawiruj / Bloom, swirl" pair with a duration under a Bloom title. Never cut unknown sentences.
+- My gear order: Settings → Brew methods → Reorder (drag handle, 48 dp up/down, restore catalogue order). Only the ordered ids are stored (`swiss.gearOrder.v1` in prefs `cc`, `cc.swiss.gearOrder.v1` on web); no key = catalog order and grouping. `orderGear` drops unknown and repeated ids and appends new methods; the hidden filter runs after sorting. Vectors: `shared/test-vectors/gear-order.json`.
 
 Android Expressive rule: shapes and shape morphing belong to interactive elements (buttons, toggles, indicators). Layout stays flat, with 2 dp rules and one red accent. What is in use (material3 1.5):
 - Tab screens use `TabScaffold` (`ui/Common.kt`): a 56 dp bar with the vector mark and search, then a 40/44 title that scrolls away. The activity Scaffold only pads the bottom.

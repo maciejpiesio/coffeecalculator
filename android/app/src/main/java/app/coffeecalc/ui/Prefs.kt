@@ -32,6 +32,32 @@ import app.coffeecalc.AppState
 import app.coffeecalc.Hardness
 import app.coffeecalc.R
 import app.coffeecalc.domain.Units
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import app.coffeecalc.domain.moveGear
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.background
 
 // Preference controls shared by Settings and onboarding.
 
@@ -70,20 +96,31 @@ fun GrinderList(state: AppState) {
     }
 }
 
-/** One segmented switch row per method; off hides it from the Brew list. */
+/** One segmented switch row per method (off hides it from the Brew list), in the user's gear order; "Reorder" swaps the switches for a handle and up/down. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MethodList(state: AppState) {
     val l = lang()
-    val list = state.catalog.brew.methods
+    val list = state.gear
     val allShown = state.hiddenMethods.isEmpty()
+    var reorder by rememberSaveable { mutableStateOf(false) }
     Column {
-        // One button flips the whole list: hide all when everything is shown, otherwise show all.
-        OutlinedButton(colors = inkOutlined(),
-            onClick = { state.updateHidden(if (allShown) list.map { it.id }.toSet() else emptySet()) },
-            shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.padding(bottom = 12.dp),
-        ) { Text(stringResource(if (allShown) R.string.hide_all else R.string.show_all)) }
-        list.forEachIndexed { i, m ->
+        FlowRow(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // One button flips the whole list: hide all when everything is shown, otherwise show all.
+            if (!reorder) OutlinedButton(colors = inkOutlined(),
+                onClick = { state.updateHidden(if (allShown) list.map { it.id }.toSet() else emptySet()) },
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(if (allShown) R.string.hide_all else R.string.show_all)) }
+            OutlinedButton(colors = inkOutlined(), onClick = { reorder = !reorder }, shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.semantics { stateDescription = if (reorder) "✓" else "" }) {
+                Text(stringResource(if (reorder) R.string.reorder_done else R.string.reorder))
+            }
+            if (reorder && state.gearOrder != null) OutlinedButton(colors = inkOutlined(), onClick = { state.updateGearOrder(null) }, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.reset_order))
+            }
+        }
+        if (reorder) ReorderList(state, list, l)
+        else list.forEachIndexed { i, m ->
             val shown = m.id !in state.hiddenMethods
             SegmentedListItem(
                 checked = shown,
@@ -95,6 +132,56 @@ fun MethodList(state: AppState) {
             ) { Text(m.name.of(l), style = MaterialTheme.typography.titleMedium) }
         }
     }
+}
+
+/**
+ * Drag the handle (every half row moves one place) or use the 48 dp up/down buttons, which TalkBack reads with the method name.
+ * The finger is tracked in root coordinates: after a move the row is laid out one place further, so local deltas would jump.
+ */
+@Composable
+private fun ReorderList(state: AppState, list: List<app.coffeecalc.domain.Method>, l: String) {
+    val c = LocalSwiss.current
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    var startY by remember { mutableFloatStateOf(0f) }
+    var shift by remember { mutableFloatStateOf(0f) }
+    fun move(id: String, by: Int) = state.updateGearOrder(moveGear(state.gear.map { it.id }, id, by))
+    Hint(stringResource(R.string.drag_hint))
+    // key: the composition follows the method, so a drag in progress survives the move.
+    list.forEachIndexed { i, m -> key(m.id) {
+        val name = m.name.of(l)
+        val handle = remember(m.id) { arrayOfNulls<LayoutCoordinates>(1) }
+        var rowPx by remember(m.id) { mutableIntStateOf(0) }
+        Column(Modifier.onSizeChanged { rowPx = it.height }.zIndex(if (dragging == m.id) 1f else 0f).graphicsLayer { translationY = if (dragging == m.id) offset else 0f }.background(c.bg)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = Swiss.methodRow), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(Swiss.hit).onGloballyPositioned { handle[0] = it }.pointerInput(m.id) {
+                    detectDragGestures(
+                        onDragStart = { p -> dragging = m.id; startY = handle[0]?.localToRoot(p)?.y ?: 0f; shift = 0f; offset = 0f },
+                        onDragEnd = { dragging = null; offset = 0f },
+                        onDragCancel = { dragging = null; offset = 0f },
+                    ) { ch, _ ->
+                        ch.consume()
+                        val y = handle[0]?.localToRoot(ch.position)?.y ?: return@detectDragGestures
+                        val row = rowPx.toFloat().coerceAtLeast(1f)
+                        offset = y - startY - shift
+                        val ids = state.gear.map { it.id }
+                        val at = ids.indexOf(m.id)
+                        if (offset > row / 2 && at < ids.lastIndex) { move(m.id, 1); shift += row; offset -= row }
+                        else if (offset < -row / 2 && at > 0) { move(m.id, -1); shift -= row; offset += row }
+                    }
+                }, contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.ic_sp_grip), null, tint = c.ink) }
+                MethodIcon(m.icon, Modifier.padding(start = 4.dp).size(Swiss.methodIcon))
+                Text(name, Modifier.weight(1f).padding(start = 12.dp), style = Swiss.row, color = if (m.id in state.hiddenMethods) c.secondary else c.ink)
+                IconButton(onClick = { move(m.id, -1) }, enabled = i > 0, shapes = IconButtonDefaults.shapes()) {
+                    Icon(painterResource(R.drawable.ic_sp_up), stringResource(R.string.move_up) + ": " + name)
+                }
+                IconButton(onClick = { move(m.id, 1) }, enabled = i < list.lastIndex, shapes = IconButtonDefaults.shapes()) {
+                    Icon(painterResource(R.drawable.ic_sp_down), stringResource(R.string.move_down) + ": " + name)
+                }
+            }
+            Hair()
+        }
+    } }
 }
 
 @Composable

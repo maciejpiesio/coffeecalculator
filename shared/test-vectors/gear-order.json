@@ -1,0 +1,16 @@
+{
+  "_": "My gear order (web gear.ts, android domain/Gear.kt). Stored ids first, unknown and repeated ids dropped, new methods appended in catalog order; hidden methods are filtered after sorting.",
+  "order": [
+    { "id": "no-preference-keeps-catalog", "order": null, "hidden": [], "expectStart": ["v60", "kalita", "chemex", "origami"] },
+    { "id": "custom-first-then-catalog", "order": ["oxo", "v60"], "hidden": [], "expectStart": ["oxo", "v60", "kalita", "chemex"] },
+    { "id": "unknown-and-repeated-dropped", "order": ["nope", "oxo", "oxo", "aeropress", "gone"], "hidden": [], "expectStart": ["oxo", "aeropress", "v60", "kalita"] },
+    { "id": "hidden-filtered-after-sort", "order": ["oxo", "aeropress", "v60"], "hidden": ["aeropress"], "expectStart": ["oxo", "v60", "kalita"] }
+  ],
+  "move": [
+    { "id": "up", "ids": ["a", "b", "c"], "move": "b", "by": -1, "expect": ["b", "a", "c"] },
+    { "id": "down", "ids": ["a", "b", "c"], "move": "b", "by": 1, "expect": ["a", "c", "b"] },
+    { "id": "top-stays", "ids": ["a", "b", "c"], "move": "a", "by": -1, "expect": ["a", "b", "c"] },
+    { "id": "bottom-stays", "ids": ["a", "b", "c"], "move": "c", "by": 1, "expect": ["a", "b", "c"] },
+    { "id": "unknown-unchanged", "ids": ["a", "b"], "move": "x", "by": 1, "expect": ["a", "b"] }
+  ]
+}
