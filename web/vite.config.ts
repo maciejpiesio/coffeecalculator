@@ -12,7 +12,9 @@ export default defineConfig({
       },
       {
       registerType: 'autoUpdate',
-      kit: { adapterFallback: '404.html' },
+      // The SPA 404.html is not precached (html becomes clean URLs), so offline navigation falls back to the
+      // precached home shell instead; with 404.html here the service worker failed to install (non-precached-url).
+      kit: { adapterFallback: undefined },
       manifest: {
         name: 'Dial — Coffee, measured',
         short_name: 'Dial',
@@ -21,7 +23,7 @@ export default defineConfig({
         display: 'standalone',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }]
       },
-        generateSW: { globPatterns: ['**/*.{js,css,html,svg,woff2,txt}'] }
+        generateSW: { globPatterns: ['**/*.{js,css,html,svg,woff2,txt}'], navigateFallback: './' }
       }
     )
   ],

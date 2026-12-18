@@ -12,6 +12,10 @@
   import { fmtClock } from '#lib/units.ts';
   import Icon, { type IconName } from '#lib/Icon.svelte';
   import SessionView from '#lib/SessionView.svelte';
+  import { pwaInfo } from 'virtual:pwa-info';
+  // Offline: manifest link and service worker registration (precache of every page, font and licence).
+  const manifest = pwaInfo ? pwaInfo.webManifest.linkTag : '';
+  $effect(() => { if (pwaInfo) void import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true })); });
   // Opt-in only: does nothing unless community recipes are turned on in Settings.
   $effect(() => { void refreshCommunity(); });
 
@@ -30,6 +34,8 @@
   });
   $effect(() => { if (pushed && !page.state.brew) { pushed = false; brew.visible = false; } });
 </script>
+
+<svelte:head>{@html manifest}</svelte:head>
 
 <div class="app" class:session={brew.visible && brew.s} inert={brew.visible && !!brew.s ? true : undefined}>
   {#if !recipe}
