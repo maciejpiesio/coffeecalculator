@@ -21,7 +21,8 @@
 
   // View state lives in the URL, so Back restores the list, the query and the scroll position.
   // Typing updates the URL in place (no navigation, focus stays); Back from a result returns to the query.
-  let typed = $state<string | null>(null);
+  // Shallow replaceState does not update page.url, so a Back into this entry reads the query from location.
+  let typed = $state<string | null>(new URLSearchParams(location.search).get('q'));
   const q = $derived(typed ?? page.url.searchParams.get('q'));
   const methodId = $derived(page.url.searchParams.get('m'));
   const all = $derived(page.url.searchParams.has('all'));

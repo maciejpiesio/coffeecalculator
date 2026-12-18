@@ -37,7 +37,7 @@
 
 <svelte:head>{@html manifest}</svelte:head>
 
-<div class="app" class:session={brew.visible && brew.s} inert={brew.visible && !!brew.s ? true : undefined}>
+<div class="app" class:covered={brew.visible && brew.s} inert={brew.visible && !!brew.s ? true : undefined}>
   {#if !recipe}
     <header class="bar wrap">
       <a class="logo" href={resolve('/')}><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="26 26 56 56"><path d="M74.785,66.0 A24,24 0 1,1 54.0,30.0" fill="none" stroke="currentColor" stroke-width="8"/><path d="M54.0,30.0 A24,24 0 0,1 74.785,66.0" fill="none" stroke="var(--accent)" stroke-width="8"/><path d="M50,54 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0z" fill="currentColor"/></svg><span>Dial</span></a>
@@ -90,5 +90,5 @@
   .resume .grow { flex: 1; display: grid; }
   .resume .time { font-feature-settings: 'tnum' 1; }
   .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); flex: none; }
-  .app.session { visibility: hidden; }
+  .app.covered { visibility: hidden; }
 </style>
