@@ -1,0 +1,117 @@
+package app.coffeecalc.domain
+
+import kotlinx.serialization.Serializable
+
+// Brew session model. Mirrors web/src/lib/session.ts; both pass shared/test-vectors/session.json.
+
+sealed interface Frame {
+    data class Done(val terminal: List<Step>, val total: Long) : Frame
+    data class Running(
+        val index: Int, val count: Int, val total: Long, val elapsed: Long, val duration: Long,
+        val progress: Double, val current: List<Step>, val next: List<Step>, val nextAt: Long,
+    ) : Frame
+}
+
+/** Plan position → segment. Equal `at` values form one segment; segments are half-open [at, next at). Steps at timeSec are terminal. */
+fun frame(timeSec: Int, steps: List<Step>, ms: Long): Frame {
+    val end = timeSec * 1000L
+    val t = ms.coerceIn(0, end)
+    // Segment 0 always exists; when nothing starts at 0 it is a wait before the first event.
+    val groups = linkedMapOf<Long, MutableList<Step>>(0L to mutableListOf())
+    for (s in steps) {
+        val at = s.at * 1000L
+        if (at >= end) continue
+        groups.getOrPut(at) { mutableListOf() }.add(s)
+    }
+    val times = groups.keys.sorted()
+    val terminal = steps.filter { it.at * 1000L == end }
+    if (t == end) return Frame.Done(terminal, t)
+    val i = times.indexOfLast { it <= t }
+    val next = times.getOrNull(i + 1) ?: end
+    return Frame.Running(i + 1, times.size, t, t - times[i], next - times[i],
+        (t - times[i]).toDouble() / (next - times[i]), groups.getValue(times[i]), groups[next] ?: terminal, next)
+}
+
+fun frame(r: Recipe, ms: Long) = frame(r.timeSec, r.steps, ms)
+
+/** Segment start times in ms, for notification segments. */
+fun boundaries(r: Recipe) = (listOf(0L) + r.steps.map { it.at * 1000L }.filter { it < r.timeSec * 1000L }).distinct().sorted()
+
+@Serializable
+enum class Status { RUNNING, PAUSED, DONE }
+
+enum class Signal { STEP, END }
+
+/** active = real running time before `anchor`; skip = plan time jumped over by "next" (never counted as brewing time). */
+@Serializable
+data class Session(
+    val v: Int = 1, val id: String, val recipe: Recipe, val status: Status,
+    val active: Long, val skip: Long, val anchor: Long?, val signaled: Int,
+) {
+    val end get() = recipe.timeSec * 1000L
+    fun activeMs(now: Long) = if (status == Status.RUNNING && anchor != null) active + maxOf(0L, now - anchor) else active
+    fun planMs(now: Long) = minOf(end, activeMs(now) + skip)
+    fun pause(now: Long) = if (status != Status.RUNNING) this else copy(status = Status.PAUSED, active = activeMs(now), anchor = null)
+    fun resume(now: Long) = if (status != Status.PAUSED) this else copy(status = Status.RUNNING, anchor = now)
+    fun finish(now: Long): Session {
+        if (status == Status.DONE) return this
+        val a = activeMs(now)
+        return copy(status = Status.DONE, active = a, anchor = null, skip = maxOf(skip, end - a))
+    }
+    fun isLast(now: Long) = when (val f = frame(recipe, planMs(now))) { is Frame.Done -> true; is Frame.Running -> f.nextAt >= end }
+
+    data class Next(val s: Session, val signal: Signal?, val confirm: Boolean)
+    /** Moves the plan to the next boundary; keeps pause. On the last segment asks for confirmation instead. */
+    fun next(now: Long): Next {
+        if (status == Status.DONE) return Next(this, null, false)
+        val p = planMs(now)
+        val f = frame(recipe, p)
+        if (f !is Frame.Running || f.nextAt >= end) return Next(this, null, true)
+        return Next(copy(skip = skip + f.nextAt - p, signaled = f.index + 1), Signal.STEP, false)
+    }
+
+    /** Advances signals from the clock: at most one per call, never a backlog. Finishes at the end. */
+    fun tick(now: Long): Pair<Session, Signal?> {
+        if (status != Status.RUNNING) return this to null
+        if (planMs(now) >= end) return copy(status = Status.DONE, active = end - skip, anchor = null) to Signal.END
+        val f = frame(recipe, planMs(now))
+        if (f is Frame.Running && f.index > signaled) return copy(signaled = f.index) to Signal.STEP
+        return this to null
+    }
+
+    fun valid(methods: List<Method>) = v == 1 && id.isNotEmpty() && recipe.valid(methods) && active >= 0 && skip >= 0 && signaled >= 0 &&
+        (status != Status.RUNNING || anchor != null)
+
+    companion object {
+        fun begin(recipe: Recipe, now: Long, id: String) = Session(1, id, recipe, Status.RUNNING, 0, 0, now, 1)
+    }
+}
+
+/** Neutral, localised segment title. "Bloom" only when the first pour's instruction says so. */
+fun stepTitle(steps: List<Step>, current: List<Step>, index: Int): Txt {
+    val firstPour = steps.firstOrNull { it.to != null }
+    if (current.isNotEmpty() && current[0] === firstPour && Regex("\\bbloom", RegexOption.IGNORE_CASE).containsMatchIn(firstPour.text.en)) return Txt("Bloom", "Bloom")
+    if (current.any { it.to != null }) return Txt("Nalewanie", "Pour")
+    return Txt("Krok $index", "Step $index")
+}
+
+data class Target(val to: Double, val first: Boolean, val delta: Double?)
+
+/** Target on the scale (cumulative). The first pour says "pour to", later ones "top up to" with the delta as a hint. */
+fun stepTarget(steps: List<Step>, group: List<Step>): Target? {
+    val pour = group.lastOrNull { it.to != null } ?: return null
+    val before = steps.subList(0, steps.indexOfFirst { it === pour }).lastOrNull { it.to != null }
+    return Target(pour.to!!, before == null, before?.to?.let { pour.to - it })
+}
+
+fun targetText(t: Target, lang: String, u: Units, yieldBased: Boolean = false): String {
+    val m = fmtMass(t.to, u)
+    if (yieldBased) return if (lang == "pl") "Uzysk $m" else "Yield $m"
+    return if (lang == "pl") (if (t.first) "Zalej do $m" else "Dolej do $m") else "Pour to $m"
+}
+
+/** m:ss, from one hour h:mm:ss; never wraps after 24 h. */
+fun fmtClock(ms: Long): String {
+    val s = maxOf(0L, ms) / 1000
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+}

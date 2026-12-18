@@ -44,7 +44,7 @@
         "pl": "Hario V60",
         "en": "Hario V60"
       },
-      "icon": "M3 6h18 M5 6l5 9h4l5-9 M12 15v3 M8 19h8",
+      "icon": "M2 5H20L14 17H10L2 5Z M6 20H18 M10 17V20 M14 17V20 M8 8L11 14 M13 8L12 12 M20 6H22V9L17 12",
       "absorption": 2.0
     },
     {
@@ -54,7 +54,7 @@
         "pl": "Kalita Wave",
         "en": "Kalita Wave"
       },
-      "icon": "M3 6h18 M5 6l3 9h8l3-9 M9 15v3 M15 15v3 M7 19h10",
+      "icon": "M2 6L5 4L8 6L11 4L14 6L17 4L20 6L16 17H6Z M8 9L9 14 M14 9L13 14 M4 20H18 M20 7H22V11L18 12",
       "absorption": 2.0
     },
     {
@@ -64,7 +64,7 @@
         "pl": "Chemex",
         "en": "Chemex"
       },
-      "icon": "M6 3h12 M6 3l5 9-5 9h12l-5-9 5-9 M9 12h6",
+      "icon": "M5 2H19L14 10V13L20 20L19 22H5L4 20L10 13V10Z M9 10H15 M9 13H15 M9 17H15",
       "absorption": 2.0
     },
     {
@@ -74,7 +74,7 @@
         "pl": "Origami",
         "en": "Origami"
       },
-      "icon": "M3 6l3 3 3-3 3 3 3-3 3 3 3-3 M4.5 7.5L12 18l7.5-10.5",
+      "icon": "M2 6L5 4L8 6L12 4L16 6L19 4L22 6L13 18H11Z M8 6L12 17L16 6 M6 18H18",
       "absorption": 2.0
     },
     {
@@ -84,7 +84,7 @@
         "pl": "Orea",
         "en": "Orea"
       },
-      "icon": "M3 8h18 M4 8l3 7h10l3-7 M9 15v3h6v-3",
+      "icon": "M3 5H21L18 16H6Z M5 9H19 M9 16V19H15V16 M5 20H19",
       "absorption": 2.0
     },
     {
@@ -94,7 +94,7 @@
         "pl": "April",
         "en": "April"
       },
-      "icon": "M4 7h16 M5 7l4 8h6l4-8 M10 15v3h4v-3",
+      "icon": "M2 4H22L17 15H7Z M9 15V18H15V15 M4 19H20 M9 9H15",
       "absorption": 2.0
     },
     {
@@ -104,7 +104,7 @@
         "pl": "Melitta",
         "en": "Melitta"
       },
-      "icon": "M4 6h16 M6 6l4 12h4l4-12 M11 18h2",
+      "icon": "M2 5H19L15 16H6Z M6 8H15 M19 6H22V11L17 12 M8 16V19 M13 16V19 M3 20H18",
       "absorption": 2.0
     },
     {
@@ -114,7 +114,7 @@
         "pl": "AeroPress",
         "en": "AeroPress"
       },
-      "icon": "M8 3h8 M12 3v4 M7 7h10v13H7z M7 11h10",
+      "icon": "M6 2H18 M9 2V7 M15 2V7 M6 7H18V19H6Z M6 10H18 M4 19H20 M8 19V22H16V19 M14 13H16 M14 16H16",
       "absorption": 2.0
     },
     {
@@ -124,7 +124,7 @@
         "pl": "French press",
         "en": "French press"
       },
-      "icon": "M6 6h10v14H6z M11 2v10 M8 12h6 M16 9h3v7h-3",
+      "icon": "M3 6H17V21H3Z M6 3H14 M10 3V16 M4 16H16 M17 8H21V17H17 M2 6H18",
       "absorption": 2.0
     },
     {
@@ -134,7 +134,7 @@
         "pl": "Clever Dripper",
         "en": "Clever Dripper"
       },
-      "icon": "M3 6h18 M5 6l4 10h6l4-10 M10 16v2h4v-2 M5 21h14",
+      "icon": "M2 4H19L15 15H7Z M19 5H22V10L17 11 M8 15V19H14V15 M5 19H17 M11 20V22",
       "absorption": 2.0
     },
     {
@@ -144,7 +144,7 @@
         "pl": "Hario Switch",
         "en": "Hario Switch"
       },
-      "icon": "M3 6h18 M5 6l5 9h4l5-9 M12 15v6 M9 18h6",
+      "icon": "M2 3H20L13 14H9Z M7 14H15V20H7Z M5 21H17 M15 16H21V18H17",
       "absorption": 2.0
     },
     {
@@ -154,7 +154,7 @@
         "pl": "Syfon",
         "en": "Siphon"
       },
-      "icon": "M9 3h6v5l3 4H6l3-4z M12 12v3 M6 15h12 M7 15a5 5 0 0 0 10 0",
+      "icon": "M6 2H16V9L13 12V14L17 17V20L15 22H7L5 20V17L9 14V12L6 9Z M6 18H16 M14 12H20V22H22",
       "absorption": 2.0
     },
     {
@@ -164,7 +164,7 @@
         "pl": "Phin",
         "en": "Phin"
       },
-      "icon": "M5 6h14 M6 6v6h12V6 M4 12h16 M9 12v3h6v-3 M8 20h8",
+      "icon": "M10 2H14 M12 2V5 M4 5H20 M6 5V13H18V5 M2 13H22 M6 15L7 22H17L18 15 M18 16H21V19H18",
       "absorption": 2.0
     },
     {
@@ -174,7 +174,7 @@
         "pl": "OXO Rapid Brewer",
         "en": "OXO Rapid Brewer"
       },
-      "icon": "M10 2h4 M12 2v4 M8 6h8v10H8z M6 16h12 M10 16v4h4v-4",
+      "icon": "M8 2H16 M12 2V5 M6 5H18V12H6Z M5 12H19V15H5Z M7 15V22H17V15 M14 8H16 M9 19H15",
       "absorption": 1.5
     },
     {
@@ -184,7 +184,7 @@
         "pl": "Espresso",
         "en": "Espresso"
       },
-      "icon": "M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z M16 11h2a2 2 0 0 1 0 4h-2 M8 3v3 M11 3v3",
+      "icon": "M3 3H21V8H3Z M7 8V11H14V8 M14 10H22 M5 15H16L14 21H7Z M16 16H19V19H16 M3 22H20 M10 12V13",
       "absorption": 0,
       "yieldBased": true
     },
@@ -195,7 +195,7 @@
         "pl": "Kawiarka (moka)",
         "en": "Moka pot"
       },
-      "icon": "M8 3h8l1 8H7z M6 11h12 M7 11l-1 10h12l-1-10 M17 5h3l-1 4",
+      "icon": "M9 2H13 M11 2V4 M2 5L11 4L18 5L15 13L18 21H4L7 13Z M7 13H15 M18 6H22V13L19 15 M9 7L10 11 M9 16L8 19",
       "absorption": 2.0
     },
     {
@@ -205,7 +205,7 @@
         "pl": "Cold brew",
         "en": "Cold brew"
       },
-      "icon": "M8 3h8v3 M8 3v3 M6 6h12v15H6z M6 10h12",
+      "icon": "M7 2H17V5H7Z M8 5L5 9V22H19V9L16 5 M6 14H18 M10 7V12H14V7",
       "absorption": 2.5
     },
     {
@@ -215,7 +215,7 @@
         "pl": "Japanese iced",
         "en": "Japanese iced"
       },
-      "icon": "M6 4h12l-1.5 17h-9z M9 9h3v3H9z M13 12h3v3h-3z",
+      "icon": "M4 6H20L18 22H6Z M14 10L17 2H21 M6 14H18 M8 10L11 9L12 12L9 13Z M12 17H15V20H12Z",
       "absorption": 2.0
     }
   ],

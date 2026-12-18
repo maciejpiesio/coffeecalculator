@@ -1,0 +1,106 @@
+// Brew session model. Mirrors android domain/Session.kt; both pass shared/test-vectors/session.json.
+import type { Lang, Recipe, Step, Text } from './data';
+import { fmtMass, type Units } from './units';
+
+type Timed = { timeSec: number; steps: Pick<Step, 'at' | 'to'>[] };
+export type Frame<S> =
+  | { done: true; terminal: S[]; total: number }
+  | { done: false; index: number; count: number; total: number; elapsed: number; duration: number; progress: number; current: S[]; next: S[]; nextAt: number };
+
+/** Plan position → segment. Equal `at` values form one segment; segments are half-open [at, next at). Steps at timeSec are terminal. */
+export function frame<S extends Pick<Step, 'at'>>(recipe: { timeSec: number; steps: S[] }, ms: number): Frame<S> {
+  const end = recipe.timeSec * 1000;
+  const t = Math.max(0, Math.min(ms, end));
+  const groups = new Map<number, S[]>([[0, []]]);
+  for (const step of recipe.steps) {
+    const at = step.at * 1000;
+    if (at >= end) continue;
+    if (!groups.has(at)) groups.set(at, []);
+    groups.get(at)!.push(step);
+  }
+  // Segment 0 always exists; when nothing starts at 0 it is a wait before the first event.
+  const times = [...groups.keys()].sort((a, b) => a - b);
+  const terminal = recipe.steps.filter(s => s.at * 1000 === end);
+  if (t === end) return { done: true, terminal, total: t };
+  const i = times.findLastIndex(at => at <= t);
+  const next = times[i + 1] ?? end;
+  return { done: false, index: i + 1, count: times.length, total: t, elapsed: t - times[i], duration: next - times[i],
+    progress: (t - times[i]) / (next - times[i]), current: groups.get(times[i])!, next: groups.get(next) ?? terminal, nextAt: next };
+}
+
+/** Segment start times in ms, for notification segments and "next". */
+export const boundaries = (r: Timed) => [...new Set([0, ...r.steps.map(s => s.at * 1000).filter(a => a < r.timeSec * 1000)])].sort((a, b) => a - b);
+
+export type Status = 'running' | 'paused' | 'done';
+/** active = real running time before `anchor`; skip = plan time jumped over by "next" (never counted as brewing time). */
+export type Session = { v: 1; id: string; recipe: Recipe; status: Status; active: number; skip: number; anchor: number | null; signaled: number };
+export type Signal = 'step' | 'end' | null;
+
+export const activeMs = (s: Session, now: number) =>
+  s.status === 'running' && s.anchor !== null ? s.active + Math.max(0, now - s.anchor) : s.active;
+export const planMs = (s: Session, now: number) => Math.min(s.recipe.timeSec * 1000, activeMs(s, now) + s.skip);
+
+export function begin(recipe: Recipe, now: number, id: string): Session {
+  return { v: 1, id, recipe: structuredClone(recipe), status: 'running', active: 0, skip: 0, anchor: now, signaled: 1 };
+}
+export function pause(s: Session, now: number): Session {
+  return s.status !== 'running' ? s : { ...s, status: 'paused', active: activeMs(s, now), anchor: null };
+}
+export function resume(s: Session, now: number): Session {
+  return s.status !== 'paused' ? s : { ...s, status: 'running', anchor: now };
+}
+export function finish(s: Session, now: number): Session {
+  if (s.status === 'done') return s;
+  const active = activeMs(s, now);
+  return { ...s, status: 'done', active, anchor: null, skip: Math.max(s.skip, s.recipe.timeSec * 1000 - active) };
+}
+/** True while the plan is in its last segment: "next" then means finishing and needs confirmation. */
+export const isLast = (s: Session, now: number) => { const f = frame(s.recipe, planMs(s, now)); return f.done || f.nextAt >= s.recipe.timeSec * 1000; };
+
+/** Moves the plan to the next boundary; keeps pause. On the last segment returns confirm instead. */
+export function next(s: Session, now: number): { s: Session; signal: Signal; confirm: boolean } {
+  if (s.status === 'done') return { s, signal: null, confirm: false };
+  const p = planMs(s, now);
+  const f = frame(s.recipe, p);
+  if (f.done || f.nextAt >= s.recipe.timeSec * 1000) return { s, signal: null, confirm: true };
+  return { s: { ...s, skip: s.skip + f.nextAt - p, signaled: f.index + 1 }, signal: 'step', confirm: false };
+}
+/** Advances signals from the clock: at most one per call, never a backlog. Finishes at the end. */
+export function tick(s: Session, now: number): { s: Session; signal: Signal } {
+  if (s.status !== 'running') return { s, signal: null };
+  if (planMs(s, now) >= s.recipe.timeSec * 1000) {
+    const active = s.recipe.timeSec * 1000 - s.skip;
+    return { s: { ...s, status: 'done', active, anchor: null }, signal: 'end' };
+  }
+  const f = frame(s.recipe, planMs(s, now));
+  if (!f.done && f.index > s.signaled) return { s: { ...s, signaled: f.index }, signal: 'step' };
+  return { s, signal: null };
+}
+
+/** Validates a stored session like an import; unknown or damaged data is dropped. */
+export function validSession(v: any, validRecipe: (r: unknown) => boolean): v is Session {
+  return !!v && v.v === 1 && typeof v.id === 'string' && validRecipe(v.recipe) && ['running', 'paused', 'done'].includes(v.status) &&
+    [v.active, v.skip, v.signaled].every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0) &&
+    (v.anchor === null || typeof v.anchor === 'number' && Number.isFinite(v.anchor)) && (v.status !== 'running' || v.anchor !== null);
+}
+
+const L = (pl: string, en: string): Text => ({ pl, en });
+/** Neutral, localised segment title. "Bloom" only when the first pour's instruction says so. */
+export function stepTitle(steps: Step[], current: Step[], index: number): Text {
+  const firstPour = steps.find(s => s.to != null);
+  if (current.length && current[0] === firstPour && /\bbloom/i.test(firstPour.text.en)) return L('Bloom', 'Bloom');
+  if (current.some(s => s.to != null)) return L('Nalewanie', 'Pour');
+  return L('Krok ' + index, 'Step ' + index);
+}
+/** Target on the scale (cumulative). The first pour says "pour to", later ones "top up to" with the delta as a hint. */
+export function stepTarget(steps: Step[], group: Step[]): { to: number; first: boolean; delta: number | null } | null {
+  const pour = group.findLast(s => s.to != null);
+  if (!pour || pour.to == null) return null;
+  const before = steps.slice(0, steps.indexOf(pour)).findLast(s => s.to != null);
+  return { to: pour.to, first: !before, delta: before?.to != null ? pour.to - before.to : null };
+}
+export function targetText(t: { to: number; first: boolean }, lang: Lang, u: Units, yieldBased = false) {
+  const m = fmtMass(t.to, u);
+  if (yieldBased) return lang === 'pl' ? `Uzysk ${m}` : `Yield ${m}`;
+  return lang === 'pl' ? (t.first ? `Zalej do ${m}` : `Dolej do ${m}`) : `Pour to ${m}`;
+}
