@@ -1,0 +1,117 @@
+{
+  "_comment": "Brew session vectors (Swiss Precision). frame() mirrors SwissPrecision tools/timer.mjs; sessions use a fake clock in ms. Both web/src/lib/session.ts and domain/Session.kt must pass them.",
+  "frames": [
+    {
+      "id": "B01 v60-hedrick-121",
+      "recipe": { "timeSec": 225, "steps": [{ "at": 0, "to": 60 }, { "at": 120, "to": 340 }, { "at": 225 }] },
+      "cases": [
+        { "ms": 30000, "expect": { "done": false, "index": 1, "count": 2, "elapsed": 30000, "duration": 120000, "progress": 0.25, "currentTo": [60], "nextTo": [340], "nextAt": 120000 } },
+        { "ms": 119999, "expect": { "done": false, "index": 1 } },
+        { "ms": 120000, "expect": { "done": false, "index": 2, "elapsed": 0, "duration": 105000, "progress": 0, "currentTo": [340], "nextTo": [null] } },
+        { "ms": 224999, "expect": { "done": false, "index": 2, "count": 2 } },
+        { "ms": 225000, "expect": { "done": true, "terminalCount": 1 } },
+        { "ms": 300000, "expect": { "done": true, "terminalCount": 1, "total": 225000 } },
+        { "ms": -500, "expect": { "done": false, "index": 1, "elapsed": 0 } }
+      ]
+    },
+    {
+      "id": "T05 two at=0, terminal pour",
+      "recipe": { "timeSec": 28, "steps": [{ "at": 0 }, { "at": 0 }, { "at": 28, "to": 36 }] },
+      "cases": [
+        { "ms": 0, "expect": { "done": false, "index": 1, "count": 1, "currentCount": 2, "nextTo": [36], "nextAt": 28000 } },
+        { "ms": 28000, "expect": { "done": true, "terminalTo": [36] } }
+      ]
+    },
+    {
+      "id": "wait before the first event",
+      "recipe": { "timeSec": 100, "steps": [{ "at": 10, "to": 50 }, { "at": 100 }] },
+      "cases": [
+        { "ms": 5000, "expect": { "done": false, "index": 1, "count": 2, "currentCount": 0, "nextTo": [50], "nextAt": 10000, "duration": 10000 } },
+        { "ms": 10000, "expect": { "done": false, "index": 2, "currentTo": [50], "elapsed": 0 } }
+      ]
+    },
+    {
+      "id": "T07 cold brew 16 h",
+      "recipe": { "timeSec": 57600, "steps": [{ "at": 0, "to": 500 }, { "at": 57600 }] },
+      "cases": [
+        { "ms": 3600000, "expect": { "done": false, "index": 1, "count": 1, "elapsed": 3600000, "duration": 57600000 } },
+        { "ms": 57600000, "expect": { "done": true, "terminalCount": 1 } }
+      ]
+    }
+  ],
+  "sessions": [
+    {
+      "id": "T01/T02 boundaries",
+      "recipe": { "timeSec": 225, "steps": [{ "at": 0, "to": 60 }, { "at": 120, "to": 340 }, { "at": 225 }] },
+      "events": [
+        ["start", 1000],
+        ["tick", 31000, { "plan": 30000, "index": 1, "signal": null, "status": "running" }],
+        ["tick", 120999, { "plan": 119999, "index": 1, "signal": null }],
+        ["tick", 121000, { "plan": 120000, "index": 2, "signal": "step" }],
+        ["tick", 121250, { "signal": null }],
+        ["tick", 225999, { "index": 2, "signal": null }],
+        ["tick", 226000, { "status": "done", "signal": "end", "active": 225000 }],
+        ["tick", 400000, { "status": "done", "signal": null, "active": 225000 }]
+      ]
+    },
+    {
+      "id": "T03 pause and resume",
+      "recipe": { "timeSec": 225, "steps": [{ "at": 0, "to": 60 }, { "at": 120, "to": 340 }, { "at": 225 }] },
+      "events": [
+        ["start", 0],
+        ["pause", 30000],
+        ["tick", 60000, { "plan": 30000, "status": "paused", "signal": null }],
+        ["tick", 200000, { "plan": 30000, "signal": null }],
+        ["resume", 90000],
+        ["tick", 95000, { "plan": 35000, "active": 35000, "status": "running", "signal": null }]
+      ]
+    },
+    {
+      "id": "T04 next step",
+      "recipe": { "timeSec": 225, "steps": [{ "at": 0, "to": 60 }, { "at": 120, "to": 340 }, { "at": 225 }] },
+      "events": [
+        ["start", 0],
+        ["next", 30000, { "plan": 120000, "index": 2, "elapsed": 0, "active": 30000, "signal": "step" }],
+        ["tick", 30100, { "plan": 120100, "signal": null }],
+        ["next", 40000, { "confirm": true, "plan": 130000 }],
+        ["finish", 40000, { "status": "done", "active": 40000, "plan": 225000 }]
+      ]
+    },
+    {
+      "id": "T04 next while paused keeps pause",
+      "recipe": { "timeSec": 225, "steps": [{ "at": 0, "to": 60 }, { "at": 120, "to": 340 }, { "at": 225 }] },
+      "events": [
+        ["start", 0],
+        ["pause", 30000],
+        ["next", 45000, { "plan": 120000, "status": "paused", "active": 30000, "signal": "step" }],
+        ["tick", 50000, { "plan": 120000, "signal": null }],
+        ["resume", 60000],
+        ["tick", 61000, { "plan": 121000, "signal": null }]
+      ]
+    },
+    {
+      "id": "T06 hidden page, late tick",
+      "recipe": { "timeSec": 225, "steps": [{ "at": 0, "to": 60 }, { "at": 120, "to": 340 }, { "at": 225 }] },
+      "events": [
+        ["start", 0],
+        ["tick", 15000, { "index": 1, "signal": null }],
+        ["tick", 130000, { "index": 2, "elapsed": 10000, "signal": "step" }],
+        ["tick", 130100, { "signal": null }],
+        ["tick", 900000, { "status": "done", "signal": "end" }],
+        ["tick", 900200, { "signal": null }]
+      ]
+    }
+  ],
+  "titles": [
+    { "steps": [{ "at": 0, "to": 60, "text": { "pl": "Bloom, zwilż wszystkie drobiny", "en": "Bloom, wet all grounds" } }, { "at": 120, "to": 340, "text": { "pl": "Dolej resztę", "en": "Pour the rest" } }, { "at": 225, "text": { "pl": "Koniec", "en": "End" } }],
+      "expect": [
+        { "index": 1, "title": { "pl": "Bloom", "en": "Bloom" }, "target": { "pl": "Zalej do 60 g", "en": "Pour to 60 g" }, "delta": null },
+        { "index": 2, "title": { "pl": "Nalewanie", "en": "Pour" }, "target": { "pl": "Dolej do 340 g", "en": "Pour to 340 g" }, "delta": 280 }
+      ] },
+    { "steps": [{ "at": 0, "text": { "pl": "Zamieszaj", "en": "Stir" } }, { "at": 60, "text": { "pl": "Wciśnij tłok", "en": "Press" } }, { "at": 90, "text": { "pl": "Koniec", "en": "End" } }],
+      "expect": [
+        { "index": 1, "title": { "pl": "Krok 1", "en": "Step 1" }, "target": null, "delta": null },
+        { "index": 2, "title": { "pl": "Krok 2", "en": "Step 2" }, "target": null, "delta": null }
+      ] }
+  ]
+}

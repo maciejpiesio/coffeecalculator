@@ -13,6 +13,13 @@ export function fmt(x: number, digits: number) {
   return x.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 }
 
+/** m:ss, from one hour h:mm:ss; never wraps after 24 h. */
+export function fmtClock(ms: number) {
+  const s = Math.floor(Math.max(0, ms) / 1000);
+  const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${Math.floor(s / 60)}:${ss}`;
+}
+
 export function fmtTime(sec: number) {
   if (sec >= 3600) return `${Math.round(sec / 3600)} h`;
   const m = Math.floor(sec / 60);

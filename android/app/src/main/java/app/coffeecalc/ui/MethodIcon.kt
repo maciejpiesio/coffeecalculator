@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/** Line-only glyph from methods.json (24×24 SVG path, stroke only), same source as the web. */
+/** Line-only glyph from methods.json (24×24 path with M L H V Z, stroke 1.6, round caps), same source as the web. Decorative. */
 @Composable
 fun MethodIcon(path: String, modifier: Modifier = Modifier) {
     val vector = remember(path) {
@@ -21,9 +21,9 @@ fun MethodIcon(path: String, modifier: Modifier = Modifier) {
                 pathData = PathParser().parsePathString(path).toNodes(),
                 fill = null,
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.5f,
-                strokeLineCap = StrokeCap.Square,
-                strokeLineJoin = StrokeJoin.Miter,
+                strokeLineWidth = 1.6f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
             )
             .build()
     }

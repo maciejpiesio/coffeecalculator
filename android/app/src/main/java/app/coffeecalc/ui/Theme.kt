@@ -1,6 +1,7 @@
 package app.coffeecalc.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -10,62 +11,105 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.coffeecalc.R
 
-// Swiss palette: black/white + one red accent. Dynamic colour is opt-in in settings.
-private val Red = Color(0xFFE10600)
-private val Ink = Color(0xFF0A0A0A)
-private val Paper = Color(0xFFFFFFFF)
+// Swiss Precision tokens (design package assets/tokens.json): one red accent, three roles.
+@Immutable
+data class SwissColors(
+    val bg: Color, val ink: Color, val secondary: Color, val divider: Color,
+    val accent: Color, val button: Color, val onButton: Color, val focus: Color,
+)
 
-private val Light = lightColorScheme(
-    primary = Red, onPrimary = Paper, primaryContainer = Ink, onPrimaryContainer = Paper,
-    secondary = Ink, onSecondary = Paper, secondaryContainer = Color(0xFFEDEDED), onSecondaryContainer = Ink,
-    background = Paper, onBackground = Ink, surface = Paper, onSurface = Ink,
-    surfaceContainer = Color(0xFFF4F4F4), surfaceContainerHigh = Color(0xFFEDEDED),
-    onSurfaceVariant = Color(0xFF6B6B6B), outline = Ink, outlineVariant = Color(0xFFD9D9D9),
+val LightSwiss = SwissColors(Color(0xFFFFFFFF), Color(0xFF0A0A0A), Color(0xFF606060), Color(0xFFD9D9D9), Color(0xFFE10600), Color(0xFFE10600), Color.White, Color(0xFFA80000))
+val DarkSwiss = SwissColors(Color(0xFF0A0A0A), Color(0xFFF5F5F5), Color(0xFFB4B4B4), Color(0xFF363636), Color(0xFFFF574B), Color(0xFFE10600), Color.White, Color(0xFFFF8279))
+/** Active brew: black in both system modes; the lighter red is for text and graphics, buttons stay dark red. */
+val BrewSwiss = SwissColors(Color(0xFF000000), Color(0xFFFFFFFF), Color(0xFFB4B4B4), Color(0xFF363636), Color(0xFFFF493C), Color(0xFFE10600), Color.White, Color(0xFFFF8279))
+
+val LocalSwiss = staticCompositionLocalOf { LightSwiss }
+
+val Inter = FontFamily(
+    Font(R.font.inter_400, FontWeight.Normal),
+    Font(R.font.inter_600, FontWeight.SemiBold),
+    Font(R.font.inter_700, FontWeight.Bold),
+    Font(R.font.inter_800, FontWeight.ExtraBold),
 )
-private val Dark = darkColorScheme(
-    primary = Color(0xFFFF3B30), onPrimary = Paper, primaryContainer = Paper, onPrimaryContainer = Ink,
-    secondary = Paper, onSecondary = Ink, secondaryContainer = Color(0xFF2A2A2A), onSecondaryContainer = Paper,
-    background = Ink, onBackground = Paper, surface = Ink, onSurface = Paper,
-    surfaceContainer = Color(0xFF161616), surfaceContainerHigh = Color(0xFF1F1F1F),
-    onSurfaceVariant = Color(0xFF9A9A9A), outline = Paper, outlineVariant = Color(0xFF2A2A2A),
-)
+
+/** Type scale [size, line height, weight]; tabular figures; titles −0.035 em, labels +0.06 em. */
+object Swiss {
+    private fun s(size: Int, line: Int, w: FontWeight, track: Double = 0.0) =
+        TextStyle(fontFamily = Inter, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = (track * size).sp, fontFeatureSettings = "tnum")
+    val title = s(40, 44, FontWeight.ExtraBold, -0.035)
+    val recipe = s(34, 40, FontWeight.ExtraBold, -0.035)
+    val action = s(28, 34, FontWeight.Bold, -0.02)
+    val row = s(18, 24, FontWeight.Bold)
+    val body = s(16, 24, FontWeight.Normal)
+    val caption = s(14, 20, FontWeight.SemiBold)
+    val label = s(12, 16, FontWeight.Bold, 0.06)
+    val dose = s(60, 68, FontWeight.ExtraBold, -0.035)
+    val clock = s(64, 72, FontWeight.ExtraBold, -0.035)
+    val wordmark = s(26, 32, FontWeight.ExtraBold, -0.035)
+
+    val hit = 48.dp
+    val methodRow = 60.dp
+    val nav = 72.dp
+    val bar = 56.dp
+    val primaryHeight = 56.dp
+    val radius = 12.dp
+    val rule = 2.dp
+    val hairline = 1.dp
+}
+
+/** Edge padding: 16 below 360 dp, 20 from 360, 24 from 480. */
+@Composable
+fun edge() = LocalConfiguration.current.screenWidthDp.let { if (it < 360) 16.dp else if (it < 480) 20.dp else 24.dp }
 
 private val base = Typography()
-private fun TextStyle.tight(size: Int, w: FontWeight = FontWeight.Bold) =
-    copy(fontSize = size.sp, lineHeight = (size * 1.0).sp, fontWeight = w, letterSpacing = (-0.03).em)
+private fun TextStyle.inter() = copy(fontFamily = Inter, fontFeatureSettings = "tnum")
+val SwissType = Typography(
+    displayLarge = Swiss.title.copy(fontSize = 56.sp, lineHeight = 60.sp), displayMedium = Swiss.title, displaySmall = Swiss.recipe,
+    headlineLarge = Swiss.title, headlineMedium = Swiss.action, headlineSmall = base.headlineSmall.inter().copy(fontWeight = FontWeight.Bold),
+    titleLarge = Swiss.row.copy(fontSize = 20.sp, lineHeight = 28.sp), titleMedium = Swiss.row, titleSmall = Swiss.caption,
+    bodyLarge = Swiss.body, bodyMedium = base.bodyMedium.inter(), bodySmall = base.bodySmall.inter(),
+    labelLarge = base.labelLarge.inter().copy(fontWeight = FontWeight.Bold), labelMedium = Swiss.label, labelSmall = Swiss.label.copy(fontSize = 11.sp),
+    // Emphasized styles carry the key numbers (dose, timer).
+    displayLargeEmphasized = Swiss.clock, displayMediumEmphasized = Swiss.dose, displaySmallEmphasized = Swiss.recipe,
+    headlineMediumEmphasized = Swiss.action, titleLargeEmphasized = Swiss.row,
+)
 
-val SwissType = base.copy(
-    displayLarge = base.displayLarge.tight(88),
-    displayMedium = base.displayMedium.tight(64),
-    displaySmall = base.displaySmall.tight(44),
-    headlineLarge = base.headlineLarge.tight(36),
-    headlineMedium = base.headlineMedium.tight(28, FontWeight.SemiBold),
-    labelMedium = base.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.08.em),
-    // Emphasized styles carry the key numbers (dose, water, timer): same sizes, heaviest weight.
-    displayLargeEmphasized = base.displayLarge.tight(88, FontWeight.Black),
-    displayMediumEmphasized = base.displayMedium.tight(64, FontWeight.Black),
-    displaySmallEmphasized = base.displaySmall.tight(44, FontWeight.Black),
-    headlineMediumEmphasized = base.headlineMedium.tight(28, FontWeight.Bold),
-    titleLargeEmphasized = base.titleLarge.copy(fontWeight = FontWeight.Bold),
+private fun scheme(c: SwissColors, dark: Boolean): ColorScheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
+    primary = c.button, onPrimary = c.onButton, primaryContainer = c.ink, onPrimaryContainer = c.bg,
+    secondary = c.ink, onSecondary = c.bg, secondaryContainer = c.divider, onSecondaryContainer = c.ink,
+    tertiary = c.accent, background = c.bg, onBackground = c.ink, surface = c.bg, onSurface = c.ink,
+    surfaceContainerLowest = c.bg, surfaceContainerLow = c.bg, surfaceContainer = c.bg, surfaceContainerHigh = c.divider.copy(alpha = 0.5f),
+    surfaceContainerHighest = c.divider, onSurfaceVariant = c.secondary, outline = c.ink, outlineVariant = c.divider, error = c.accent,
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CoffeeTheme(dynamic: Boolean, content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun CoffeeTheme(dynamic: Boolean, brew: Boolean = false, content: @Composable () -> Unit) {
+    val dark = brew || isSystemInDarkTheme()
     val ctx = LocalContext.current
-    val scheme = when {
+    val swiss = if (brew) BrewSwiss else if (dark) DarkSwiss else LightSwiss
+    val colors = when {
+        brew -> scheme(BrewSwiss, true)
         dynamic && dark -> dynamicDarkColorScheme(ctx)
         dynamic -> dynamicLightColorScheme(ctx)
-        dark -> Dark
-        else -> Light
+        else -> scheme(swiss, dark)
     }
-    MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), typography = SwissType, content = content)
+    CompositionLocalProvider(LocalSwiss provides swiss) {
+        MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), typography = SwissType, content = content)
+    }
 }

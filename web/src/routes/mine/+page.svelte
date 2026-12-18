@@ -1,11 +1,15 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { methodById } from '#lib/data.ts';
+  import { methodById, recipes } from '#lib/data.ts';
   import { ratioOf } from '#lib/brew.ts';
   import { settings, mine, saveRecipes } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass } from '#lib/units.ts';
   import { importRecipes } from '#lib/recipes.ts';
+  import { communityRecipes } from '#lib/community.svelte.ts';
+  import { swiss } from '#lib/swiss.svelte.ts';
+  import RecipeRow from '#lib/RecipeRow.svelte';
+  import Icon from '#lib/Icon.svelte';
   let message = $state('');
   async function loadFile(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -20,37 +24,46 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const L = $derived(settings.lang);
+  // Favourites are ids; a deleted copy or a switched-off community recipe is simply skipped (no dead links).
+  const favorites = $derived(swiss.favorites.map(id => recipes.find(r => r.id === id) ?? mine.list.find(r => r.id === id) ?? communityRecipes().find(r => r.id === id)).filter(r => r !== undefined));
 </script>
 
-<h1>{tr(L, 'mine')}</h1>
+<h1 class="title">{tr(L, 'mine')}</h1>
+<div class="rule"></div>
+
+<h2 class="head">{tr(L, 'favorites')}</h2>
+{#each favorites as r (r.id)}<RecipeRow {r} showMethod />{:else}
+  <p class="empty">{tr(L, 'noFavorites')}</p>
+  <a class="link" href={resolve('/') + '?q='}><Icon name="search" size={20} />{tr(L, 'findRecipe')}</a>
+{/each}
+
+<div class="rule gap"></div>
+<h2 class="head">{tr(L, 'ownRecipes')}</h2>
 <div class="io">
   <button onclick={download} disabled={!mine.list.length}>{L === 'pl' ? 'Eksport JSON' : 'Export JSON'}</button>
   <label class="file">Import JSON<input type="file" accept="application/json,.json" onchange={loadFile} /></label>
-  <p role="status" class="meta">{message}</p>
+  <p role="status" class="t-caption muted">{message}</p>
 </div>
-<section class="rule">
-  {#each mine.list as r, i (r.id)}
-    <div class="row hair">
-      <a href={resolve('/recipe') + '?id=' + r.id}><strong>{r.name[L]}</strong>
-        <span class="meta">{methodById(r.method)?.name[L]} · {fmtMass(r.dose, settings.units)} · 1:{fmt(ratioOf(r), 1)}</span></a>
-      <button onclick={() => saveRecipes(mine.list.filter((_, n) => n !== i))}>{tr(L, 'delete')}</button>
-    </div>
-  {:else}
-    <p>{tr(L, 'noMine')}</p>
-  {/each}
-</section>
+{#each mine.list as r, i (r.id)}
+  <div class="row">
+    <a class="grow" href={resolve('/recipe') + '?id=' + encodeURIComponent(r.id)}><span class="t-row">{r.name[L]}</span>
+      <span class="t-caption muted">{methodById(r.method)?.name[L]} · {fmtMass(r.dose, settings.units)} · 1:{fmt(ratioOf(r), 1)}</span></a>
+    <button onclick={() => saveRecipes(mine.list.filter((_, n) => n !== i))}>{tr(L, 'delete')}</button>
+  </div>
+{:else}
+  <p class="empty">{tr(L, 'noMine')}</p>
+{/each}
 
 <style>
-  h1 { margin: 48px 0 64px; }
-  section { padding-top: 16px; }
-  .row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; gap: 16px; }
-  .row a { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; font-size: 17px; }
-  .meta { color: var(--muted); font-size: 14px; }
-  .io { display: flex; gap: 16px; align-items: center; margin-bottom: 32px; }
-  .io p { margin: 0; }
+  .title { margin: 12px 0 16px; }
+  .head { margin: 24px 0 8px; }
+  .gap { margin-top: 24px; }
+  .grow { flex: 1; display: grid; gap: 2px; padding: 12px 0; min-width: 0; }
+  .empty { margin: 8px 0; color: var(--muted); }
+  .link { display: inline-flex; align-items: center; gap: 8px; min-height: var(--hit); font-weight: 700; }
+  .io { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
   /* The file input stays focusable but invisible; the label looks like the other buttons. */
-  .file { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); font-weight: 600; cursor: pointer; }
-  .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .file { position: relative; display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 16px; border: 1px solid var(--hair); border-radius: var(--radius); font-weight: 700; cursor: pointer; }
+  .file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
   .file input { position: absolute; inset: 0; opacity: 0; width: 1px; height: 1px; padding: 0; min-height: 0; }
-  button:disabled { opacity: 0.4; cursor: default; }
 </style>

@@ -29,7 +29,7 @@
   const g = (x: number, digits = 1) => `${fmt(x, digits)} g`;
 </script>
 
-<h1>{tr(L, 'water')}</h1>
+<h1 class="title">{tr(L, 'water')}</h1>
 
 <section class="rule">
   <h2>{tr(L, 'recipe')}</h2>
@@ -47,9 +47,9 @@
 </section>
 
 <section class="rule inputs">
-  <label><span class="label">GH (ppm CaCO3)</span><input type="number" min="0" bind:value={gh} oninput={() => (pick = 'custom')} /></label>
-  <label><span class="label">KH (ppm CaCO3)</span><input type="number" min="0" bind:value={kh} oninput={() => (pick = 'custom')} /></label>
-  <label><span class="label">{tr(L, 'volume')} (l)</span><input type="number" min="0.1" step="0.1" bind:value={liters} /></label>
+  <label class="kv"><span>GH <small class="muted">ppm CaCO3</small></span><input type="number" inputmode="decimal" min="0" bind:value={gh} oninput={() => (pick = 'custom')} /></label>
+  <label class="kv"><span>KH <small class="muted">ppm CaCO3</small></span><input type="number" inputmode="decimal" min="0" bind:value={kh} oninput={() => (pick = 'custom')} /></label>
+  <label class="kv"><span>{tr(L, 'volume')} <small class="muted">l</small></span><input type="number" inputmode="decimal" min="0.1" step="0.1" bind:value={liters} /></label>
   <div class="seg" role="group">
     <button aria-pressed={mode === 'conc'} onclick={() => (mode = 'conc')}>{tr(L, 'concentrates')}</button>
     <button aria-pressed={mode === 'direct'} onclick={() => (mode = 'direct')}>{tr(L, 'directSalts')}</button>
@@ -59,13 +59,13 @@
 <section class="rule out">
   {#if !valid}<p role="alert">{L === 'pl' ? 'Podaj poprawne wartości: GH/KH ≥ 0, litry > 0; suma koncentratów ≤ 1000 ppm.' : 'Enter valid values: GH/KH ≥ 0, litres > 0; concentrate sum ≤ 1000 ppm.'}</p>
   {:else if mode === 'conc'}
-    <div><p class="label">{water.concentrates.hardness.name[L]}</p><div class="big">{g(c.hardnessG)}</div><p class="muted">≈ {fmt(c.hardnessG, 1)} ml</p></div>
-    <div><p class="label">{water.concentrates.buffer.name[L]}</p><div class="big">{g(c.bufferG)}</div><p class="muted">≈ {fmt(c.bufferG, 1)} ml</p></div>
-    <div><p class="label">{tr(L, 'distilled')}</p><div class="big accent">{g(c.distilledG, 0)}</div></div>
+    <div class="kv"><span>{water.concentrates.hardness.name[L]}</span><span><span class="t-action">{g(c.hardnessG)}</span><small class="muted">≈ {fmt(c.hardnessG, 1)} ml</small></span></div>
+    <div class="kv"><span>{water.concentrates.buffer.name[L]}</span><span><span class="t-action">{g(c.bufferG)}</span><small class="muted">≈ {fmt(c.bufferG, 1)} ml</small></span></div>
+    <div class="kv"><span>{tr(L, 'distilled')}</span><span class="t-action accent">{g(c.distilledG, 0)}</span></div>
   {:else}
-    <div><p class="label">MgSO4·7H2O</p><div class="big">{g(d.mgso4G, 3)}</div></div>
-    <div><p class="label">NaHCO3</p><div class="big">{g(d.nahco3G, 3)}</div></div>
-    <div><p class="label">{tr(L, 'distilled')}</p><div class="big accent">{g(Number(liters) * 1000, 0)}</div></div>
+    <div class="kv"><span>MgSO4·7H2O</span><span class="t-action">{g(d.mgso4G, 3)}</span></div>
+    <div class="kv"><span>NaHCO3</span><span class="t-action">{g(d.nahco3G, 3)}</span></div>
+    <div class="kv"><span>{tr(L, 'distilled')}</span><span class="t-action accent">{g(Number(liters) * 1000, 0)}</span></div>
     {#if d.mgso4G < 0.1 || d.nahco3G < 0.1}<p class="warn">{tr(L, 'smallDose')}</p>{/if}
   {/if}
 </section>
@@ -78,19 +78,19 @@
 </section>
 
 <style>
-  h1 { margin: 48px 0 64px; }
-  section { padding-top: 16px; margin-top: 48px; }
-  h2 { margin-bottom: 24px; }
+  .title { margin: 12px 0 16px; }
+  section { padding-top: 12px; margin-top: 24px; }
+  h2 { margin-bottom: 12px; }
   .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-  .recipes button { display: grid; gap: 4px; text-align: left; justify-items: start; font-weight: 400; }
+  .recipes button { display: grid; gap: 4px; text-align: left; justify-items: start; font-weight: 400; padding: 12px 16px; }
   .recipes button[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
   .recipes span:not(.badge) { font-size: 14px; }
-  .inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: end; }
-  .inputs .seg { grid-column: 1 / -1; }
-  label { display: grid; gap: 4px; }
-  .out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .inputs { display: grid; }
+  .inputs .seg { margin-top: 16px; }
+  .inputs input { width: 7em; text-align: right; }
+  .kv small { display: block; font-size: 0.875rem; font-weight: 600; }
+  .out { display: grid; }
   .accent { color: var(--accent); }
   .muted { color: var(--muted); }
-  .warn { grid-column: 1 / -1; color: var(--accent); }
-  @media (max-width: 760px) { .inputs, .out { grid-template-columns: 1fr; } }
+  .warn { color: var(--accent); margin-top: 12px; }
 </style>

@@ -3,31 +3,92 @@
   import '../app.css';
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
+  import { pushState } from '$app/navigation';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { tr, type Key } from '#lib/i18n.ts';
   import { refreshCommunity } from '#lib/community.svelte.ts';
+  import { brew } from '#lib/swiss.svelte.ts';
+  import { planMs } from '#lib/session.ts';
+  import { fmtClock } from '#lib/units.ts';
+  import Icon, { type IconName } from '#lib/Icon.svelte';
+  import SessionView from '#lib/SessionView.svelte';
+  import { pwaInfo } from 'virtual:pwa-info';
+  // Offline: manifest link and service worker registration (precache of every page, font and licence).
+  const manifest = pwaInfo ? pwaInfo.webManifest.linkTag : '';
+  $effect(() => { if (pwaInfo) void import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true })); });
   // Opt-in only: does nothing unless community recipes are turned on in Settings.
   $effect(() => { void refreshCommunity(); });
 
   let { children } = $props();
-  const nav: [string, Key][] = [['/', 'brew'], ['/water', 'water'], ['/mine', 'mine'], ['/settings', 'settings']];
+  const nav: [string, Key, IconName][] = [['/', 'brew', 'brew'], ['/water', 'water', 'water'], ['/mine', 'mine', 'mine'], ['/settings', 'settings', 'settings']];
   $effect(() => { document.documentElement.lang = settings.lang; });
+  const L = $derived(settings.lang);
+  const recipe = $derived(page.url.pathname === resolve('/recipe'));
+  const current = (href: string) => page.url.pathname === resolve(href as '/');
+
+  // The brew view is a shallow history entry: Back (or Escape) returns to the app, the session keeps running.
+  let pushed = false;
+  $effect(() => {
+    if (brew.visible && brew.s && !page.state.brew && !pushed) { pushed = true; pushState('', { brew: true }); }
+    else if (!brew.visible && pushed && page.state.brew) { pushed = false; history.back(); }
+  });
+  $effect(() => { if (pushed && !page.state.brew) { pushed = false; brew.visible = false; } });
 </script>
 
-<header class="wrap top">
-  <a class="logo" href={resolve('/')}><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="26 26 56 56"><path d="M74.785,66.0 A24,24 0 1,1 54.0,30.0" fill="none" stroke="currentColor" stroke-width="8"/><path d="M54.0,30.0 A24,24 0 0,1 74.785,66.0" fill="none" stroke="#e10600" stroke-width="8"/><path d="M50,54 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0z" fill="currentColor"/></svg><span>Dial</span></a>
-  <nav>
-    {#each nav as [href, key]}
-      <a href={resolve(href as '/')} aria-current={page.url.pathname === resolve(href as '/') ? 'page' : undefined}>{tr(settings.lang, key)}</a>
-    {/each}
-  </nav>
-</header>
-<main class="wrap">{#if storageStatus.failed}<p role="alert">{settings.lang === 'pl' ? 'Problem z zapisem lub odczytem danych. Uszkodzone wpisy pominięto; sprawdź zapis przed zamknięciem.' : 'Data could not be read or saved. Invalid entries were skipped; check your saved data before closing.'}</p>{/if}{@render children()}</main>
+<svelte:head>{@html manifest}</svelte:head>
+
+<div class="app" class:covered={brew.visible && brew.s} inert={brew.visible && !!brew.s ? true : undefined}>
+  {#if !recipe}
+    <header class="bar wrap">
+      <a class="logo" href={resolve('/')}><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="26 26 56 56"><path d="M74.785,66.0 A24,24 0 1,1 54.0,30.0" fill="none" stroke="currentColor" stroke-width="8"/><path d="M54.0,30.0 A24,24 0 0,1 74.785,66.0" fill="none" stroke="var(--accent)" stroke-width="8"/><path d="M50,54 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0z" fill="currentColor"/></svg><span>Dial</span></a>
+      <nav class="tabs" aria-label="Dial">
+        {#each nav as [href, key, icon]}
+          <a href={resolve(href as '/')} aria-current={current(href) ? 'page' : undefined}><Icon name={icon} filled={current(href) && icon === 'brew'} /><span>{tr(L, key)}</span></a>
+        {/each}
+      </nav>
+      <a class="icon-btn search" href={resolve('/') + '?q='} aria-label={tr(L, 'search')}><Icon name="search" /></a>
+    </header>
+  {/if}
+  <main class="wrap" class:recipe>
+    {#if storageStatus.failed}<p role="alert" class="alert">{L === 'pl' ? 'Problem z zapisem lub odczytem danych. Uszkodzone wpisy pominięto; sprawdź zapis przed zamknięciem.' : 'Data could not be read or saved. Invalid entries were skipped; check your saved data before closing.'}</p>{/if}
+    {#if brew.s && !recipe}
+      <button class="resume row" onclick={() => (brew.visible = true)}>
+        <span class="dot" aria-hidden="true"></span>
+        <span class="grow"><span class="t-label accent">{tr(L, brew.s.status === 'done' ? 'brewDone' : brew.s.status === 'paused' ? 'paused' : 'resumeBrew')}</span><span class="t-row">{brew.s.recipe.name[L]}</span></span>
+        <span class="t-row time">{fmtClock(planMs(brew.s, brew.now))}</span>
+        <Icon name="chevron" />
+      </button>
+    {/if}
+    {@render children()}
+  </main>
+</div>
+{#if brew.visible && brew.s}<SessionView />{/if}
 
 <style>
-  .logo { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: -0.04em; }
+  .app { min-height: 100vh; min-height: 100dvh; }
+  .bar { display: flex; align-items: center; gap: 8px; height: var(--bar); padding-top: env(safe-area-inset-top); box-sizing: content-box; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; font-size: 1.625rem; font-weight: 800; letter-spacing: -0.035em; margin-right: auto; min-height: var(--hit); }
   .logo :global(.mark) { width: 28px; height: 28px; }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 0; }
-  nav { display: flex; gap: 24px; font-size: 15px; font-weight: 500; flex-wrap: wrap; justify-content: flex-end; }
-  nav a[aria-current='page'] { color: var(--accent); }
+  .search { margin-right: -12px; }
+  main { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 24px); }
+  main.recipe { padding-bottom: 24px; }
+  .alert { margin: 8px 0; color: var(--accent); font-weight: 600; }
+  /* Phone: fixed bottom tabs, at least 72 px plus the bottom inset. */
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr);
+    min-height: calc(var(--nav) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 2px solid var(--line); }
+  .tabs a { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: var(--hit); font-size: 0.75rem; line-height: 1rem; font-weight: 700; }
+  .tabs a[aria-current='page'] { color: var(--accent); }
+  .tabs a[aria-current='page'] :global(svg) { stroke-width: 2.2; }
+  /* The fixed bar never covers the on-screen keyboard. */
+  :global(body:has(input:focus, select:focus)) .tabs { display: none; }
+  @media (min-width: 840px) {
+    .tabs { position: static; display: flex; gap: 24px; min-height: 0; padding: 0; border: 0; background: none; margin-right: 16px; }
+    .tabs a { grid-auto-flow: column; gap: 8px; font-size: 0.9375rem; }
+    main { padding-bottom: 64px; }
+  }
+  .resume { width: 100%; text-align: left; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: 8px 0; margin-top: 8px; }
+  .resume .grow { flex: 1; display: grid; }
+  .resume .time { font-feature-settings: 'tnum' 1; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); flex: none; }
+  .app.covered { visibility: hidden; }
 </style>

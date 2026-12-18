@@ -1,24 +1,29 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -28,56 +33,131 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.coffeecalc.R
 import app.coffeecalc.domain.num
 
-/** Tab screen: a large flexible top app bar that collapses as the content scrolls. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/** App-wide navigation actions that do not belong to one screen (search from any tab). */
+val LocalOpenSearch = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Dial mark: ring with a red third and a centre knob, drawn as vectors (docs/brand/mark.svg geometry). */
 @Composable
-fun TabScaffold(title: String, content: @Composable (PaddingValues, Modifier) -> Unit) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        topBar = { LargeFlexibleTopAppBar(title = { Text(title) }, scrollBehavior = scroll) },
-        // The activity's Scaffold already pads for the navigation bar.
-        contentWindowInsets = WindowInsets(0),
-    ) { pad -> content(pad, Modifier.nestedScroll(scroll.nestedScrollConnection)) }
+fun Mark(size: Dp = 28.dp) {
+    val c = LocalSwiss.current
+    Canvas(Modifier.size(size)) {
+        val k = this.size.minDimension / 56f
+        val r = 24f * k
+        val box = Size(2 * r, 2 * r)
+        val tl = Offset(center.x - r, center.y - r)
+        drawArc(c.ink, -90f + 120f, 240f, false, tl, box, style = Stroke(8f * k))
+        drawArc(c.accent, -90f, 120f, false, tl, box, style = Stroke(8f * k))
+        drawCircle(c.ink, 4f * k, center)
+    }
 }
+
+/** 56 dp bar under the status bar: mark + "Dial" on the left, search on the right. */
+@Composable
+fun SwissBar(onSearch: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(Swiss.bar).padding(start = edge(), end = edge() - 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Mark()
+        Spacer(Modifier.width(8.dp))
+        Text("Dial", style = Swiss.wordmark, color = LocalSwiss.current.ink)
+        Spacer(Modifier.weight(1f))
+        if (onSearch != null) IconButton(onClick = onSearch, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(R.drawable.ic_sp_search), stringResource(R.string.search))
+        }
+    }
+}
+
+/** Screen title 40/44: 12 below the bar, then 16 and a 2 dp rule. Scrolls away with the content. */
+@Composable
+fun ScreenTitle(text: String) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(text, Modifier.padding(top = 12.dp, bottom = 16.dp).semantics { heading() }, style = Swiss.title, color = LocalSwiss.current.ink)
+        Rule()
+    }
+}
+
+/** Tab screen: the Swiss bar, then the content (which starts with [ScreenTitle]). */
+@Composable
+fun TabScaffold(content: @Composable (Modifier) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        SwissBar(LocalOpenSearch.current)
+        content(Modifier.weight(1f).padding(horizontal = edge()))
+    }
+}
+
+/** Text and outlined buttons use ink: red text on black would fall below 4.5:1. Filled buttons stay dark red. */
+@Composable fun inkText() = ButtonDefaults.textButtonColors(contentColor = LocalSwiss.current.ink)
+@Composable fun inkOutlined() = ButtonDefaults.outlinedButtonColors(contentColor = LocalSwiss.current.ink)
+
+@Composable fun Rule(modifier: Modifier = Modifier) = HorizontalDivider(modifier, thickness = Swiss.rule, color = LocalSwiss.current.ink)
+@Composable fun Hair(modifier: Modifier = Modifier) = HorizontalDivider(modifier, thickness = Swiss.hairline, color = LocalSwiss.current.divider)
 
 /** Language for recipe data, following the app locale. */
 @Composable
 fun lang(): String = if (LocalConfiguration.current.locales[0].language == "pl") "pl" else "en"
 
 @Composable
-fun Label(text: String, modifier: Modifier = Modifier) =
-    Text(text.uppercase(), modifier, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun Label(text: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = LocalSwiss.current.ink) =
+    Text(text.uppercase(), modifier.semantics { heading() }, style = Swiss.label, color = color)
 
-/** Swiss section: heavy rule on top, label, content. */
+/** Swiss section: heavy rule on top, label, content. 24 dp between sections. */
 @Composable
 fun Section(title: String? = null, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 32.dp)) {
-        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onSurface)
-        if (title != null) Label(title, Modifier.padding(top = 12.dp, bottom = 16.dp))
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        Rule()
+        if (title != null) Label(title, Modifier.padding(top = 12.dp, bottom = 12.dp))
         content()
+    }
+}
+
+/** Name on the left, value on the right, hairline below. */
+@Composable
+fun Kv(name: String, value: String, modifier: Modifier = Modifier, valueStyle: TextStyle = Swiss.row, note: String? = null) {
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, Modifier.weight(1f), style = Swiss.row, color = LocalSwiss.current.ink)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(value, style = valueStyle, color = valueStyle.color.takeOrElse { LocalSwiss.current.ink })
+                if (note != null) Text(note, style = Swiss.caption, color = LocalSwiss.current.secondary)
+            }
+        }
+        Hair()
     }
 }
 
 @Composable
 fun Badge(text: String) = Text(
     text.uppercase(),
-    Modifier.border(1.dp, MaterialTheme.colorScheme.primary).padding(horizontal = 6.dp, vertical = 2.dp),
-    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+    Modifier.border(1.dp, LocalSwiss.current.accent).padding(horizontal = 6.dp, vertical = 2.dp),
+    style = Swiss.label.copy(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp)), color = LocalSwiss.current.accent, maxLines = 1,
 )
 
 /** Expressive connected button group for single choice. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         options.forEach { (value, label) ->
-            ToggleButton(checked = value == selected, onCheckedChange = { onSelect(value) }, modifier = Modifier.weight(1f)) {
+            ToggleButton(checked = value == selected, onCheckedChange = { onSelect(value) }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = Swiss.hit)) {
                 Text(label, maxLines = 1)
             }
         }
@@ -95,7 +175,7 @@ fun NumberField(label: String, value: Double, onValue: (Double) -> Unit, modifie
         onValueChange = { t -> text = t; onValue(t.replace(',', '.').toDoubleOrNull() ?: Double.NaN) },
         label = { Text(label) },
         singleLine = true,
-        textStyle = MaterialTheme.typography.headlineMedium,
+        textStyle = Swiss.row,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier.fillMaxWidth(),
     )

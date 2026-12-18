@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { asset } from '$app/paths';
   import { grinders, methods } from '#lib/data.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
   import { community, refreshCommunity } from '#lib/community.svelte.ts';
@@ -10,7 +11,7 @@
     (settings.hidden = shown ? settings.hidden.filter((x) => x !== id) : [...settings.hidden, id]);
 </script>
 
-<h1>{tr(L, 'settings')}</h1>
+<h1 class="title">{tr(L, 'settings')}</h1>
 <section class="rule">
   <div class="row hair"><span class="label">{tr(L, 'language')}</span>
     <div class="seg"><button aria-pressed={settings.lang === 'pl'} onclick={() => (settings.lang = 'pl')}>Polski</button><button aria-pressed={settings.lang === 'en'} onclick={() => (settings.lang = 'en')}>English</button></div></div>
@@ -51,15 +52,21 @@
   {/each}
 </section>
 
+<section class="rule methods">
+  <h2>{tr(L, 'licenses')}</h2>
+  <p><a class="lic" href={asset('licenses/inter-ofl.txt')} target="_blank" rel="noopener">{tr(L, 'fontLicense')} ↗</a></p>
+</section>
+
 <style>
-  h1 { margin: 48px 0 64px; }
-  section { padding-top: 16px; }
+  .title { margin: 12px 0 16px; }
+  section { padding-top: 12px; }
+  .lic { display: inline-flex; align-items: center; min-height: var(--hit); font-weight: 600; }
   .row { display: grid; grid-template-columns: 4fr 8fr; align-items: center; gap: 24px; padding: 16px 0; }
-  .methods { margin-top: 48px; }
+  .methods { margin-top: 24px; }
   .muted { color: var(--muted); }
   .all { margin-bottom: 16px; }
   .status { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
-  .m { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 16px; padding: 12px 0; cursor: pointer; font-size: 17px; }
+  .m { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; min-height: var(--row); cursor: pointer; font-size: 1.125rem; font-weight: 700; }
   .m input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--accent); }
   @media (max-width: 640px) { .row { grid-template-columns: 1fr; gap: 8px; } }
 </style>

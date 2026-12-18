@@ -59,8 +59,61 @@ const dict = {
   perLitre: { pl: 'na 1 l wody destylowanej', en: 'per 1 L distilled water' },
   smallDose: { pl: 'Poniżej 0,1 g: potrzebna waga 0,01 g albo użyj koncentratów.', en: 'Below 0.1 g: you need a 0.01 g scale, or use concentrates.' },
   ppmNote: { pl: 'GH i KH w ppm jako CaCO3', en: 'GH and KH in ppm as CaCO3' },
-  back: { pl: 'Wstecz', en: 'Back' }
+  back: { pl: 'Wstecz', en: 'Back' },
+  search: { pl: 'Szukaj', en: 'Search' },
+  searchHint: { pl: 'Przepis, autor lub metoda', en: 'Recipe, author or method' },
+  closeSearch: { pl: 'Zamknij wyszukiwanie', en: 'Close search' },
+  clear: { pl: 'Wyczyść', en: 'Clear' },
+  noResults: { pl: 'Brak wyników.', en: 'No results.' },
+  outsideGear: { pl: 'spoza sprzętu', en: 'not in your gear' },
+  recent: { pl: 'Ostatnio', en: 'Recent' },
+  myGear: { pl: 'Mój sprzęt', en: 'My gear' },
+  allMethods: { pl: 'Wszystkie metody', en: 'All methods' },
+  chooseGear: { pl: 'Wybierz sprzęt', en: 'Choose your gear' },
+  resumeBrew: { pl: 'Wróć do parzenia', en: 'Back to brewing' },
+  favorites: { pl: 'Ulubione', en: 'Favourites' },
+  addFavorite: { pl: 'Dodaj do ulubionych', en: 'Add to favourites' },
+  removeFavorite: { pl: 'Usuń z ulubionych', en: 'Remove from favourites' },
+  ownRecipes: { pl: 'Własne', en: 'Custom' },
+  noFavorites: { pl: 'Brak ulubionych. Oznacz przepis gwiazdką albo go wyszukaj.', en: 'No favourites yet. Star a recipe or search for one.' },
+  findRecipe: { pl: 'Szukaj przepisu', en: 'Find a recipe' },
+  startBrew: { pl: 'Zacznij parzenie', en: 'Start brewing' },
+  step: { pl: 'Krok', en: 'Step' },
+  then: { pl: 'Następnie', en: 'Then' },
+  nextStep: { pl: 'Następny krok', en: 'Next step' },
+  pause: { pl: 'Pauza', en: 'Pause' },
+  resume: { pl: 'Wznów', en: 'Resume' },
+  paused: { pl: 'Wstrzymano', en: 'Paused' },
+  endQ: { pl: 'Zakończyć parzenie?', en: 'End brewing?' },
+  continue: { pl: 'Kontynuuj', en: 'Continue' },
+  end: { pl: 'Zakończ', en: 'End' },
+  done: { pl: 'Gotowe', en: 'Done' },
+  repeat: { pl: 'Powtórz', en: 'Repeat' },
+  brewDone: { pl: 'Parzenie zakończone', en: 'Brew complete' },
+  totalTime: { pl: 'Całkowity czas', en: 'Total time' },
+  sinceStart: { pl: 'Od początku', en: 'Since start' },
+  of: { pl: 'z', en: 'of' },
+  close: { pl: 'Zamknij', en: 'Close' },
+  finally: { pl: 'Na koniec', en: 'Finally' },
+  waiting: { pl: 'Czekaj', en: 'Wait' },
+  recovered: { pl: 'Zegar urządzenia się cofnął, więc sesję wstrzymano. Wznów albo zakończ.', en: 'The device clock moved back, so the session was paused. Resume or end it.' },
+  decrease: { pl: 'Zmniejsz', en: 'Decrease' },
+  increase: { pl: 'Zwiększ', en: 'Increase' },
+  edit: { pl: 'Wpisz wartość', en: 'Type a value' },
+  capacity: { pl: 'Powyżej {max} kawa może się wylać ze standardowego naczynia. Podstaw większe albo dolej w trakcie.', en: 'Above {max} the coffee may overflow the standard server. Use a bigger vessel or top up while brewing.' },
+  outOfRange: { pl: 'Poza zakresem przepisu. Sprawdź pojemność sprzętu.', en: 'Outside recipe range. Check brewer capacity.' },
+  invalid: { pl: 'Podaj poprawne dodatnie wartości; proporcja musi przekraczać absorpcję.', en: 'Enter valid positive values; ratio must exceed absorption.' },
+  concentrate: { pl: 'Koncentrat', en: 'Concentrate' },
+  licenses: { pl: 'Licencje', en: 'Licences' },
+  fontLicense: { pl: 'Inter (SIL Open Font License 1.1)', en: 'Inter (SIL Open Font License 1.1)' },
+  pour: { pl: 'Nalewanie', en: 'Pour' }
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;
 export const tr = (lang: Lang, k: Key) => dict[k][lang];
+/** "1 przepis, 2 przepisy, 5 przepisów" / "1 recipe, 2 recipes". */
+export function recipesN(lang: Lang, n: number) {
+  if (lang === 'en') return `${n} ${n === 1 ? 'recipe' : 'recipes'}`;
+  const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+  return `${n} ${n === 1 ? 'przepis' : few ? 'przepisy' : 'przepisów'}`;
+}

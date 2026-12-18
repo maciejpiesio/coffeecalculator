@@ -1,0 +1,44 @@
+{
+  "_comment": "Local search (normalisation, ranking) and dose dial geometry. Search runs against the real catalog (shared/data/methods.json).",
+  "normalize": [
+    ["Gagné", "gagne"],
+    ["1-2-1 · Easy V60", "121easyv60"],
+    ["Łódź  Ziemia", "lodzziemia"],
+    ["Kasuya 4:6", "kasuya46"]
+  ],
+  "search": [
+    { "query": "hedrick", "includes": ["v60-hedrick-121", "aeropress-hedrick-zuppa", "iced-hedrick-flash"] },
+    { "query": "gagne", "includes": ["aeropress-gagne"] },
+    { "query": "121", "first": "v60-hedrick-121" },
+    { "query": "1-2-1 · easy v60", "first": "v60-hedrick-121" },
+    { "query": "hedrick oxo", "includes": ["oxo-soup-hedrick"], "excludes": ["v60-hedrick-121"] },
+    { "query": "zzzz", "count": 0 },
+    { "query": "   ", "count": 0 }
+  ],
+  "dial": {
+    "angle": [
+      { "value": 20, "min": 10, "max": 30, "angle": 0 },
+      { "value": 10, "min": 10, "max": 30, "angle": -135 },
+      { "value": 30, "min": 10, "max": 30, "angle": 135 },
+      { "value": 50, "min": 10, "max": 30, "angle": 135 },
+      { "value": 15, "min": 10, "max": 30, "angle": -67.5 }
+    ],
+    "pointer": [
+      { "dx": 0, "dy": -10, "angle": 0 },
+      { "dx": 10, "dy": 0, "angle": 90 },
+      { "dx": 0, "dy": 10, "angle": 180 },
+      { "dx": -10, "dy": 0, "angle": -90 }
+    ],
+    "delta": [
+      { "from": 170, "to": -170, "delta": 20 },
+      { "from": -170, "to": 170, "delta": -20 },
+      { "from": 10, "to": 30, "delta": 20 }
+    ],
+    "drag": [
+      { "id": "quarter turn from 20 g", "base": 20, "min": 10, "max": 30, "step": 0.1, "angles": [0, 45, 90], "expect": 26.7 },
+      { "id": "crossing six o'clock is clamped, no jump to min", "base": 29, "min": 10, "max": 30, "step": 0.1, "angles": [108, 150, 179, -179, -150], "expect": 30 },
+      { "id": "water steps of 1 g", "base": 340, "min": 170, "max": 510, "step": 1, "angles": [0, -10], "expect": 327 },
+      { "id": "ounces quantise to 0.01 from the gesture base", "base": 0.71, "min": 0.35, "max": 1.06, "step": 0.01, "angles": [0, 3.3, 6.6], "expect": 0.73 }
+    ]
+  }
+}

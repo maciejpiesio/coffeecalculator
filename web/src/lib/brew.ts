@@ -34,6 +34,15 @@ export function grindSetting(um: number, umPerStep: number) {
   return Math.round(um / umPerStep);
 }
 
+/** Water above maxWater (e.g. OXO 160 ml standard server) only warns: a bigger vessel or topping up mid-brew is fine. Never blocks. */
+export const exceedsCapacity = (r: Recipe, water: number) => r.maxWater != null && water > r.maxWater;
+
+/** A typed decimal with a comma or a dot; empty or malformed text is null (never 0). */
+export function parseDecimal(text: string): number | null {
+  const s = text.trim().replace(',', '.');
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : null;
+}
+
 export const validBrew = (value: number, ratio: number, absorption: number) =>
   [value, ratio, absorption].every(Number.isFinite) && value > 0 && absorption >= 0 && ratio > absorption;
 

@@ -45,6 +45,12 @@ val Recipe.ratio get() = water / dose
 
 fun grindSetting(um: Int, umPerStep: Double) = Math.round(um / umPerStep).toInt()
 
+/** Water above maxWater (e.g. OXO 160 ml standard server) only warns: a bigger vessel or topping up mid-brew is fine. Never blocks. */
+fun exceedsCapacity(r: Recipe, water: Double) = r.maxWater != null && water > r.maxWater
+
+/** A typed decimal with a comma or a dot; empty or malformed text is null (never 0). */
+fun parseDecimal(text: String): Double? = text.trim().replace(',', '.').takeIf { Regex("-?(\\d+\\.?\\d*|\\.\\d+)").matches(it) }?.toDouble()
+
 fun validBrew(value: Double, ratio: Double, absorption: Double) =
     value.isFinite() && ratio.isFinite() && absorption.isFinite() && value > 0 && absorption >= 0 && ratio > absorption
 
