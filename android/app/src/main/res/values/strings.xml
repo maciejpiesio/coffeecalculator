@@ -10,7 +10,7 @@
     <string name="yield_out">Yield</string>
     <string name="beverage">Beverage</string>
     <string name="ice">Ice</string>
-    <string name="ratio">Ratio 1:</string>
+    <string name="ratio">Ratio</string>
     <string name="temp">Temperature</string>
     <string name="grind">Grind</string>
     <string name="time">Time</string>

@@ -73,6 +73,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.updateAll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.clickable
 import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.Kasuya
@@ -200,7 +208,17 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     stringResource(if (fav) R.string.remove_favorite else R.string.add_favorite), tint = if (fav) c.accent else c.ink)
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = edge())) {
+        // Ring budget: the visible document height minus the head and the summary through Time, so Water…Time stay
+        // above Start. Measured from this column (the bottom action and its insets are outside it); frozen while the keyboard is open.
+        var headPx by remember { mutableIntStateOf(0) }
+        var sumPx by remember { mutableIntStateOf(0) }
+        var viewport by remember { mutableStateOf(0.dp) }
+        BoxWithConstraints(Modifier.weight(1f)) {
+        if (!ime || viewport == 0.dp) viewport = maxHeight
+        val density = LocalDensity.current
+        val budget = with(density) { viewport - headPx.toDp() - sumPx.toDp() - 16.dp }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = edge())) {
+            Column(Modifier.onSizeChanged { headPx = it.height }) {
             Text(base.name.of(l), Modifier.padding(top = 8.dp), style = Swiss.recipe, color = c.ink)
             if (base.source.author.isNotEmpty()) Text(base.source.author, Modifier.padding(top = 4.dp), style = Swiss.body, color = c.secondary)
             if (!base.verified) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -208,7 +226,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 Text(stringResource(R.string.unverified_long), style = Swiss.caption, color = c.secondary)
             }
 
-            Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (base.id == "v60-kasuya-46") {
                     Label(if (l == "pl") "Smak (pierwsze 40%)" else "Taste (first 40%)", color = c.secondary)
                     Choice(listOf(70 to (if (l == "pl") "Kwaskowa" else "Bright"), 60 to (if (l == "pl") "Balans" else "Balanced"), 50 to (if (l == "pl") "Słodka" else "Sweet")), balance, { balance = it }, enabled = !active)
@@ -222,20 +240,22 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     add(Mode.WATER to stringResource(fieldLabel(Mode.WATER)))
                     if (!yieldBased) add(Mode.BEVERAGE to stringResource(R.string.beverage))
                 }
-                Choice(options, mode, { m ->
+                Segmented(options, mode, { m ->
                     if (valid) valueG = when (m) { Mode.DOSE -> res.dose; Mode.WATER -> res.water; Mode.BEVERAGE -> res.beverage } // keep the result
                     mode = m
                 }, enabled = !active)
+            }
             }
 
             androidx.compose.runtime.key(mode, u) {
                 DialControl(
                     display(valueG), display(defaultG), step, if (u == Units.METRIC) "g" else "oz", stringResource(fieldLabel(mode)), !active,
                     stringResource(R.string.decrease), stringResource(R.string.increase), stringResource(R.string.edit_value),
-                    onValue = { valueG = toGrams(it, u) }, onInvalid = { badText = it },
+                    onValue = { valueG = toGrams(it, u) }, onInvalid = { badText = it }, maxDiameter = budget,
                 )
             }
 
+            Column(Modifier.onSizeChanged { sumPx = it.height }) {
             val msg = when {
                 !valid -> stringResource(R.string.invalid)
                 overCapacity -> stringResource(R.string.capacity, fmtMass(base.maxWater!!, u)) + if (outOfRange) "\n" + stringResource(R.string.out_of_range) else ""
@@ -247,26 +267,32 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
             Rule()
             val dash = "—"
-            if (mode != Mode.DOSE) Kv(stringResource(R.string.coffee), if (valid) fmtMass(res.dose, u) else dash)
-            if (mode != Mode.WATER) Kv(stringResource(fieldLabel(Mode.WATER)), if (valid) fmtMass(res.water, u) else dash)
-            if (!yieldBased && mode != Mode.BEVERAGE) Kv(stringResource(R.string.beverage) + " ≈", if (valid) fmtMass(res.beverage, u) else dash)
-            scaled.ice?.let { Kv(stringResource(R.string.ice), fmtMass(it, u)) }
-            scaled.targetYield?.let { Kv(stringResource(R.string.concentrate), fmtMass(it, u)) }
-            scaled.bypass?.let { Kv("Bypass", fmtMass(it, u)) }
-            // Ratio: typed with comma or dot; the exact recipe ratio is used while the field shows its rounded value.
+            if (mode != Mode.DOSE) SumRow(stringResource(R.string.coffee), if (valid) fmtMass(res.dose, u) else dash)
+            if (mode != Mode.WATER) SumRow(stringResource(fieldLabel(Mode.WATER)), if (valid) fmtMass(res.water, u) else dash)
+            if (!yieldBased && mode != Mode.BEVERAGE) SumRow(stringResource(R.string.beverage), if (valid) fmtMass(res.beverage, u) else dash, if (valid) "≈ " else "")
+            scaled.ice?.let { SumRow(stringResource(R.string.ice), fmtMass(it, u)) }
+            scaled.targetYield?.let { SumRow(stringResource(R.string.concentrate), fmtMass(it, u)) }
+            scaled.bypass?.let { SumRow("Bypass", fmtMass(it, u)) }
+            // Ratio: "1:" is a visual prefix joined to the field; only the number is parsed (comma or dot).
+            // The exact recipe ratio is used while the field shows its rounded value.
             Column {
-                Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.ratio), Modifier.weight(1f), style = Swiss.row, color = c.ink)
-                    BasicTextField(ratioText, { ratioText = it }, Modifier.width(56.dp).semantics { contentDescription = "1:" },
-                        enabled = !active, singleLine = true, textStyle = Swiss.row.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
+                val ratioFocus = remember { FocusRequester() }
+                val ratioName = stringResource(R.string.ratio)
+                Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).clickable(enabled = !active) { ratioFocus.requestFocus() }, verticalAlignment = Alignment.CenterVertically) {
+                    Text(ratioName, Modifier.weight(1f), style = Swiss.summaryKey, color = c.ink)
+                    Text("1:", Modifier.clearAndSetSemantics {}, style = Swiss.summaryValue, color = c.ink)
+                    BasicTextField(ratioText, { ratioText = it }, Modifier.width(IntrinsicSize.Min).widthIn(min = 24.dp).focusRequester(ratioFocus)
+                        .semantics { contentDescription = "$ratioName 1:" },
+                        enabled = !active, singleLine = true, textStyle = Swiss.summaryValue.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 }
                 Hair()
             }
-            Kv(stringResource(R.string.temp), fmtTemp(base.tempC, u))
-            Kv(stringResource(R.string.time), fmtTime(base.timeSec))
+            SumRow(stringResource(R.string.temp), fmtTemp(base.tempC, u))
+            SumRow(stringResource(R.string.time), fmtTime(base.timeSec))
+            }
             val g = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }
-            Kv(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
+            SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
                 note = state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
                     (g?.let { " · ${it.name}: ${grindSetting(base.grindUm[0], it.umPerStep)}–${grindSetting(base.grindUm[1], it.umPerStep)} ${it.unit.of(l)}" } ?: ""))
 
@@ -339,6 +365,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             }
             if (ime) Cta(inline = true)
         }
+        }
         // Bottom action: at least 56 dp, 16 dp above the safe edge. While the keyboard is open it moves into the document.
         if (!ime) Cta()
     }
@@ -348,7 +375,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 @Composable
 private fun CtaButton(active: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Button(
-        onClick = onClick, enabled = enabled, shapes = ButtonDefaults.shapes(),
+        onClick = onClick, enabled = enabled, shapes = ButtonDefaults.shapes(RoundedCornerShape(Swiss.radius), RoundedCornerShape(8.dp)),
         modifier = modifier.fillMaxWidth().heightIn(min = Swiss.primaryHeight),
     ) {
         Icon(painterResource(if (active) R.drawable.ic_sp_arrow else R.drawable.ic_sp_play), null, Modifier.size(24.dp))

@@ -88,12 +88,20 @@
     void navigator.share?.({ title: scaled.name[L], text }).catch(() => {});
   }
   const back = () => (history.length > 1 ? history.back() : goto(resolve('/')));
+  // Ring budget: the viewport minus everything above the dial, the summary through Time and the bottom action,
+  // so Water…Time stay visible above Start. Measured, not guessed; the layout viewport ignores the keyboard.
+  let vh = $state(844), ctaH = $state(88), sumH = $state(0), headH = $state(0), top = $state(0);
+  let dialBox = $state<HTMLElement>();
+  $effect(() => { void headH; void vh; top = dialBox?.offsetTop ?? 0; });
+  const budget = $derived(vh - ctaH - top - sumH - 24);
   const fav = $derived(id ? isFavorite(id) : false);
 </script>
 
+<svelte:window bind:innerHeight={vh} />
 {#if !base || !scaled || !id}
   <p class="missing">404 · <a href={resolve('/')}>{tr(L, 'brew')}</a></p>
 {:else}
+  <div bind:offsetHeight={headH}>
   <header class="top">
     <button class="icon-btn" aria-label={tr(L, 'back')} onclick={back}><Icon name="back" /></button>
     <span class="t-row mname">{method?.name[L]}</span>
@@ -113,19 +121,26 @@
       <p class="label">{L === 'pl' ? 'Palenie' : 'Roast'}</p>
       <div class="seg"><button aria-pressed={roast === 93} onclick={() => roast = 93}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button aria-pressed={roast === 88} onclick={() => roast = 88}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button aria-pressed={roast === 83} onclick={() => roast = 83}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
     {/if}
-    <div class="seg" role="group" aria-label={tr(L, 'from')}>
+    <div class="seg mode" role="group" aria-label={tr(L, 'from')}>
       <button aria-pressed={mode === 'dose'} onclick={() => switchMode('dose')}>{tr(L, 'coffee')}</button>
       <button aria-pressed={mode === 'water'} onclick={() => switchMode('water')}>{fieldLabel('water')}</button>
       {#if !yieldBased}<button aria-pressed={mode === 'beverage'} onclick={() => switchMode('beverage')}>{tr(L, 'beverage')}</button>{/if}
     </div>
   </fieldset>
+  </div>
 
+  <div bind:this={dialBox}>
   {#key mode + U}
     <DialControl value={display(valueG)} base={display(defaultG)} {step} unit={U === 'metric' ? 'g' : 'oz'} label={fieldLabel(mode)}
-      minus={tr(L, 'decrease')} plus={tr(L, 'increase')} edit={tr(L, 'edit')} disabled={!!active}
+      minus={tr(L, 'decrease')} plus={tr(L, 'increase')} edit={tr(L, 'edit')} disabled={!!active} {budget}
       onvalue={(v) => (valueG = toGrams(v, U))} oninvalid={(b) => (badText = b)} />
   {/key}
+  </div>
 
+  {#snippet sum(k: string, v: string, pre = '')}
+    <div class="sum"><span class="t-summary-key">{k}</span><span class="t-summary-value">{#if pre}<span class="pre">{pre}</span>{/if}{v}</span></div>
+  {/snippet}
+  <div bind:offsetHeight={sumH}>
   {#if !valid}<p role="alert" class="err">{tr(L, 'invalid')}</p>
   {:else}
     {#if overCapacity}<p role="status" class="warn cap">{tr(L, 'capacity').replace('{max}', fmtMass(base.maxWater!, U))}</p>{/if}
@@ -133,18 +148,20 @@
   {/if}
 
   <section class="summary">
-    {#if mode !== 'dose'}<div class="kv"><span>{tr(L, 'coffee')}</span><span>{valid ? fmtMass(res.dose, U) : '—'}</span></div>{/if}
-    {#if mode !== 'water'}<div class="kv"><span>{fieldLabel('water')}</span><span>{valid ? fmtMass(res.water, U) : '—'}</span></div>{/if}
-    {#if !yieldBased && mode !== 'beverage'}<div class="kv"><span>{tr(L, 'beverage')} ≈</span><span>{valid ? fmtMass(res.beverage, U) : '—'}</span></div>{/if}
-    {#if scaled.ice != null}<div class="kv"><span>{tr(L, 'ice')}</span><span>{fmtMass(scaled.ice, U)}</span></div>{/if}
-    {#if scaled.targetYield != null}<div class="kv"><span>{tr(L, 'concentrate')}</span><span>{fmtMass(scaled.targetYield, U)}</span></div>{/if}
-    {#if scaled.bypass != null}<div class="kv"><span>Bypass</span><span>{fmtMass(scaled.bypass, U)}</span></div>{/if}
-    <label class="kv"><span>{tr(L, 'ratio')}</span><span class="ratio">1:<input type="text" inputmode="decimal" disabled={!!active} bind:value={ratioText} aria-label="{tr(L, 'ratio')} 1:" /></span></label>
-    <div class="kv"><span>{tr(L, 'temp')}</span><span>{fmtTemp(base.tempC, U)}</span></div>
-    <div class="kv"><span>{tr(L, 'time')}</span><span>{fmtTime(base.timeSec)}</span></div>
-    <div class="kv grind"><span>{tr(L, 'grind')}</span><span>{base.grindUm[0]}–{base.grindUm[1]} µm ≈
-      <small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindSetting(base.grindUm[0], grinder.umPerStep)}–{grindSetting(base.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}{/if}</small></span></div>
+    {#if mode !== 'dose'}{@render sum(tr(L, 'coffee'), valid ? fmtMass(res.dose, U) : '—')}{/if}
+    {#if mode !== 'water'}{@render sum(fieldLabel('water'), valid ? fmtMass(res.water, U) : '—')}{/if}
+    {#if !yieldBased && mode !== 'beverage'}{@render sum(tr(L, 'beverage'), valid ? fmtMass(res.beverage, U) : '—', valid ? '≈ ' : '')}{/if}
+    {#if scaled.ice != null}{@render sum(tr(L, 'ice'), fmtMass(scaled.ice, U))}{/if}
+    {#if scaled.targetYield != null}{@render sum(tr(L, 'concentrate'), fmtMass(scaled.targetYield, U))}{/if}
+    {#if scaled.bypass != null}{@render sum('Bypass', fmtMass(scaled.bypass, U))}{/if}
+    <!-- "1:" is a visual prefix joined to the field; only the number goes to the parser. -->
+    <label class="sum edit"><span class="t-summary-key">{tr(L, 'ratio')}</span><span class="t-summary-value ratio"><span class="pre" aria-hidden="true">1:</span><input type="text" inputmode="decimal" disabled={!!active} bind:value={ratioText} style:width="{Math.max(2, ratioText.length) + 0.2}ch" aria-label="{tr(L, 'ratio')} 1:" /></span></label>
+    {@render sum(tr(L, 'temp'), fmtTemp(base.tempC, U))}
+    {@render sum(tr(L, 'time'), fmtTime(base.timeSec))}
   </section>
+  </div>
+  <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm ≈
+    <small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindSetting(base.grindUm[0], grinder.umPerStep)}–{grindSetting(base.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}{/if}</small></span></div>
 
   <section class="section">
     <h2>{tr(L, 'steps')}</h2>
@@ -169,7 +186,7 @@
     {/if}
   </section>
 
-  <div class="cta">
+  <div class="cta" bind:offsetHeight={ctaH}>
     <button class="primary" disabled={!active && !canStart} onclick={start}>
       <Icon name={active ? 'arrow' : 'play'} /><span>{tr(L, active ? 'resumeBrew' : 'startBrew')}</span>
     </button>
@@ -185,15 +202,24 @@
   .author { margin-top: 4px; }
   .note { margin-top: 8px; display: flex; gap: 8px; align-items: baseline; }
   .note .badge { white-space: nowrap; }
-  .controls { display: grid; gap: 8px; margin-top: 24px; }
+  .controls { display: grid; gap: 8px; margin-top: 16px; }
   .controls .label { margin-top: 8px; color: var(--muted); }
   .err { color: var(--accent); font-weight: 700; margin: 0 0 16px; }
   .warn { color: var(--muted); margin: 0 0 16px; }
   .warn.cap { color: var(--fg); font-weight: 600; }
   .summary { border-top: 2px solid var(--line); }
+  /* Summary row: at least 42 px (48 when it is a field), regular key, bold tabular value. */
+  .sum { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: var(--summary); padding: 8px 0; border-bottom: 1px solid var(--hair); }
+  .sum > :last-child { text-align: right; }
+  .sum.edit { min-height: var(--hit); padding: 0; cursor: text; }
+  .pre { white-space: pre; }
   .ratio { display: inline-flex; align-items: baseline; }
-  .ratio input { width: 3.2em; min-height: 40px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; text-align: left; font-size: 1.125rem; font-weight: 700; }
+  .ratio input { min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; text-align: left; font: inherit; font-feature-settings: 'tnum' 1; }
   .grind span:last-child { display: grid; justify-items: end; }
+  .seg.mode { border: 0; background: var(--seg-track); padding: 4px; gap: 4px; }
+  .seg.mode button { min-height: var(--hit); border: 0; border-radius: 8px; color: var(--seg-inactive); font-weight: 700; }
+  .seg.mode button[aria-pressed='true'] { background: var(--seg-selection); color: var(--seg-active); }
+  .seg.mode button:focus-visible { outline-offset: -2px; }
   .grind small { font-size: 0.875rem; font-weight: 600; }
   .section { margin-top: 24px; }
   .section h2 { padding: 12px 0; }
