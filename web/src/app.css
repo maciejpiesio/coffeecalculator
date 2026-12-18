@@ -1,9 +1,10 @@
 /* Swiss Precision tokens (SwissPrecision/assets/tokens.json): 8 pt grid, Inter, black/white + one red, 2 px rules, 1 px hairlines. */
 :root {
-  --bg: #ffffff; --fg: #0a0a0a; --muted: #606060; --hair: #d9d9d9; --accent: #e10600;
-  --button: #e10600; --on-button: #ffffff; --focus: #a80000;
+  /* light-dark() follows color-scheme: the system by default, or the Appearance setting (data-theme). */
+  --bg: light-dark(#ffffff, #0a0a0a); --fg: light-dark(#0a0a0a, #f5f5f5); --muted: light-dark(#606060, #b4b4b4); --hair: light-dark(#d9d9d9, #363636); --accent: light-dark(#e10600, #ff574b);
+  --button: #e10600; --on-button: #ffffff; --focus: light-dark(#a80000, #ff8279);
   --line: var(--fg);
-  --seg-track: #ededed; --seg-selection: #ffffff; --seg-active: #101010; --seg-inactive: #545454;
+  --seg-track: light-dark(#ededed, #1e1e1e); --seg-selection: light-dark(#ffffff, #414141); --seg-active: light-dark(#101010, #ffffff); --seg-inactive: light-dark(#545454, #c7c7c7);
   --u: 8px; --edge: 20px; --hit: 48px; --row: 64px; --icon: 26px; --summary: 42px; --timer-fraction: 0.78; --timer-max: 336px; --nav: 72px; --bar: 56px; --primary-h: 56px; --radius: 12px; --max: 640px;
   --t-state: 140ms; --t-open: 200ms; --t-fade: 120ms;
   font-family: 'Inter Variable', system-ui, sans-serif;
@@ -14,13 +15,28 @@
   -webkit-font-smoothing: antialiased;
   color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0a0a0a; --fg: #f5f5f5; --muted: #b4b4b4; --hair: #363636; --accent: #ff574b; --focus: #ff8279;
-    --seg-track: #1e1e1e; --seg-selection: #414141; --seg-active: #ffffff; --seg-inactive: #c7c7c7; }
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+/* Base16 palettes (tinted-theming schemes, light/dark pair each), adjusted to 7:1 ink and 4.5:1 text, accent and button text. */
+:root[data-palette='gruvbox'] {
+  --bg: light-dark(#fbf1c7, #282828); --fg: light-dark(#504945, #d5c4a1); --muted: light-dark(#665c54, #bdae93); --hair: light-dark(#d5c4a1, #504945); --accent: light-dark(#9d0006, #f65a43); --button: light-dark(#9d0006, #fb5440); --on-button: light-dark(#ffffff, #282828); --focus: light-dark(#076678, #83a598); --seg-track: light-dark(#ebdbb2, #3c3836); --seg-selection: light-dark(#fbf1c7, #504945); --seg-active: light-dark(#504945, #d5c4a1); --seg-inactive: light-dark(#665c54, #bdae93);
 }
-/* Active brew: black in both system modes. */
-.brew { --bg: #000000; --fg: #ffffff; --muted: #b4b4b4; --hair: #363636; --accent: #ff493c; --focus: #ff8279; --line: #ffffff;
-  --seg-track: #1e1e1e; --seg-selection: #414141; --seg-active: #ffffff; --seg-inactive: #c7c7c7; --soft: #c7c7c7; color: var(--fg); background: var(--bg); color-scheme: dark; }
+:root[data-palette='solarized'] {
+  --bg: light-dark(#fdf6e3, #002b36); --fg: light-dark(#002b36, #fdf6e3); --muted: light-dark(#4e6972, #8d9c9c); --hair: light-dark(#93a1a1, #586e75); --accent: light-dark(#d3322f, #e5655e); --button: light-dark(#dc322f, #dc322f); --on-button: light-dark(#ffffff, #ffffff); --focus: light-dark(#268bd2, #268bd2); --seg-track: light-dark(#e9e4d2, #073642); --seg-selection: light-dark(#fdf6e3, #586e75); --seg-active: light-dark(#002b36, #fdf6e3); --seg-inactive: light-dark(#4e6972, #8d9c9c);
+}
+:root[data-palette='catppuccin'] {
+  --bg: light-dark(#eff1f5, #1e1e2e); --fg: light-dark(#4c4f69, #cdd6f4); --muted: light-dark(#5f627a, #8c92ac); --hair: light-dark(#ccd0da, #343548); --accent: light-dark(#d20f39, #f38ba8); --button: light-dark(#d20f39, #f38ba8); --on-button: light-dark(#ffffff, #1e1e2e); --focus: light-dark(#1e66f5, #89b4fa); --seg-track: light-dark(#dde0e7, #2a2b3a); --seg-selection: light-dark(#eff1f5, #3d3f52); --seg-active: light-dark(#4c4f69, #cdd6f4); --seg-inactive: light-dark(#5f627a, #8c92ac);
+}
+:root[data-palette='rosepine'] {
+  --bg: light-dark(#faf4ed, #191724); --fg: light-dark(#524d72, #e0def4); --muted: light-dark(#666183, #908caa); --hair: light-dark(#d8d0cd, #312e45); --accent: light-dark(#9b5d78, #eb6f92); --button: light-dark(#a95d73, #eb6f92); --on-button: light-dark(#ffffff, #191724); --focus: light-dark(#907aa9, #c4a7e7); --seg-track: light-dark(#e7e2e1, #272536); --seg-selection: light-dark(#faf4ed, #3c3950); --seg-active: light-dark(#524d72, #e0def4); --seg-inactive: light-dark(#666183, #908caa);
+}
+:root[data-palette='nord'] {
+  --bg: light-dark(#e5e9f0, #2e3440); --fg: light-dark(#2e3440, #e5e9f0); --muted: light-dark(#4c596e, #a7aeb9); --hair: light-dark(#b8c5db, #434c5e); --accent: light-dark(#99324b, #cb8d95); --button: light-dark(#99324b, #b45b64); --on-button: light-dark(#ffffff, #ffffff); --focus: light-dark(#3b6ea8, #81a1c1); --seg-track: light-dark(#c2d0e7, #3b4252); --seg-selection: light-dark(#e5e9f0, #4d5567); --seg-active: light-dark(#2e3440, #e5e9f0); --seg-inactive: light-dark(#4c596e, #a7aeb9);
+}
+/* Active brew: the dark side of the palette; the default palette uses pure black. */
+.brew { --soft: var(--seg-inactive); color: var(--fg); background: var(--bg); color-scheme: dark; }
+:root:not([data-palette]) .brew { --bg: #000000; --fg: #ffffff; --muted: #b4b4b4; --hair: #363636; --accent: #ff493c; --focus: #ff8279; --line: #ffffff;
+  --seg-track: #1e1e1e; --seg-selection: #414141; --seg-active: #ffffff; --seg-inactive: #c7c7c7; --soft: #c7c7c7; }
 @media (max-width: 359px) { :root { --edge: 16px; } }
 @media (min-width: 480px) { :root { --edge: 24px; } }
 @media (prefers-reduced-motion: reduce) { :root { --t-state: 0ms; --t-open: 0ms; --t-fade: 0ms; } }

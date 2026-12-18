@@ -4,7 +4,8 @@
   import MethodIcon from '#lib/MethodIcon.svelte';
   import { community, refreshCommunity } from '#lib/community.svelte.ts';
   const fmtDate = (t: number) => (t ? new Date(t).toLocaleString(settings.lang) : '—');
-  import { settings } from '#lib/settings.svelte.ts';
+  import { settings, palettes } from '#lib/settings.svelte.ts';
+  const paletteName: Record<string, string> = { gruvbox: 'Gruvbox', solarized: 'Solarized', catppuccin: 'Catppuccin', rosepine: 'Rosé Pine', nord: 'Nord' };
   import { tr } from '#lib/i18n.ts';
   import { gear, setGearOrder } from '#lib/swiss.svelte.ts';
   import { orderGear, moveGear } from '#lib/gear.ts';
@@ -40,6 +41,10 @@
 <section class="rule">
   <div class="row hair"><span class="label">{tr(L, 'language')}</span>
     <div class="seg"><button aria-pressed={settings.lang === 'pl'} onclick={() => (settings.lang = 'pl')}>Polski</button><button aria-pressed={settings.lang === 'en'} onclick={() => (settings.lang = 'en')}>English</button></div></div>
+  <div class="row hair"><span class="label">{tr(L, 'theme')}</span>
+    <div class="seg">{#each [['system', 'themeSystem'], ['light', 'themeLight'], ['dark', 'themeDark']] as const as [t, k]}<button aria-pressed={settings.theme === t} onclick={() => (settings.theme = t)}>{tr(L, k)}</button>{/each}</div></div>
+  <div class="row hair"><label class="label" for="palette">{tr(L, 'palette')}</label>
+    <select id="palette" bind:value={settings.palette}>{#each palettes as p}<option value={p}>{paletteName[p] ?? tr(L, 'paletteSwiss')}</option>{/each}</select></div>
   <div class="row hair"><span class="label">{tr(L, 'units')}</span>
     <div class="seg"><button aria-pressed={settings.units === 'metric'} onclick={() => (settings.units = 'metric')}>{tr(L, 'metric')}</button><button aria-pressed={settings.units === 'imperial'} onclick={() => (settings.units = 'imperial')}>{tr(L, 'imperial')}</button></div></div>
   <div class="row hair"><span class="label">{tr(L, 'hardnessUnit')}</span>

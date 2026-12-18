@@ -43,6 +43,39 @@ val DarkSwiss = SwissColors(Color(0xFF0A0A0A), Color(0xFFF5F5F5), Color(0xFFB4B4
 val BrewSwiss = SwissColors(Color(0xFF000000), Color(0xFFFFFFFF), Color(0xFFB4B4B4), Color(0xFF363636), Color(0xFFFF493C), Color(0xFFE10600), Color.White, Color(0xFFFF8279),
     Color(0xFF1E1E1E), Color(0xFF414141), Color(0xFFFFFFFF), Color(0xFFC7C7C7))
 
+/** Base16 palettes (tinted-theming schemes), adjusted to 7:1 ink and 4.5:1 text, accent and button text; same values as app.css. */
+private val gruvboxLight = SwissColors(Color(0xFFFBF1C7), Color(0xFF504945), Color(0xFF665C54), Color(0xFFD5C4A1), Color(0xFF9D0006), Color(0xFF9D0006), Color(0xFFFFFFFF), Color(0xFF076678),
+    Color(0xFFEBDBB2), Color(0xFFFBF1C7), Color(0xFF504945), Color(0xFF665C54))
+private val gruvboxDark = SwissColors(Color(0xFF282828), Color(0xFFD5C4A1), Color(0xFFBDAE93), Color(0xFF504945), Color(0xFFF65A43), Color(0xFFFB5440), Color(0xFF282828), Color(0xFF83A598),
+    Color(0xFF3C3836), Color(0xFF504945), Color(0xFFD5C4A1), Color(0xFFBDAE93))
+private val solarizedLight = SwissColors(Color(0xFFFDF6E3), Color(0xFF002B36), Color(0xFF4E6972), Color(0xFF93A1A1), Color(0xFFD3322F), Color(0xFFDC322F), Color(0xFFFFFFFF), Color(0xFF268BD2),
+    Color(0xFFE9E4D2), Color(0xFFFDF6E3), Color(0xFF002B36), Color(0xFF4E6972))
+private val solarizedDark = SwissColors(Color(0xFF002B36), Color(0xFFFDF6E3), Color(0xFF8D9C9C), Color(0xFF586E75), Color(0xFFE5655E), Color(0xFFDC322F), Color(0xFFFFFFFF), Color(0xFF268BD2),
+    Color(0xFF073642), Color(0xFF586E75), Color(0xFFFDF6E3), Color(0xFF8D9C9C))
+private val catppuccinLight = SwissColors(Color(0xFFEFF1F5), Color(0xFF4C4F69), Color(0xFF5F627A), Color(0xFFCCD0DA), Color(0xFFD20F39), Color(0xFFD20F39), Color(0xFFFFFFFF), Color(0xFF1E66F5),
+    Color(0xFFDDE0E7), Color(0xFFEFF1F5), Color(0xFF4C4F69), Color(0xFF5F627A))
+private val catppuccinDark = SwissColors(Color(0xFF1E1E2E), Color(0xFFCDD6F4), Color(0xFF8C92AC), Color(0xFF343548), Color(0xFFF38BA8), Color(0xFFF38BA8), Color(0xFF1E1E2E), Color(0xFF89B4FA),
+    Color(0xFF2A2B3A), Color(0xFF3D3F52), Color(0xFFCDD6F4), Color(0xFF8C92AC))
+private val rosepineLight = SwissColors(Color(0xFFFAF4ED), Color(0xFF524D72), Color(0xFF666183), Color(0xFFD8D0CD), Color(0xFF9B5D78), Color(0xFFA95D73), Color(0xFFFFFFFF), Color(0xFF907AA9),
+    Color(0xFFE7E2E1), Color(0xFFFAF4ED), Color(0xFF524D72), Color(0xFF666183))
+private val rosepineDark = SwissColors(Color(0xFF191724), Color(0xFFE0DEF4), Color(0xFF908CAA), Color(0xFF312E45), Color(0xFFEB6F92), Color(0xFFEB6F92), Color(0xFF191724), Color(0xFFC4A7E7),
+    Color(0xFF272536), Color(0xFF3C3950), Color(0xFFE0DEF4), Color(0xFF908CAA))
+private val nordLight = SwissColors(Color(0xFFE5E9F0), Color(0xFF2E3440), Color(0xFF4C596E), Color(0xFFB8C5DB), Color(0xFF99324B), Color(0xFF99324B), Color(0xFFFFFFFF), Color(0xFF3B6EA8),
+    Color(0xFFC2D0E7), Color(0xFFE5E9F0), Color(0xFF2E3440), Color(0xFF4C596E))
+private val nordDark = SwissColors(Color(0xFF2E3440), Color(0xFFE5E9F0), Color(0xFFA7AEB9), Color(0xFF434C5E), Color(0xFFCB8D95), Color(0xFFB45B64), Color(0xFFFFFFFF), Color(0xFF81A1C1),
+    Color(0xFF3B4252), Color(0xFF4D5567), Color(0xFFE5E9F0), Color(0xFFA7AEB9))
+
+class Palette(val name: String, val light: SwissColors, val dark: SwissColors, val brew: SwissColors = dark)
+/** Settings order; "swiss" is the default and keeps the black brew screen. */
+val Palettes = linkedMapOf(
+    "swiss" to Palette("Swiss", LightSwiss, DarkSwiss, BrewSwiss),
+    "gruvbox" to Palette("Gruvbox", gruvboxLight, gruvboxDark),
+    "solarized" to Palette("Solarized", solarizedLight, solarizedDark),
+    "catppuccin" to Palette("Catppuccin", catppuccinLight, catppuccinDark),
+    "rosepine" to Palette("Rosé Pine", rosepineLight, rosepineDark),
+    "nord" to Palette("Nord", nordLight, nordDark),
+)
+
 val LocalSwiss = staticCompositionLocalOf { LightSwiss }
 
 val Inter = FontFamily(
@@ -121,12 +154,13 @@ private fun scheme(c: SwissColors, dark: Boolean): ColorScheme = (if (dark) dark
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CoffeeTheme(dynamic: Boolean, brew: Boolean = false, content: @Composable () -> Unit) {
+fun CoffeeTheme(dynamic: Boolean, palette: String = "swiss", brew: Boolean = false, content: @Composable () -> Unit) {
     val dark = brew || isSystemInDarkTheme()
     val ctx = LocalContext.current
-    val swiss = if (brew) BrewSwiss else if (dark) DarkSwiss else LightSwiss
+    val p = Palettes[palette] ?: Palettes.getValue("swiss")
+    val swiss = if (brew) p.brew else if (dark) p.dark else p.light
     val colors = when {
-        brew -> scheme(BrewSwiss, true)
+        brew -> scheme(swiss, true)
         dynamic && dark -> dynamicDarkColorScheme(ctx)
         dynamic -> dynamicLightColorScheme(ctx)
         else -> scheme(swiss, dark)

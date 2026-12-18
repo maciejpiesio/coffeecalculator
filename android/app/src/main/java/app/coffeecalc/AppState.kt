@@ -24,6 +24,8 @@ import app.coffeecalc.domain.restoreSession
 import app.coffeecalc.timer.TimerState
 
 enum class Hardness { PPM, DH, GPG }
+/** Appearance mode; LIGHT/DARK are applied with UiModeManager.setApplicationNightMode, so the splash and system bars follow too. */
+enum class ThemeMode(val night: Int) { SYSTEM(android.app.UiModeManager.MODE_NIGHT_AUTO), LIGHT(android.app.UiModeManager.MODE_NIGHT_NO), DARK(android.app.UiModeManager.MODE_NIGHT_YES) }
 
 /** Settings + custom recipes in SharedPreferences, exposed as Compose state. */
 private const val GEAR_ORDER = "swiss.gearOrder.v1"
@@ -57,6 +59,11 @@ class AppState(private val context: Context) {
     var grinder by mutableStateOf(setting("grinder", "c40") { prefs.getString("grinder", "c40")!!.also { id -> require(catalog.grind.grinders.any { it.id == id }) } })
         private set
     var hardness by mutableStateOf(setting("hardness", Hardness.PPM) { Hardness.valueOf(prefs.getString("hardness", "PPM")!!) })
+        private set
+    var themeMode by mutableStateOf(setting("theme", ThemeMode.SYSTEM) { ThemeMode.valueOf(prefs.getString("theme", "SYSTEM")!!) })
+        private set
+    /** Colour palette id from [app.coffeecalc.ui.Palettes]; "swiss" is the default. */
+    var palette by mutableStateOf(setting("palette", "swiss") { prefs.getString("palette", "swiss")!!.also { require(it in app.coffeecalc.ui.Palettes) } })
         private set
     var dynamicColor by mutableStateOf(setting("dynamic", false) { prefs.getBoolean("dynamic", false) })
         private set
@@ -92,6 +99,13 @@ class AppState(private val context: Context) {
     fun updateUnits(v: Units) { if (saveSetting("units", v.name)) units = v }
     fun updateGrinder(v: String) { if (saveSetting("grinder", v)) grinder = v }
     fun updateHardness(v: Hardness) { if (saveSetting("hardness", v.name)) hardness = v }
+    fun updatePalette(v: String) { if (saveSetting("palette", v)) palette = v }
+    /** The system recreates the activity when the app night mode changes. */
+    fun updateThemeMode(v: ThemeMode) {
+        if (!saveSetting("theme", v.name)) return
+        themeMode = v
+        context.getSystemService(android.app.UiModeManager::class.java).setApplicationNightMode(v.night)
+    }
     private fun saveSetting(key: String, value: String): Boolean {
         val ok = !blocked && runCatching { prefs.edit().putString(key, value).commit() }.getOrDefault(false)
         if (!ok) storageError = true

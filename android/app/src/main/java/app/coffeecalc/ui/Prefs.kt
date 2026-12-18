@@ -18,7 +18,6 @@ import app.coffeecalc.domain.num
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.coffeecalc.AppState
 import app.coffeecalc.Hardness
+import app.coffeecalc.ThemeMode
+import androidx.compose.foundation.border
 import app.coffeecalc.R
 import app.coffeecalc.domain.Units
 import androidx.compose.runtime.key
@@ -81,19 +82,26 @@ fun HardnessChoice(state: AppState) =
 /** Segmented radio list: full model names do not fit a connected button group, and the list grows. */
 @Composable
 fun GrinderList(state: AppState) {
+    val l = lang()
     val list = state.catalog.grind.grinders
-    Column(Modifier.selectableGroup()) {
-        list.forEachIndexed { i, g ->
-            SegmentedListItem(
-                selected = g.id == state.grinder,
-                onClick = { state.updateGrinder(g.id) },
-                shapes = ListItemDefaults.segmentedShapes(i, list.size),
-                modifier = Modifier.padding(bottom = 2.dp),
-                supportingContent = { Text("${num(g.umPerStep, 1)} µm / ${g.unit.of(lang())}") },
-                trailingContent = { RadioButton(selected = g.id == state.grinder, onClick = null) },
-            ) { Text(g.name, style = MaterialTheme.typography.titleMedium) }
-        }
-    }
+    Dropdown(null, list, list.first { it.id == state.grinder }, { it.name }, { state.updateGrinder(it.id) },
+        detail = { g -> "${num(g.umPerStep, 1)} µm / ${g.unit.of(l)}" })
+}
+
+@Composable
+fun ThemeChoice(state: AppState) =
+    Choice(listOf(ThemeMode.SYSTEM to stringResource(R.string.system), ThemeMode.LIGHT to stringResource(R.string.theme_light), ThemeMode.DARK to stringResource(R.string.theme_dark)), state.themeMode, state::updateThemeMode)
+
+/** Palette dropdown; each option shows its background, ink and accent in the current mode. */
+@Composable
+fun PaletteChoice(state: AppState) {
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val swiss = stringResource(R.string.palette_swiss)
+    Dropdown(stringResource(R.string.palette), Palettes.keys.toList(), state.palette, { if (it == "swiss") swiss else Palettes.getValue(it).name }, state::updatePalette,
+        leading = { id ->
+            val p = Palettes.getValue(id).let { if (dark) it.dark else it.light }
+            Row(Modifier.border(1.dp, p.divider)) { listOf(p.bg, p.ink, p.accent).forEach { Box(Modifier.size(12.dp, 24.dp).background(it)) } }
+        })
 }
 
 /** One segmented switch row per method (off hides it from the Brew list), in the user's gear order; "Reorder" swaps the switches for a handle and up/down. */
