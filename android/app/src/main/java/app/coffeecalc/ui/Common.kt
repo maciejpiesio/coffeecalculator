@@ -136,11 +136,11 @@ fun lang(): String = if (LocalConfiguration.current.locales[0].language == "pl")
 fun Label(text: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = LocalSwiss.current.ink, style: TextStyle = Swiss.label) =
     Text(text.uppercase(), modifier.semantics { heading() }, style = style, color = color)
 
-/** Swiss section: heavy rule on top, label, content. 24 dp between sections. */
+/** Swiss section: heavy rule on top, label, content. 24 dp between sections. The first section under [ScreenTitle] passes rule = false: the title already draws one. */
 @Composable
-fun Section(title: String? = null, content: @Composable () -> Unit) {
+fun Section(title: String? = null, rule: Boolean = true, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-        Rule()
+        if (rule) Rule()
         if (title != null) Label(title, Modifier.padding(top = 12.dp, bottom = 12.dp))
         content()
     }
