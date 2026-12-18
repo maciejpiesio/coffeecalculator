@@ -22,8 +22,9 @@ of the 18 methods; every other field was compared with `main` and is identical.
 
 ## Decisions (reversible)
 
-- **Capacity blocks.** Water above `maxWater` now blocks Start and Save (QA B07: OXO 160 ml passes, 161 ml blocks).
-  Before, it was only a warning. `minDose`/`maxDose` still only warn. This applies to every recipe with `maxWater`.
+- **Capacity warns, never blocks** (owner decision, overrides QA B07). Above `maxWater` the recipe shows "the coffee
+  may overflow the standard server"; Start and Save stay enabled, because a bigger vessel fits about 220 ml under the
+  OXO and more can be topped up mid-brew. `minDose`/`maxDose` warn as before.
 - **Titles.** The mock-up shortens names ("V60 · 1-2-1"); the apps keep the full method and recipe names.
 - **Step titles.** There is no structured step title in the data. "Bloom" appears only when the first pour's
   English text contains "bloom"; other pours are "Pour/Nalewanie", other steps "Step n/Krok n". The full
@@ -61,7 +62,7 @@ also 480 dpi and landscape). Package tools: `verify.py`, `timer.test.mjs` from t
 | android `assembleRelease` (R8) + start/brew/restore on the emulator | PASS |
 | `connectedDebugAndroidTest` | BLOCKED: the project has no instrumented tests |
 | `git diff --check` | PASS |
-| B01–B10 | PASS in both clients (shared vectors); B02, B07, B09 also through the PWA UI |
+| B01–B10 | PASS in both clients (shared vectors); B07 changed to "161 ml warns, never blocks"; B02, B09 also through the PWA UI |
 | T01–T07 | PASS in both clients (shared vectors, fake clock) |
 | T08 rotation, notification tap, Back, second start | PASS on the emulator; Back/Escape and second start PASS on the PWA |
 | T09 notifications denied | PASS on the emulator. Web without Wake Lock/vibration: guarded in code, not run |

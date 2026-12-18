@@ -118,7 +118,7 @@
     <string name="decrease">Decrease</string>
     <string name="increase">Increase</string>
     <string name="edit_value">Type a value</string>
-    <string name="capacity">Exceeds the brewer capacity (%1$s).</string>
+    <string name="capacity">Above %1$s the coffee may overflow the standard server. Use a bigger vessel or top up while brewing.</string>
     <string name="out_of_range">Outside recipe range. Check brewer capacity.</string>
     <string name="invalid">Enter valid positive values; ratio must exceed absorption.</string>
     <string name="concentrate">Concentrate</string>

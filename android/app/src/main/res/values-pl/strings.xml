@@ -118,7 +118,7 @@
     <string name="decrease">Zmniejsz</string>
     <string name="increase">Zwiększ</string>
     <string name="edit_value">Wpisz wartość</string>
-    <string name="capacity">Przekracza pojemność sprzętu (%1$s).</string>
+    <string name="capacity">Powyżej %1$s kawa może się wylać ze standardowego naczynia. Podstaw większe albo dolej w trakcie.</string>
     <string name="out_of_range">Poza zakresem przepisu. Sprawdź pojemność sprzętu.</string>
     <string name="invalid">Podaj poprawne dodatnie wartości; proporcja musi przekraczać absorpcję.</string>
     <string name="concentrate">Koncentrat</string>

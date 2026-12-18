@@ -211,7 +211,7 @@ class SessionTest {
                     "ice" -> assertEquals(msg, e.jsonPrimitive.double, s.ice!!, 1e-9)
                     "bypass" -> assertEquals(msg, e.jsonPrimitive.double, s.bypass!!, 1e-9)
                     "targetYield" -> assertEquals(msg, e.jsonPrimitive.double, s.targetYield!!, 1e-9)
-                    "blocked" -> assertEquals(msg, e.jsonPrimitive.content.toBoolean(), app.coffeecalc.domain.exceedsCapacity(base, res.water))
+                    "capacityWarning" -> assertEquals(msg, e.jsonPrimitive.content.toBoolean(), app.coffeecalc.domain.exceedsCapacity(base, res.water))
                     "targets" -> assertEquals(msg, e.toList(), s.steps.mapNotNull { it.to })
                     "ats" -> assertEquals(msg, e.jsonArray.map { it.jsonPrimitive.int }, s.steps.map { it.at })
                     else -> error(msg)

@@ -102,7 +102,7 @@ describe('acceptance B01-B10 (QA.md)', () => {
     const res = brewCup(base, c.mode, c.value, ratioOf(base), m.absorption);
     const s = scaleTo(base, res);
     const got: Record<string, unknown> = { water: res.water, dose: res.dose, beverage: res.beverage, tempC: s.tempC, timeSec: s.timeSec,
-      ice: s.ice, bypass: s.bypass, targetYield: s.targetYield, blocked: exceedsCapacity(base, res.water),
+      ice: s.ice, bypass: s.bypass, targetYield: s.targetYield, capacityWarning: exceedsCapacity(base, res.water),
       targets: s.steps.filter(x => x.to != null).map(x => x.to), ats: s.steps.map(x => x.at) };
     for (const [k, v] of Object.entries(c.expect)) expect(got[k], k).toEqual(v);
   });

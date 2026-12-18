@@ -39,7 +39,8 @@
   const valid = $derived(!badText && res.dose > 0 && res.water > 0 && validBrew(valueG, r, absorption));
   const overCapacity = $derived(valid && !!base && exceedsCapacity(base, res.water));
   const outOfRange = $derived(valid && base && (res.dose < (base.minDose ?? 0) || res.dose > (base.maxDose ?? Infinity)));
-  const canStart = $derived(valid && !overCapacity);
+  // Capacity and dose range only warn; only invalid input blocks start and save.
+  const canStart = $derived(valid);
   const scaled = $derived(base && valid ? scaleTo(base, res) : base);
 
   const step = $derived(U === 'imperial' ? 0.01 : mode === 'dose' ? 0.1 : 1);
@@ -126,8 +127,10 @@
   {/key}
 
   {#if !valid}<p role="alert" class="err">{tr(L, 'invalid')}</p>
-  {:else if overCapacity}<p role="alert" class="err">{tr(L, 'capacity')} ({fmtMass(base.maxWater!, U)}).</p>
-  {:else if outOfRange}<p role="status" class="warn">{tr(L, 'outOfRange')}</p>{/if}
+  {:else}
+    {#if overCapacity}<p role="status" class="warn cap">{tr(L, 'capacity').replace('{max}', fmtMass(base.maxWater!, U))}</p>{/if}
+    {#if outOfRange}<p role="status" class="warn">{tr(L, 'outOfRange')}</p>{/if}
+  {/if}
 
   <section class="summary">
     {#if mode !== 'dose'}<div class="kv"><span>{tr(L, 'coffee')}</span><span>{valid ? fmtMass(res.dose, U) : '—'}</span></div>{/if}
@@ -186,6 +189,7 @@
   .controls .label { margin-top: 8px; color: var(--muted); }
   .err { color: var(--accent); font-weight: 700; margin: 0 0 16px; }
   .warn { color: var(--muted); margin: 0 0 16px; }
+  .warn.cap { color: var(--fg); font-weight: 600; }
   .summary { border-top: 2px solid var(--line); }
   .ratio { display: inline-flex; align-items: baseline; }
   .ratio input { width: 3.2em; min-height: 40px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; text-align: left; font-size: 1.125rem; font-weight: 700; }

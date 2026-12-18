@@ -140,7 +140,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val valid = !badText && res.dose > 0 && res.water > 0 && validBrew(valueG, r, method.absorption)
     val overCapacity = valid && exceedsCapacity(base, res.water)
     val outOfRange = valid && (res.dose < (base.minDose ?: 0.0) || res.dose > (base.maxDose ?: Double.MAX_VALUE))
-    val canStart = valid && !overCapacity
+    // Capacity and dose range only warn; only invalid input blocks start and save.
+    val canStart = valid
     val scaled = if (valid) scaleTo(base, res) else base
     val yieldBased = method.yieldBased
     fun fieldLabel(m: Mode) = when (m) { Mode.DOSE -> R.string.coffee; Mode.WATER -> if (yieldBased) R.string.yield_out else R.string.water_in; Mode.BEVERAGE -> R.string.beverage }
@@ -237,12 +238,12 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
             val msg = when {
                 !valid -> stringResource(R.string.invalid)
-                overCapacity -> stringResource(R.string.capacity, fmtMass(base.maxWater!!, u))
+                overCapacity -> stringResource(R.string.capacity, fmtMass(base.maxWater!!, u)) + if (outOfRange) "\n" + stringResource(R.string.out_of_range) else ""
                 outOfRange -> stringResource(R.string.out_of_range)
                 else -> null
             }
             if (msg != null) Text(msg, Modifier.padding(bottom = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                style = Swiss.caption, color = if (outOfRange && valid && !overCapacity) c.secondary else c.accent)
+                style = Swiss.caption, color = if (!valid) c.accent else c.ink)
 
             Rule()
             val dash = "—"

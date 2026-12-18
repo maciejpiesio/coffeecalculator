@@ -100,7 +100,7 @@ const dict = {
   decrease: { pl: 'Zmniejsz', en: 'Decrease' },
   increase: { pl: 'Zwiększ', en: 'Increase' },
   edit: { pl: 'Wpisz wartość', en: 'Type a value' },
-  capacity: { pl: 'Przekracza pojemność sprzętu', en: 'Exceeds the brewer capacity' },
+  capacity: { pl: 'Powyżej {max} kawa może się wylać ze standardowego naczynia. Podstaw większe albo dolej w trakcie.', en: 'Above {max} the coffee may overflow the standard server. Use a bigger vessel or top up while brewing.' },
   outOfRange: { pl: 'Poza zakresem przepisu. Sprawdź pojemność sprzętu.', en: 'Outside recipe range. Check brewer capacity.' },
   invalid: { pl: 'Podaj poprawne dodatnie wartości; proporcja musi przekraczać absorpcję.', en: 'Enter valid positive values; ratio must exceed absorption.' },
   concentrate: { pl: 'Koncentrat', en: 'Concentrate' },

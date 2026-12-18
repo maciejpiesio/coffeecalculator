@@ -1,15 +1,15 @@
 {
   "_comment": "Swiss Precision acceptance cases (QA.md B01-B10) through the recipe pipeline kasuya -> brewCup -> scaleTo with the recipe's exact ratio. Both clients must pass.",
   "cases": [
-    { "id": "B01", "recipe": "v60-hedrick-121", "mode": "dose", "value": 20, "expect": { "water": 340, "tempC": 100, "timeSec": 225, "targets": [60, 340], "ats": [0, 120, 225], "blocked": false } },
+    { "id": "B01", "recipe": "v60-hedrick-121", "mode": "dose", "value": 20, "expect": { "water": 340, "tempC": 100, "timeSec": 225, "targets": [60, 340], "ats": [0, 120, 225], "capacityWarning": false } },
     { "id": "B02", "recipe": "v60-hedrick-121", "mode": "dose", "value": 15, "expect": { "water": 255, "targets": [45, 255], "ats": [0, 120, 225] } },
     { "id": "B03", "recipe": "v60-hoffmann-ultimate", "mode": "dose", "value": 30, "expect": { "water": 500 } },
     { "id": "B04", "recipe": "espresso-classic", "mode": "dose", "value": 20, "expect": { "water": 40, "targets": [40] } },
     { "id": "B05", "recipe": "iced-hedrick-flash", "mode": "dose", "value": 20, "expect": { "water": 240, "ice": 60, "beverage": 260 } },
     { "id": "B05 from the cup", "recipe": "iced-hedrick-flash", "mode": "beverage", "value": 260, "expect": { "dose": 20 } },
     { "id": "B06", "recipe": "aeropress-wac-2019", "mode": "dose", "value": 30, "expect": { "water": 100, "targetYield": 60, "bypass": 120, "beverage": 180 } },
-    { "id": "B07 160 ml", "recipe": "oxo-hot-concentrate", "mode": "water", "value": 160, "expect": { "blocked": false } },
-    { "id": "B07 161 ml", "recipe": "oxo-hot-concentrate", "mode": "water", "value": 161, "expect": { "blocked": true } },
+    { "id": "B07 160 ml", "recipe": "oxo-hot-concentrate", "mode": "water", "value": 160, "expect": { "capacityWarning": false } },
+    { "id": "B07 161 ml warns, never blocks", "recipe": "oxo-hot-concentrate", "mode": "water", "value": 161, "expect": { "capacityWarning": true } },
     { "id": "B08", "recipe": "v60-kasuya-46", "kasuya": [50, 2, 93], "mode": "water", "value": 300, "expect": { "targets": [50, 120, 210, 300], "timeSec": 165 } },
     { "id": "B08 stronger", "recipe": "v60-kasuya-46", "kasuya": [50, 4, 93], "mode": "water", "value": 300, "expect": { "targets": [50, 120, 165, 210, 255, 300], "timeSec": 255 } }
   ],
