@@ -32,6 +32,9 @@ The domain logic has a TypeScript copy and a Kotlin copy. They must stay identic
 | Units / formatting | `web/src/lib/units.ts` | `.../domain/Units.kt` |
 | Data types | `web/src/lib/data.ts` | `.../domain/Model.kt` |
 | Vector tests | `web/src/lib/domain.test.ts` | `android/app/src/test/java/app/coffeecalc/VectorsTest.kt` |
+| Session timeline + state machine | `web/src/lib/session.ts` | `.../domain/Session.kt` |
+| Search, dose dial geometry | `web/src/lib/search.ts`, `dial.ts` | `.../domain/Search.kt`, `Dial.kt` |
+| Session, search, dial, QA vectors | `web/src/lib/session.test.ts` | `android/app/src/test/java/app/coffeecalc/SessionTest.kt` |
 
 To change a formula:
 1. Add or adjust a case in `shared/test-vectors/`.
@@ -53,7 +56,7 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 - Ratio edits keep the step proportions. `scaleTo` first scales by dose, then stretches the pours so the last `to` equals the new water.
 - Iced recipes keep `water` (hot) and `ice` separate.
 - `brewCup` (both sides) computes the cup. Water is the extraction input; `ice` and `bypass` only enter the cup. With `targetYield` (concentrate), retention is `(water - targetYield) / dose` instead of method absorption.
-- Optional recipe fields: `verification` (`primary | secondary | adapted | generic | unverified`, shown as a badge), `bypass`, `targetYield`, and `minDose`/`maxDose`/`maxWater`. The last three give a soft "outside recipe range" warning, never a hard block. Steps may carry `tempC`, `valve` (`open | closed`) and `durationSec`.
+- Optional recipe fields: `verification` (`primary | secondary | adapted | generic | unverified`, shown as a badge), `bypass`, `targetYield`, and `minDose`/`maxDose`/`maxWater`. `minDose`/`maxDose` give a soft "outside recipe range" warning. Since Swiss Precision, water above `maxWater` (brewer capacity, e.g. OXO 160 ml) **blocks start and save** (`exceedsCapacity`, QA case B07). Steps may carry `tempC`, `valve` (`open | closed`) and `durationSec`.
 - `kasuya()` makes 4:6 interactive. The first 40% is split by taste (sweet, balanced or bright first pour). The last 60% is split into 2, 3 or 4 pours by strength. Temperature follows the roast: 93, 88 or 83 °C.
 - Grind: recipes store `grindUm: [min, max]`. Grinder setting is `round(µm / umPerStep)`.
   - The model is linear and only valid for hand grinders. Stepped electric grinders (Ode, Encore, Niche, DF64) need a table model before they can be added.
@@ -126,7 +129,8 @@ SvelteKit 3 differs from v2, and these points have caused build failures before:
 Other conventions:
 - State: `web/src/lib/settings.svelte.ts` holds `settings` and `mine` (custom recipes) as `$state`, persisted to `localStorage` keys `cc.settings` and `cc.mine`.
 - i18n: UI strings live in `web/src/lib/i18n.ts` (`tr(lang, key)`). Recipe strings come from JSON `{pl, en}`.
-- Timer: `web/src/lib/Timer.svelte` is timestamp-based. It uses the Wake Lock API, plus a beep (WebAudio) and vibration at each step.
+- Brew session: `web/src/lib/swiss.svelte.ts` keeps favourites, the last started configuration (`cc.swiss.v1`) and the session snapshot (`cc.swiss.v1.session`) above the routes; `SessionView.svelte` is the full-screen view (a shallow history entry, so Back returns to the app). Signals (beep + vibration) come only from `tick()`: one per boundary, none while paused. Wake lock only while running and visible.
+- PWA: the layout injects the manifest link and registers the service worker (`virtual:pwa-info`, `virtual:pwa-register`). The navigation fallback is the precached home shell; `404.html` is not precached and made the worker fail to install before.
 - Do not use `prompt()`, `alert()` or `confirm()` anywhere. They block browser automation, and the inline inputs fit the design better.
 
 ## Android (android/)
@@ -152,19 +156,20 @@ Other conventions:
 - The app compiles and the unit tests pass (9). It runs on the user's CPH2581 (Android 16) over wireless ADB; see the verification notes below.
 
 Structure (`app/src/main/java/app/coffeecalc/`):
-- `MainActivity.kt` holds `Dest` (sealed navigation keys) and a back stack as a `mutableStateListOf`. This follows the Navigation 3 model without the dependency. `ShortNavigationBar` has 4 tabs: Brew, Water, Mine, Settings.
+- `MainActivity.kt` holds `Dest` (sealed navigation keys: tabs, Search, AllMethods, Method, Recipe) and a saveable back stack (survives rotation). This follows the Navigation 3 model without the dependency. `ShortNavigationBar` has 4 tabs: Brew, Water, Mine, Settings; it hides on Recipe and while the session covers the app. `Launch` handles the widget (`recipe_id`) and notification (`open_session`) intents.
 - `AppState.kt` is a singleton (`AppState.get(ctx)`):
   - It holds the catalog, settings and custom recipes, in SharedPreferences `cc`, exposed as Compose state.
   - `lastRecipeId` feeds the widget.
 - `ui/Theme.kt` sets up `MaterialExpressiveTheme` with the expressive motion scheme.
   - The default is a fixed Swiss palette (white/ink + red `#E10600`). Dynamic color is opt-in in settings.
-  - It uses the system font. Inter is web-only for now, because Android needs a TTF in `res/font` and the npm package ships only woff2.
+  - Inter TTF (400/600/700/800) lives in `res/font` (from `@expo-google-fonts/inter` 0.4.3, Inter 4.001); the OFL and MIT texts are in `res/raw` and shown in Settings → Licences. Letter spacing is stored in sp because M3 lerps label styles and cannot mix em and sp.
 - `ui/Common.kt` has `Section` (2 dp rule + label), `Label`, `Badge`, `Choice` (connected `ToggleButton` group) and `NumberField`.
 - `ui/RecipeScreen.kt`, `ui/WaterScreen.kt` and `ui/Screens.kt` (Brew list, Mine, Settings) are the screens.
 - Language switching goes through the platform `LocaleManager.applicationLocales`. `generateLocaleConfig = true` and `res/resources.properties` set the default locale to `en`. UI strings live in `res/values` (EN) and `res/values-pl`.
 - Timer:
-  - `timer/TimerState.kt` holds a process-wide start timestamp.
-  - `timer/TimerService.kt` is a foreground service of type `specialUse`. It posts an Android 16 **Live Update**: `Notification.ProgressStyle` with one segment per step, `setRequestPromotedOngoing(true)` and `setShortCriticalText`. It vibrates at each step.
+  - `timer/TimerState.kt` holds the one `Session` (domain, explicit RUNNING/PAUSED/DONE, `SystemClock.elapsedRealtime`). Compose, the notification and vibration all read it; `tick()` gives at most one signal per boundary. Every state change is persisted (`swiss.v1.session` with the boot count): after process death the session continues; after a reboot or a clock jump it comes back paused with a resume/discard dialog.
+  - `timer/TimerService.kt` is a foreground service of type `specialUse`, running only while the session runs. It posts an Android 16 **Live Update**: `Notification.ProgressStyle` with one segment per step, `setRequestPromotedOngoing(true)` and `setShortCriticalText`, plus a Pause action. Pausing stops the service and leaves a quiet notification (channel `timer_paused`); `onDestroy` never changes the session.
+  - `ui/SessionScreen.kt` is the full-screen brew view on black (`CoffeeTheme(brew = true)`); keep-screen-on only while it is visible and running.
   - The Play Store needs a written justification for `specialUse`. The manifest property already contains one.
 - `ui/Onboarding.kt` is the first-run setup: a 5-page `HorizontalPager` (welcome, language + units + hardness, grinder, methods, done).
   - It shows while the pref `onboarded` is false. The Settings button "Show introduction" opens it again.
@@ -187,19 +192,16 @@ Swiss style:
 
 On Android, use M3 Expressive components and motion, but keep the same palette and typographic hierarchy.
 
-Android Expressive rule: shapes and shape morphing belong to interactive elements (buttons, toggles, timer, indicators, segmented list rows). Layout stays flat, with 2 dp rules and one red accent. What is in use (material3 1.5):
-- Tab screens use `TabScaffold` (`ui/Common.kt`): a `LargeFlexibleTopAppBar` that collapses on scroll. The activity Scaffold only pads the bottom.
+Swiss Precision (design package `Dial-Swiss-Precision.zip`, decisions in `docs/swiss-precision.md`):
+- Tokens (colours for light, dark and the black brew role; type scale; 8 grid; edges 16/20/24) live in `web/src/app.css` and `ui/Theme.kt` (`Swiss`, `LocalSwiss`). Keep the two in sync by hand.
+- Filled buttons stay dark red `#E10600` with white text in every mode; the lighter reds are for text and graphics. Text and outlined buttons use ink (`inkText()`, `inkOutlined()`), because red text on black falls below 4.5:1.
+- Icons: method glyphs are `icon` paths in `methods.json` (stroke 1.6, round caps, M/L/H/V/Z only); UI icons are `res/drawable/ic_sp_*.xml` (Android) and `web/src/lib/Icon.svelte` (web), from the package's `assets/paths.json`. Filled star/brew are `ic_star_filled`, `ic_brew_filled`.
+- The dose dial and the timer dial are drawn (SVG / Canvas), never images. The dose dial takes only gestures that start on the ring, freezes its range while dragging, quantises from the gesture base and clamps at the ends; below 224 dp/px or with very large text it becomes a linear editor.
+
+Android Expressive rule: shapes and shape morphing belong to interactive elements (buttons, toggles, indicators). Layout stays flat, with 2 dp rules and one red accent. What is in use (material3 1.5):
+- Tab screens use `TabScaffold` (`ui/Common.kt`): a 56 dp bar with the vector mark and search, then a 40/44 title that scrolls away. The activity Scaffold only pads the bottom.
 - Every button passes `shapes = ButtonDefaults.shapes()` and every icon button `IconButtonDefaults.shapes()`, so they morph on press. Keep this on new buttons.
-- Lists use `SegmentedListItem` with `ListItemDefaults.segmentedShapes(index, count)`: recipe rows, My recipes, grinder radio list, method switches.
-- Key numbers use the `*Emphasized` styles defined in `ui/Theme.kt`.
-- Recipe screen:
-  - `CircularWavyProgressIndicator` timer dial (the wave moves only while running).
-  - A large `ToggleButton` Start/Stop that morphs to its checked shape.
-  - `HorizontalFloatingToolbar` (start/stop, jump to steps, share). It hides on scroll via `FloatingToolbarDefaults.floatingToolbarVerticalNestedScroll`, which is a member extension, so call it inside `with(FloatingToolbarDefaults)`.
-  - A ratio `Slider` snapping to 0.1. Its range is 0.6–1.5× the recipe ratio and stays above absorption.
-  - `SplitButtonLayout` save: the main button saves and opens My recipes; the menu offers save-and-stay.
-  - `PredictiveBackHandler` scales the screen with the back gesture.
-  - Haptics on timer toggle and save.
+- Recipe screen: `DialControl`, summary rows (`Kv`), `SplitButtonLayout` save, share, `PredictiveBackHandler`, a bottom "Start brewing" button (moves into the document while the keyboard is open). Haptics on start, favourite and save; dial ticks at most every 80 ms.
 - My recipes: `ContainedLoadingIndicator` while import/export runs on `Dispatchers.IO`. The web must work in light and dark mode (`prefers-color-scheme`).
 
 ## Brand and release
@@ -273,9 +275,9 @@ How the server is set up:
 ## Status / not done yet
 
 Things that are not built or not verified yet:
-- The web UI was checked in headless Chrome over CDP (recipe, water, mine, storage recovery, import). Small viewports, light mode and offline mode are still unchecked.
+- The web UI was checked in headless Chrome over CDP, including 320×568 to 1440×900, light/dark, 200 % text and offline under `/coffeecalculator/` (Swiss Precision QA, 2026-12-18). Installed standalone mode and a real phone browser are still unchecked.
 - Lance Hedrick YouTube transcripts were not pulled. Use the `youtube-transcriber` skill to confirm the soup timings.
-- The Android timer runs only while the process lives (`START_NOT_STICKY`). There is no restore after process death.
+- The Android session is restored after process death (same boot) and offered for recovery after a reboot. TalkBack and the system document picker were not exercised on hardware.
 - No Bluetooth scale (out of scope for v1).
 - Google Play needs: a developer account (user-side), release signing config, store listing and the `specialUse` declaration.
 - Local Git object format is SHA-1 (GitHub Actions checkout fails on SHA-256 repos).

@@ -195,7 +195,7 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
             }
         }
         if (f is Frame.Running) Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(colors = inkOutlined(), 
+            OutlinedButton(colors = inkOutlined(),
                 onClick = { haptic.performHapticFeedback(HapticFeedbackType.ToggleOn); if (paused) TimerState.resume() else TimerState.pause() },
                 shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight),
                 border = androidx.compose.foundation.BorderStroke(2.dp, c.ink),
