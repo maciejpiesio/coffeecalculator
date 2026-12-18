@@ -137,4 +137,9 @@
     <string name="move_up">Przesuń wyżej</string>
     <string name="move_down">Przesuń niżej</string>
     <string name="drag_hint">Przeciągnij uchwyt lub użyj strzałek.</string>
+    <string name="appearance">Wygląd</string>
+    <string name="theme_light">Jasny</string>
+    <string name="theme_dark">Ciemny</string>
+    <string name="palette">Paleta</string>
+    <string name="palette_swiss">Swiss (domyślna)</string>
 </resources>

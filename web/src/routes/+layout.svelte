@@ -22,6 +22,18 @@
   let { children } = $props();
   const nav: [string, Key, IconName][] = [['/', 'brew', 'brew'], ['/water', 'water', 'water'], ['/mine', 'mine', 'mine'], ['/settings', 'settings', 'settings']];
   $effect(() => { document.documentElement.lang = settings.lang; });
+  // Appearance: data-theme pins color-scheme (light-dark() tokens in app.css), data-palette picks a base16 palette.
+  $effect(() => {
+    const root = document.documentElement;
+    if (settings.theme === 'system') delete root.dataset.theme; else root.dataset.theme = settings.theme;
+    if (settings.palette === 'swiss') delete root.dataset.palette; else root.dataset.palette = settings.palette;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const sync = () => meta?.setAttribute('content', getComputedStyle(root).backgroundColor);
+    sync();
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  });
   const L = $derived(settings.lang);
   const recipe = $derived(page.url.pathname === resolve('/recipe'));
   const current = (href: string) => page.url.pathname === resolve(href as '/');

@@ -367,6 +367,14 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
             ResumeRow()
             ScreenTitle(stringResource(R.string.settings))
             Section(stringResource(R.string.language)) { LanguageChoice() }
+            Section(stringResource(R.string.appearance)) {
+                ThemeChoice(state)
+                Column(Modifier.padding(top = 16.dp)) { PaletteChoice(state) }
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.dynamic_color), Modifier.weight(1f), style = Swiss.row, color = c.ink)
+                    Switch(state.dynamicColor, state::updateDynamicColor)
+                }
+            }
             Section(stringResource(R.string.units)) { UnitsChoice(state) }
             Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
             Section(stringResource(R.string.grinder)) { GrinderList(state) }
@@ -391,12 +399,6 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
                 }
             }
             Section(stringResource(R.string.methods)) { Hint(stringResource(R.string.methods_hint)); MethodList(state) }
-            Section {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.dynamic_color), Modifier.weight(1f), style = Swiss.row, color = c.ink)
-                    Switch(state.dynamicColor, state::updateDynamicColor)
-                }
-            }
             Section(stringResource(R.string.licenses)) {
                 TextButton(colors = inkText(), onClick = { license = !license }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.font_license)) }
                 if (license) {

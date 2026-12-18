@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
         Launch.handle(intent)
         // A session restored after process death keeps its foreground service and Live Update.
         TimerService.sync(this)
-        setContent { CoffeeTheme(dynamic = state.dynamicColor) { Root(state) } }
+        setContent { CoffeeTheme(dynamic = state.dynamicColor, palette = state.palette) { Root(state) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -241,7 +241,7 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
 
     // The session covers the app on black; Back hides it and the resume row brings it back.
     AnimatedVisibility(session, enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
-        CoffeeTheme(dynamic = false, brew = true) {
+        CoffeeTheme(dynamic = false, palette = state.palette, brew = true) {
             SessionScreen(state,
                 onRepeat = { id -> while (stack.size > 1) stack.removeAt(stack.lastIndex); if (stack.first() != Dest.Brew) tab(Dest.Brew); open(Dest.Recipe(id, restore = true)) },
                 onDone = { tab(Dest.Brew) })

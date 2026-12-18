@@ -32,6 +32,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
@@ -235,4 +241,41 @@ fun NumberField(label: String, value: Double, onValue: (Double) -> Unit, modifie
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier.fillMaxWidth(),
     )
+}
+
+/** Read-only dropdown (exposed menu) for one choice from a list; [detail] adds a second line under each option and under the field. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> Dropdown(
+    label: String?, options: List<T>, selected: T, name: (T) -> String, onSelect: (T) -> Unit,
+    detail: ((T) -> String)? = null, leading: (@Composable (T) -> Unit)? = null,
+) {
+    var open by remember { mutableStateOf(false) }
+    val c = LocalSwiss.current
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
+        OutlinedTextField(
+            value = name(selected), onValueChange = {}, readOnly = true, singleLine = true,
+            label = if (label != null) { { Text(label) } } else null, textStyle = Swiss.row,
+            leadingIcon = if (leading != null) { { leading(selected) } } else null,
+            supportingText = if (detail != null) { { Text(detail(selected)) } } else null,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = c.bg) {
+            options.forEach { o ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(name(o), style = Swiss.row, color = c.ink)
+                            if (detail != null) Text(detail(o), style = Swiss.caption, color = c.secondary)
+                        }
+                    },
+                    leadingIcon = if (leading != null) { { leading(o) } } else null,
+                    trailingIcon = if (o == selected) { { Icon(painterResource(R.drawable.ic_sp_check), null, tint = c.accent) } } else null,
+                    onClick = { onSelect(o); open = false },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                )
+            }
+        }
+    }
 }
