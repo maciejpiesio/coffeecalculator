@@ -12,6 +12,7 @@ import app.coffeecalc.domain.angleFor
 import app.coffeecalc.domain.fmtClock
 import app.coffeecalc.domain.frame
 import app.coffeecalc.domain.normalize
+import app.coffeecalc.domain.ratio
 import app.coffeecalc.domain.pointerAngle
 import app.coffeecalc.domain.search
 import app.coffeecalc.domain.stepTarget
@@ -187,5 +188,53 @@ class SessionTest {
             for (a in angles.drop(1)) value = drag.move(a)
             assertEquals(c["id"].toString(), c.n("expect"), value, 1e-9)
         }
+    }
+
+    @Test fun acceptanceB01toB10() {
+        val qa = vectors("test-vectors/qa.json")
+        for (c in qa.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val original = catalog.brew.recipes.first { it.id == c.getValue("recipe").jsonPrimitive.content }
+            val k = c["kasuya"]?.jsonArray?.map { it.jsonPrimitive.int }
+            val base = if (k != null) app.coffeecalc.domain.kasuya(original, k[0], k[1], k[2]) else original
+            val mode = app.coffeecalc.domain.Mode.valueOf(c.getValue("mode").jsonPrimitive.content.uppercase())
+            val res = app.coffeecalc.domain.brewCup(base, mode, c.getValue("value").jsonPrimitive.double, base.ratio, catalog.method(base.method).absorption)
+            val s = app.coffeecalc.domain.scaleTo(base, res)
+            val id = c.getValue("id").jsonPrimitive.content
+            for ((key, e) in c.getValue("expect").jsonObject) {
+                val msg = "$id $key"
+                when (key) {
+                    "water" -> assertEquals(msg, e.jsonPrimitive.double, res.water, 1e-9)
+                    "dose" -> assertEquals(msg, e.jsonPrimitive.double, res.dose, 1e-9)
+                    "beverage" -> assertEquals(msg, e.jsonPrimitive.double, res.beverage, 1e-9)
+                    "tempC" -> assertEquals(msg, e.jsonPrimitive.double, s.tempC, 1e-9)
+                    "timeSec" -> assertEquals(msg, e.jsonPrimitive.int, s.timeSec)
+                    "ice" -> assertEquals(msg, e.jsonPrimitive.double, s.ice!!, 1e-9)
+                    "bypass" -> assertEquals(msg, e.jsonPrimitive.double, s.bypass!!, 1e-9)
+                    "targetYield" -> assertEquals(msg, e.jsonPrimitive.double, s.targetYield!!, 1e-9)
+                    "blocked" -> assertEquals(msg, e.jsonPrimitive.content.toBoolean(), app.coffeecalc.domain.exceedsCapacity(base, res.water))
+                    "targets" -> assertEquals(msg, e.toList(), s.steps.mapNotNull { it.to })
+                    "ats" -> assertEquals(msg, e.jsonArray.map { it.jsonPrimitive.int }, s.steps.map { it.at })
+                    else -> error(msg)
+                }
+            }
+        }
+        for (p in qa.getValue("parse").jsonArray) assertEquals(p.toString(), p.jsonArray[1].jsonPrimitive.doubleOrNull, app.coffeecalc.domain.parseDecimal(p.jsonArray[0].jsonPrimitive.content))
+        for (v in qa.getValue("invalid").jsonArray) assertTrue(!app.coffeecalc.domain.validBrew(v.jsonPrimitive.content.toDouble(), 16.0, 2.0))
+        var g = 20.0
+        repeat(10) { g = app.coffeecalc.domain.toGrams(app.coffeecalc.domain.fromGrams(g, Units.IMPERIAL), Units.IMPERIAL) }
+        assertEquals(20.0, g, 1e-9)
+    }
+
+    @Test fun restoreAfterRebootPausesAndAsks() {
+        val s = Session.begin(catalog.brew.recipes[0], 1_000, "x")
+        val same = app.coffeecalc.domain.restoreSession(app.coffeecalc.domain.StoredSession(s, 5), 5, 60_000)
+        assertEquals(app.coffeecalc.domain.Status.RUNNING, same.first.status); assertEquals(false, same.second)
+        val rebooted = app.coffeecalc.domain.restoreSession(app.coffeecalc.domain.StoredSession(s, 5), 6, 500)
+        assertEquals(app.coffeecalc.domain.Status.PAUSED, rebooted.first.status); assertEquals(true, rebooted.second)
+        val json = app.coffeecalc.domain.json
+        val back = json.decodeFromString<app.coffeecalc.domain.StoredSession>(json.encodeToString(app.coffeecalc.domain.StoredSession(s, 5)))
+        assertEquals(s, back.session)
+        assertTrue(!app.coffeecalc.domain.Last("x", "dose", 0.0).valid())
+        assertTrue(app.coffeecalc.domain.Last("x", "water", 300.0, null, app.coffeecalc.domain.Kasuya(50, 2, 93)).valid())
     }
 }

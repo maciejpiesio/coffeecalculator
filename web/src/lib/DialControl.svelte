@@ -1,5 +1,6 @@
 <script lang="ts">
   import { angleFor, dialRange, pointerAngle, quantize, Drag } from './dial';
+  import { parseDecimal } from './brew';
   import Icon from './Icon.svelte';
   import { fmt } from './units';
   /** value/base/step are in display units (g or oz). onvalue gets valid numbers only; oninvalid reports a bad typed value. */
@@ -55,8 +56,8 @@
   function openEdit() { text = fmt(value, decimals).replace(/\s/g, ''); editing = true; queueMicrotask(() => input?.select()); }
   function typed(t: string) {
     text = t;
-    const v = Number(t.replace(',', '.').trim());
-    const ok = t.trim() !== '' && Number.isFinite(v) && v > 0;
+    const v = parseDecimal(t);
+    const ok = v !== null && Number.isFinite(v) && v > 0;
     oninvalid(!ok);
     if (ok) onvalue(Number(v.toFixed(decimals)));
   }

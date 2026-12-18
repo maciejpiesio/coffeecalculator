@@ -90,3 +90,29 @@ describe('search and dial vectors', () => {
     expect(v).toBeCloseTo(c.expect, 6);
   });
 });
+
+import QA from '../../../shared/test-vectors/qa.json';
+import { brewCup, kasuya, scaleTo, ratioOf, exceedsCapacity, parseDecimal, validBrew } from './brew';
+import { fromGrams, toGrams } from './units';
+describe('acceptance B01-B10 (QA.md)', () => {
+  it.each(QA.cases as any[])('$id', (c) => {
+    const original = recipes.find(r => r.id === c.recipe)!;
+    const base = c.kasuya ? kasuya(original, c.kasuya[0], c.kasuya[1], c.kasuya[2]) : original;
+    const m = methods.find(x => x.id === base.method)!;
+    const res = brewCup(base, c.mode, c.value, ratioOf(base), m.absorption);
+    const s = scaleTo(base, res);
+    const got: Record<string, unknown> = { water: res.water, dose: res.dose, beverage: res.beverage, tempC: s.tempC, timeSec: s.timeSec,
+      ice: s.ice, bypass: s.bypass, targetYield: s.targetYield, blocked: exceedsCapacity(base, res.water),
+      targets: s.steps.filter(x => x.to != null).map(x => x.to), ats: s.steps.map(x => x.at) };
+    for (const [k, v] of Object.entries(c.expect)) expect(got[k], k).toEqual(v);
+  });
+  it.each(QA.parse as [string, number | null][])('parse "%s"', (t, v) => expect(parseDecimal(t)).toBe(v));
+  it('B09 zero, negative and non-finite values never validate', () => {
+    for (const v of QA.invalid) expect(validBrew(Number(v), 16, 2)).toBe(false);
+  });
+  it('B10 ten g/oz toggles keep the canonical mass', () => {
+    let g = 20;
+    for (let i = 0; i < 10; i++) g = toGrams(fromGrams(g, 'imperial'), 'imperial');
+    expect(g).toBeCloseTo(20, 9);
+  });
+});

@@ -61,6 +61,7 @@ import app.coffeecalc.domain.Drag
 import app.coffeecalc.domain.angleFor
 import app.coffeecalc.domain.dialRange
 import app.coffeecalc.domain.num
+import app.coffeecalc.domain.parseDecimal
 import app.coffeecalc.domain.pointerAngle
 import app.coffeecalc.domain.quantize
 import kotlin.math.abs
@@ -155,7 +156,7 @@ fun DialControl(
                     BasicTextField(
                         text, { t ->
                             text = t
-                            val v = t.trim().replace(',', '.').toDoubleOrNull()
+                            val v = parseDecimal(t)
                             val ok = v != null && v.isFinite() && v > 0
                             onInvalid(!ok)
                             if (ok) onValue(quantize(v!!, 0.0, step))

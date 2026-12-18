@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { recipes, methodById, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
-  import { brewCup, kasuya, scaleTo, validBrew, ratioOf, grindSetting, type Mode } from '#lib/brew.ts';
+  import { brewCup, kasuya, scaleTo, validBrew, ratioOf, grindSetting, exceedsCapacity, parseDecimal, type Mode } from '#lib/brew.ts';
   import { settings, mine, saveRecipes } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
@@ -28,7 +28,7 @@
   let mode: Mode = $state(restore?.mode ?? 'dose');
   const shownRatio = original ? Math.round(ratioOf(original) * 10) / 10 : 16;
   let ratioText = $state(fmt(restore?.ratio ?? shownRatio, 1).replace(/\s/g, ''));
-  const ratioNum = $derived(Number(ratioText.replace(',', '.')));
+  const ratioNum = $derived(parseDecimal(ratioText) ?? NaN);
   // The field shows 1 decimal; while it still holds the recipe's value, compute with the exact ratio (30 g → 500 g, not 501 g).
   const r = $derived(base && ratioNum === shownRatio ? ratioOf(base) : ratioNum);
   // Canonical grams of the controlled field; units only change the presentation.
@@ -37,7 +37,7 @@
 
   const res = $derived(base ? brewCup(base, mode, valueG, r, absorption) : { dose: 0, water: 0, beverage: 0 });
   const valid = $derived(!badText && res.dose > 0 && res.water > 0 && validBrew(valueG, r, absorption));
-  const overCapacity = $derived(valid && base?.maxWater != null && res.water > base.maxWater);
+  const overCapacity = $derived(valid && !!base && exceedsCapacity(base, res.water));
   const outOfRange = $derived(valid && base && (res.dose < (base.minDose ?? 0) || res.dose > (base.maxDose ?? Infinity)));
   const canStart = $derived(valid && !overCapacity);
   const scaled = $derived(base && valid ? scaleTo(base, res) : base);

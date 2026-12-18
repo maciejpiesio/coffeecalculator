@@ -15,8 +15,6 @@
     <string name="grind">Mielenie</string>
     <string name="time">Czas</string>
     <string name="steps">Kroki</string>
-    <string name="start">Start</string>
-    <string name="stop">Stop</string>
     <string name="source">Źródło</string>
     <string name="unverified">Do sprawdzenia</string>
     <string name="unverified_long">Wartości nie zweryfikowane ze źródłem. Traktuj jako punkt startowy.</string>
@@ -42,14 +40,12 @@
     <string name="ppm_note">GH i KH w ppm jako CaCO3</string>
     <string name="hardness_conc">Twardość (sól Epsom)</string>
     <string name="buffer_conc">Bufor (soda oczyszczona)</string>
-    <string name="from">Licz od</string>
     <string name="timer_channel">Timer parzenia</string>
     <string name="widget_desc">Ostatni przepis pod ręką</string>
     <string name="back">Wstecz</string>
     <string name="system">Systemowy</string>
     <string name="methods">Metody parzenia</string>
     <string name="methods_hint">Ukryte metody znikają z listy Parzenie.</string>
-    <string name="all_hidden">Wszystkie metody są ukryte. Włącz je w Ustawieniach.</string>
     <string name="show_onboarding">Pokaż wprowadzenie</string>
     <string name="ob_welcome_title">Kawa,\nodmierzona.</string>
     <string name="ob_welcome_body">Proporcje ze znanych przepisów i woda DIY do kawy. Ustaw najważniejsze rzeczy w czterech krokach.</string>
@@ -64,7 +60,6 @@
     <string name="skip">Pomiń</string>
     <string name="start_brewing">Zaczynamy</string>
     <string name="share">Udostępnij</string>
-    <string name="jump_steps">Przejdź do kroków</string>
     <string name="save_more">Więcej opcji zapisu</string>
     <string name="save_stay">Zapisz i zostań tutaj</string>
     <string name="save_open">Zapisz i otwórz Moje</string>
@@ -129,8 +124,6 @@
     <string name="concentrate">Koncentrat</string>
     <string name="licenses">Licencje</string>
     <string name="font_license">Inter (SIL Open Font License 1.1)</string>
-    <string name="pour">Nalewanie</string>
-    <string name="saved_to_mine">Zapisano w Moje</string>
     <plurals name="recipes_n">
         <item quantity="one">%d przepis</item>
         <item quantity="few">%d przepisy</item>

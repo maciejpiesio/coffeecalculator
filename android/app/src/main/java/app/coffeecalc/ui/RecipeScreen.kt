@@ -95,6 +95,8 @@ import app.coffeecalc.domain.scaleTo
 import app.coffeecalc.domain.suggestUrl
 import app.coffeecalc.domain.toGrams
 import app.coffeecalc.domain.validBrew
+import app.coffeecalc.domain.exceedsCapacity
+import app.coffeecalc.domain.parseDecimal
 import app.coffeecalc.timer.TimerState
 import app.coffeecalc.widget.BrewWidget
 import kotlin.coroutines.cancellation.CancellationException
@@ -128,7 +130,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     var mode by rememberSaveable(id) { mutableStateOf(last?.brewMode ?: Mode.DOSE) }
     val shownRatio = (original.ratio * 10).roundToInt() / 10.0
     var ratioText by rememberSaveable(id) { mutableStateOf(num(last?.ratio ?: shownRatio, 1)) }
-    val ratioNum = ratioText.trim().replace(',', '.').toDoubleOrNull() ?: Double.NaN
+    val ratioNum = parseDecimal(ratioText) ?: Double.NaN
     // The field shows 1 decimal; while it still holds the recipe's value, compute with the exact ratio (30 g → 500 g, not 501 g).
     val r = if (ratioNum == shownRatio) base.ratio else ratioNum
     // Canonical grams of the controlled field; units change only the presentation.
@@ -136,7 +138,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     var badText by remember { mutableStateOf(false) }
     val res = brewCup(base, mode, valueG, r, method.absorption)
     val valid = !badText && res.dose > 0 && res.water > 0 && validBrew(valueG, r, method.absorption)
-    val overCapacity = valid && base.maxWater != null && res.water > base.maxWater
+    val overCapacity = valid && exceedsCapacity(base, res.water)
     val outOfRange = valid && (res.dose < (base.minDose ?: 0.0) || res.dose > (base.maxDose ?: Double.MAX_VALUE))
     val canStart = valid && !overCapacity
     val scaled = if (valid) scaleTo(base, res) else base
@@ -268,10 +270,12 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     (g?.let { " · ${it.name}: ${grindSetting(base.grindUm[0], it.umPerStep)}–${grindSetting(base.grindUm[1], it.umPerStep)} ${it.unit.of(l)}" } ?: ""))
 
             Section(stringResource(R.string.steps)) {
+                // Columns grow with the system font size, so times and masses never wrap at 200 %.
+                val fs = LocalDensity.current.fontScale
                 scaled.steps.forEach { s ->
                     Row(Modifier.padding(vertical = 12.dp)) {
-                        Text(fmtTime(s.at), Modifier.width(56.dp), style = Swiss.row, color = c.ink)
-                        Text(s.to?.let { fmtMass(it, u) } ?: "", Modifier.width(80.dp), style = Swiss.row, color = c.ink)
+                        Text(fmtTime(s.at), Modifier.width(56.dp * fs), style = Swiss.row, color = c.ink, softWrap = false)
+                        Text(s.to?.let { fmtMass(it, u) } ?: "", Modifier.width(80.dp * fs), style = Swiss.row, color = c.ink, softWrap = false)
                         Text(instruction(s), style = Swiss.body, color = c.ink)
                     }
                     Hair()

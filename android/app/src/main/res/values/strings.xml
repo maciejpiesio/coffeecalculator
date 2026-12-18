@@ -15,8 +15,6 @@
     <string name="grind">Grind</string>
     <string name="time">Time</string>
     <string name="steps">Steps</string>
-    <string name="start">Start timer</string>
-    <string name="stop">Stop</string>
     <string name="source">Source</string>
     <string name="unverified">Unverified</string>
     <string name="unverified_long">Values not verified against the source. Treat as a starting point.</string>
@@ -42,14 +40,12 @@
     <string name="ppm_note">GH and KH in ppm as CaCO3</string>
     <string name="hardness_conc">Hardness (Epsom salt)</string>
     <string name="buffer_conc">Buffer (baking soda)</string>
-    <string name="from">Calculate from</string>
     <string name="timer_channel">Brew timer</string>
     <string name="widget_desc">Your last recipe, one tap away</string>
     <string name="back">Back</string>
     <string name="system">System</string>
     <string name="methods">Brew methods</string>
     <string name="methods_hint">Hidden methods disappear from the Brew list.</string>
-    <string name="all_hidden">All methods are hidden. Show them in Settings.</string>
     <string name="show_onboarding">Show introduction</string>
     <string name="ob_welcome_title">Coffee,\nmeasured.</string>
     <string name="ob_welcome_body">Brew ratios from well-known recipes and DIY water for your coffee. Set up the essentials in four steps.</string>
@@ -64,7 +60,6 @@
     <string name="skip">Skip</string>
     <string name="start_brewing">Start brewing</string>
     <string name="share">Share</string>
-    <string name="jump_steps">Go to steps</string>
     <string name="save_more">More save options</string>
     <string name="save_stay">Save and stay here</string>
     <string name="save_open">Save and open My recipes</string>
@@ -129,8 +124,6 @@
     <string name="concentrate">Concentrate</string>
     <string name="licenses">Licences</string>
     <string name="font_license">Inter (SIL Open Font License 1.1)</string>
-    <string name="pour">Pour</string>
-    <string name="saved_to_mine">Saved to Mine</string>
     <plurals name="recipes_n">
         <item quantity="one">%d recipe</item>
         <item quantity="other">%d recipes</item>
