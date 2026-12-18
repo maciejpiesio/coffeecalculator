@@ -78,7 +78,7 @@ fun MethodList(state: AppState) {
     val allShown = state.hiddenMethods.isEmpty()
     Column {
         // One button flips the whole list: hide all when everything is shown, otherwise show all.
-        OutlinedButton(
+        OutlinedButton(colors = inkOutlined(), 
             onClick = { state.updateHidden(if (allShown) list.map { it.id }.toSet() else emptySet()) },
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier.padding(bottom = 12.dp),

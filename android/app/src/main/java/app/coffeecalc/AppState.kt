@@ -14,6 +14,12 @@ import app.coffeecalc.domain.json
 import app.coffeecalc.domain.valid
 import app.coffeecalc.domain.COMMUNITY_URL
 import app.coffeecalc.domain.parseCommunity
+import app.coffeecalc.domain.Last
+import app.coffeecalc.domain.Session
+import app.coffeecalc.domain.StoredSession
+import app.coffeecalc.domain.SwissPrefs
+import app.coffeecalc.domain.restoreSession
+import app.coffeecalc.timer.TimerState
 
 enum class Hardness { PPM, DH, GPG }
 
@@ -141,10 +147,54 @@ class AppState(private val context: Context) {
     fun recipe(id: String) = catalog.brew.recipes.firstOrNull { it.id == id } ?: mine.firstOrNull { it.id == id }
         ?: community.firstOrNull { it.id == id }
 
-    /** Last opened recipe, shown by the home screen widget. */
+    /** Last opened recipe, shown by the home screen widget. Opening counts here; "Recent" on Home uses [last] (started). */
     var lastRecipeId: String?
         get() = prefs.getString("last", null)
         set(v) = prefs.edit { putString("last", v) }
+
+    // Swiss Precision state in its own versioned key: damage here never touches "mine" or the settings.
+    private val swissPrefs: SwissPrefs = run {
+        val raw = prefs.getString("swiss.v1", null) ?: return@run SwissPrefs()
+        runCatching { json.decodeFromString<SwissPrefs>(raw).takeIf { it.valid() } }.getOrNull() ?: run {
+            storageError = true
+            prefs.edit().putString("swiss.v1.damaged.${System.currentTimeMillis()}", raw).remove("swiss.v1").commit()
+            SwissPrefs()
+        }
+    }
+    var favorites by mutableStateOf(swissPrefs.favorites.distinct())
+        private set
+    var last by mutableStateOf(swissPrefs.last)
+        private set
+    private fun saveSwiss() {
+        val ok = !blocked && runCatching { prefs.edit().putString("swiss.v1", json.encodeToString(SwissPrefs(1, favorites, last))).commit() }.getOrDefault(false)
+        if (!ok) storageError = true // keeps working in memory
+    }
+    fun isFavorite(id: String) = id in favorites
+    fun toggleFavorite(id: String) { favorites = if (id in favorites) favorites - id else favorites + id; saveSwiss() }
+    fun recordStart(l: Last) { last = l; saveSwiss() }
+    /** Recipes still available now (catalog, mine, community when on); a deleted copy is skipped, not shown as a dead link. */
+    fun available(id: String) = catalog.brew.recipes.firstOrNull { it.id == id } ?: mine.firstOrNull { it.id == id } ?: communityVisible.firstOrNull { it.id == id }
+
+    private val boot get() = android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0)
+    fun storeSession(s: Session?) {
+        val ok = !blocked && runCatching {
+            prefs.edit().apply { if (s == null) remove("swiss.v1.session") else putString("swiss.v1.session", json.encodeToString(StoredSession(s, boot))) }.commit()
+        }.getOrDefault(false)
+        if (!ok) storageError = true
+    }
+
+    init {
+        // Restore a session that survived process death; after a reboot it comes back paused and the user decides.
+        prefs.getString("swiss.v1.session", null)?.let { raw ->
+            val stored = runCatching { json.decodeFromString<StoredSession>(raw).takeIf { it.session.valid(catalog.brew.methods) } }.getOrNull()
+            if (stored == null) { storageError = true; prefs.edit().putString("swiss.v1.session.damaged.${System.currentTimeMillis()}", raw).remove("swiss.v1.session").commit() }
+            else {
+                val (s, recovered) = restoreSession(stored, boot, android.os.SystemClock.elapsedRealtime())
+                TimerState.attach(context, s, recovered, ::storeSession)
+            }
+        }
+        if (!TimerState.attached) TimerState.attach(context, null, false, ::storeSession)
+    }
 
     companion object {
         @Volatile private var instance: AppState? = null

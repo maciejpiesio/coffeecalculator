@@ -6,7 +6,8 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
-import androidx.glance.action.actionStartActivity
+import android.content.Intent
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -25,8 +26,10 @@ import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ratio
 
-/** Home screen widget: last opened recipe with dose, water and ratio. Tap opens the app. */
+/** Home screen widget: last opened recipe with dose, water and ratio. Tap opens that recipe. */
 class BrewWidget : GlanceAppWidget() {
+    companion object { const val EXTRA_RECIPE = "recipe_id" }
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val state = AppState.get(context)
         val r = state.lastRecipeId?.let(state::recipe)
@@ -35,7 +38,9 @@ class BrewWidget : GlanceAppWidget() {
             GlanceTheme {
                 Column(
                     GlanceModifier.fillMaxSize().background(GlanceTheme.colors.surface).padding(16.dp)
-                        .clickable(actionStartActivity<MainActivity>()),
+                        // Opens the recipe itself; without one, just the app.
+                        .clickable(actionStartActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            .also { i -> r?.let { i.putExtra(EXTRA_RECIPE, it.id) } })),
                 ) {
                     Text(
                         r?.let { if (pl) it.name.pl else it.name.en } ?: context.getString(R.string.app_name),

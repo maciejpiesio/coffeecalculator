@@ -1,6 +1,32 @@
 package app.coffeecalc
 
 import android.os.Bundle
+import android.content.Intent
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ShortNavigationBarItemDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.unit.sp
+import app.coffeecalc.timer.TimerService
+import app.coffeecalc.timer.TimerState
+import app.coffeecalc.ui.AllMethodsScreen
+import app.coffeecalc.ui.LocalOpenSearch
+import app.coffeecalc.ui.LocalSwiss
+import app.coffeecalc.ui.MethodScreen
+import app.coffeecalc.ui.SearchScreen
+import app.coffeecalc.ui.SessionScreen
+import app.coffeecalc.ui.Swiss
+import app.coffeecalc.ui.inkText
+import app.coffeecalc.widget.BrewWidget
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
@@ -53,7 +79,20 @@ sealed interface Dest {
     data object Water : Dest
     data object Mine : Dest
     data object Settings : Dest
-    data class Recipe(val id: String) : Dest
+    data object Search : Dest
+    data object AllMethods : Dest
+    data class Method(val id: String) : Dest
+    data class Recipe(val id: String, val restore: Boolean = false) : Dest
+}
+
+/** Pending request from an intent: the widget opens a recipe, the notification opens the session. */
+object Launch {
+    var recipe by mutableStateOf<String?>(null)
+    fun handle(i: Intent?) {
+        if (i == null) return
+        i.getStringExtra(BrewWidget.EXTRA_RECIPE)?.let { recipe = it }
+        if (i.getBooleanExtra(TimerService.EXTRA_OPEN_SESSION, false) && TimerState.session != null) TimerState.visible = true
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -62,7 +101,15 @@ class MainActivity : ComponentActivity() {
         holdSplash()
         enableEdgeToEdge()
         val state = AppState.get(this)
+        Launch.handle(intent)
+        // A session restored after process death keeps its foreground service and Live Update.
+        TimerService.sync(this)
         setContent { CoffeeTheme(dynamic = state.dynamicColor) { Root(state) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Launch.handle(intent)
     }
 
     /** Keeps the splash until the 1000 ms dial animation has played, then zooms and fades it out in 500 ms (1.5 s in total). */
@@ -107,72 +154,114 @@ fun Root(state: AppState) {
 fun App(state: AppState, onOnboarding: () -> Unit) {
     // Opt-in only: refreshCommunity() returns at once unless community recipes are turned on (and a day has passed).
     LaunchedEffect(state.communityEnabled) { state.refreshCommunity() }
-    val stack = remember { mutableStateListOf<Dest>(Dest.Brew) }
+    // Saveable: rotation and other configuration changes keep the screen the user is on.
+    val stack = rememberSaveable(saver = DestSaver) { mutableStateListOf<Dest>(Dest.Brew) }
     val top = stack.last()
     BackHandler(stack.size > 1) { stack.removeAt(stack.lastIndex) }
     fun open(d: Dest) = stack.add(d)
     fun tab(d: Dest) { stack.clear(); stack.add(d) }
+    // Lists and the query live here, so returning from a recipe keeps position and text.
+    val home = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val methodLists = remember { mutableMapOf<String, LazyListState>() }
+    val allList = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val searchList = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    var query by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(Launch.recipe) { Launch.recipe?.let { id -> if (state.recipe(id) != null) open(Dest.Recipe(id)); Launch.recipe = null } }
 
     val tabs = listOf(
-        Triple(Dest.Brew, R.string.brew, R.drawable.ic_brew),
-        Triple(Dest.Water, R.string.water, R.drawable.ic_water),
-        Triple(Dest.Mine, R.string.mine, R.drawable.ic_mine),
-        Triple(Dest.Settings, R.string.settings, R.drawable.ic_settings),
+        Triple(Dest.Brew, R.string.brew, R.drawable.ic_sp_brew),
+        Triple(Dest.Water, R.string.water, R.drawable.ic_sp_water),
+        Triple(Dest.Mine, R.string.mine, R.drawable.ic_sp_mine),
+        Triple(Dest.Settings, R.string.settings, R.drawable.ic_sp_settings),
     )
+    val session = TimerState.visible && TimerState.session != null
+    val c = LocalSwiss.current
+    CompositionLocalProvider(LocalOpenSearch provides { if (stack.last() != Dest.Search) { if (stack.first() != Dest.Brew) tab(Dest.Brew); open(Dest.Search) } }) {
     Scaffold(
+        containerColor = c.bg,
+        contentWindowInsets = WindowInsets(0),
         bottomBar = {
             val motion = MaterialTheme.motionScheme
             AnimatedVisibility(
-                top !is Dest.Recipe,
+                top !is Dest.Recipe && !session,
                 enter = slideInVertically(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()),
                 exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec()),
-            ) { ShortNavigationBar {
-                tabs.forEach { (d, label, icon) ->
-                    ShortNavigationBarItem(
-                        selected = stack.first() == d,
-                        onClick = { tab(d) },
-                        icon = { Icon(painterResource(icon), contentDescription = null) },
-                        label = { Text(stringResource(label)) },
-                    )
+            ) {
+                Column {
+                    HorizontalDivider(thickness = Swiss.rule, color = c.ink)
+                    ShortNavigationBar(containerColor = c.bg, modifier = Modifier.heightIn(min = Swiss.nav)) {
+                        tabs.forEach { (d, label, icon) ->
+                            val selected = stack.first() == d
+                            ShortNavigationBarItem(
+                                selected = selected,
+                                onClick = { tab(d) },
+                                icon = { Icon(painterResource(if (selected && d == Dest.Brew) R.drawable.ic_brew_filled else icon), contentDescription = null) },
+                                label = { Text(stringResource(label), style = Swiss.label.copy(letterSpacing = 0.sp)) },
+                                // selected icon, selected text, indicator (none: colour and weight mark the tab), unselected icon/text, disabled.
+                                colors = ShortNavigationBarItemDefaults.colors(
+                                    selectedIconColor = c.accent, selectedTextColorTopIconPosition = c.accent, selectedTextColorStartIconPosition = c.accent,
+                                    selectedIndicatorColor = c.bg, unselectedIconColor = c.ink, unselectedTextColor = c.ink,
+                                ),
+                            )
+                        }
+                    }
                 }
-            } }
+            }
         },
     ) { pad ->
         val motion = MaterialTheme.motionScheme
-        // Each screen draws its own top app bar (with status bar insets); only the bottom bar padding comes from here.
-        AnimatedContent(top, Modifier.padding(bottom = pad.calculateBottomPadding()), label = "nav", transitionSpec = {
-            // Expressive springs from the theme's MotionScheme: they overshoot slightly and follow the gesture's direction.
-            val spatial = motion.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
-            val scale = motion.defaultSpatialSpec<Float>()
-            val fadeIn = fadeIn(motion.defaultEffectsSpec())
-            val fadeOut = fadeOut(motion.fastEffectsSpec())
+        // Each screen pads for the status bar itself; only the bottom bar padding comes from here.
+        AnimatedContent(top, Modifier.padding(bottom = pad.calculateBottomPadding()).background(c.bg), label = "nav", transitionSpec = {
+            // Short, functional transitions: open 200 ms, fade 120 ms (system animation scale applies).
             val from = initialState; val to = targetState
+            val push = to is Dest.Recipe || to is Dest.Method || to is Dest.AllMethods || to is Dest.Search
+            val pop = from is Dest.Recipe || from is Dest.Method || from is Dest.AllMethods || from is Dest.Search
             when {
-                // Push: the recipe slides in over the list, which drifts back and shrinks a little.
-                to is Dest.Recipe && from !is Dest.Recipe ->
-                    (slideInHorizontally(spatial) { it } + fadeIn) togetherWith
-                        (slideOutHorizontally(spatial) { -it / 4 } + scaleOut(scale, 0.94f) + fadeOut)
-                // Pop: the reverse.
-                from is Dest.Recipe && to !is Dest.Recipe ->
-                    (slideInHorizontally(spatial) { -it / 4 } + scaleIn(scale, 0.94f) + fadeIn) togetherWith
-                        (slideOutHorizontally(spatial) { it } + fadeOut)
-                // Tabs: a short shared-axis move in the direction of the tapped tab.
-                else -> {
-                    val dir = if (tabIndex(to) >= tabIndex(from)) 1 else -1
-                    (slideInHorizontally(spatial) { dir * it / 5 } + scaleIn(scale, 0.97f) + fadeIn) togetherWith
-                        (slideOutHorizontally(spatial) { -dir * it / 5 } + scaleOut(scale, 0.97f) + fadeOut)
-                }
+                push && !pop || to is Dest.Recipe && from !is Dest.Recipe ->
+                    (slideInHorizontally(tween(200)) { it / 4 } + fadeIn(tween(200))) togetherWith fadeOut(tween(120))
+                pop -> fadeIn(tween(200)) togetherWith (slideOutHorizontally(tween(200)) { it / 4 } + fadeOut(tween(120)))
+                else -> fadeIn(tween(200)) togetherWith fadeOut(tween(120))
             }.let { ContentTransform(it.targetContentEnter, it.initialContentExit, sizeTransform = null) }
         }) { d ->
+            val openRecipe = { id: String -> open(Dest.Recipe(id)); Unit }
             when (d) {
-                Dest.Brew -> BrewScreen(state) { open(Dest.Recipe(it)) }
+                Dest.Brew -> BrewScreen(state, home, onOpen = { id, restore -> open(Dest.Recipe(id, restore)) }, onMethod = { open(Dest.Method(it.id)) },
+                    onAll = { open(Dest.AllMethods) }, onSettings = { tab(Dest.Settings) })
                 Dest.Water -> WaterScreen(state)
-                Dest.Mine -> MineScreen(state) { open(Dest.Recipe(it)) }
+                Dest.Mine -> MineScreen(state, openRecipe) { tab(Dest.Brew); open(Dest.Search) }
                 Dest.Settings -> SettingsScreen(state, onOnboarding)
-                is Dest.Recipe -> RecipeScreen(state, d.id, onBack = { stack.removeAt(stack.lastIndex) }, onSaved = { tab(Dest.Mine) })
+                Dest.Search -> SearchScreen(state, query, { query = it }, searchList, onClose = { query = ""; stack.removeAt(stack.lastIndex) }, onOpen = openRecipe)
+                Dest.AllMethods -> AllMethodsScreen(state, allList, { stack.removeAt(stack.lastIndex) }, { open(Dest.Method(it.id)) }, openRecipe)
+                is Dest.Method -> MethodScreen(state, d.id, methodLists.getOrPut(d.id) { LazyListState() }, { stack.removeAt(stack.lastIndex) }, openRecipe)
+                is Dest.Recipe -> RecipeScreen(state, d.id, d.restore, onBack = { stack.removeAt(stack.lastIndex) }, onSaved = { tab(Dest.Mine) })
             }
         }
     }
+    }
+
+    // The session covers the app on black; Back hides it and the resume row brings it back.
+    AnimatedVisibility(session, enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
+        CoffeeTheme(dynamic = false, brew = true) {
+            SessionScreen(state,
+                onRepeat = { id -> while (stack.size > 1) stack.removeAt(stack.lastIndex); if (stack.first() != Dest.Brew) tab(Dest.Brew); open(Dest.Recipe(id, restore = true)) },
+                onDone = { tab(Dest.Brew) })
+        }
+    }
+    if (TimerState.recovered && TimerState.session != null) AlertDialog(
+        onDismissRequest = {},
+        text = { Text(stringResource(R.string.recovered)) },
+        confirmButton = { TextButton(colors = inkText(), onClick = { TimerState.recovered = false; TimerState.visible = true }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.resume_brew)) } },
+        dismissButton = { TextButton(colors = inkText(), onClick = { TimerState.end() }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.discard)) } },
+    )
 }
 
-private fun tabIndex(d: Dest) = when (d) { Dest.Brew -> 0; Dest.Water -> 1; Dest.Mine -> 2; Dest.Settings -> 3; is Dest.Recipe -> 0 }
+private val DestSaver = listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Dest>, String>(
+    save = { list -> list.map { d -> when (d) {
+        Dest.Brew -> "brew"; Dest.Water -> "water"; Dest.Mine -> "mine"; Dest.Settings -> "settings"; Dest.Search -> "search"; Dest.AllMethods -> "all"
+        is Dest.Method -> "m:${d.id}"; is Dest.Recipe -> "r:${if (d.restore) 1 else 0}:${d.id}"
+    } } },
+    restore = { saved -> mutableStateListOf<Dest>().apply { saved.forEach { k -> add(when {
+        k == "water" -> Dest.Water; k == "mine" -> Dest.Mine; k == "settings" -> Dest.Settings; k == "search" -> Dest.Search; k == "all" -> Dest.AllMethods
+        k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew
+    }) } } },
+)

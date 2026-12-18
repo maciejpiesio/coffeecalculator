@@ -47,9 +47,11 @@ fun WaterScreen(state: AppState) {
     }
     val w = state.water
 
-    TabScaffold(stringResource(R.string.water)) { pad, scroll ->
-    Column(scroll.padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-        Section(stringResource(R.string.water)) {
+    TabScaffold { mod ->
+    Column(mod.verticalScroll(rememberScrollState())) {
+        ResumeRow()
+        ScreenTitle(stringResource(R.string.water))
+        Section(stringResource(R.string.recipe_water)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 recipes.forEach { r ->
                     FilterChip(
@@ -62,7 +64,7 @@ fun WaterScreen(state: AppState) {
             }
             recipes.firstOrNull { it.id == pick }?.let { r ->
                 Text(listOf(r.note.of(l), "GH ${hard(r.gh)}", "KH ${hard(r.kh)}", r.source.author).filter { it.isNotEmpty() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Modifier.padding(top = 8.dp), style = Swiss.caption, color = LocalSwiss.current.secondary)
                 if (!r.verified) Row(Modifier.padding(top = 8.dp)) { Badge(stringResource(R.string.unverified)) }
             }
         }
@@ -87,24 +89,20 @@ fun WaterScreen(state: AppState) {
                 Big("MgSO4·7H2O", "${num(d.mgso4G, 3)} g")
                 Big("NaHCO3", "${num(d.nahco3G, 3)} g")
                 Big(stringResource(R.string.distilled), "${num(liters * 1000, 0)} g", accent = true)
-                if (d.mgso4G < 0.1 || d.nahco3G < 0.1) Text(stringResource(R.string.small_dose), color = MaterialTheme.colorScheme.primary)
+                if (d.mgso4G < 0.1 || d.nahco3G < 0.1) Text(stringResource(R.string.small_dose), Modifier.padding(top = 12.dp), color = LocalSwiss.current.accent)
             }
         }
         Section(stringResource(R.string.prepare)) {
-            Text("${stringResource(R.string.hardness_conc)}: ${num(w.mgso4PerLitre, 2)} g MgSO4·7H2O ${stringResource(R.string.per_litre)}")
+            Text("${stringResource(R.string.hardness_conc)}: ${num(w.mgso4PerLitre, 2)} g MgSO4·7H2O ${stringResource(R.string.per_litre)}", style = Swiss.body, color = LocalSwiss.current.ink)
             Text("${stringResource(R.string.buffer_conc)}: ${num(w.nahco3PerLitre, 2)} g NaHCO3 ${stringResource(R.string.per_litre)}",
-                Modifier.padding(top = 8.dp, bottom = 48.dp))
+                Modifier.padding(top = 8.dp, bottom = 48.dp), style = Swiss.body, color = LocalSwiss.current.ink)
         }
     }
     }
 }
 
+/** Name left, value right in stronger type (no dial per field). */
 @Composable
 private fun Big(label: String, value: String, note: String? = null, accent: Boolean = false) {
-    Column(Modifier.padding(top = 16.dp)) {
-        Label(label)
-        Text(value, style = MaterialTheme.typography.displayMedium,
-            color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-        if (note != null) Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    Kv(label, value, valueStyle = Swiss.action.copy(color = if (accent) LocalSwiss.current.accent else LocalSwiss.current.ink), note = note)
 }
