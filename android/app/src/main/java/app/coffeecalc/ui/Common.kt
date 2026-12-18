@@ -117,8 +117,8 @@ fun TabScaffold(content: @Composable (Modifier) -> Unit) {
 fun lang(): String = if (LocalConfiguration.current.locales[0].language == "pl") "pl" else "en"
 
 @Composable
-fun Label(text: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = LocalSwiss.current.ink) =
-    Text(text.uppercase(), modifier.semantics { heading() }, style = Swiss.label, color = color)
+fun Label(text: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = LocalSwiss.current.ink, style: TextStyle = Swiss.label) =
+    Text(text.uppercase(), modifier.semantics { heading() }, style = style, color = color)
 
 /** Swiss section: heavy rule on top, label, content. 24 dp between sections. */
 @Composable
