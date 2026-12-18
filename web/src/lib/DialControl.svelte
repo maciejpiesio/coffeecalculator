@@ -1,26 +1,33 @@
 <script lang="ts">
-  import { angleFor, dialRange, pointerAngle, quantize, Drag } from './dial';
+  import { angleFor, dialRange, pointerAngle, quantize, Drag, SWEEP } from './dial';
   import { parseDecimal } from './brew';
   import Icon from './Icon.svelte';
   import { fmt } from './units';
-  /** value/base/step are in display units (g or oz). onvalue gets valid numbers only; oninvalid reports a bad typed value. */
-  let { value, base, step, unit, label, minus, plus, edit, disabled = false, onvalue, oninvalid }: {
+  /** value/base/step are in display units (g or oz). onvalue gets valid numbers only; oninvalid reports a bad typed value.
+   *  budget: height the page can give the ring so the summary stays above the start button. */
+  let { value, base, step, unit, label, minus, plus, edit, disabled = false, budget = 300, onvalue, oninvalid }: {
     value: number; base: number; step: number; unit: string; label: string; minus: string; plus: string; edit: string;
-    disabled?: boolean; onvalue: (v: number) => void; oninvalid: (bad: boolean) => void;
+    disabled?: boolean; budget?: number; onvalue: (v: number) => void; oninvalid: (bad: boolean) => void;
   } = $props();
 
   let width = $state(320);
-  let height = $state(800);
-  // Diameter: min(content width, 320, 38 % of the usable height); below 224 the linear editor takes over.
-  const D = $derived(Math.floor(Math.min(width, 320, height * 0.38)));
-  const ring = $derived(D >= 224 && base > 0);
+  // Diameter: min(content width, 300, height budget); below 224 the linear editor takes over.
+  const D = $derived(Math.floor(Math.min(width, 300, budget)));
+  // Very large text (over 130 %) would overflow the ring: use the linear editor, as on Android.
+  const textScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+  const ring = $derived(D >= 224 && base > 0 && textScale <= 1.3);
   const decimals = $derived(Math.max(0, Math.round(-Math.log10(step))));
   let frozen = $state<[number, number] | null>(null);
   const range = $derived(frozen ?? dialRange(base, value));
   const R = $derived(D / 2 - 2);
-  const active = $derived(Math.round(((angleFor(value, range[0], range[1]) + 135) / 270) * 60));
-  const ticks = Array.from({ length: 61 }, (_, i) => i);
+  // Closed face: 60 ticks every 6° from 12 o'clock; the bottom 90° outside the 270° gesture range is dimmed.
+  const ticks = Array.from({ length: 60 }, (_, i) => i);
+  const dim = (deg: number) => deg > SWEEP / 2 && deg < 360 - SWEEP / 2;
+  // The marker sits at the exact angle, not snapped to a tick.
+  const marker = $derived(angleFor(value, range[0], range[1]));
   const pt = (deg: number, r: number) => { const t = (deg * Math.PI) / 180; return [D / 2 + r * Math.sin(t), D / 2 - r * Math.cos(t)]; };
+  const tip = $derived(pt(marker, R));
+  const tail = $derived(pt(marker, R - 18));
 
   let drag: Drag | null = null;
   let lastBuzz = 0;
@@ -64,31 +71,31 @@
   function closeEdit() { editing = false; oninvalid(false); }
 </script>
 
-<svelte:window bind:innerHeight={height} />
 <div class="dial" bind:clientWidth={width} class:linear={!ring}>
   {#if ring}
     <svg width={D} height={D} viewBox="0 0 {D} {D}" aria-hidden="true" class="ticks" class:disabled
       onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onlostpointercapture={up}>
       <circle class="hit" cx={D / 2} cy={D / 2} r={R - 9} />
       {#each ticks as i}
-        {@const deg = -135 + 4.5 * i}
-        {@const len = i === active ? 18 : i % 5 === 0 ? 12 : 6}
+        {@const deg = 6 * i}
+        {@const len = i % 5 === 0 ? 12 : 6}
         {@const [x1, y1] = pt(deg, R)}
         {@const [x2, y2] = pt(deg, R - len)}
-        <line {x1} {y1} {x2} {y2} stroke-width={i === active ? 4 : i % 5 === 0 ? 2 : 1} class:on={i === active} />
+        <line {x1} {y1} {x2} {y2} stroke-width={i % 5 === 0 ? 2 : 1} class:dim={dim(deg)} />
       {/each}
+      <line class="on" x1={tip[0]} y1={tip[1]} x2={tail[0]} y2={tail[1]} stroke-width="4" />
     </svg>
   {/if}
   <div class="centre">
     {#if editing}
       <label class="edit"><span class="sr-only">{label}</span>
-        <input bind:this={input} class="t-dose" type="text" inputmode="decimal" value={text} oninput={(e) => typed(e.currentTarget.value)}
+        <input bind:this={input} class="t-dial" type="text" inputmode="decimal" value={text} oninput={(e) => typed(e.currentTarget.value)}
           onblur={closeEdit} onkeydown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closeEdit(); } }} />
-        <span class="t-action">{unit}</span>
+        <span class="unit">{unit}</span>
       </label>
     {:else}
       <button class="value" {disabled} onclick={openEdit} aria-label="{edit}: {label} {fmt(value, decimals)} {unit}">
-        <span class="t-dose">{fmt(value, decimals)}</span><span class="unit">{unit}</span>
+        <span class="t-dial">{fmt(value, decimals)}</span><span class="unit">{unit}</span>
       </button>
     {/if}
     <span class="t-body muted">{label}</span>
@@ -109,11 +116,14 @@
   .hit { fill: none; stroke: transparent; stroke-width: 48px; pointer-events: stroke; touch-action: none; cursor: grab; }
   line { stroke: var(--fg); stroke-linecap: butt; pointer-events: none; }
   line.on { stroke: var(--accent); }
+  line.dim { opacity: 0.35; }
   .ticks.disabled line { opacity: 0.45; }
+  .ticks.disabled line.dim { opacity: 0.2; }
   .centre { grid-area: 1 / 1; display: grid; justify-items: center; gap: 4px; position: relative; pointer-events: none; }
   .centre > * { pointer-events: auto; }
   .value { border: 0; padding: 0 8px; display: inline-flex; align-items: baseline; gap: 6px; min-height: var(--hit); }
-  .unit { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.035em; }
+  .t-dial { font-size: 4rem; line-height: 4.375rem; font-weight: 800; letter-spacing: -0.035em; }
+  .unit { font-size: 2rem; line-height: 2.5rem; font-weight: 800; letter-spacing: -0.02em; }
   .edit { display: inline-flex; align-items: baseline; gap: 6px; }
   .edit input { width: 4.5ch; text-align: right; border: 0; border-bottom: 2px solid var(--accent); border-radius: 0; padding: 0; font-feature-settings: 'tnum' 1; }
   .pm { display: flex; gap: 32px; margin-top: 8px; }

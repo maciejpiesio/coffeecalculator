@@ -55,9 +55,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.coffeecalc.R
 import app.coffeecalc.domain.Drag
+import app.coffeecalc.domain.SWEEP
 import app.coffeecalc.domain.angleFor
 import app.coffeecalc.domain.dialRange
 import app.coffeecalc.domain.num
@@ -68,17 +70,19 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.log10
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Dose dial: 61 positions over −135°…135°, gesture only on the ring (48 dp band, touch slop respected),
- * a typed value, − and +, and slider semantics. value/base/step are in display units (g or oz).
+ * Dose dial: a closed face of 60 ticks (every 6°, 0° at the top; the bottom 90° outside the 270° range dimmed)
+ * and a marker at the exact angle. Gesture only on the ring (48 dp band, touch slop respected), a typed value,
+ * − and +, and slider semantics. value/base/step are in display units (g or oz).
+ * [maxDiameter] is the height the screen can spare so the summary stays above the start button.
  */
 @Composable
 fun DialControl(
     value: Double, base: Double, step: Double, unit: String, label: String, enabled: Boolean,
     minus: String, plus: String, edit: String, onValue: (Double) -> Unit, onInvalid: (Boolean) -> Unit,
+    maxDiameter: Dp = 300.dp,
 ) {
     val c = LocalSwiss.current
     val haptic = LocalHapticFeedback.current
@@ -95,6 +99,7 @@ fun DialControl(
     }
     val emitNow by rememberUpdatedState(::emit)
     val shown = num(value, decimals)
+    val unitStyle = Swiss.dialValue.copy(fontSize = Swiss.dialValue.fontSize * 0.5f, lineHeight = Swiss.dialValue.lineHeight * 0.6f, letterSpacing = Swiss.action.letterSpacing)
 
     BoxWithConstraints(
         Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = false) {
@@ -106,8 +111,8 @@ fun DialControl(
         contentAlignment = Alignment.Center,
     ) {
         val conf = LocalConfiguration.current
-        // Diameter: min(content width, 320, 38 % of the height); below 224 (or with very large text) use the linear editor.
-        val d = minOf(maxWidth, 320.dp, (conf.screenHeightDp * 0.38f).dp)
+        // Diameter: min(content width, 300, height budget); below 224 (or with very large text) use the linear editor.
+        val d = minOf(maxWidth, 300.dp, maxDiameter)
         val ring = d >= 224.dp && conf.fontScale <= 1.3f && base > 0
         if (ring) {
             val band = with(LocalDensity.current) { 24.dp.toPx() }
@@ -132,24 +137,25 @@ fun DialControl(
                 },
             ) {
                 val radius = size.width / 2f - 2.dp.toPx()
-                val active = (((angleFor(value, range.first, range.second) + 135) / 270) * 60).roundToInt()
-                for (i in 0..60) {
-                    val deg = Math.toRadians(-135.0 + 4.5 * i)
-                    val len = (if (i == active) 18 else if (i % 5 == 0) 12 else 6).dp.toPx()
-                    val w = (if (i == active) 4 else if (i % 5 == 0) 2 else 1).dp.toPx()
-                    val s = sin(deg).toFloat(); val k = -cos(deg).toFloat()
-                    drawLine(
-                        if (i == active) c.accent else c.ink.copy(alpha = if (enabled) 1f else 0.45f),
-                        Offset(center.x + radius * s, center.y + radius * k),
-                        Offset(center.x + (radius - len) * s, center.y + (radius - len) * k), w,
-                    )
+                fun tick(deg: Double, len: Float, w: Float, color: androidx.compose.ui.graphics.Color) {
+                    val a = Math.toRadians(deg)
+                    val s = sin(a).toFloat(); val k = -cos(a).toFloat()
+                    drawLine(color, Offset(center.x + radius * s, center.y + radius * k), Offset(center.x + (radius - len) * s, center.y + (radius - len) * k), w)
                 }
+                for (i in 0 until 60) {
+                    val deg = 6.0 * i
+                    val dim = deg > SWEEP / 2 && deg < 360 - SWEEP / 2
+                    val alpha = (if (enabled) 1f else 0.45f) * (if (dim) 0.35f else 1f)
+                    tick(deg, (if (i % 5 == 0) 12 else 6).dp.toPx(), (if (i % 5 == 0) 2 else 1).dp.toPx(), c.ink.copy(alpha = alpha))
+                }
+                tick(angleFor(value, range.first, range.second), 18.dp.toPx(), 4.dp.toPx(), c.accent)
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             var editing by remember { mutableStateOf(false) }
             if (editing) {
                 var text by remember { mutableStateOf(shown) }
+                var hadFocus by remember { mutableStateOf(false) }
                 val focus = remember { FocusRequester() }
                 LaunchedEffect(Unit) { focus.requestFocus() }
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -161,18 +167,21 @@ fun DialControl(
                             onInvalid(!ok)
                             if (ok) onValue(quantize(v!!, 0.0, step))
                         },
-                        Modifier.width(150.dp).focusRequester(focus).onFocusChanged { if (!it.isFocused && editing) { editing = false; onInvalid(false) } },
-                        textStyle = Swiss.dose.copy(color = c.ink, textAlign = TextAlign.End), singleLine = true, cursorBrush = SolidColor(c.accent),
+                        Modifier.width(150.dp).focusRequester(focus).onFocusChanged {
+                    // The first callback reports the initial, unfocused state; close only after real focus was lost.
+                    if (it.isFocused) hadFocus = true else if (hadFocus && editing) { editing = false; onInvalid(false) }
+                },
+                        textStyle = Swiss.dialValue.copy(color = c.ink, textAlign = TextAlign.End), singleLine = true, cursorBrush = SolidColor(c.accent),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { editing = false; onInvalid(false) }),
                     )
-                    Text(unit, Modifier.padding(start = 6.dp, bottom = 10.dp), style = Swiss.action, color = c.ink)
+                    Text(unit, Modifier.padding(start = 6.dp, bottom = 10.dp), style = unitStyle, color = c.ink)
                 }
             } else {
                 TextButton(colors = inkText(), onClick = { editing = true }, enabled = enabled, shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.semantics { contentDescription = "$edit: $label $shown $unit" }) {
-                    Text(shown, style = Swiss.dose, color = c.ink)
-                    Text(unit, Modifier.padding(start = 6.dp), style = Swiss.action.copy(fontSize = Swiss.dose.fontSize * 0.6f), color = c.ink)
+                    Text(shown, style = Swiss.dialValue, color = c.ink)
+                    Text(unit, Modifier.padding(start = 6.dp), style = unitStyle, color = c.ink)
                 }
             }
             Text(label, style = Swiss.body, color = c.secondary)

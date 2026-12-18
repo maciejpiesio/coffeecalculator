@@ -104,3 +104,21 @@ export function targetText(t: { to: number; first: boolean }, lang: Lang, u: Uni
   if (yieldBased) return lang === 'pl' ? `Uzysk ${m}` : `Yield ${m}`;
   return lang === 'pl' ? (t.first ? `Zalej do ${m}` : `Dolej do ${m}`) : `Pour to ${m}`;
 }
+
+const POUR_N = /^(Nalewanie|Pour) [0-9]+$/;
+/**
+ * The one instruction line under the current target. Only recognised templates are rewritten:
+ * "Pour N" is dropped when a target already says it (its pour time stays), and the exact "Bloom, swirl" pair
+ * under a Bloom title becomes one sentence. Anything else is kept whole. duration: durationSec still needs showing.
+ */
+export function stepCopy(x: Pick<Step, 'text' | 'durationSec'>, lang: Lang, title: string, hasTarget: boolean): { text: string | null; duration: boolean } {
+  const d = x.durationSec;
+  if (d && title === 'Bloom' && x.text.pl === 'Bloom, zawiruj' && x.text.en === 'Bloom, swirl')
+    return { text: lang === 'pl' ? `Nalewaj przez ${d} s, następnie zawiruj.` : `Pour for ${d} s, then swirl.`, duration: false };
+  if (hasTarget && POUR_N.test(x.text[lang]))
+    return { text: d ? (lang === 'pl' ? `Nalewaj przez ${d} s.` : `Pour for ${d} s.`) : null, duration: false };
+  return { text: x.text[lang], duration: !!d };
+}
+/** Note under the next target: the next steps' texts without a bare "Pour N" the target already covers. */
+export const nextNote = (next: Pick<Step, 'text'>[], lang: Lang, hasTarget: boolean) =>
+  next.map(x => x.text[lang]).filter(t => !(hasTarget && POUR_N.test(t))).join(' ');

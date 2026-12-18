@@ -55,6 +55,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -107,20 +111,23 @@ fun ResumeRow() {
     Rule()
 }
 
+/** Gear row shared by My gear and the full catalogue: icon 26, name, tabular count, chevron 20; one target read as one phrase. */
 @Composable
 private fun MethodRow(m: Method, count: Int, onClick: () -> Unit) {
     val c = LocalSwiss.current
+    val name = m.name.of(lang())
+    val phrase = "$name, ${pluralStringResource(R.plurals.recipes_n, count, count)}"
+    val go = onClick
     Column {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = Swiss.methodRow).clickable(onClick = onClick).padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().heightIn(min = Swiss.methodRow).clickable(onClick = onClick).clearAndSetSemantics { contentDescription = phrase; role = Role.Button; onClick { go(); true } }
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            MethodIcon(m.icon, Modifier.size(28.dp))
-            Column(Modifier.weight(1f)) {
-                Text(m.name.of(lang()), style = Swiss.row, color = c.ink)
-                Text(pluralStringResource(R.plurals.recipes_n, count, count), style = Swiss.caption, color = c.secondary)
-            }
-            Icon(painterResource(R.drawable.ic_sp_chevron), null, tint = c.ink)
+            MethodIcon(m.icon, Modifier.size(Swiss.methodIcon))
+            Text(name, Modifier.weight(1f).padding(start = 12.dp), style = Swiss.method, color = c.ink)
+            Text(count.toString(), Modifier.padding(start = 12.dp), style = Swiss.counter, color = c.secondary)
+            Icon(painterResource(R.drawable.ic_sp_chevron), null, Modifier.padding(start = 12.dp).size(20.dp), tint = c.ink)
         }
         Hair()
     }
@@ -167,8 +174,9 @@ private fun LazyListScope.grouped(state: AppState, list: List<Method>, l: String
 fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -> Unit, onMethod: (Method) -> Unit, onAll: () -> Unit, onSettings: () -> Unit) {
     val l = lang()
     val c = LocalSwiss.current
-    val visible = state.catalog.brew.methods.filter { it.id !in state.hiddenMethods }
-    val personal = state.hiddenMethods.isNotEmpty()
+    // My gear: the user's order (if any), then the hidden filter.
+    val visible = state.gear.filter { it.id !in state.hiddenMethods }
+    val personal = state.hiddenMethods.isNotEmpty() || state.gearOrder != null
     val last = state.last?.let { state.available(it.recipeId) }
     TabScaffold { mod ->
         LazyColumn(mod, state = list) {
@@ -176,20 +184,22 @@ fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -
             item("title") { ScreenTitle(stringResource(R.string.brew)) }
             if (last != null) item("recent") {
                 Column {
+                    // One target: device, recipe and author on their own lines, never cut; the arrow centres on the block.
                     Row(Modifier.fillMaxWidth().clickable { onOpen(last.id, true) }.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Label(stringResource(R.string.recent), color = c.accent)
-                            Text("${state.catalog.method(last.method).name.of(l)} · ${last.name.of(l)}", style = Swiss.action, color = c.ink)
-                            if (last.source.author.isNotEmpty()) Text(last.source.author, style = Swiss.body, color = c.secondary)
+                            Label(stringResource(R.string.recent), Modifier.padding(bottom = 6.dp), color = c.accent, style = Swiss.section)
+                            Text(state.catalog.method(last.method).name.of(l), style = Swiss.recentMethod, color = c.secondary)
+                            Text(last.name.of(l), style = Swiss.recentTitle, color = c.ink)
+                            if (last.source.author.isNotEmpty()) Text(last.source.author, style = Swiss.summaryKey, color = c.secondary)
                         }
-                        Box(Modifier.padding(start = 16.dp).size(48.dp).background(c.button, CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.padding(start = 12.dp).size(48.dp).background(c.button, CircleShape), contentAlignment = Alignment.Center) {
                             Icon(painterResource(R.drawable.ic_sp_arrow), null, tint = c.onButton)
                         }
                     }
                     Rule()
                 }
             }
-            item("gear") { Label(stringResource(R.string.my_gear), Modifier.padding(top = 24.dp, bottom = 8.dp)) }
+            item("gear") { Label(stringResource(R.string.my_gear), Modifier.padding(top = 24.dp, bottom = 8.dp), style = Swiss.section) }
             val open = { m: Method -> state.listOf(m).let { if (it.size == 1) onOpen(it[0].id, false) else onMethod(m) } }
             when {
                 visible.isEmpty() -> item("choose") {

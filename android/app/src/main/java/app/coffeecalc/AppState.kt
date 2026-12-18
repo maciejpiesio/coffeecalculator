@@ -1,5 +1,7 @@
 package app.coffeecalc
 
+import app.coffeecalc.domain.orderGear
+
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -24,6 +26,8 @@ import app.coffeecalc.timer.TimerState
 enum class Hardness { PPM, DH, GPG }
 
 /** Settings + custom recipes in SharedPreferences, exposed as Compose state. */
+private const val GEAR_ORDER = "swiss.gearOrder.v1"
+
 class AppState(private val context: Context) {
     private val prefs = context.getSharedPreferences("cc", Context.MODE_PRIVATE)
     private fun asset(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
@@ -61,6 +65,17 @@ class AppState(private val context: Context) {
         prefs.getStringSet("hidden", emptySet())!!.filterTo(mutableSetOf()) { id -> catalog.brew.methods.any { it.id == id } }
     })
         private set
+    /** My gear order (pref "swiss.gearOrder.v1", JSON array of method ids only); null keeps the catalog order. */
+    var gearOrder by mutableStateOf(setting(GEAR_ORDER, null as List<String>?) {
+        prefs.getString(GEAR_ORDER, null)?.let { raw -> json.decodeFromString<List<String>>(raw).distinct().filter { id -> catalog.brew.methods.any { it.id == id } } }
+    })
+        private set
+    /** Methods in the user's order; hide them after sorting so a method shown again keeps its place. */
+    val gear get() = orderGear(catalog.brew.methods, gearOrder)
+    fun updateGearOrder(v: List<String>?) {
+        val ok = !blocked && runCatching { prefs.edit().apply { if (v == null) remove(GEAR_ORDER) else putString(GEAR_ORDER, json.encodeToString(v)) }.commit() }.getOrDefault(false)
+        if (ok) gearOrder = v else storageError = true
+    }
     var onboarded by mutableStateOf(setting("onboarded", false) { prefs.getBoolean("onboarded", false) })
         private set
     val mine = mutableStateListOf<Recipe>().apply {

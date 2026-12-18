@@ -31,12 +31,17 @@ import app.coffeecalc.R
 data class SwissColors(
     val bg: Color, val ink: Color, val secondary: Color, val divider: Color,
     val accent: Color, val button: Color, val onButton: Color, val focus: Color,
+    /** Neutral mode switch (Polish tokens.json `segment`): selection lighter than the track. */
+    val segTrack: Color, val segSelection: Color, val segActive: Color, val segInactive: Color,
 )
 
-val LightSwiss = SwissColors(Color(0xFFFFFFFF), Color(0xFF0A0A0A), Color(0xFF606060), Color(0xFFD9D9D9), Color(0xFFE10600), Color(0xFFE10600), Color.White, Color(0xFFA80000))
-val DarkSwiss = SwissColors(Color(0xFF0A0A0A), Color(0xFFF5F5F5), Color(0xFFB4B4B4), Color(0xFF363636), Color(0xFFFF574B), Color(0xFFE10600), Color.White, Color(0xFFFF8279))
+val LightSwiss = SwissColors(Color(0xFFFFFFFF), Color(0xFF0A0A0A), Color(0xFF606060), Color(0xFFD9D9D9), Color(0xFFE10600), Color(0xFFE10600), Color.White, Color(0xFFA80000),
+    Color(0xFFEDEDED), Color(0xFFFFFFFF), Color(0xFF101010), Color(0xFF545454))
+val DarkSwiss = SwissColors(Color(0xFF0A0A0A), Color(0xFFF5F5F5), Color(0xFFB4B4B4), Color(0xFF363636), Color(0xFFFF574B), Color(0xFFE10600), Color.White, Color(0xFFFF8279),
+    Color(0xFF1E1E1E), Color(0xFF414141), Color(0xFFFFFFFF), Color(0xFFC7C7C7))
 /** Active brew: black in both system modes; the lighter red is for text and graphics, buttons stay dark red. */
-val BrewSwiss = SwissColors(Color(0xFF000000), Color(0xFFFFFFFF), Color(0xFFB4B4B4), Color(0xFF363636), Color(0xFFFF493C), Color(0xFFE10600), Color.White, Color(0xFFFF8279))
+val BrewSwiss = SwissColors(Color(0xFF000000), Color(0xFFFFFFFF), Color(0xFFB4B4B4), Color(0xFF363636), Color(0xFFFF493C), Color(0xFFE10600), Color.White, Color(0xFFFF8279),
+    Color(0xFF1E1E1E), Color(0xFF414141), Color(0xFFFFFFFF), Color(0xFFC7C7C7))
 
 val LocalSwiss = staticCompositionLocalOf { LightSwiss }
 
@@ -59,11 +64,28 @@ object Swiss {
     val caption = s(14, 20, FontWeight.SemiBold)
     val label = s(12, 16, FontWeight.Bold, 0.06)
     val dose = s(60, 68, FontWeight.ExtraBold, -0.035)
-    val clock = s(64, 72, FontWeight.ExtraBold, -0.035)
+    val clock = s(76, 84, FontWeight.ExtraBold, -0.035)
+    // Precision Polish roles (tokens.json typeSizeLineWeight); t-action/Swiss.action stays for dialogs and results.
+    val recentMethod = s(14, 20, FontWeight.SemiBold)
+    val recentTitle = s(32, 36, FontWeight.ExtraBold, -0.035)
+    val method = s(20, 26, FontWeight.Bold)
+    val counter = s(14, 20, FontWeight.SemiBold)
+    val section = s(13, 18, FontWeight.Bold, 0.06)
+    val summaryKey = s(16, 22, FontWeight.Normal)
+    val summaryValue = s(18, 24, FontWeight.Bold)
+    val activeTarget = s(34, 40, FontWeight.Bold, -0.02)
+    val nextTarget = s(22, 28, FontWeight.SemiBold)
+    val instruction = s(17, 23, FontWeight.Normal)
+    val meta = s(14, 20, FontWeight.SemiBold)
+    val dialValue = s(64, 70, FontWeight.ExtraBold, -0.035)
     val wordmark = s(26, 32, FontWeight.ExtraBold, -0.035)
 
     val hit = 48.dp
-    val methodRow = 60.dp
+    val methodRow = 64.dp
+    val methodIcon = 26.dp
+    val summaryRow = 42.dp
+    val timerFraction = 0.78f
+    val timerMax = 336.dp
     val nav = 72.dp
     val bar = 56.dp
     val primaryHeight = 56.dp

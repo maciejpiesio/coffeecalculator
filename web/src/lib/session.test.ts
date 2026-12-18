@@ -116,3 +116,42 @@ describe('acceptance B01-B10 (QA.md)', () => {
     expect(g).toBeCloseTo(20, 9);
   });
 });
+
+import C from '../../../shared/test-vectors/session-copy.json';
+import { stepCopy, nextNote } from './session';
+import { fmtClock } from './units';
+describe('brew screen copy (PL/EN formatter)', () => {
+  it.each(C.copy)('$id', c => {
+    const step = { text: { pl: c.step.pl, en: c.step.en }, durationSec: (c.step as any).durationSec };
+    for (const l of ['pl', 'en'] as const) expect(stepCopy(step, l, c.title, c.hasTarget), l).toEqual(c.expect[l]);
+  });
+  it.each(C.next)('next: $id', c => {
+    const steps = c.steps.map(s => ({ text: s }));
+    for (const l of ['pl', 'en'] as const) expect(nextNote(steps, l, c.hasTarget), l).toBe(c.expect[l]);
+  });
+  it.each(C.screens)('$id at $ms ms', c => {
+    const r = recipes.find(x => x.id === c.id)!;
+    const f = frame(r, c.ms);
+    if (f.done) throw Error('done');
+    const title = stepTitle(r.steps, f.current, f.index).pl;
+    const t = stepTarget(r.steps, f.current);
+    const nt = stepTarget(r.steps, f.next);
+    expect({
+      step: `${f.index} / ${f.count}`, title, clock: fmtClock(f.elapsed), of: fmtClock(f.duration), target: t && targetText(t, 'pl', 'metric'),
+      text: stepCopy(f.current[0], 'pl', title, !!t).text, next: nt ? targetText(nt, 'pl', 'metric') : f.next.map(x => x.text.pl).join(' '), nextNote: nt ? nextNote(f.next, 'pl', true) : ''
+    }).toEqual(c.pl);
+  });
+});
+
+import G from '../../../shared/test-vectors/gear-order.json';
+import { orderGear, moveGear } from './gear';
+describe('gear order', () => {
+  it.each(G.order)('$id', c => {
+    const hidden = c.hidden as string[];
+    const out = orderGear(methods, c.order as string[] | null).filter(m => !hidden.includes(m.id)).map(m => m.id);
+    expect(out.slice(0, c.expectStart.length)).toEqual(c.expectStart);
+    expect(out.length).toBe(methods.length - hidden.length);
+    expect(new Set(out).size).toBe(out.length);
+  });
+  it.each(G.move)('move $id', c => expect(moveGear(c.ids, c.move, c.by as -1 | 1)).toEqual(c.expect));
+});

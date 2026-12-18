@@ -115,3 +115,25 @@ fun fmtClock(ms: Long): String {
     val s = maxOf(0L, ms) / 1000
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
+
+private val POUR_N = Regex("^(Nalewanie|Pour) [0-9]+$")
+
+data class StepCopy(val text: String?, val duration: Boolean)
+
+/**
+ * The one instruction line under the current target. Only recognised templates are rewritten:
+ * "Pour N" is dropped when a target already says it (its pour time stays), and the exact "Bloom, swirl" pair
+ * under a Bloom title becomes one sentence. Anything else is kept whole. duration: durationSec still needs showing.
+ */
+fun stepCopy(x: Step, lang: String, title: String, hasTarget: Boolean): StepCopy {
+    val d = x.durationSec
+    if (d != null && d > 0 && title == "Bloom" && x.text.pl == "Bloom, zawiruj" && x.text.en == "Bloom, swirl")
+        return StepCopy(if (lang == "pl") "Nalewaj przez $d s, następnie zawiruj." else "Pour for $d s, then swirl.", false)
+    if (hasTarget && POUR_N.matches(x.text.of(lang)))
+        return StepCopy(if (d != null && d > 0) (if (lang == "pl") "Nalewaj przez $d s." else "Pour for $d s.") else null, false)
+    return StepCopy(x.text.of(lang), d != null && d > 0)
+}
+
+/** Note under the next target: the next steps' texts without a bare "Pour N" the target already covers. */
+fun nextNote(next: List<Step>, lang: String, hasTarget: Boolean) =
+    next.map { it.text.of(lang) }.filterNot { hasTarget && POUR_N.matches(it) }.joinToString(" ")

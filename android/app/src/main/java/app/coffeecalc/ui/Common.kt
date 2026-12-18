@@ -3,6 +3,16 @@ package app.coffeecalc.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ripple
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -117,8 +127,8 @@ fun TabScaffold(content: @Composable (Modifier) -> Unit) {
 fun lang(): String = if (LocalConfiguration.current.locales[0].language == "pl") "pl" else "en"
 
 @Composable
-fun Label(text: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = LocalSwiss.current.ink) =
-    Text(text.uppercase(), modifier.semantics { heading() }, style = Swiss.label, color = color)
+fun Label(text: String, modifier: Modifier = Modifier, color: androidx.compose.ui.graphics.Color = LocalSwiss.current.ink, style: TextStyle = Swiss.label) =
+    Text(text.uppercase(), modifier.semantics { heading() }, style = style, color = color)
 
 /** Swiss section: heavy rule on top, label, content. 24 dp between sections. */
 @Composable
@@ -161,6 +171,52 @@ fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Uni
                 Text(label, maxLines = 1)
             }
         }
+    }
+}
+
+/**
+ * Neutral mode switch: one track (min 48 dp, 4 dp inset), the selection lighter than the track, text 700.
+ * Every option is a selectable target with a visible focus ring; red stays for the index, the main action and warnings.
+ */
+@Composable
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val c = LocalSwiss.current
+    Row(
+        modifier.fillMaxWidth().heightIn(min = Swiss.hit).background(c.segTrack, RoundedCornerShape(Swiss.radius)).padding(4.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            val source = remember { MutableInteractionSource() }
+            val focused by source.collectIsFocusedAsState()
+            val shape = RoundedCornerShape(8.dp)
+            Box(
+                Modifier.weight(1f).heightIn(min = Swiss.hit - 8.dp).clip(shape)
+                    .background(if (on) c.segSelection else androidx.compose.ui.graphics.Color.Transparent, shape)
+                    .then(if (focused) Modifier.border(2.dp, c.focus, shape) else Modifier)
+                    .selectable(on, source, ripple(), enabled, Role.Tab) { onSelect(value) }
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = Swiss.row, color = (if (on) c.segActive else c.segInactive).copy(alpha = if (enabled) 1f else 0.45f), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Calculator summary row: min 42 dp, regular 16 key on the left, bold 18 tabular value (with an optional prefix) on the right. */
+@Composable
+fun SumRow(name: String, value: String, prefix: String = "", note: String? = null) {
+    val c = LocalSwiss.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.summaryRow).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, Modifier.weight(1f), style = Swiss.summaryKey, color = c.ink)
+            Column(Modifier.padding(start = 16.dp), horizontalAlignment = Alignment.End) {
+                Text(prefix + value, style = Swiss.summaryValue, color = c.ink)
+                if (note != null) Text(note, style = Swiss.caption, color = c.secondary)
+            }
+        }
+        Hair()
     }
 }
 

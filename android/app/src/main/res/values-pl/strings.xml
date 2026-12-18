@@ -10,7 +10,7 @@
     <string name="yield_out">Napój w filiżance</string>
     <string name="beverage">Napój</string>
     <string name="ice">Lód</string>
-    <string name="ratio">Proporcja 1:</string>
+    <string name="ratio">Proporcja</string>
     <string name="temp">Temperatura</string>
     <string name="grind">Mielenie</string>
     <string name="time">Czas</string>
@@ -108,7 +108,7 @@
     <string name="repeat">Powtórz</string>
     <string name="brew_done">Parzenie zakończone</string>
     <string name="total_time">Całkowity czas</string>
-    <string name="since_start">Od początku</string>
+    <string name="total">Łącznie</string>
     <string name="of">z</string>
     <string name="close">Zamknij</string>
     <string name="at_the_end">Na koniec</string>
@@ -131,4 +131,10 @@
         <item quantity="other">%d przepisu</item>
     </plurals>
     <string name="recipe_water">Receptura</string>
+    <string name="reorder">Zmień kolejność</string>
+    <string name="reorder_done">Gotowe</string>
+    <string name="reset_order">Przywróć kolejność katalogu</string>
+    <string name="move_up">Przesuń wyżej</string>
+    <string name="move_down">Przesuń niżej</string>
+    <string name="drag_hint">Przeciągnij uchwyt lub użyj strzałek.</string>
 </resources>

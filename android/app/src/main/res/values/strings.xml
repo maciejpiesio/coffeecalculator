@@ -10,7 +10,7 @@
     <string name="yield_out">Yield</string>
     <string name="beverage">Beverage</string>
     <string name="ice">Ice</string>
-    <string name="ratio">Ratio 1:</string>
+    <string name="ratio">Ratio</string>
     <string name="temp">Temperature</string>
     <string name="grind">Grind</string>
     <string name="time">Time</string>
@@ -108,7 +108,7 @@
     <string name="repeat">Repeat</string>
     <string name="brew_done">Brew complete</string>
     <string name="total_time">Total time</string>
-    <string name="since_start">Since start</string>
+    <string name="total">Total</string>
     <string name="of">of</string>
     <string name="close">Close</string>
     <string name="at_the_end">Finally</string>
@@ -129,4 +129,10 @@
         <item quantity="other">%d recipes</item>
     </plurals>
     <string name="recipe_water">Recipe</string>
+    <string name="reorder">Reorder</string>
+    <string name="reorder_done">Done</string>
+    <string name="reset_order">Restore catalogue order</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="drag_hint">Drag the handle or use the arrows.</string>
 </resources>

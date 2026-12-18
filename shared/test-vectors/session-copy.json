@@ -1,0 +1,36 @@
+{
+  "_": "Brew-screen copy (web session.ts stepCopy/nextNote, android domain/Session.kt). Only recognised templates are rewritten; anything else is kept whole.",
+  "copy": [
+    { "id": "bloom-swirl-composed", "step": { "pl": "Bloom, zawiruj", "en": "Bloom, swirl", "durationSec": 15 }, "title": "Bloom", "hasTarget": true,
+      "expect": { "pl": { "text": "Nalewaj przez 15 s, następnie zawiruj.", "duration": false }, "en": { "text": "Pour for 15 s, then swirl.", "duration": false } } },
+    { "id": "bloom-swirl-needs-duration", "step": { "pl": "Bloom, zawiruj", "en": "Bloom, swirl" }, "title": "Bloom", "hasTarget": true,
+      "expect": { "pl": { "text": "Bloom, zawiruj", "duration": false }, "en": { "text": "Bloom, swirl", "duration": false } } },
+    { "id": "bloom-swirl-needs-bloom-title", "step": { "pl": "Bloom, zawiruj", "en": "Bloom, swirl", "durationSec": 15 }, "title": "Nalewanie", "hasTarget": true,
+      "expect": { "pl": { "text": "Bloom, zawiruj", "duration": true }, "en": { "text": "Bloom, swirl", "duration": true } } },
+    { "id": "pour-n-with-duration", "step": { "pl": "Nalewanie 2", "en": "Pour 2", "durationSec": 10 }, "title": "Nalewanie", "hasTarget": true,
+      "expect": { "pl": { "text": "Nalewaj przez 10 s.", "duration": false }, "en": { "text": "Pour for 10 s.", "duration": false } } },
+    { "id": "pour-n-without-duration", "step": { "pl": "Nalewanie 3", "en": "Pour 3" }, "title": "Nalewanie", "hasTarget": true,
+      "expect": { "pl": { "text": null, "duration": false }, "en": { "text": null, "duration": false } } },
+    { "id": "pour-n-without-target-kept", "step": { "pl": "Nalewanie 3", "en": "Pour 3" }, "title": "Krok 3", "hasTarget": false,
+      "expect": { "pl": { "text": "Nalewanie 3", "duration": false }, "en": { "text": "Pour 3", "duration": false } } },
+    { "id": "unknown-sentence-kept", "step": { "pl": "Nalewanie 5, potem delikatnie zawiruj", "en": "Pour 5, then gently swirl", "durationSec": 10 }, "title": "Nalewanie", "hasTarget": true,
+      "expect": { "pl": { "text": "Nalewanie 5, potem delikatnie zawiruj", "duration": true }, "en": { "text": "Pour 5, then gently swirl", "duration": true } } },
+    { "id": "other-bloom-kept", "step": { "pl": "Bloom, zwilż wszystkie drobiny", "en": "Bloom, wet all grounds" }, "title": "Bloom", "hasTarget": true,
+      "expect": { "pl": { "text": "Bloom, zwilż wszystkie drobiny", "duration": false }, "en": { "text": "Bloom, wet all grounds", "duration": false } } },
+    { "id": "own-text-kept", "step": { "pl": "Mój opis", "en": "My note" }, "title": "Krok 2", "hasTarget": false,
+      "expect": { "pl": { "text": "Mój opis", "duration": false }, "en": { "text": "My note", "duration": false } } }
+  ],
+  "next": [
+    { "id": "pour-n-dropped-with-target", "steps": [{ "pl": "Nalewanie 2", "en": "Pour 2" }], "hasTarget": true, "expect": { "pl": "", "en": "" } },
+    { "id": "pour-n-kept-without-target", "steps": [{ "pl": "Nalewanie 2", "en": "Pour 2" }], "hasTarget": false, "expect": { "pl": "Nalewanie 2", "en": "Pour 2" } },
+    { "id": "sentence-kept", "steps": [{ "pl": "Nalewanie 5, potem delikatnie zawiruj", "en": "Pour 5, then gently swirl" }], "hasTarget": true,
+      "expect": { "pl": "Nalewanie 5, potem delikatnie zawiruj", "en": "Pour 5, then gently swirl" } },
+    { "id": "joined", "steps": [{ "pl": "Pompuj delikatnie", "en": "Pump gently" }, { "pl": "Nalewanie 4", "en": "Pour 4" }], "hasTarget": true,
+      "expect": { "pl": "Pompuj delikatnie", "en": "Pump gently" } }
+  ],
+  "screens": [
+    { "id": "v60-hoffmann-1cup", "ms": 2000, "pl": { "step": "1 / 5", "title": "Bloom", "clock": "0:02", "of": "0:45", "target": "Zalej do 50 g", "text": "Nalewaj przez 15 s, następnie zawiruj.", "next": "Dolej do 100 g", "nextNote": "" } },
+    { "id": "v60-hoffmann-1cup", "ms": 46000, "pl": { "step": "2 / 5", "title": "Nalewanie", "clock": "0:01", "of": "0:25", "target": "Dolej do 100 g", "text": "Nalewaj przez 10 s.", "next": "Dolej do 150 g", "nextNote": "" } },
+    { "id": "v60-hoffmann-1cup", "ms": 110000, "pl": { "step": "5 / 5", "title": "Nalewanie", "clock": "0:00", "of": "1:10", "target": "Dolej do 250 g", "text": "Nalewanie 5, potem delikatnie zawiruj", "next": "Koniec spływu", "nextNote": "" } }
+  ]
+}

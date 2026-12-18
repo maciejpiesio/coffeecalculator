@@ -1,6 +1,6 @@
 // Favourites, last started configuration and the brew session, kept above the routes.
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
-import type { Recipe } from './data';
+import { methods, type Recipe } from './data';
 import type { Mode } from './brew';
 import { validRecipe } from './recipes';
 import { storageStatus } from './settings.svelte';
@@ -41,6 +41,12 @@ export function toggleFavorite(id: string) {
   swiss.favorites = isFavorite(id) ? swiss.favorites.filter(x => x !== id) : [...swiss.favorites, id];
   persist();
 }
+
+// ---- My gear order: only the ordered ids; null keeps the catalog order -----------------------
+const GEAR = 'cc.swiss.gearOrder.v1';
+export const gear = $state({ order: read<string[] | null>(GEAR, null, v =>
+  Array.isArray(v) && v.every(x => typeof x === 'string') ? [...new Set<string>(v)].filter(id => methods.some(m => m.id === id)) : null) });
+export function setGearOrder(order: string[] | null) { gear.order = order; write(GEAR, order); }
 
 // ---- Session runtime -------------------------------------------------------------------------
 const restored = read<Session | null>(SESSION, null, v => (validSession(v, validRecipe) ? v : null));

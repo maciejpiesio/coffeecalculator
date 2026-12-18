@@ -6,7 +6,8 @@
   import { settings, mine } from '#lib/settings.svelte.ts';
   import { tr, recipesN } from '#lib/i18n.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
-  import { swiss } from '#lib/swiss.svelte.ts';
+  import { swiss, gear } from '#lib/swiss.svelte.ts';
+  import { orderGear } from '#lib/gear.ts';
   import { search, normalize } from '#lib/search.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
   import RecipeRow from '#lib/RecipeRow.svelte';
@@ -15,8 +16,9 @@
   const L = $derived(settings.lang);
   const catalog = $derived([...recipes, ...communityRecipes()]);
   const findRecipe = (id: string) => recipes.find(r => r.id === id) ?? mine.list.find(r => r.id === id) ?? communityRecipes().find(r => r.id === id);
-  const visible = $derived(methods.filter((m) => !settings.hidden.includes(m.id)));
-  const personal = $derived(settings.hidden.length > 0);
+  // My gear: the user's order (if any), then the hidden filter, so a method shown again keeps its place.
+  const visible = $derived(orderGear(methods, gear.order).filter((m) => !settings.hidden.includes(m.id)));
+  const personal = $derived(settings.hidden.length > 0 || gear.order !== null);
   const listOf = (m: Method) => catalog.filter((r) => r.method === m.id);
 
   // View state lives in the URL, so Back restores the list, the query and the scroll position.
@@ -44,10 +46,13 @@
 </script>
 
 {#snippet methodRow(m: Method)}
-  <a class="row method" href={open(m)}>
-    <MethodIcon d={m.icon} />
-    <span class="grow"><span class="t-row">{m.name[L]}</span><span class="t-caption muted">{recipesN(L, listOf(m).length)}</span></span>
-    <Icon name="chevron" />
+  {@const n = listOf(m).length}
+  <!-- One target read as one phrase; the visible count is a tabular number on the right. -->
+  <a class="row method" href={open(m)} aria-label="{m.name[L]}, {recipesN(L, n)}">
+    <MethodIcon d={m.icon} size={26} />
+    <span class="name t-method">{m.name[L]}</span>
+    <span class="count t-counter muted" aria-hidden="true">{n}</span>
+    <Icon name="chevron" size={20} />
   </a>
 {/snippet}
 
@@ -95,15 +100,16 @@
   {#if swiss.last && last}
     <a class="last" href={resolve('/recipe') + '?id=' + encodeURIComponent(last.id) + '&last=1'}>
       <span class="grow">
-        <span class="t-label accent">{tr(L, 'recent')}</span>
-        <span class="t-action">{methodById(last.method)?.name[L]} · {last.name[L]}</span>
-        {#if last.source.author}<span class="t-body muted">{last.source.author}</span>{/if}
+        <span class="t-section accent recent">{tr(L, 'recent')}</span>
+        <span class="t-recent-method muted">{methodById(last.method)?.name[L]}</span>
+        <span class="t-recent-title">{last.name[L]}</span>
+        {#if last.source.author}<span class="t-summary-key muted">{last.source.author}</span>{/if}
       </span>
       <span class="go" aria-hidden="true"><Icon name="arrow" /></span>
     </a>
     <div class="rule"></div>
   {/if}
-  <h2 class="gear">{tr(L, 'myGear')}</h2>
+  <h2 class="gear t-section">{tr(L, 'myGear')}</h2>
   {#if visible.length === 0}
     <a class="row" href={resolve('/settings')}><span class="grow t-row">{tr(L, 'chooseGear')}</span><Icon name="chevron" /></a>
   {:else if personal}
@@ -119,10 +125,13 @@
 <style>
   .title { margin: 12px 0 16px; }
   .back { display: inline-grid; place-items: center; width: var(--hit); height: var(--hit); margin: 0 0 0 -12px; }
-  .grow { flex: 1; display: grid; gap: 2px; min-width: 0; }
-  .method { color: inherit; }
-  .method :global(svg:last-child) { flex: none; }
-  .last { display: flex; align-items: center; gap: 16px; padding: 16px 0; }
+  .grow { flex: 1; display: grid; min-width: 0; }
+  .method { color: inherit; gap: 0; padding: 8px 0; }
+  .method :global(svg) { flex: none; }
+  .method .name { flex: 1; min-width: 0; margin-left: 12px; overflow-wrap: anywhere; }
+  .method .count { flex: none; margin: 0 12px; }
+  .recent { margin-bottom: 6px; }
+  .last { display: flex; align-items: center; gap: 12px; padding: 16px 0; }
   .go { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--button); color: var(--on-button); }
   .gear { margin: 24px 0 8px; }
   .group h2 { margin: 24px 0 8px; color: var(--muted); }
