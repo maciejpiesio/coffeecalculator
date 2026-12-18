@@ -3,7 +3,8 @@
   --bg: #ffffff; --fg: #0a0a0a; --muted: #606060; --hair: #d9d9d9; --accent: #e10600;
   --button: #e10600; --on-button: #ffffff; --focus: #a80000;
   --line: var(--fg);
-  --u: 8px; --edge: 20px; --hit: 48px; --row: 60px; --nav: 72px; --bar: 56px; --primary-h: 56px; --radius: 12px; --max: 640px;
+  --seg-track: #ededed; --seg-selection: #ffffff; --seg-active: #101010; --seg-inactive: #545454;
+  --u: 8px; --edge: 20px; --hit: 48px; --row: 64px; --icon: 26px; --summary: 42px; --timer-fraction: 0.78; --timer-max: 336px; --nav: 72px; --bar: 56px; --primary-h: 56px; --radius: 12px; --max: 640px;
   --t-state: 140ms; --t-open: 200ms; --t-fade: 120ms;
   font-family: 'Inter Variable', system-ui, sans-serif;
   font-feature-settings: 'tnum' 1;
@@ -14,10 +15,12 @@
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0a0a0a; --fg: #f5f5f5; --muted: #b4b4b4; --hair: #363636; --accent: #ff574b; --focus: #ff8279; }
+  :root { --bg: #0a0a0a; --fg: #f5f5f5; --muted: #b4b4b4; --hair: #363636; --accent: #ff574b; --focus: #ff8279;
+    --seg-track: #1e1e1e; --seg-selection: #414141; --seg-active: #ffffff; --seg-inactive: #c7c7c7; }
 }
 /* Active brew: black in both system modes. */
-.brew { --bg: #000000; --fg: #ffffff; --muted: #b4b4b4; --hair: #363636; --accent: #ff493c; --focus: #ff8279; --line: #ffffff; color: var(--fg); background: var(--bg); color-scheme: dark; }
+.brew { --bg: #000000; --fg: #ffffff; --muted: #b4b4b4; --hair: #363636; --accent: #ff493c; --focus: #ff8279; --line: #ffffff;
+  --seg-track: #1e1e1e; --seg-selection: #414141; --seg-active: #ffffff; --seg-inactive: #c7c7c7; color: var(--fg); background: var(--bg); color-scheme: dark; }
 @media (max-width: 359px) { :root { --edge: 16px; } }
 @media (min-width: 480px) { :root { --edge: 24px; } }
 @media (prefers-reduced-motion: reduce) { :root { --t-state: 0ms; --t-open: 0ms; --t-fade: 0ms; } }
@@ -37,7 +40,18 @@ h1, h2, h3, p { margin: 0; }
 .t-caption { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
 .t-label, .label, h2 { font-size: 0.75rem; line-height: 1rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .t-dose { font-size: 3.75rem; line-height: 4.25rem; font-weight: 800; letter-spacing: -0.035em; }
-.t-clock { font-size: 4rem; line-height: 4.5rem; font-weight: 800; letter-spacing: -0.035em; }
+.t-clock { font-size: 4.75rem; line-height: 5.25rem; font-weight: 800; letter-spacing: -0.035em; }
+/* Precision Polish roles (Polish tokens.json); .t-action stays for dialogs and the result screen. */
+.t-recent-method { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.t-recent-title { font-size: 2rem; line-height: 2.25rem; font-weight: 800; letter-spacing: -0.035em; }
+.t-method { font-size: 1.25rem; line-height: 1.625rem; font-weight: 700; }
+.t-counter, .t-meta { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.t-section { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.t-summary-key { font-size: 1rem; line-height: 1.375rem; font-weight: 400; }
+.t-summary-value { font-size: 1.125rem; line-height: 1.5rem; font-weight: 700; }
+.t-active-target { font-size: 2.125rem; line-height: 2.5rem; font-weight: 700; letter-spacing: -0.02em; }
+.t-next-target { font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; }
+.t-instruction { font-size: 1.0625rem; line-height: 1.4375rem; font-weight: 400; }
 .muted { color: var(--muted); }
 .accent { color: var(--accent); }
 
