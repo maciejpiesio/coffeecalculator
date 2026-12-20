@@ -136,6 +136,25 @@ describe('A04 recipes survive the community suggest link', () => {
     expect(toRecipe(parseForm(body({ ...f, recipe_json: '{' })), 7, 'x').errors[0]).toMatch(/not valid JSON/);
     expect(toRecipe(parseForm(body({ ...f, dose: '31' })), 7, 'x').errors[0]).toMatch(/disagree on: dose/);
   });
+  it('rebuilds steps from allowed keys and refuses oversized data instead of cutting it', () => {
+    const r = byId('aeropress-wac-2019'), f = fieldsOf(r);
+    const doc = JSON.parse(f.recipe_json);
+    doc.recipe.steps[0].text = { pl: '  Nalej   ', en: 'Pour', html: '<b>x</b>' };
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: JSON.stringify(doc) })), 7, 'x').errors.join()).toMatch(/steps\[0\]\.text needs pl and en \(only\)/);
+    doc.recipe.steps[0].text = { pl: 'y'.repeat(501), en: 'y' };
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: JSON.stringify(doc) })), 7, 'x').errors.join()).toMatch(/at most 500 characters/);
+    doc.recipe.steps = Array.from({ length: 51 }, (_, i) => ({ at: i, text: { pl: 'a', en: 'a' } }));
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: JSON.stringify(doc) })), 7, 'x').errors.join()).toMatch(/at most 50 steps/);
+    const ok = JSON.parse(f.recipe_json);
+    ok.recipe.steps[0].text = { pl: '  Nalej \n  wodę ', en: 'Pour' };
+    const res = toRecipe(parseForm(body({ ...f, steps: f.steps.replace(/^([^|]*\|[^|]*\|).*$/m, '$1 Nalej wodę // Pour'), recipe_json: JSON.stringify(ok) })), 7, 'x');
+    expect(res.recipe.steps[0].text).toEqual({ pl: 'Nalej wodę', en: 'Pour' });
+    expect(Object.keys(res.recipe.steps[0]).sort()).toEqual(['at', 'text', 'to']);
+  });
+  it('broken visible fields are an error even with valid recipe data', () => {
+    const r = byId('aeropress-wac-2019'), f = fieldsOf(r);
+    expect(toRecipe(parseForm(body({ ...f, time: 'soon' })), 7, 'x').errors.join()).toMatch(/Fields above: Total time/);
+  });
   it('an old form without recipe data still reads its fields', () => {
     const r = byId('v60-hoffmann-ultimate'), { recipe_json, ...old } = fieldsOf(r);
     void recipe_json;
@@ -145,7 +164,7 @@ describe('A04 recipes survive the community suggest link', () => {
   });
   it('a recipe too long for a link is not cut: the data is offered for pasting', () => {
     const r = byId('v60-hoffmann-ultimate');
-    const long = { ...r, steps: r.steps.map((s) => ({ ...s, text: { pl: 'ł'.repeat(900), en: 'x'.repeat(900) } })) };
+    const long = { ...r, steps: r.steps.map((s) => ({ ...s, text: { pl: 'ł'.repeat(450), en: 'x'.repeat(450) } })) };
     const link = suggestLink(long);
     expect(link.complete).toBe(false);
     expect(new URL(link.url).searchParams.has('recipe_json')).toBe(false);

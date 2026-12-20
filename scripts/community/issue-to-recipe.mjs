@@ -93,7 +93,12 @@ const IGNORED = ['id', 'verified', 'verification', 'submittedBy']; // set by the
 const STEP_KEYS = ['at', 'to', 'text', 'tempC', 'valve', 'durationSec'];
 const drop = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
-const isText = (t) => t && typeof t === 'object' && typeof t.pl === 'string' && typeof t.en === 'string' && (t.pl.trim() || t.en.trim());
+// Limits for submitted data: over a limit is an error, never a silent cut.
+const MAX = { steps: 50, text: 500, url: 500, grams: 5000, timeSec: 172800 };
+const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const isText = (t) => t && typeof t === 'object' && !Array.isArray(t) && Object.keys(t).every((k) => k === 'pl' || k === 'en') &&
+  typeof t.pl === 'string' && typeof t.en === 'string' && (t.pl.trim() || t.en.trim()) && squash(t.pl).length <= MAX.text && squash(t.en).length <= MAX.text;
+const textOf = (t) => ({ pl: squash(t.pl) || squash(t.en), en: squash(t.en) || squash(t.pl) });
 
 function fromJson(raw, issue, login, errors) {
   const need = (ok, msg) => { if (!ok) errors.push(`Recipe data: ${msg}`); return ok; };
@@ -107,21 +112,29 @@ function fromJson(raw, issue, login, errors) {
   need(isText(r.name) && r.name.pl.trim() && r.name.en.trim(), 'name needs Polish and English (name.pl, name.en).');
   need(isNum(r.dose) && r.dose > 0 && r.dose < 200, 'dose must be grams between 0 and 200.');
   need(isNum(r.water) && r.water > 0 && r.water < 5000, 'water must be grams between 0 and 5000.');
-  for (const k of ['ice', 'bypass', 'targetYield', 'minDose', 'maxDose', 'maxWater']) need(r[k] === undefined || isNum(r[k]) && r[k] >= 0, `${k} must be a number of grams.`);
+  for (const k of ['ice', 'bypass', 'targetYield', 'minDose', 'maxDose', 'maxWater']) need(r[k] === undefined || isNum(r[k]) && r[k] >= 0 && r[k] < MAX.grams, `${k} must be grams between 0 and ${MAX.grams}.`);
   need(r.targetYield === undefined || r.targetYield > 0 && r.targetYield <= r.water, 'targetYield must be above 0 and at most the water.');
   need(isNum(r.tempC) && r.tempC >= 0 && r.tempC <= 100, 'tempC must be 0–100.');
   need(Array.isArray(r.grindUm) && r.grindUm.length === 2 && r.grindUm.every((x) => Number.isInteger(x) && x > 0) && r.grindUm[0] <= r.grindUm[1], 'grindUm must be [low, high] in µm.');
-  need(Number.isInteger(r.timeSec) && r.timeSec > 0, 'timeSec must be whole seconds.');
+  need(Number.isInteger(r.timeSec) && r.timeSec > 0 && r.timeSec <= MAX.timeSec, `timeSec must be whole seconds up to ${MAX.timeSec}.`);
+  need(!Array.isArray(r.steps) || r.steps.length <= MAX.steps, `at most ${MAX.steps} steps.`);
   const steps = Array.isArray(r.steps) ? r.steps.map((x, i) => {
     const st = x && typeof x === 'object' ? drop(x) : {};
     for (const k of Object.keys(st)) need(STEP_KEYS.includes(k), `steps[${i}]: unknown field "${k}".`);
     need(Number.isInteger(st.at) && st.at >= 0, `steps[${i}].at must be whole seconds.`);
     need(st.to === undefined || isNum(st.to) && st.to >= 0, `steps[${i}].to must be grams.`);
-    need(isText(st.text), `steps[${i}].text needs pl and en.`);
+    need(isText(st.text), `steps[${i}].text needs pl and en (only), each at most ${MAX.text} characters.`);
     need(st.tempC === undefined || isNum(st.tempC) && st.tempC >= 0 && st.tempC <= 100, `steps[${i}].tempC must be 0–100.`);
     need(st.valve === undefined || st.valve === 'open' || st.valve === 'closed', `steps[${i}].valve must be "open" or "closed".`);
-    need(st.durationSec === undefined || Number.isInteger(st.durationSec) && st.durationSec > 0, `steps[${i}].durationSec must be whole seconds.`);
-    return st;
+    need(st.durationSec === undefined || Number.isInteger(st.durationSec) && st.durationSec > 0 && st.durationSec <= r.timeSec, `steps[${i}].durationSec must be whole seconds within timeSec.`);
+    // Rebuilt from the allowed keys only: nothing else from the submission reaches the catalog file.
+    const out = { at: st.at };
+    if (st.to !== undefined) out.to = st.to;
+    out.text = isText(st.text) ? textOf(st.text) : { pl: '', en: '' };
+    if (st.tempC !== undefined) out.tempC = st.tempC;
+    if (st.valve !== undefined) out.valve = st.valve;
+    if (st.durationSec !== undefined) out.durationSec = st.durationSec;
+    return out;
   }) : [];
   need(steps.length > 0, 'steps must list at least one step.');
   need(steps.every((x, i) => i === 0 || x.at >= steps[i - 1].at), 'step times must not go backwards.');
@@ -131,7 +144,7 @@ function fromJson(raw, issue, login, errors) {
   need(pours.at(-1) === r.water, `the last step with grams (${pours.at(-1) ?? 'none'}) must equal water (${r.water}).`);
   const src = r.source && typeof r.source === 'object' ? r.source : {};
   const url = typeof src.url === 'string' ? src.url.trim() : '';
-  need(url === '' || /^https:\/\/\S+$/.test(url), 'source.url must be an https:// link or empty.');
+  need(url === '' || url.length <= MAX.url && /^https:\/\/\S+$/.test(url), `source.url must be an https:// link (at most ${MAX.url} characters) or empty.`);
   const name = isText(r.name) ? { pl: clean(r.name.pl), en: clean(r.name.en) } : { pl: '', en: '' };
   const recipe = { ...Object.fromEntries(KEYS.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])), steps };
   return {
@@ -153,10 +166,12 @@ export function toRecipe(f, issue, login) {
   const errors = [];
   const recipe = fromJson(f.recipe_json, issue, login, errors);
   if (!recipe) return { recipe: legacy.recipe, errors };
-  if (!legacy.errors.length) {
+  // The visible fields are what reviewers read: they must be valid too, and agree with the data.
+  if (legacy.errors.length) errors.push(...legacy.errors.map((e) => `Fields above: ${e}`));
+  else {
     const a = legacy.recipe;
     const pick = (x) => ({ method: x.method, name: x.name, dose: x.dose, water: x.water, ice: x.ice, tempC: x.tempC, grindUm: x.grindUm, timeSec: x.timeSec,
-      steps: x.steps.map((s) => [s.at, s.to, s.text.pl, s.text.en]), url: x.source.url });
+      steps: x.steps.map((s) => [s.at, s.to, clean(s.text.pl), clean(s.text.en)]), url: x.source.url });
     const p = pick(a), q = pick(recipe);
     const differ = Object.keys(p).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(q[k]));
     if (clean(f.author) && clean(f.author) !== recipe.source.author) differ.push('author');
