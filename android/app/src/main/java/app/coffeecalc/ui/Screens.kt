@@ -400,6 +400,7 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
             }
             Section(stringResource(R.string.watch)) { WatchSection() }
             Section(stringResource(R.string.methods)) { Hint(stringResource(R.string.methods_hint)); MethodList(state) }
+            Section(stringResource(R.string.whats_new)) { ChangelogSection(state) }
             Section(stringResource(R.string.licenses)) {
                 TextButton(colors = inkText(), onClick = { license = !license }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.font_license)) }
                 if (license) {

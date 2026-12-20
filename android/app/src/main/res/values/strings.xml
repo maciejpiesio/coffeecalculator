@@ -157,4 +157,11 @@
     <string name="watch_installing">Installing…</string>
     <string name="watch_installed">Installed. You can turn wireless debugging off on the watch.</string>
     <string name="watch_failed">Failed: %1$s</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="ok">OK</string>
+    <string name="whats_new_in">What\'s new in %1$s</string>
+    <string name="whats_new_show">Show what\'s new after updates</string>
+    <string name="dont_show_again">Don\'t show again</string>
+    <string name="changelog_all">All versions</string>
+    <string name="changelog_hide">Hide versions</string>
 </resources>

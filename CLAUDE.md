@@ -178,6 +178,7 @@ Structure (`app/src/main/java/app/coffeecalc/`):
   - `Root` in `MainActivity` keeps the flag in `rememberSaveable`, because a language change recreates the activity.
   - Its controls come from `ui/Prefs.kt`, which Settings uses too. Change a preference control there once.
 - Hidden brew methods are stored in the pref `hidden` (Android, string set) and in `settings.hidden` (web). The Brew list skips them, and groups with no visible method.
+- What's new (`ui/Changelog.kt`, `domain/Changelog.kt`): after an update the app pops up the running version's `changelog.json` entry once (pref `whatsnew.seen`). "Don't show again" and the switch in Settings → What's new set pref `whatsnew` false; the same section lists every version. A first install marks the version seen when onboarding finishes. `release.sh` uses the entry as the GitHub release notes.
 - `widget/BrewWidget.kt` is a Glance widget that shows the last opened recipe. `RecipeScreen` updates it on open.
 
 ## Design rules (both platforms)
@@ -245,7 +246,7 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
   - **Back both up.** A lost key means users must uninstall to update.
   - Without the properties file, release builds are unsigned.
 - To release:
-  1. Bump `dialVersionCode` and `dialVersionName` in `android/gradle.properties` (shared by `:app` and `:wear`).
+  1. Bump `dialVersionCode` and `dialVersionName` in `android/gradle.properties` (shared by `:app` and `:wear`), and add the version's entry at the top of `shared/data/changelog.json` (`items` as `{en, pl}`, user-facing wording, not commit subjects). `ChangelogTest` fails without it.
   2. Commit and push.
   3. Run `scripts/release.sh`. It tests, builds, verifies the signature of the phone APK and of the bundled watch APK, and runs `gh release create v<version>` with `dial-<version>.apk`.
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.

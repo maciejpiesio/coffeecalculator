@@ -159,4 +159,11 @@
     <string name="watch_installing">Instalowanie…</string>
     <string name="watch_installed">Zainstalowano. Możesz wyłączyć debugowanie bezprzewodowe na zegarku.</string>
     <string name="watch_failed">Błąd: %1$s</string>
+    <string name="whats_new">Nowości</string>
+    <string name="ok">OK</string>
+    <string name="whats_new_in">Nowości w %1$s</string>
+    <string name="whats_new_show">Pokazuj nowości po aktualizacji</string>
+    <string name="dont_show_again">Nie pokazuj więcej</string>
+    <string name="changelog_all">Wszystkie wersje</string>
+    <string name="changelog_hide">Ukryj wersje</string>
 </resources>

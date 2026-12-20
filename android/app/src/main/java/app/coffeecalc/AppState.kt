@@ -16,6 +16,8 @@ import app.coffeecalc.domain.json
 import app.coffeecalc.domain.valid
 import app.coffeecalc.domain.COMMUNITY_URL
 import app.coffeecalc.domain.parseCommunity
+import app.coffeecalc.domain.parseChangelog
+import app.coffeecalc.domain.whatsNew
 import app.coffeecalc.domain.Last
 import app.coffeecalc.domain.Session
 import app.coffeecalc.domain.StoredSession
@@ -85,6 +87,20 @@ class AppState(private val context: Context) {
     }
     var onboarded by mutableStateOf(setting("onboarded", false) { prefs.getBoolean("onboarded", false) })
         private set
+
+    // What's new: changelog.json, shown once per version after an update (pref "whatsnew" turns it off).
+    val changelog = parseChangelog(asset("changelog.json"))
+    /** Running version without the debug suffix, as changelog.json names it. */
+    val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty().removeSuffix("-debug")
+    var whatsNewEnabled by mutableStateOf(setting("whatsnew", true) { prefs.getBoolean("whatsnew", true) })
+        private set
+    private var seenVersion by mutableStateOf(setting("whatsnew.seen", null as String?) { prefs.getString("whatsnew.seen", null) })
+    /** A first install sees onboarding instead, which marks the version seen. */
+    val pendingWhatsNew get() = if (onboarded) whatsNew(changelog, version, seenVersion, whatsNewEnabled) else null
+    fun updateWhatsNewEnabled(v: Boolean) {
+        if (!blocked && runCatching { prefs.edit().putBoolean("whatsnew", v).commit() }.getOrDefault(false)) whatsNewEnabled = v else storageError = true
+    }
+    fun markWhatsNewSeen() { if (saveSetting("whatsnew.seen", version)) seenVersion = version }
     val mine = mutableStateListOf<Recipe>().apply {
         setting("mine", null as String?) { prefs.getString("mine", null) }?.let { raw ->
             try {
@@ -119,6 +135,7 @@ class AppState(private val context: Context) {
     }
     fun setMethodHidden(id: String, hidden: Boolean) = updateHidden(if (hidden) hiddenMethods + id else hiddenMethods - id)
     fun finishOnboarding() {
+        markWhatsNewSeen()
         if (!blocked && runCatching { prefs.edit().putBoolean("onboarded", true).commit() }.getOrDefault(false)) onboarded = true else storageError = true
     }
     fun replaceMine(list: List<Recipe>): Boolean {

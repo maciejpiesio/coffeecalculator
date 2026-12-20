@@ -31,7 +31,7 @@ wear=$(mktemp -d); unzip -q -o "$apk" assets/wear/dial-wear.apk -d "$wear"
 PATH="$JAVA_HOME/bin:$PATH" "$bt/apksigner" verify "$wear/assets/wear/dial-wear.apk"; rm -rf "$wear"
 
 echo "3/3 publish GitHub release"
-prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
-notes=$(if [ -n "$prev" ]; then git log --pretty='- %s' "$prev"..HEAD; else echo "First release."; fi)
+# Notes come from shared/data/changelog.json (the app shows the same entry); ChangelogTest fails without one.
+notes=$(python3 -c 'import json,sys; r=next(r for r in json.load(open("shared/data/changelog.json")) if r["version"]==sys.argv[1]); print("\n".join("- "+i["en"] for i in r["items"])+"\n\n"+"\n".join("- "+i["pl"] for i in r["items"]))' "$version")
 gh release create "$tag" "$apk" --title "Dial $version" --notes "$notes"
 echo "released: $(gh release view "$tag" --json url -q .url)"

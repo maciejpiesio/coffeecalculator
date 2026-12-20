@@ -72,6 +72,7 @@ import app.coffeecalc.ui.BrewScreen
 import app.coffeecalc.ui.CoffeeTheme
 import app.coffeecalc.ui.MineScreen
 import app.coffeecalc.ui.Onboarding
+import app.coffeecalc.ui.WhatsNewDialog
 import app.coffeecalc.ui.RecipeScreen
 import app.coffeecalc.ui.SettingsScreen
 import app.coffeecalc.ui.WaterScreen
@@ -159,6 +160,7 @@ fun Root(state: AppState) {
 fun App(state: AppState, onOnboarding: () -> Unit) {
     // Opt-in only: refreshCommunity() returns at once unless community recipes are turned on (and a day has passed).
     LaunchedEffect(state.communityEnabled) { state.refreshCommunity() }
+    WhatsNewDialog(state)
     // Saveable: rotation and other configuration changes keep the screen the user is on.
     val stack = rememberSaveable(saver = DestSaver) { mutableStateListOf<Dest>(Dest.Brew) }
     val top = stack.last()
