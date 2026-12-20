@@ -8,7 +8,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Switch
@@ -49,21 +75,54 @@ private fun Notes(r: Release) {
 
 private fun date(iso: String) = runCatching { LocalDate.parse(iso).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }.getOrDefault(iso)
 
-/** Pops up once after an update. "Don't show again" turns the pref off; any close marks the version seen. */
+/**
+ * Pops up once after an update. "Don't show again" turns the pref off; any close marks the version seen.
+ * Own scrim and card instead of AlertDialog, so both animate in and out with the expressive motion scheme.
+ */
 @Composable
 fun WhatsNewDialog(state: AppState) {
     val r = state.pendingWhatsNew ?: return
-    AlertDialog(
-        onDismissRequest = state::markWhatsNewSeen,
-        title = { Text(stringResource(R.string.whats_new_in, r.version)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { Notes(r) } },
-        confirmButton = { TextButton(colors = inkText(), onClick = state::markWhatsNewSeen, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.ok)) } },
-        dismissButton = {
-            TextButton(colors = inkText(), onClick = { state.updateWhatsNewEnabled(false); state.markWhatsNewSeen() }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.dont_show_again))
+    val motion = MaterialTheme.motionScheme
+    val shown = remember(r.version) { MutableTransitionState(false) }
+    var after by remember(r.version) { mutableStateOf<(() -> Unit)?>(null) }
+    LaunchedEffect(r.version) { shown.targetState = true }
+    // The action runs once the exit animation has finished; it hides the dialog by marking the version seen.
+    LaunchedEffect(shown.isIdle, shown.currentState) { if (shown.isIdle && !shown.currentState) after?.invoke() }
+    fun close(action: () -> Unit) { if (after == null) { after = action; shown.targetState = false } }
+    val seen = { close(state::markWhatsNewSeen) }
+
+    Dialog(onDismissRequest = seen, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(0f) } // the scrim below fades instead of the platform dim
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            AnimatedVisibility(shown, enter = fadeIn(motion.slowEffectsSpec()), exit = fadeOut(motion.fastEffectsSpec())) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
+                    .clickable(interactionSource = null, indication = null, onClick = seen).clearAndSetSemantics {})
             }
-        },
-    )
+            AnimatedVisibility(
+                shown,
+                enter = fadeIn(motion.defaultEffectsSpec()) + scaleIn(motion.defaultSpatialSpec(), initialScale = 0.88f) +
+                    slideInVertically(motion.defaultSpatialSpec()) { it / 6 },
+                exit = fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = 0.94f),
+            ) {
+                Surface(
+                    Modifier.padding(horizontal = 24.dp, vertical = 48.dp).widthIn(max = 560.dp).systemBarsPadding(),
+                    shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor,
+                ) {
+                    Column(Modifier.padding(top = 24.dp, start = 24.dp, end = 24.dp, bottom = 16.dp).semantics { paneTitle = r.version }) {
+                        Text(stringResource(R.string.whats_new_in, r.version), style = MaterialTheme.typography.headlineSmall, color = LocalSwiss.current.ink)
+                        Column(Modifier.weight(1f, fill = false).padding(top = 8.dp).verticalScroll(rememberScrollState())) { Notes(r) }
+                        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.End) {
+                            TextButton(colors = inkText(), onClick = { close { state.updateWhatsNewEnabled(false); state.markWhatsNewSeen() } }, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(R.string.dont_show_again))
+                            }
+                            TextButton(colors = inkText(), onClick = seen, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.ok)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Settings: the pop-up switch and every release, newest first. */

@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -148,7 +149,7 @@ private fun scheme(c: SwissColors, dark: Boolean): ColorScheme = (if (dark) dark
     primary = c.button, onPrimary = c.onButton, primaryContainer = c.ink, onPrimaryContainer = c.bg,
     secondary = c.ink, onSecondary = c.bg, secondaryContainer = c.divider, onSecondaryContainer = c.ink,
     tertiary = c.accent, background = c.bg, onBackground = c.ink, surface = c.bg, onSurface = c.ink,
-    surfaceContainerLowest = c.bg, surfaceContainerLow = c.bg, surfaceContainer = c.bg, surfaceContainerHigh = c.divider.copy(alpha = 0.5f),
+    surfaceContainerLowest = c.bg, surfaceContainerLow = c.bg, surfaceContainer = c.bg, surfaceContainerHigh = c.divider.copy(alpha = 0.5f).compositeOver(c.bg), // opaque: dialogs and menus sit on it
     surfaceContainerHighest = c.divider, onSurfaceVariant = c.secondary, outline = c.ink, outlineVariant = c.divider, error = c.accent,
 )
 
