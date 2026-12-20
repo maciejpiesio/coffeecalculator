@@ -47,6 +47,7 @@ const dict = {
   communityError: { pl: 'Nie udało się pobrać. Używam ostatniej kopii.', en: 'Download failed. Using the last copy.' },
   report: { pl: 'Zgłoś problem z przepisem', en: 'Report a problem with this recipe' },
   suggest: { pl: 'Zaproponuj do katalogu', en: 'Suggest to the catalogue' },
+  suggestPaste: { pl: 'Przepis jest za długi na link: jego dane zostaną skopiowane. Wklej je w pole „Recipe data (JSON)” w formularzu.', en: 'This recipe is too long for a link: its data is copied. Paste it into the “Recipe data (JSON)” field of the form.' },
   suggestHint: { pl: 'Otwiera formularz na GitHubie (potrzebne konto) wypełniony tym przepisem.', en: 'Opens a GitHub form (account needed) filled in with this recipe.' },
   showAll: { pl: 'Pokaż wszystkie', en: 'Show all' },
   hideAll: { pl: 'Ukryj wszystkie', en: 'Hide all' },

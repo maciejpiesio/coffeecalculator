@@ -169,4 +169,5 @@
     <string name="about_author">Made by Maciej Piesio. Free and open source (GPL-3.0).</string>
     <string name="about_github">Source code on GitHub</string>
     <string name="about_web">Web version</string>
+    <string name="suggest_paste">This recipe is too long for a link: its data is copied. Paste it into the “Recipe data (JSON)” field of the form.</string>
 </resources>

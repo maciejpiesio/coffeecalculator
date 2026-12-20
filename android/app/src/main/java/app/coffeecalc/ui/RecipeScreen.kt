@@ -99,7 +99,7 @@ import app.coffeecalc.domain.kasuya
 import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ratio
 import app.coffeecalc.domain.reportUrl
-import app.coffeecalc.domain.suggestUrl
+import app.coffeecalc.domain.suggestLink
 import app.coffeecalc.domain.toGrams
 import app.coffeecalc.domain.exceedsCapacity
 import app.coffeecalc.domain.planBrew
@@ -360,9 +360,14 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     Text(stringResource(R.string.suggest_hint), Modifier.padding(top = 4.dp, bottom = 8.dp), style = Swiss.caption, color = c.secondary)
                 }
                 if (id.startsWith("mine-")) {
-                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(suggestUrl(base)))) },
-                        modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.suggest)) }
-                    Text(stringResource(R.string.suggest_hint), Modifier.padding(top = 4.dp, bottom = 8.dp), style = Swiss.caption, color = c.secondary)
+                    val link = remember(base) { suggestLink(base) }
+                    // Too long for a link: the readable fields go in the link, the full recipe data is copied for pasting.
+                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = {
+                        if (!link.complete) ctx.getSystemService(android.content.ClipboardManager::class.java)
+                            .setPrimaryClip(android.content.ClipData.newPlainText("Recipe data (JSON)", link.payload))
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
+                    }, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.suggest)) }
+                    Text(stringResource(if (link.complete) R.string.suggest_hint else R.string.suggest_paste), Modifier.padding(top = 4.dp, bottom = 8.dp), style = Swiss.caption, color = c.secondary)
                 }
                 Spacer(Modifier.height(24.dp))
             }

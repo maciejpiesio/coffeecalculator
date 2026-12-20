@@ -7,7 +7,7 @@ import { brewCup, ratioShown, ratioInUse, ratioOf, ratioToKeep, type Mode } from
 import { methodById, recipes, type Recipe } from './data';
 import { importRecipes, planBrew, validRecipe } from './recipes';
 import { activeMs, tick } from './session';
-import { suggestUrl } from './community';
+import { suggestLink, suggestUrl } from './community';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
 
 const byId = (id: string) => recipes.find((r) => r.id === id)!;
@@ -82,17 +82,17 @@ describe('A03 ratio survives Recent', () => {
 });
 
 describe('A04 recipes survive the community suggest link', () => {
-  const labels: Record<string, string> = { method: 'Method', name_pl: 'Name (Polish)', name_en: 'Name (English)', dose: 'Coffee (g)', water: 'Water (g)', ice: 'Ice (g)', temp: 'Water temperature (°C)', grind: 'Grind range (µm)', time: 'Total time (m:ss)', steps: 'Steps', author: 'Recipe author', source: 'Source link' };
+  const labels: Record<string, string> = { method: 'Method', name_pl: 'Name (Polish)', name_en: 'Name (English)', dose: 'Coffee (g)', water: 'Water (g)', ice: 'Ice (g)', temp: 'Water temperature (°C)', grind: 'Grind range (µm)', time: 'Total time (m:ss)', steps: 'Steps', author: 'Recipe author', source: 'Source link', recipe_json: 'Recipe data (JSON)' };
   // Offline: builds the issue body the form would render; nothing is sent.
   const viaIssue = (r: Recipe) => {
     const q = new URL(suggestUrl(r)).searchParams;
     const body = Object.entries(labels).map(([k, label]) => `### ${label}\n\n${q.get(k) || '_No response_'}`).join('\n\n');
     return toRecipe(parseForm(body), 5, 'submitter');
   };
-  // Only id and trust may differ: the issue gives the id, and a submission never verifies itself.
+  // Only id and trust may differ: the issue gives the id, a submission never verifies itself, and submittedBy is added.
   // Key order is not data: sort keys so only values are compared.
   const sorted = (v: any): any => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
-  const norm = (r: Recipe) => { const { id, verified, verification, ...rest } = sorted(JSON.parse(JSON.stringify(r))); void id; void verified; void verification; return rest; };
+  const norm = (r: Recipe) => { const { id, verified, verification, submittedBy, ...rest } = sorted(JSON.parse(JSON.stringify(r))); void id; void verified; void verification; void submittedBy; return rest; };
   const lossy = () => recipes.filter((r) => JSON.stringify(norm(viaIssue(r).recipe)) !== JSON.stringify(norm(r)));
 
   it('control: plain JSON export/import keeps every catalog recipe', () => {
@@ -106,16 +106,52 @@ describe('A04 recipes survive the community suggest link', () => {
   it('every catalog recipe still parses without errors', () => {
     for (const r of recipes) expect(viaIssue(r).errors, r.id).toEqual([]);
   });
-  known(V.community.known)(`every field survives: ${V.community.reason}`, () => {
+  known((V.community as { known?: boolean }).known)(`every field survives: ${V.community.reason}`, () => {
     expect(lossy().map((r) => r.id)).toEqual([]);
   });
-  known(V.community.known)('cup mass survives the round trip', () => {
+  known((V.community as { known?: boolean }).known)('cup mass survives the round trip', () => {
     for (const [id, mass] of Object.entries(V.community.cupMass)) expect(cup(viaIssue(byId(id)).recipe as Recipe), id).toBe(mass);
   });
-  known(V.community.known)('Switch keeps step temperature and valve; V60 keeps pour duration', () => {
+  known((V.community as { known?: boolean }).known)('Switch keeps step temperature and valve; V60 keeps pour duration', () => {
     const switchR = recipes.find((r) => r.steps.some((s) => s.valve) && r.steps.some((s) => s.tempC != null))!;
     const timed = recipes.find((r) => r.method === 'v60' && r.steps.some((s) => s.durationSec))!;
     for (const r of [switchR, timed]) expect(norm(viaIssue(r).recipe).steps, r.id).toEqual(norm(r).steps);
+  });
+  const body = (fields: Record<string, string>) => Object.entries(labels).map(([k, label]) => `### ${label}\n\n${fields[k] || '_No response_'}`).join('\n\n');
+  const fieldsOf = (r: Recipe) => Object.fromEntries(new URL(suggestUrl(r)).searchParams);
+  it('keeps the recipe author apart from the submitter and never trusts verified', () => {
+    const r = byId('aeropress-wac-2019');
+    const f = fieldsOf({ ...r, verified: true, verification: 'primary' });
+    const { recipe, errors } = toRecipe(parseForm(body(f)), 7, 'someone');
+    expect(errors).toEqual([]);
+    expect([recipe.verified, recipe.verification, recipe.submittedBy, recipe.source.author, recipe.id]).toEqual([false, undefined, '@someone', r.source.author, 'community-wac-2019-7']);
+  });
+  it('reports bad recipe data by field, and fields that disagree with it', () => {
+    const r = byId('aeropress-wac-2019'), f = fieldsOf(r);
+    const bad = JSON.parse(f.recipe_json);
+    bad.recipe.steps[1].valve = 'half';
+    bad.recipe.extra = 1;
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: JSON.stringify(bad) })), 7, 'x').errors).toEqual(expect.arrayContaining([
+      'Recipe data: unknown field "extra".', 'Recipe data: steps[1].valve must be "open" or "closed".']));
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: '{' })), 7, 'x').errors[0]).toMatch(/not valid JSON/);
+    expect(toRecipe(parseForm(body({ ...f, dose: '31' })), 7, 'x').errors[0]).toMatch(/disagree on: dose/);
+  });
+  it('an old form without recipe data still reads its fields', () => {
+    const r = byId('v60-hoffmann-ultimate'), { recipe_json, ...old } = fieldsOf(r);
+    void recipe_json;
+    const { recipe, errors } = toRecipe(parseForm(body(old)), 7, 'x');
+    expect(errors).toEqual([]);
+    expect([recipe.dose, recipe.water, recipe.steps.length]).toEqual([r.dose, r.water, r.steps.length]);
+  });
+  it('a recipe too long for a link is not cut: the data is offered for pasting', () => {
+    const r = byId('v60-hoffmann-ultimate');
+    const long = { ...r, steps: r.steps.map((s) => ({ ...s, text: { pl: 'ł'.repeat(900), en: 'x'.repeat(900) } })) };
+    const link = suggestLink(long);
+    expect(link.complete).toBe(false);
+    expect(new URL(link.url).searchParams.has('recipe_json')).toBe(false);
+    const { recipe, errors } = toRecipe(parseForm(body({ ...fieldsOf(r), ...Object.fromEntries(new URL(link.url).searchParams), recipe_json: link.payload })), 7, 'x');
+    expect(errors.filter((e) => !/disagree/.test(e))).toEqual([]);
+    expect(norm(recipe).steps).toEqual(norm(long).steps);
   });
   it('documents the current loss (count only, not a limit)', () => {
     // Printed so the fix PR can show before/after; the assertions above are the gate.

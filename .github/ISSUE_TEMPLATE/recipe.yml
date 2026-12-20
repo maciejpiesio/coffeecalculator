@@ -87,6 +87,13 @@ body:
     id: source
     attributes: { label: Source link, description: 'A URL, or "own" for your own recipe.', placeholder: "https://…" }
     validations: { required: true }
+  - type: textarea
+    id: recipe_json
+    attributes:
+      label: Recipe data (JSON)
+      description: |
+        Filled in by Dial's "Suggest to the catalogue" button: every parameter, including bypass, concentrate, capacity, and step temperature, valve and pour time. Leave it as it is.
+        If you change a field above, change it here too, or clear this box to use only the fields above.
   - type: checkboxes
     id: license
     attributes:

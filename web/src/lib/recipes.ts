@@ -7,6 +7,7 @@ export function validRecipe(r: any): r is Recipe {
     typeof r.verified === 'boolean' && text(r.name) && finite(r.dose) && r.dose > 0 && finite(r.water) && r.water > 0 &&
     [r.bypass, r.targetYield, r.minDose, r.maxDose, r.maxWater].every(v => v == null || finite(v) && v >= 0) &&
     (r.verification == null || ['generic','primary','secondary','adapted','unverified'].includes(r.verification)) &&
+    (r.submittedBy == null || typeof r.submittedBy === 'string') &&
     (r.targetYield == null || r.targetYield > 0 && r.targetYield <= r.water) &&
     (r.ice == null || finite(r.ice) && r.ice >= 0) && finite(r.tempC) &&
     Array.isArray(r.grindUm) && r.grindUm.length === 2 && r.grindUm.every((n: any) => Number.isInteger(n) && n > 0) && r.grindUm[0] <= r.grindUm[1] &&

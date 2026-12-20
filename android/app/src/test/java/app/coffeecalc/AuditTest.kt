@@ -11,6 +11,8 @@ import app.coffeecalc.domain.planBrew
 import app.coffeecalc.domain.ratioInUse
 import app.coffeecalc.domain.ratioShown
 import app.coffeecalc.domain.ratioToKeep
+import app.coffeecalc.domain.LINK_BUDGET
+import app.coffeecalc.domain.suggestLink
 import app.coffeecalc.domain.suggestUrl
 import app.coffeecalc.domain.valid
 import java.io.File
@@ -19,6 +21,8 @@ import java.net.URLDecoder
 import kotlin.math.abs
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
@@ -135,6 +139,19 @@ class AuditTest {
             assertEquals(at, plan.res.beverage, cup(copy), 1e-9)
             val again = planBrew(copy, Mode.DOSE, copy.dose, copy.water / copy.dose, a, catalog.brew.methods)
             assertEquals(at, listOf(true, plan.res.beverage, copy.water), listOf(again.ok, again.res.beverage, again.recipe.water))
+        }
+    }
+
+    @Test fun payloadCarriesTheWholeRecipe() {
+        // The JS parser reads this payload (web test runs it on the web payload); here: the Android payload is the
+        // recipe itself, minus id and trust, and the link stays under the budget for every catalog recipe.
+        for (r in catalog.brew.recipes) {
+            val link = suggestLink(r)
+            assertTrue(r.id, link.complete && link.url.length <= LINK_BUDGET)
+            val doc = Json.parseToJsonElement(link.payload).jsonObject
+            assertEquals(1, doc.getValue("v").jsonPrimitive.int)
+            val back = json.decodeFromJsonElement(Recipe.serializer(), JsonObject(doc.getValue("recipe").jsonObject + ("id" to JsonPrimitive(r.id)) + ("verified" to JsonPrimitive(r.verified))))
+            assertEquals(r.id, r.copy(verification = null), back)
         }
     }
 }

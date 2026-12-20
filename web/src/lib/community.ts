@@ -23,8 +23,26 @@ const clock = (sec: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 };
 
-/** Link to the "New community recipe" issue form, prefilled from a recipe (field ids from .github/ISSUE_TEMPLATE/recipe.yml). */
-export function suggestUrl(r: Recipe): string {
+/** Longest prefilled link we hand out; past it the recipe data is copied for pasting instead of cut. */
+export const LINK_BUDGET = 8000;
+/** "Recipe data (JSON)": the whole recipe except id and trust (the issue sets the id; a submission never verifies itself). */
+export function recipePayload(r: Recipe): string {
+  const { id, verified, verification, submittedBy, ...rest } = r;
+  void id; void verified; void verification; void submittedBy;
+  return JSON.stringify({ v: 1, recipe: rest });
+}
+/**
+ * The suggest link, with the full recipe data when it fits LINK_BUDGET. complete = false: the link has only the readable
+ * fields, and payload must be pasted into "Recipe data (JSON)" (the UI copies it); nothing is cut.
+ */
+export function suggestLink(r: Recipe): { url: string; payload: string; complete: boolean } {
+  const payload = recipePayload(r);
+  const full = formUrl(r, payload);
+  return full.length <= LINK_BUDGET ? { url: full, payload, complete: true } : { url: formUrl(r, null), payload, complete: false };
+}
+export const suggestUrl = (r: Recipe) => suggestLink(r).url;
+
+function formUrl(r: Recipe, payload: string | null): string {
   const q = new URLSearchParams({
     template: 'recipe.yml',
     title: `Recipe: ${r.name.en}`,
@@ -40,7 +58,8 @@ export function suggestUrl(r: Recipe): string {
     author: r.source.author,
     source: r.source.url || 'own',
   });
-  if (r.ice !== undefined) q.set('ice', String(r.ice));
+  if (r.ice != null) q.set('ice', String(r.ice));
+  if (payload) q.set('recipe_json', payload);
   return `${REPO}/issues/new?${q}`;
 }
 

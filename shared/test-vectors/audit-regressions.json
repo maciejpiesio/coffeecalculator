@@ -73,7 +73,6 @@
     }
   ],
   "community": {
-    "known": true,
     "reason": "A04: suggest link → issue form → toRecipe must keep every recipe field except id and trust (verified, verification). Audit: 32 of 57 catalog recipes lost parameters, 5 changed the cup mass.",
     "cupMass": { "coldbrew-concentrate": 1100, "aeropress-hedrick-different": 140, "aeropress-wac-2019": 180, "oxo-soupacano": 172, "aeropress-wac-2017": 270 }
   }

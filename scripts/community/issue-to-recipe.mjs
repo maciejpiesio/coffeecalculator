@@ -13,7 +13,7 @@ const methods = JSON.parse(fs.readFileSync(new URL('shared/data/methods.json', r
 const LABELS = {
   method: 'Method', name_pl: 'Name (Polish)', name_en: 'Name (English)', dose: 'Coffee (g)', water: 'Water (g)',
   ice: 'Ice (g)', temp: 'Water temperature (°C)', grind: 'Grind range (µm)', time: 'Total time (m:ss)',
-  steps: 'Steps', author: 'Recipe author', source: 'Source link',
+  steps: 'Steps', author: 'Recipe author', source: 'Source link', recipe_json: 'Recipe data (JSON)',
 };
 
 export function parseForm(body) {
@@ -42,7 +42,7 @@ const text = (s) => {
   return { pl: pl || en, en: en || pl };
 };
 
-export function toRecipe(f, issue, login) {
+function fromFields(f, issue, login) {
   const errors = [];
   const need = (ok, msg) => { if (!ok) errors.push(msg); };
   need(methods.includes(f.method), `Unknown method "${clean(f.method)}".`);
@@ -83,6 +83,85 @@ export function toRecipe(f, issue, login) {
     dose, water, ...(ice !== undefined ? { ice } : {}), tempC, grindUm, timeSec, steps,
     source: { author, title: `${name.en} (community #${issue})`, url: own ? '' : url },
   };
+  return { recipe, errors };
+}
+
+// ---- Recipe data (JSON): the app fills it so every parameter survives (bypass, targetYield, limits, step temperature,
+// valve and duration, source title). Version 1 is { v: 1, recipe: <recipe without id and trust> }.
+const KEYS = ['method', 'name', 'dose', 'water', 'ice', 'bypass', 'targetYield', 'minDose', 'maxDose', 'maxWater', 'tempC', 'grindUm', 'timeSec', 'steps', 'source'];
+const IGNORED = ['id', 'verified', 'verification', 'submittedBy']; // set by the issue and the maintainers, never by a submission
+const STEP_KEYS = ['at', 'to', 'text', 'tempC', 'valve', 'durationSec'];
+const drop = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const isText = (t) => t && typeof t === 'object' && typeof t.pl === 'string' && typeof t.en === 'string' && (t.pl.trim() || t.en.trim());
+
+function fromJson(raw, issue, login, errors) {
+  const need = (ok, msg) => { if (!ok) errors.push(`Recipe data: ${msg}`); return ok; };
+  let doc;
+  try { doc = JSON.parse(String(raw).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { need(false, 'is not valid JSON; clear the field to use the fields above.'); return null; }
+  if (!need(doc && doc.v === 1, `unknown version ${JSON.stringify(doc?.v)} (this bot reads version 1).`)) return null;
+  const r = doc.recipe && typeof doc.recipe === 'object' ? drop(doc.recipe) : null;
+  if (!need(r, '"recipe" is missing.')) return null;
+  for (const k of Object.keys(r)) need(KEYS.includes(k) || IGNORED.includes(k), `unknown field "${k}".`);
+  need(methods.includes(r.method), `method "${clean(r.method)}" is unknown.`);
+  need(isText(r.name) && r.name.pl.trim() && r.name.en.trim(), 'name needs Polish and English (name.pl, name.en).');
+  need(isNum(r.dose) && r.dose > 0 && r.dose < 200, 'dose must be grams between 0 and 200.');
+  need(isNum(r.water) && r.water > 0 && r.water < 5000, 'water must be grams between 0 and 5000.');
+  for (const k of ['ice', 'bypass', 'targetYield', 'minDose', 'maxDose', 'maxWater']) need(r[k] === undefined || isNum(r[k]) && r[k] >= 0, `${k} must be a number of grams.`);
+  need(r.targetYield === undefined || r.targetYield > 0 && r.targetYield <= r.water, 'targetYield must be above 0 and at most the water.');
+  need(isNum(r.tempC) && r.tempC >= 0 && r.tempC <= 100, 'tempC must be 0–100.');
+  need(Array.isArray(r.grindUm) && r.grindUm.length === 2 && r.grindUm.every((x) => Number.isInteger(x) && x > 0) && r.grindUm[0] <= r.grindUm[1], 'grindUm must be [low, high] in µm.');
+  need(Number.isInteger(r.timeSec) && r.timeSec > 0, 'timeSec must be whole seconds.');
+  const steps = Array.isArray(r.steps) ? r.steps.map((x, i) => {
+    const st = x && typeof x === 'object' ? drop(x) : {};
+    for (const k of Object.keys(st)) need(STEP_KEYS.includes(k), `steps[${i}]: unknown field "${k}".`);
+    need(Number.isInteger(st.at) && st.at >= 0, `steps[${i}].at must be whole seconds.`);
+    need(st.to === undefined || isNum(st.to) && st.to >= 0, `steps[${i}].to must be grams.`);
+    need(isText(st.text), `steps[${i}].text needs pl and en.`);
+    need(st.tempC === undefined || isNum(st.tempC) && st.tempC >= 0 && st.tempC <= 100, `steps[${i}].tempC must be 0–100.`);
+    need(st.valve === undefined || st.valve === 'open' || st.valve === 'closed', `steps[${i}].valve must be "open" or "closed".`);
+    need(st.durationSec === undefined || Number.isInteger(st.durationSec) && st.durationSec > 0, `steps[${i}].durationSec must be whole seconds.`);
+    return st;
+  }) : [];
+  need(steps.length > 0, 'steps must list at least one step.');
+  need(steps.every((x, i) => i === 0 || x.at >= steps[i - 1].at), 'step times must not go backwards.');
+  need(steps.every((x) => x.at <= r.timeSec), 'no step may start after timeSec.');
+  const pours = steps.filter((x) => x.to !== undefined).map((x) => x.to);
+  need(pours.every((t, i) => i === 0 || t >= pours[i - 1]), 'poured grams must not go down.');
+  need(pours.at(-1) === r.water, `the last step with grams (${pours.at(-1) ?? 'none'}) must equal water (${r.water}).`);
+  const src = r.source && typeof r.source === 'object' ? r.source : {};
+  const url = typeof src.url === 'string' ? src.url.trim() : '';
+  need(url === '' || /^https:\/\/\S+$/.test(url), 'source.url must be an https:// link or empty.');
+  const name = isText(r.name) ? { pl: clean(r.name.pl), en: clean(r.name.en) } : { pl: '', en: '' };
+  const recipe = { ...Object.fromEntries(KEYS.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])), steps };
+  return {
+    ...recipe, id: `community-${slug(name.en)}-${issue}`, verified: false, name,
+    // The recipe's own author and title stay as published; the person who sent the issue is kept apart.
+    source: { author: clean(src.author), title: clean(src.title) || name.en, url },
+    submittedBy: `@${login}`,
+  };
+}
+
+/**
+ * Turns the parsed form into a recipe. With "Recipe data (JSON)" the JSON is the recipe and the visible fields must agree
+ * with it (an edit in only one of them is reported, never guessed); without it the visible fields are read as before.
+ * @returns {{ recipe: any, errors: string[] }}
+ */
+export function toRecipe(f, issue, login) {
+  const legacy = fromFields(f, issue, login);
+  if (!clean(f.recipe_json)) return legacy;
+  const errors = [];
+  const recipe = fromJson(f.recipe_json, issue, login, errors);
+  if (!recipe) return { recipe: legacy.recipe, errors };
+  if (!legacy.errors.length) {
+    const a = legacy.recipe;
+    const pick = (x) => ({ method: x.method, name: x.name, dose: x.dose, water: x.water, ice: x.ice, tempC: x.tempC, grindUm: x.grindUm, timeSec: x.timeSec,
+      steps: x.steps.map((s) => [s.at, s.to, s.text.pl, s.text.en]), url: x.source.url });
+    const p = pick(a), q = pick(recipe);
+    const differ = Object.keys(p).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(q[k]));
+    if (clean(f.author) && clean(f.author) !== recipe.source.author) differ.push('author');
+    if (differ.length) errors.push(`The fields above and Recipe data disagree on: ${differ.join(', ')}. Edit both, or clear Recipe data to use only the fields above.`);
+  }
   return { recipe, errors };
 }
 

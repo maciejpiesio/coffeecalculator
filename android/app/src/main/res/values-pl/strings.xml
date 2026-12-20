@@ -171,4 +171,5 @@
     <string name="about_author">Autor: Maciej Piesio. Darmowa, otwarty kod (GPL-3.0).</string>
     <string name="about_github">Kod źródłowy na GitHubie</string>
     <string name="about_web">Wersja webowa</string>
+    <string name="suggest_paste">Przepis jest za długi na link: jego dane zostaną skopiowane. Wklej je w pole „Recipe data (JSON)” w formularzu.</string>
 </resources>

@@ -30,6 +30,8 @@ data class Recipe(
     val steps: List<Step>,
     val source: Source,
     val verification: String? = null,
+    /** Community only: who sent the issue (the recipe's own author stays in source.author). */
+    val submittedBy: String? = null,
     val bypass: Double? = null,
     val targetYield: Double? = null,
     val minDose: Double? = null,

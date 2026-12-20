@@ -258,6 +258,7 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 
 - Submissions go through the GitHub issue form `.github/ISSUE_TEMPLATE/recipe.yml` (label `recipe`).
   - Its field ids are an API: the app's "Suggest to the catalogue" link prefills them (`suggestUrl` in `web/src/lib/community.ts` and `domain/Community.kt`).
+  - The link also fills `recipe_json` ("Recipe data (JSON)"): `{ v: 1, recipe }`, the whole recipe without id, `verified`, `verification` and `submittedBy` (`recipePayload`). The bot reads it when present, checks every field with a path in the error ("steps[1].valve …"), requires the visible fields to agree with it, and falls back to the visible fields for old or hand-written issues. Past `LINK_BUDGET` (8000 chars) the link has only the visible fields and the app copies the payload for pasting (`suggestLink`). The recipe's own `source.author`/`title` stay; the issue author goes to `submittedBy`; `verified` is always false.
   - The method dropdown is generated from `methods.json`. Regenerate it when methods change.
 - `.github/workflows/community-recipe.yml` runs `scripts/community/issue-to-recipe.mjs` on the issue body, which it passes through env vars only. On bad input it comments what to fix. Otherwise it runs the web tests and opens or updates the PR `community/issue-<n>`, which closes the issue on merge.
   - The repo setting "Allow GitHub Actions to create pull requests" must stay on.

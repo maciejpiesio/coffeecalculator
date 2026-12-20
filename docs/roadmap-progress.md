@@ -9,7 +9,7 @@ Merge i release wyłącznie po decyzji właściciela.
 | PR 01 Testy odtwarzające błędy | gotowy do przeglądu | test/audit-regressions | [#9](https://github.com/maciejpiesio/coffeecalculator/pull/9) | 85a0275 |
 | PR 02 Jeden wynik obliczeń | gotowy do przeglądu (na PR 01) | fix/brew-consistency | (link po utworzeniu) | (po commicie) |
 | PR 03 Dane i timer w wielu kartach | nie rozpoczęty | fix/pwa-storage-session | | |
-| PR 04 Community bez utraty parametrów | nie rozpoczęty | fix/community-roundtrip | | |
+| PR 04 Community bez utraty parametrów | gotowy do przeglądu (na PR 02) | fix/community-roundtrip | (link po utworzeniu) | (po commicie) |
 | PR 05–17 | nie rozpoczęte | | | |
 
 ## PR 01 • Testy odtwarzające błędy
@@ -62,3 +62,15 @@ Brak testu na fizycznym telefonie.
 **Migracja i rollback.** Brak migracji danych. Kopie zapisane przed zmianą (np. WAC 120 g z targetYield 60) otwierają się po staremu jako własne przepisy (180 g), bo ich `targetYield` jest częścią zapisanych danych. Powrót do poprzedniej wersji klienta nie wymaga działań; nowe kopie są poprawnymi przepisami w tym samym formacie.
 
 **Następny krok.** PR 03 (fix/pwa-storage-session) i PR 04 (fix/community-roundtrip).
+
+## PR 04 • Community bez utraty parametrów
+
+**Zakres.** Formularz `.github/ISSUE_TEMPLATE/recipe.yml`: nowe pole `recipe_json` („Recipe data (JSON)”), stare pola bez zmian. `community.ts` / `Community.kt`: `recipePayload` (`{ v: 1, recipe }` bez id i zaufania), `suggestLink` z budżetem 8000 znaków i kopiowaniem danych do wklejenia, gdy link byłby za długi. `scripts/community/issue-to-recipe.mjs`: odczyt JSON z walidacją każdego pola (błąd wskazuje ścieżkę), wymóg zgodności widocznych pól z JSON, stare zgłoszenia czytane jak dotąd. `Recipe.submittedBy` (oba modele) oddziela zgłaszającego od autora przepisu; `verified` zawsze false, `verification` pomijane.
+
+**Wynik.** A04: 0/57 przepisów traci pola po linku (przed: 32/57, maxWater 31, bypass 5, kroki 4, maxDose 3, minDose 2, targetYield 2, source.title 57). Masy po linku: cold brew 1100, Different 140, WAC 2019 180, Soupacano 172, WAC 2017 270. Switch z temperaturą i zaworem oraz V60 z czasem nalewania bez zmian. Linki z Androida (57/57) przechodzą bezstratnie przez parser JS (sprawdzenie jednorazowe; w CI każdy klient sprawdza swój ładunek). Najdłuższy link w katalogu: 2675 znaków.
+Nowe testy: autor ≠ zgłaszający, `verified: true` w zgłoszeniu ignorowane; błędny JSON, nieznane pole, zły zawór → czytelny błąd; pola niezgodne z JSON → błąd; stary formularz bez JSON działa; przepis za długi na link nie jest obcinany.
+Vitest 210 passed + 3 expected fail (A05 → PR 03), svelte-check 0, build OK. Android 33 testy, assembleDebug/Release, lintDebug OK. Żadnych prawdziwych zgłoszeń nie wysłano.
+
+**Ograniczenia.** Workflow bota nie był uruchomiony na GitHubie (zmiana tylko w skrypcie, który testy uruchamiają lokalnie). Brak testu na urządzeniu.
+
+**Migracja i rollback.** Brak. Istniejące wpisy community bez `submittedBy` są poprawne. Stary bot zignorowałby pole `recipe_json` i czytał widoczne pola jak przed zmianą.

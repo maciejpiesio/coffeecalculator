@@ -9,7 +9,7 @@
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
-  import { suggestUrl, reportUrl } from '#lib/community.ts';
+  import { suggestLink, reportUrl } from '#lib/community.ts';
   import { swiss, brew, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
@@ -186,7 +186,9 @@
       <p class="suggest"><a class="button" href={reportUrl(base)} target="_blank" rel="noopener">{tr(L, 'report')} ↗</a> <span class="muted">{tr(L, 'suggestHint')}</span></p>
     {/if}
     {#if base.id.startsWith('mine-')}
-      <p class="suggest"><a class="button" href={suggestUrl(base)} target="_blank" rel="noopener">{tr(L, 'suggest')} ↗</a> <span class="muted">{tr(L, 'suggestHint')}</span></p>
+      {@const link = suggestLink(base)}
+      <!-- Too long for a link: the readable fields go in the link, the full recipe data is copied for pasting. -->
+      <p class="suggest"><a class="button" href={link.url} target="_blank" rel="noopener" onclick={() => { if (!link.complete) void navigator.clipboard?.writeText(link.payload).catch(() => {}); }}>{tr(L, 'suggest')} ↗</a> <span class="muted">{tr(L, link.complete ? 'suggestHint' : 'suggestPaste')}</span></p>
     {/if}
   </section>
 
