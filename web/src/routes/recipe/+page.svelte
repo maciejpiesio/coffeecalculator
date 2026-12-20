@@ -4,7 +4,7 @@
   import { resolve } from '$app/paths';
   import { recipes, methodById, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
   import { brewCup, kasuya, scaleTo, validBrew, ratioOf, grindSetting, exceedsCapacity, parseDecimal, type Mode } from '#lib/brew.ts';
-  import { settings, mine, saveRecipes } from '#lib/settings.svelte.ts';
+  import { settings, mine, addMine } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
@@ -79,7 +79,7 @@
     if (!scaled || !canStart) return;
     const name = saveName.trim() || scaled.name[L];
     const copy: Recipe = { ...$state.snapshot(scaled), id: 'mine-' + Date.now(), name: { pl: name, en: name } };
-    if (saveRecipes([...mine.list, copy])) saved = true;
+    void addMine(copy).then(ok => { saved = ok; });
   }
   function share() {
     if (!scaled) return;

@@ -1,13 +1,17 @@
 import { grinders, methods, type Lang, type Recipe } from './data';
 import type { Units } from './units';
 import { validRecipe } from './recipes';
+import { addRecipe, deleteRecipe, listRecipes } from './db';
 export type Theme = 'system' | 'light' | 'dark';
 export const palettes = ['swiss', 'gruvbox', 'solarized', 'catppuccin', 'rosepine', 'nord'] as const;
 export type Palette = (typeof palettes)[number];
 type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; theme: Theme; palette: Palette };
 const KEY = 'cc.settings';
 const MINE = 'cc.mine';
-export const storageStatus = $state({ failed: false });
+/** failed: a read or write went wrong; temporary: no IndexedDB, changes live only in this tab; reload: a newer version opened elsewhere. */
+export const storageStatus = $state({ failed: false, temporary: false, reload: false });
+/** False until storage is opened and migrated (swiss.svelte.ts initStorage); the layout renders routes only after. */
+export const app = $state({ ready: false });
 const blocked = new Set<string>();
 function load<T>(key: string, fallback: T, validate: (v: any, raw: string) => T): T {
   let raw: string | null = null;
@@ -52,7 +56,9 @@ export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
   if (damaged) backup(KEY, raw); // the settings effect then overwrites the bad value, so this happens once
   return out;
 }));
-export const mine: { list: Recipe[] } = $state(load(MINE, { list: [] as Recipe[] }, (v, raw) => {
+// Legacy cc.mine (localStorage) is read once, with the damage backup, as the migration source. It is never removed in
+// this release; IndexedDB holds the recipes from then on (see db.ts, swiss.svelte.ts initStorage).
+export const legacyMine: Recipe[] = load(MINE, { list: [] as Recipe[] }, (v, raw) => {
   if (!v || !Array.isArray(v.list)) throw Error();
   const list = v.list.filter((r: unknown, i: number, a: any[]) => validRecipe(r) && a.findIndex(x => x?.id === r.id) === i);
   if (list.length !== v.list.length) {
@@ -61,14 +67,47 @@ export const mine: { list: Recipe[] } = $state(load(MINE, { list: [] as Recipe[]
     if (!blocked.has(MINE)) try { localStorage.setItem(MINE, JSON.stringify({ list })); } catch { storageStatus.failed = true; }
   }
   return { list };
-}));
-export function saveRecipes(list: Recipe[]): boolean {
+}).list;
+export const mine: { list: Recipe[] } = $state({ list: [] });
+
+let db: IDBDatabase | null = null;
+let changed: () => void = () => {};
+/** Set by initStorage: the open database (null = temporary mode) and the cross-tab notifier. */
+export function useRecipeDb(d: IDBDatabase | null, notify: () => void) { db = d; changed = notify; }
+/** Reads the stored list again (another tab changed it). */
+export async function refreshMine() {
+  if (!db) return;
+  try { mine.list = await listRecipes(db); } catch { storageStatus.failed = true; }
+}
+/**
+ * Adds recipes one id at a time, so two tabs saving at once both keep theirs. Same content again is a no-op; an id
+ * that is taken (or was deleted) by different content is kept as a copy under a new id. Resolves true only once
+ * stored; in temporary mode the change stays in this tab and resolves false.
+ */
+export async function addMine(...list: Recipe[]): Promise<boolean> {
+  if (!db) { mine.list = [...mine.list, ...list.filter(r => !mine.list.some(x => x.id === r.id))]; return false; }
   try {
-    if (blocked.has(MINE)) throw Error();
-    localStorage.setItem(MINE, JSON.stringify({ list }));
-    mine.list = list;
+    for (const r of list) {
+      const w = await addRecipe(db, r);
+      if (w === 'conflict' || w === 'deleted') await addRecipe(db, { ...r, id: 'mine-' + crypto.randomUUID() });
+    }
+    await refreshMine();
+    changed();
     return true;
   } catch { storageStatus.failed = true; return false; }
+}
+/** Recipes an older client (localStorage only) saved in another tab: added when new, never reviving a deleted id. */
+export async function mergeLegacyMine(list: Recipe[]) {
+  if (!db) return;
+  try {
+    for (const r of list) if ((await addRecipe(db, r)) === 'conflict') await addRecipe(db, { ...r, id: 'mine-' + crypto.randomUUID() });
+    await refreshMine(); changed();
+  } catch { storageStatus.failed = true; }
+}
+export async function removeMine(id: string): Promise<boolean> {
+  if (!db) { mine.list = mine.list.filter(r => r.id !== id); return false; }
+  try { await deleteRecipe(db, id); await refreshMine(); changed(); return true; }
+  catch { storageStatus.failed = true; return false; }
 }
 $effect.root(() => {
   $effect(() => {

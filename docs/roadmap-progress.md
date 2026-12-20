@@ -8,7 +8,7 @@ Merge i release wyłącznie po decyzji właściciela.
 |---|---|---|---|---|
 | PR 01 Testy odtwarzające błędy | gotowy do przeglądu | test/audit-regressions | (link po utworzeniu) | (po commicie) |
 | PR 02 Jeden wynik obliczeń | nie rozpoczęty | fix/brew-consistency | | |
-| PR 03 Dane i timer w wielu kartach | nie rozpoczęty | fix/pwa-storage-session | | |
+| PR 03 Dane i timer w wielu kartach | gotowy do przeglądu (na PR 01) | fix/pwa-storage-session | (link po utworzeniu) | (po commicie) |
 | PR 04 Community bez utraty parametrów | nie rozpoczęty | fix/community-roundtrip | | |
 | PR 05–17 | nie rozpoczęte | | | |
 
@@ -43,3 +43,17 @@ Merge i release wyłącznie po decyzji właściciela.
 **Testy.** Web: 140 passed + 12 expected fail (152), `npm run check` 0 błędów, build z `BASE_PATH=/coffeecalculator` OK. Android: 31 testów jednostkowych, 0 błędów; `assembleDebug assembleRelease lintDebug` OK. `git diff --check` czysty.
 
 **Następny krok.** PR 02 (fix/brew-consistency): usunąć `known` z A01, A02, A02-above, A03*, wprowadzić regułę masy z planu w obu klientach.
+
+## PR 03 • Ochrona danych i jeden timer w wielu kartach (web)
+
+**Zakres.** Nowy `web/src/lib/db.ts` (IndexedDB `dial`: `recipes` z rewizją i nagrobkiem, `kv` z sesją z rewizją i znacznikiem migracji). `settings.svelte.ts`: `addMine`, `removeMine`, `mergeLegacyMine`, `refreshMine` zamiast zapisu całej listy. `swiss.svelte.ts`: polecenia sesji jako transakcje na zapisanym stanie z id sesji, `initStorage()`, BroadcastChannel, Web Locks, CAS na `signaled`, ciche nadrabianie po uśpieniu. `+layout.svelte`: render tras po `initStorage`, baner trybu tymczasowego z eksportem, baner „odśwież” przy nowszej wersji. Dev dependency `fake-indexeddb` (Apache-2.0) tylko do testów.
+
+**Różnice wobec planu.** Bez Web Locks wyłączność zapewnia transakcja porównująca `signaled` i rewizję (zamiast osobnej dzierżawy z generacją); efekt ten sam: jedna karta wygrywa, sygnał raz. Konflikt tego samego id rozwiązany przez zachowanie obu wersji (druga pod nowym id); ręcznego wyboru nie ma, bo nie ma jeszcze edycji przepisów (PR 13). Preferencje (`cc.settings`, ulubione, kolejność, ostatnia konfiguracja) zostają w localStorage zgodnie z planem.
+
+**Wynik.** A05: dwa zapisy z dwóch kart → oba zostają, druga karta dostaje zmianę; jedna sesja w dwóch kartach → 1 sygnał; pauza w A, wznowienie w B → A pokazuje działającą sesję, jej tap nie cofa czasu. Dodatkowo: równoczesny start → jedna sesja; Koniec w A nie jest cofany przez B; to samo id z dwóch kart → obie wersje; nagrobek nie wraca po zapisie starego klienta; błąd transakcji (QuotaExceeded) → dane bez zmian i komunikat; brak IndexedDB → tryb tymczasowy, `addMine` nie zgłasza zapisu; migracja raz, zweryfikowana, klucze legacy zostają; przerwana migracja nic nie zapisuje i rusza ponownie.
+Vitest: 151 passed + 9 expected fail (A01–A03 do PR 02, A04 do PR 04), svelte-check 0, build OK.
+Headless Chrome, dwie prawdziwe karty (build pod /coffeecalculator/): dwa równoczesne zapisy → oba na liście; start w A → B pokazuje sesję; pauza w A → B „Paused 0:30”; wznowienie w B → A działa; granica 45 s → sygnały A=1, B=0.
+
+**Ograniczenia.** Odświeżenie offline i instalacja N → N+1 nie są testowane tutaj (PR 06, Playwright). Brak testu na fizycznym telefonie. GitHub Pages i własna domena mają osobne magazyny (osobne origin).
+
+**Migracja i rollback.** Pierwszy start nowej wersji kopiuje `cc.mine` i sesję do IndexedDB; klucze localStorage zostają nietknięte. Powrót do starszego klienta: zobaczy dane z chwili migracji (`cc.mine` sprzed zmian w nowej wersji); przepisy dodane później w nowej wersji będą tylko w IndexedDB. Ponowne wdrożenie nowej wersji odczyta IndexedDB i dołączy przepisy zapisane w międzyczasie przez starego klienta (zdarzenie `storage` działa tylko przy równoczesnych kartach; przepisy starego klienta z okresu rollbacku trzeba wtedy zaimportować z eksportu).

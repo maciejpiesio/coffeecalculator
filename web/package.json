@@ -17,6 +17,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/node": "^26.6.12",
     "@vite-pwa/sveltekit": "^2.0.6",
+    "fake-indexeddb": "^6.2.9",
     "magicast": "^0.5.5",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
