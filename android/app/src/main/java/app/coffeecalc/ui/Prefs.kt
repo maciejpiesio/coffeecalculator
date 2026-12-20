@@ -19,6 +19,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -86,6 +87,25 @@ fun GrinderList(state: AppState) {
     val list = state.catalog.grind.grinders
     Dropdown(null, list, list.first { it.id == state.grinder }, { it.name }, { state.updateGrinder(it.id) },
         detail = { g -> "${num(g.umPerStep, 1)} µm / ${g.unit.of(l)}" })
+}
+
+/** Onboarding: the whole grinder list at once, one radio row per grinder (Settings uses [GrinderList]). */
+@Composable
+fun GrinderRadioList(state: AppState) {
+    val l = lang()
+    val list = state.catalog.grind.grinders
+    Column(Modifier.selectableGroup()) {
+        list.forEachIndexed { i, g ->
+            SegmentedListItem(
+                selected = g.id == state.grinder,
+                onClick = { state.updateGrinder(g.id) },
+                shapes = ListItemDefaults.segmentedShapes(i, list.size),
+                modifier = Modifier.padding(bottom = 2.dp),
+                supportingContent = { Text("${num(g.umPerStep, 1)} µm / ${g.unit.of(l)}") },
+                trailingContent = { RadioButton(selected = g.id == state.grinder, onClick = null) },
+            ) { Text(g.name, style = MaterialTheme.typography.titleMedium) }
+        }
+    }
 }
 
 @Composable

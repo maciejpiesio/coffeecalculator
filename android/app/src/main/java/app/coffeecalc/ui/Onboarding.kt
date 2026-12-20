@@ -3,6 +3,9 @@ package app.coffeecalc.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.animateColorAsState
@@ -80,9 +83,10 @@ fun Onboarding(state: AppState, onDone: () -> Unit) {
                     Box(Modifier.width(w).height(4.dp).background(c))
                 }
             }
-            AnimatedVisibility(!last, enter = fadeIn(), exit = fadeOut()) {
-                TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = onDone) { Text(stringResource(R.string.skip)) }
-            }
+            // Fades out on the last page but keeps its height, so the header does not jump up.
+            val skip by animateFloatAsState(if (last) 0f else 1f, motion.defaultEffectsSpec(), label = "skip")
+            TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), enabled = !last, onClick = onDone,
+                modifier = Modifier.alpha(skip).then(if (last) Modifier.clearAndSetSemantics {} else Modifier)) { Text(stringResource(R.string.skip)) }
         }
 
         HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 24.dp) { page ->
@@ -109,7 +113,7 @@ fun Onboarding(state: AppState, onDone: () -> Unit) {
                     2 -> {
                         Big(stringResource(R.string.ob_grinder))
                         Hint(stringResource(R.string.ob_grinder_body))
-                        Section { GrinderList(state) }
+                        Section { GrinderRadioList(state) }
                     }
                     3 -> {
                         Big(stringResource(R.string.ob_methods))
