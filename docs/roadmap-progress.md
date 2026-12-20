@@ -9,7 +9,7 @@ Merge i release wyłącznie po decyzji właściciela.
 | PR 01 Testy odtwarzające błędy | gotowy do przeglądu | test/audit-regressions | [#9](https://github.com/maciejpiesio/coffeecalculator/pull/9) | 85a0275 |
 | PR 02 Jeden wynik obliczeń | gotowy do przeglądu (na PR 01) | fix/brew-consistency | (link po utworzeniu) | (po commicie) |
 | PR 03 Dane i timer w wielu kartach | nie rozpoczęty | fix/pwa-storage-session | | |
-| PR 04 Community bez utraty parametrów | gotowy do przeglądu (na PR 02) | fix/community-roundtrip | (link po utworzeniu) | (po commicie) |
+| PR 04 Community bez utraty parametrów | gotowy do przeglądu (na PR 02) | fix/community-roundtrip | [#12](https://github.com/maciejpiesio/coffeecalculator/pull/12) | dfe9009 |
 | PR 05–17 | nie rozpoczęte | | | |
 
 ## PR 01 • Testy odtwarzające błędy
