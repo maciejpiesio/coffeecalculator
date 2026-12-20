@@ -12,6 +12,7 @@ import app.coffeecalc.domain.Recipe
 import app.coffeecalc.domain.Session
 import app.coffeecalc.domain.Signal
 import app.coffeecalc.domain.Status
+import app.coffeecalc.wear.WearSync
 import java.util.UUID
 
 /**
@@ -45,7 +46,7 @@ object TimerState {
         session = s
         now = clock()
         store(s) // recovery parameters on every state change, never per frame
-        app?.let { TimerService.sync(it) }
+        app?.let { TimerService.sync(it); WearSync.push(it) }
     }
 
     /** Validated, already scaled recipe. Returns false when another session is still active (never two clocks). */

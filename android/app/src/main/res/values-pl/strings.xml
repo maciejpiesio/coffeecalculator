@@ -142,4 +142,21 @@
     <string name="theme_dark">Ciemny</string>
     <string name="palette">Paleta</string>
     <string name="palette_swiss">Swiss (domyślna)</string>
+    <string name="watch">Zegarek</string>
+    <string name="watch_none">Brak połączonego zegarka.</string>
+    <string name="watch_missing">%1$s: Dial nie jest zainstalowany.</string>
+    <string name="watch_has">%1$s: Dial %2$s</string>
+    <string name="watch_update">Zaktualizuj na zegarku</string>
+    <string name="watch_sent">Wysłano. Potwierdź instalację na zegarku.</string>
+    <string name="watch_send_failed">Nie udało się wysłać. Trzymaj zegarek blisko i spróbuj ponownie.</string>
+    <string name="watch_adb">Zainstaluj przez debugowanie bezprzewodowe</string>
+    <string name="watch_adb_steps">Na zegarku: Ustawienia → Opcje programisty → Debugowanie bezprzewodowe (to samo Wi‑Fi co telefon) → Sparuj nowe urządzenie. Dial sam wpisze znalezione adresy. Parowanie jest potrzebne raz; następnym razem zostaw kod pusty.</string>
+    <string name="watch_pair_addr">Adres parowania (host:port)</string>
+    <string name="watch_code">Kod parowania</string>
+    <string name="watch_conn_addr">Adres debugowania bezprzewodowego (host:port)</string>
+    <string name="watch_install">Zainstaluj na zegarku</string>
+    <string name="watch_pairing">Parowanie…</string>
+    <string name="watch_installing">Instalowanie…</string>
+    <string name="watch_installed">Zainstalowano. Możesz wyłączyć debugowanie bezprzewodowe na zegarku.</string>
+    <string name="watch_failed">Błąd: %1$s</string>
 </resources>

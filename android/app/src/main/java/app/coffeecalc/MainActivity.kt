@@ -33,6 +33,9 @@ import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import app.coffeecalc.wear.WearUpdate
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -105,6 +108,8 @@ class MainActivity : ComponentActivity() {
         // A session restored after process death keeps its foreground service and Live Update.
         TimerService.sync(this)
         setContent { CoffeeTheme(dynamic = state.dynamicColor, palette = state.palette) { Root(state) } }
+        // A watch with an older Dial gets this version over the Data Layer (once per version).
+        if (savedInstanceState == null) lifecycleScope.launch { WearUpdate.autoSync(applicationContext) }
     }
 
     override fun onNewIntent(intent: Intent) {

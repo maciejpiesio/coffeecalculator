@@ -17,7 +17,7 @@ shared/
   data/water.json        # molar masses, 1000 ppm concentrates, water recipes (GH/KH)
   test-vectors/*.json    # input → expected output; BOTH implementations must pass them
 web/                     # SvelteKit 3 + Svelte 5 (runes), adapter-static, @vite-pwa/sveltekit
-android/                 # single :app module, AGP 9.5.3 (built-in Kotlin 2.5), Gradle 9.7.1, Compose BOM 2026.12 + material3 1.5
+android/                 # :app (phone) + :wear (watch companion), AGP 9.5.3 (built-in Kotlin 2.5), Gradle 9.7.1, Compose BOM 2026.12 + material3 1.5
 .github/workflows/ci.yml # web test/check/build + android tests, debug and release builds; on main, deploys GitHub Pages
 ```
 
@@ -218,6 +218,16 @@ Android Expressive rule: shapes and shape morphing belong to interactive element
 - Recipe screen: `DialControl`, summary rows (`Kv`), `SplitButtonLayout` save, share, `PredictiveBackHandler`, a bottom "Start brewing" button (moves into the document while the keyboard is open). Haptics on start, favourite and save; dial ticks at most every 80 ms.
 - My recipes: `ContainedLoadingIndicator` while import/export runs on `Dispatchers.IO`. The web must work in light and dark mode (`prefers-color-scheme`).
 
+## Wear OS companion (android/wear)
+
+Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
+- `:wear` has the same `applicationId` (`app.dial.coffee`, debug `.debug`) and the same signing key as `:app`, or the Data Layer will not connect them. Watch `minSdk 33`.
+- The phone APK carries the watch APK: `EmbedWearApk` in `app/build.gradle.kts` copies `:wear`'s APK of the same build type to generated assets `wear/dial-wear.apk`. Debug builds carry the unminified ~30 MB watch APK; release carries ~2 MB.
+- First install: Settings → Watch → "Install over wireless debugging" (`ui/WatchSection.kt`, `wear/AdbInstall.kt`). Kadb (`com.flyfishxu:kadb`, Apache-2.0) pairs with the 6-digit code (SPAKE2, its key in `filesDir/adb/adbkey`), connects over TLS and runs `cmd package install`. `NsdManager` fills in `_adb-tls-pairing._tcp` / `_adb-tls-connect._tcp`. Kadb's `spake2-java` comes from JitPack, scoped to group `com.github.Flyfish233` in `settings.gradle.kts`.
+- Updates: `WearUpdate.autoSync` on app start reads the watch's `/dial/watch` DataItem and, when it is older, streams the APK over `ChannelClient` `/dial/apk/<code>/<size>/<sha256>` once per version. The watch (`Installer.kt`) checks size and hash and commits a `PackageInstaller` session; the user confirms on the watch (a notification if the activity cannot start).
+- Live session: `TimerState.set` calls `WearSync.push`, which puts `/dial/session` (rendered text + wall-clock step end; `wearFrame` in `wear/WearFrame.kt`, tested in `WearFrameTest`). The watch has no domain logic. Its `WatchService` buzzes once per new step and at the end, and keeps an ongoing notification; Pause/Resume are messages `/dial/pause`, `/dial/resume` handled by `PhoneWearService`. Path strings exist in both modules (`Paths`); change them together.
+- Verified on emulators (2026-12-20): pair + install from the phone app (debug and release, R8) to a Wear OS 5 emulator, with the pairing and connect ports forwarded through the host (`adb -s <watch> forward tcp:37000 tcp:<port>`, phone uses `10.0.2.2`); reinstall without a code; watch UI running/paused. The `android-wear-signed` images do not authorize the host adb; use `android-35-ext15;android-wear`. Not verified: the Data Layer (session mirror, pause/resume, updates), because the emulators cannot be paired without the Play Store companion app. Needs a real watch.
+
 ## Brand and release
 
 - The product name is **Dial** ("Coffee, measured."). The repo and the Kotlin package keep the old names (`coffeecalculator`, `app.coffeecalc`).
@@ -235,9 +245,9 @@ Android Expressive rule: shapes and shape morphing belong to interactive element
   - **Back both up.** A lost key means users must uninstall to update.
   - Without the properties file, release builds are unsigned.
 - To release:
-  1. Bump `versionCode` and `versionName` in `android/app/build.gradle.kts`.
+  1. Bump `dialVersionCode` and `dialVersionName` in `android/gradle.properties` (shared by `:app` and `:wear`).
   2. Commit and push.
-  3. Run `scripts/release.sh`. It tests, builds, verifies the signature and runs `gh release create v<version>` with `dial-<version>.apk`.
+  3. Run `scripts/release.sh`. It tests, builds, verifies the signature of the phone APK and of the bundled watch APK, and runs `gh release create v<version>` with `dial-<version>.apk`.
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Dial</string>
+    <string name="idle">Start brewing in Dial on your phone.</string>
+    <string name="done">Brew done.</string>
+    <string name="step">Step</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="channel">Brew</string>
+    <string name="update_channel">Updates</string>
+    <string name="update_ready">Tap to install the Dial update</string>
+</resources>
