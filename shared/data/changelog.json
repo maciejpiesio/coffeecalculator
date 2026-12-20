@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.5.1",
+    "date": "2026-12-20",
+    "items": [
+      { "en": "Settings → About: version, author, and links to the source code and the web version.", "pl": "Ustawienia → O aplikacji: wersja, autor i linki do kodu źródłowego oraz wersji webowej." },
+      { "en": "Fix: dialogs are no longer see-through; What's new opens and closes with an animation.", "pl": "Poprawka: okna dialogowe nie prześwitują; Nowości otwierają się i zamykają z animacją." }
+    ]
+  },
+  {
     "version": "1.5.0",
     "date": "2026-12-20",
     "items": [
