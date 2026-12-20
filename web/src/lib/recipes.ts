@@ -1,4 +1,5 @@
 import { methods, recipes as catalog, type Recipe } from './data';
+import { brewCup, retention, scaleTo, validBrew, type BrewResult, type Mode } from './brew';
 const text = (x: any) => x && typeof x.pl === 'string' && typeof x.en === 'string';
 const finite = (x: any) => typeof x === 'number' && Number.isFinite(x);
 export function validRecipe(r: any): r is Recipe {
@@ -31,4 +32,16 @@ export function importRecipes(raw: string, existing: Recipe[]): Recipe[] {
     result.push(result.some(r => r.id === recipe.id) || catalog.some(r => r.id === recipe.id) ? { ...recipe, id: 'mine-' + crypto.randomUUID() } : recipe);
   }
   return result;
+}
+
+/**
+ * One result for preview, save, start and Recent: the cup shown, whether it may be used, and the recipe to save or brew.
+ * Valid only when the ratio leaves water after retention (no concentrate is no brew) and the scaled copy passes the same
+ * check it meets when read back, so an accepted configuration is never refused later.
+ */
+export function planBrew(base: Recipe, mode: Mode, value: number, ratio: number, absorption: number): { res: BrewResult; ok: boolean; recipe: Recipe } {
+  const res = brewCup(base, mode, value, ratio, absorption);
+  if (!validBrew(value, ratio, retention(base, absorption)) || !(res.dose > 0 && res.water > 0)) return { res, ok: false, recipe: base };
+  const recipe = scaleTo(base, res);
+  return { res, ok: validRecipe(recipe), recipe };
 }

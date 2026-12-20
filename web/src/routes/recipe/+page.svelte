@@ -3,7 +3,8 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { recipes, methodById, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
-  import { brewCup, kasuya, scaleTo, validBrew, ratioOf, grindSetting, exceedsCapacity, parseDecimal, type Mode } from '#lib/brew.ts';
+  import { brewCup, kasuya, ratioOf, grindSetting, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, type Mode } from '#lib/brew.ts';
+  import { planBrew } from '#lib/recipes.ts';
   import { settings, mine, saveRecipes } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
@@ -26,22 +27,25 @@
   const U = $derived(settings.units);
 
   let mode: Mode = $state(restore?.mode ?? 'dose');
-  const shownRatio = original ? Math.round(ratioOf(original) * 10) / 10 : 16;
-  let ratioText = $state(fmt(restore?.ratio ?? shownRatio, 1).replace(/\s/g, ''));
-  const ratioNum = $derived(parseDecimal(ratioText) ?? NaN);
-  // The field shows 1 decimal; while it still holds the recipe's value, compute with the exact ratio (30 g → 500 g, not 501 g).
-  const r = $derived(base && ratioNum === shownRatio ? ratioOf(base) : ratioNum);
+  // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
+  // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
+  const restoredRatio = restore?.ratio ?? null;
+  let ratioText = $state(fmt(original ? ratioShown(original, restoredRatio) : 16, 3).replace(/\s/g, ''));
+  let ratioTouched = $state(false);
+  const r = $derived(base ? ratioInUse(base, ratioText, ratioTouched, restoredRatio) : NaN);
   // Canonical grams of the controlled field; units only change the presentation.
   let valueG = $state(restore?.value ?? original?.dose ?? 15);
   let badText = $state(false);
 
-  const res = $derived(base ? brewCup(base, mode, valueG, r, absorption) : { dose: 0, water: 0, beverage: 0 });
-  const valid = $derived(!badText && res.dose > 0 && res.water > 0 && validBrew(valueG, r, absorption));
+  // One plan for the preview, Start, Save and Recent; invalid input (or a scaled copy that would not read back) blocks.
+  const plan = $derived(base ? planBrew(base, mode, valueG, r, absorption) : null);
+  const res = $derived(plan?.res ?? { dose: 0, water: 0, beverage: 0 });
+  const valid = $derived(!badText && !!plan?.ok);
   const overCapacity = $derived(valid && !!base && exceedsCapacity(base, res.water));
   const outOfRange = $derived(valid && base && (res.dose < (base.minDose ?? 0) || res.dose > (base.maxDose ?? Infinity)));
   // Capacity and dose range only warn; only invalid input blocks start and save.
   const canStart = $derived(valid);
-  const scaled = $derived(base && valid ? scaleTo(base, res) : base);
+  const scaled = $derived(valid ? plan!.recipe : base);
 
   const step = $derived(U === 'imperial' ? 0.01 : mode === 'dose' ? 0.1 : 1);
   const display = (g: number) => Number(fromGrams(g, U).toFixed(U === 'imperial' ? 2 : mode === 'dose' ? 1 : 0));
@@ -64,7 +68,7 @@
     if (valid) valueG = m === 'dose' ? res.dose : m === 'water' ? res.water : res.beverage; // keep the result
     mode = m;
   }
-  const last = (): Last => ({ recipeId: id!, mode, value: valueG, ratio: ratioNum === shownRatio ? null : ratioNum,
+  const last = (): Last => ({ recipeId: id!, mode, value: valueG, ratio: ratioToKeep(ratioText, ratioTouched, restoredRatio),
     kasuya: original?.id === 'v60-kasuya-46' ? { balance, strength, roast } : null });
   const active = $derived(brew.s && brew.s.status !== 'done');
   function start() {
@@ -155,7 +159,7 @@
     {#if scaled.targetYield != null}{@render sum(tr(L, 'concentrate'), fmtMass(scaled.targetYield, U))}{/if}
     {#if scaled.bypass != null}{@render sum('Bypass', fmtMass(scaled.bypass, U))}{/if}
     <!-- "1:" is a visual prefix joined to the field; only the number goes to the parser. -->
-    <label class="sum edit"><span class="t-summary-key">{tr(L, 'ratio')}</span><span class="t-summary-value ratio"><span class="pre" aria-hidden="true">1:</span><input type="text" inputmode="decimal" disabled={!!active} bind:value={ratioText} style:width="{Math.max(2, ratioText.length) + 0.2}ch" aria-label="{tr(L, 'ratio')} 1:" /></span></label>
+    <label class="sum edit"><span class="t-summary-key">{tr(L, 'ratio')}</span><span class="t-summary-value ratio"><span class="pre" aria-hidden="true">1:</span><input type="text" inputmode="decimal" disabled={!!active} bind:value={ratioText} oninput={() => (ratioTouched = true)} style:width="{Math.max(2, ratioText.length) + 0.2}ch" aria-label="{tr(L, 'ratio')} 1:" /></span></label>
     {@render sum(tr(L, 'temp'), fmtTemp(base.tempC, U))}
     {@render sum(tr(L, 'time'), fmtTime(base.timeSec))}
   </section>

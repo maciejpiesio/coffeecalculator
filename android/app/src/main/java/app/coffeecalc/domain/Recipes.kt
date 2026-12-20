@@ -31,3 +31,17 @@ fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, ca
     }
     return result
 }
+
+/**
+ * One result for preview, save, start and Recent: the cup shown, whether it may be used, and the recipe to save or brew.
+ * Valid only when the ratio leaves water after retention (no concentrate is no brew) and the scaled copy passes the same
+ * check it meets when read back, so an accepted configuration is never refused later. Mirrors planBrew in web/src/lib/recipes.ts.
+ */
+data class BrewPlan(val res: BrewResult, val ok: Boolean, val recipe: Recipe)
+
+fun planBrew(base: Recipe, mode: Mode, value: Double, ratio: Double, absorption: Double, methods: List<Method>): BrewPlan {
+    val res = brewCup(base, mode, value, ratio, absorption)
+    if (!validBrew(value, ratio, retention(base, absorption)) || !(res.dose > 0 && res.water > 0)) return BrewPlan(res, false, base)
+    val recipe = scaleTo(base, res)
+    return BrewPlan(res, recipe.valid(methods), recipe)
+}

@@ -6,8 +6,8 @@ Merge i release wyłącznie po decyzji właściciela.
 
 | Etap | Status | Gałąź | PR | SHA |
 |---|---|---|---|---|
-| PR 01 Testy odtwarzające błędy | gotowy do przeglądu | test/audit-regressions | (link po utworzeniu) | (po commicie) |
-| PR 02 Jeden wynik obliczeń | nie rozpoczęty | fix/brew-consistency | | |
+| PR 01 Testy odtwarzające błędy | gotowy do przeglądu | test/audit-regressions | [#9](https://github.com/maciejpiesio/coffeecalculator/pull/9) | 85a0275 |
+| PR 02 Jeden wynik obliczeń | gotowy do przeglądu (na PR 01) | fix/brew-consistency | (link po utworzeniu) | (po commicie) |
 | PR 03 Dane i timer w wielu kartach | nie rozpoczęty | fix/pwa-storage-session | | |
 | PR 04 Community bez utraty parametrów | nie rozpoczęty | fix/community-roundtrip | | |
 | PR 05–17 | nie rozpoczęte | | | |
@@ -43,3 +43,22 @@ Merge i release wyłącznie po decyzji właściciela.
 **Testy.** Web: 140 passed + 12 expected fail (152), `npm run check` 0 błędów, build z `BASE_PATH=/coffeecalculator` OK. Android: 31 testów jednostkowych, 0 błędów; `assembleDebug assembleRelease lintDebug` OK. `git diff --check` czysty.
 
 **Następny krok.** PR 02 (fix/brew-consistency): usunąć `known` z A01, A02, A02-above, A03*, wprowadzić regułę masy z planu w obu klientach.
+
+## PR 02 • Jeden wynik obliczeń dla podglądu, zapisu i timera
+
+**Zakres.** `brew.ts` / `Brew.kt`: `retention()`, `calc` liczy napój z zaokrąglonej dawki i wody, `brewCup` sumuje te same zaokrąglone części co zapisana kopia, `scaleTo` przelicza `targetYield` z retencji bazowej i ustawia ostatnie nalewanie dokładnie na wodę, `ratioInUse` / `ratioToKeep` / `ratioShown`. `recipes.ts` / `Recipes.kt`: `planBrew` (podgląd, Start, zapis, Ostatnio). Ekrany: `routes/recipe/+page.svelte`, `ui/RecipeScreen.kt` (flaga „pole edytowane”, `Last.ratio` bez ponownego parsowania tekstu).
+
+**Reguła masy (z planu).** Retencja na gram = (woda bazowa − koncentrat bazowy) / dawka bazowa dla receptur z `targetYield`, w pozostałych absorpcja metody, espresso 0. Koncentrat z nowej wody i tej retencji; bypass i lód proporcjonalnie do dawki; napój = suma. Ważność: proporcja musi przekraczać retencję przepisu (zero koncentratu = odrzucone przed zapisem), a przeskalowana kopia musi przejść `validRecipe`.
+
+**Wynik po zmianie.** Zdjęte `known`: A01, A02, A02-above, A03, A03-comma, A03-typed-equal-shown; te same asercje przechodzą w obu klientach. Nowy test: każdy z 57 przepisów przy dawce ×0,5/×1/×2 i proporcji ×0,9/×1/×1,1 → zaakceptowany plan zapisuje się, otwiera i ponownie planuje do tego samego napoju (iced, espresso, 4:6, bypass, własny przepis). Pozostają `known`: A04 (PR 04) i A05 (PR 03).
+
+**Zachowanie zmienione celowo.** Wpisana ręcznie proporcja równa zaokrągleniu (16,7 przy 30/500) daje teraz 501 g; nietknięte pole nadal 500 g. Receptury z koncentratem przyjmują proporcję od retencji przepisu (WAC 2017 od ~1:1,72), a nie od absorpcji metody 2 g/g. Napój może różnić się o 1 g od poprzedniej wersji, bo liczony jest z zaokrąglonych części (zgodnie z zapisem).
+
+**Testy.** Web: 203 passed + 6 expected fail, svelte-check 0, build z BASE_PATH OK. Android: 32 testy, `assembleDebug assembleRelease lintDebug` OK.
+Emulator API 36 (debug): WAC 2019 30 g, 1:4 → 120 g / 200 g / koncentrat 80 g; zapis i otwarcie z Moich → te same wartości. Hedrick 1-2-1 20 g, 16.25 → 325 g; Start, Koniec, „Ostatnio” → 1:16.25, 325 g.
+Web (headless Chrome, build pod /coffeecalculator/, pl-PL): WAC 1:4 → 200 g, zapisana kopia 200 g; 16,25 → 325 g, `Last.ratio` 16.25, Ostatnio → pole 16,25 i 325 g; Ultimate bez edycji 16,7 → 500 g.
+Brak testu na fizycznym telefonie.
+
+**Migracja i rollback.** Brak migracji danych. Kopie zapisane przed zmianą (np. WAC 120 g z targetYield 60) otwierają się po staremu jako własne przepisy (180 g), bo ich `targetYield` jest częścią zapisanych danych. Powrót do poprzedniej wersji klienta nie wymaga działań; nowe kopie są poprawnymi przepisami w tym samym formacie.
+
+**Następny krok.** PR 03 (fix/pwa-storage-session) i PR 04 (fix/community-roundtrip).

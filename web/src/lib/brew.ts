@@ -10,8 +10,9 @@ const r0 = (x: number) => Math.round(x);
 export function calc(mode: Mode, value: number, ratio: number, absorption: number): BrewResult {
   const dose =
     mode === 'dose' ? value : mode === 'water' ? value / ratio : value / (ratio - absorption);
-  const water = dose * ratio;
-  return { dose: r1(dose), water: r0(water), beverage: r0(water - dose * absorption) };
+  // The cup comes from the rounded dose and water that are shown, saved and brewed, so a saved copy reopens to the same cup.
+  const d = r1(dose), w = r0(dose * ratio);
+  return { dose: d, water: w, beverage: r0(w - d * absorption) };
 }
 
 /** Scales water, ice and every cumulative pour target linearly; step times stay fixed. */
@@ -46,18 +47,43 @@ export function parseDecimal(text: string): number | null {
 export const validBrew = (value: number, ratio: number, absorption: number) =>
   [value, ratio, absorption].every(Number.isFinite) && value > 0 && absorption >= 0 && ratio > absorption;
 
+/** Grams of water each gram of coffee keeps: a concentrate target fixes it per recipe, otherwise the method's absorption. */
+export const retention = (r: Recipe, absorption: number) => (r.targetYield == null ? absorption : (r.water - r.targetYield) / r.dose);
+
+/**
+ * Scale by dose, then stretch the pours so the last one is exactly the new water. A concentrate target follows
+ * the water with the base recipe's retention, so the saved copy keeps the cup it showed (WAC 30/120: 80 g, not 60).
+ */
 export function scaleTo(recipe: Recipe, res: BrewResult): Recipe {
   const s = scale(recipe, res.dose);
   const k = s.water > 0 ? res.water / s.water : 0;
-  return { ...s, water: res.water, steps: s.steps.map(x => x.to === undefined ? x : { ...x, to: r0(x.to * k) }) };
+  const last = s.steps.findLastIndex((x) => x.to !== undefined);
+  const steps = s.steps.map((x, i) => (x.to === undefined ? x : { ...x, to: i === last ? res.water : r0(x.to * k) }));
+  const targetYield = recipe.targetYield == null ? undefined : r0(res.water - res.dose * retention(recipe, 0));
+  return { ...s, water: res.water, targetYield, steps };
 }
 
 // Water is extraction input. Ice and bypass only enter the finished cup.
-export function brewCup(recipe: Recipe, mode: Mode, value: number, ratio: number, absorption: number) {
-  const retained = recipe.targetYield == null ? absorption : (recipe.water - recipe.targetYield) / recipe.dose;
+// The cup is the sum of the rounded parts a saved copy stores: extract (or concentrate) + bypass + ice.
+export function brewCup(recipe: Recipe, mode: Mode, value: number, ratio: number, absorption: number): BrewResult {
+  const ret = retention(recipe, absorption);
   const added = ((recipe.bypass ?? 0) + (recipe.ice ?? 0)) / recipe.dose;
-  return calc(mode, value, ratio, retained - added);
+  const { dose, water } = calc(mode, value, ratio, ret - added); // the cup-mode inverse uses the exact shares
+  const f = dose / recipe.dose;
+  return { dose, water, beverage: r0(water - dose * ret) + r0((recipe.bypass ?? 0) * f) + r0((recipe.ice ?? 0) * f) };
 }
+
+/**
+ * The ratio in force. Untouched, the field means the restored Recent ratio or the recipe's exact one (30/500 stays 500 g
+ * although the field shows 16.7). Once the user edits it, the typed number counts, even when it equals the rounded default.
+ */
+export const ratioInUse = (base: Recipe, text: string, touched: boolean, restored: number | null) =>
+  touched ? (parseDecimal(text) ?? NaN) : (restored ?? ratioOf(base));
+/** Last.ratio: the number in force, or null while it is still the recipe's own. Never re-read from the 1-decimal field. */
+export const ratioToKeep = (text: string, touched: boolean, restored: number | null) =>
+  touched ? (parseDecimal(text) ?? null) : restored;
+/** The number the untouched field shows: a restored ratio in full (16.25 stays 16.25), else the recipe's rounded to 1 decimal. */
+export const ratioShown = (base: Recipe, restored: number | null) => restored ?? Math.round(ratioOf(base) * 10) / 10;
 
 export function kasuya(base: Recipe, balance: number, strength: number, tempC: number): Recipe {
   if (base.id !== 'v60-kasuya-46') return base;

@@ -57,7 +57,9 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 - Scaling: `scale(recipe, dose)` multiplies `water`, `ice` and each step's cumulative `to` grams by `dose / recipe.dose`. Step times (`at`) never scale.
 - Ratio edits keep the step proportions. `scaleTo` first scales by dose, then stretches the pours so the last `to` equals the new water.
 - Iced recipes keep `water` (hot) and `ice` separate.
-- `brewCup` (both sides) computes the cup. Water is the extraction input; `ice` and `bypass` only enter the cup. With `targetYield` (concentrate), retention is `(water - targetYield) / dose` instead of method absorption.
+- `brewCup` (both sides) computes the cup. Water is the extraction input; `ice` and `bypass` only enter the cup. `retention()` is `(water - targetYield) / dose` for a concentrate recipe, else the method absorption. The cup is the sum of the rounded parts a saved copy stores: `round(water − dose × retention) + round(bypass) + round(ice)`, from the rounded dose and water.
+- `planBrew` (`recipes.ts` / `Recipes.kt`) is the one result the recipe screen uses for preview, Start, Save and Recent: valid only when the ratio is above the recipe's retention and the scaled copy passes `validRecipe`. `scaleTo` sets the last pour to exactly the water and recomputes `targetYield` with the base retention (WAC 2019 30 g at 1:4 → 80 g concentrate + 120 g bypass = 200 g).
+- Ratio field: untouched, it stands for the restored Recent ratio or the recipe's exact ratio (`ratioInUse`); once edited, the typed number counts, even when it equals the rounded default. `Last.ratio` stores that number (`ratioToKeep`), never the 1-decimal text.
 - Optional recipe fields: `verification` (`primary | secondary | adapted | generic | unverified`, shown as a badge), `bypass`, `targetYield`, and `minDose`/`maxDose`/`maxWater`. The last three only warn, never block. Above `maxWater` (`exceedsCapacity`) the warning says the coffee may overflow the standard server (OXO: 160 ml); the user may put a bigger vessel under it or top up mid-brew, so start and save stay enabled. Steps may carry `tempC`, `valve` (`open | closed`) and `durationSec`.
 - `kasuya()` makes 4:6 interactive. The first 40% is split by taste (sweet, balanced or bright first pour). The last 60% is split into 2, 3 or 4 pours by strength. Temperature follows the roast: 93, 88 or 83 °C.
 - Grind: recipes store `grindUm: [min, max]`. Grinder setting is `round(µm / umPerStep)`.
@@ -328,7 +330,7 @@ Review fixes (2026-12-17, tested live in headless Chrome and on the phone):
 - Damaged stored data is backed up once and then replaced by the cleaned value. Before, the same damage was backed up again on every start (web and Android).
 - Web settings merge per key: a missing key takes its default; only a present, invalid value counts as damage.
 - Import treats a catalog recipe id as a conflict and assigns `mine-<uuid>`, because `recipe(id)` looks in the catalog first.
-- While the ratio field still shows the recipe's rounded ratio, the calculation uses the exact ratio (Ultimate V60: 30 g gives 500 g, not 501 g).
+- While the ratio field is untouched, the calculation uses the exact ratio (Ultimate V60: 30 g gives 500 g, not 501 g); a typed 16.7 gives 501 g (roadmap PR 02).
 - Global `fieldset` reset in `app.css`; the Mine import control is styled as a button.
 
 Device follow-up (2026-12-17):

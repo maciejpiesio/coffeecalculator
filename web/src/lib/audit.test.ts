@@ -3,10 +3,9 @@
 // The fix PR deletes "known" (or the it.fails below) and the same assertions must then pass.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import V from '../../../shared/test-vectors/audit-regressions.json';
-import { brewCup, parseDecimal, ratioOf, scaleTo, validBrew, type Mode } from './brew';
+import { brewCup, ratioShown, ratioInUse, ratioOf, ratioToKeep, type Mode } from './brew';
 import { methodById, recipes, type Recipe } from './data';
-import { importRecipes, validRecipe } from './recipes';
-import { fmt } from './units';
+import { importRecipes, planBrew, validRecipe } from './recipes';
 import { activeMs, tick } from './session';
 import { suggestUrl } from './community';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
@@ -22,8 +21,8 @@ describe('A01/A02 one result for preview, save and reopen', () => {
     known((c as { known?: boolean }).known)(`${c.id}: ${c.reason}`, () => {
       const base = byId(c.recipe), abs = absorption(base);
       const ratio = c.ratio ?? ratioOf(base);
-      const preview = brewCup(base, c.mode as Mode, c.value, ratio, abs);
-      const accepted = validBrew(c.value, ratio, abs) && preview.dose > 0 && preview.water > 0;
+      const plan = planBrew(base, c.mode as Mode, c.value, ratio, abs);
+      const preview = plan.res, accepted = plan.ok;
       expect(accepted, 'accepted').toBe(c.accepted);
       if (!accepted) return;
       const e = c.expect as Partial<Record<'water' | 'beverage' | 'targetYield' | 'bypass', number>>, tol = c.tolerance ?? 0;
@@ -34,7 +33,7 @@ describe('A01/A02 one result for preview, save and reopen', () => {
       };
       near(preview.water, e.water, 'preview water');
       near(preview.beverage, e.beverage, 'preview cup');
-      const copy = { ...scaleTo(base, preview), id: 'mine-audit' };
+      const copy = { ...plan.recipe, id: 'mine-audit' };
       near(copy.targetYield, e.targetYield, 'saved targetYield');
       near(copy.bypass, e.bypass, 'saved bypass');
       // Saved, reopened and repeated: the same water, pours and cup; a copy that was accepted is never refused on read.
@@ -49,18 +48,34 @@ describe('A01/A02 one result for preview, save and reopen', () => {
   }
 });
 
+describe('every catalog recipe: an accepted plan saves, reopens and re-plans to the same cup', () => {
+  // Covers the acceptance list (iced, espresso, 4:6, concentrate/bypass) and own recipes: a saved copy planned again.
+  for (const base of recipes) it(base.id, () => {
+    const abs = absorption(base);
+    for (const f of [0.5, 1, 2]) for (const k of [0.9, 1, 1.1]) {
+      const plan = planBrew(base, 'dose', Math.round(base.dose * f * 10) / 10, ratioOf(base) * k, abs);
+      if (!plan.ok) continue;
+      const copy = plan.recipe, at = `${base.id} ×${f} ratio×${k}`;
+      expect(validRecipe(copy), at).toBe(true);
+      expect(copy.steps.flatMap((s) => (s.to === undefined ? [] : [s.to])).at(-1), at).toBe(copy.water);
+      expect(cup(copy), at).toBe(plan.res.beverage);
+      const again = planBrew(copy, 'dose', copy.dose, ratioOf(copy), abs); // own recipe opened as is
+      expect([again.ok, again.res.beverage, again.recipe.water], at).toEqual([true, plan.res.beverage, copy.water]);
+    }
+  });
+});
+
 describe('A03 ratio survives Recent', () => {
   for (const c of V.ratioRestore) {
-    known(c.known)(`${c.id}: ${c.reason}`, () => {
+    known((c as { known?: boolean }).known)(`${c.id}: ${c.reason}`, () => {
       const base = byId(c.recipe);
-      const shown = Math.round(ratioOf(base) * 10) / 10;
-      // As the screen does today: a typed value equal to the shown one is treated as the default.
-      const typed = c.typed === null ? shown : parseDecimal(c.typed)!;
-      const exact = (r: number) => (r === shown ? ratioOf(base) : r);
-      const saved = typed === shown ? null : typed; // Last.ratio
-      const water = (r: number) => brewCup(base, 'dose', c.dose, exact(r), absorption(base)).water;
-      expect(water(typed), 'first open').toBe(c.expectWater);
-      const reopened = parseDecimal(fmt(saved ?? shown, 1).replace(/\s/g, ''))!;
+      const water = (r: number) => brewCup(base, 'dose', c.dose, r, absorption(base)).water;
+      // First open: the field shows ratioShown; typing replaces it and marks it touched.
+      const touched = c.typed !== null, text = c.typed ?? String(ratioShown(base, null));
+      expect(water(ratioInUse(base, text, touched, null)), 'first open').toBe(c.expectWater);
+      const kept = ratioToKeep(text, touched, null); // Last.ratio
+      // Recent: the kept number is used as is, the field untouched.
+      const reopened = ratioInUse(base, String(ratioShown(base, kept)), false, kept);
       expect(water(reopened), 'after Recent').toBe(c.expectWater);
     });
   }
