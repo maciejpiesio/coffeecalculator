@@ -151,6 +151,14 @@ describe('A04 recipes survive the community suggest link', () => {
     expect(res.recipe.steps[0].text).toEqual({ pl: 'Nalej wodę', en: 'Pour' });
     expect(Object.keys(res.recipe.steps[0]).sort()).toEqual(['at', 'text', 'to']);
   });
+  it('visible step text and recipe data are compared in full, not cut', () => {
+    const r = byId('aeropress-wac-2019'), f = fieldsOf(r);
+    const doc = JSON.parse(f.recipe_json);
+    const long = 'a'.repeat(250);
+    doc.recipe.steps[0].text = { pl: long + 'X', en: long + 'X' };
+    const shown = f.steps.replace(/^([^|]*\|[^|]*\|).*$/m, `$1 ${long}Y // ${long}Y`);
+    expect(toRecipe(parseForm(body({ ...f, steps: shown, recipe_json: JSON.stringify(doc) })), 7, 'x').errors.join()).toMatch(/disagree on: steps/);
+  });
   it('broken visible fields are an error even with valid recipe data', () => {
     const r = byId('aeropress-wac-2019'), f = fieldsOf(r);
     expect(toRecipe(parseForm(body({ ...f, time: 'soon' })), 7, 'x').errors.join()).toMatch(/Fields above: Total time/);

@@ -35,10 +35,14 @@ const secs = (s) => {
   const m = /^(?:(\d+):)?(\d+):([0-5]\d)$/.exec(String(s ?? '').trim());
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : NaN;
 };
+// Limits for submitted data: over a limit is an error, never a silent cut.
+const MAX = { steps: 50, text: 500, url: 500, grams: 5000, timeSec: 172800 };
+const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
 const slug = (s) => clean(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'recipe';
+// Full step text (whitespace squashed, never cut); its length is checked against MAX.text like the recipe data.
 const text = (s) => {
-  const [pl, en] = String(s).split('//').map(clean);
+  const [pl, en] = String(s).split('//').map(squash);
   return { pl: pl || en, en: en || pl };
 };
 
@@ -66,6 +70,7 @@ function fromFields(f, issue, login) {
     need(Number.isInteger(s.at) && s.at >= 0, `Step ${i + 1}: time must look like "0:45".`);
     need(s.to === undefined || s.to >= 0, `Step ${i + 1}: grams must be a number.`);
     need(s.text.pl, `Step ${i + 1}: text is missing.`);
+    need(s.text.pl.length <= MAX.text && s.text.en.length <= MAX.text, `Step ${i + 1}: text is longer than ${MAX.text} characters.`);
     return s;
   });
   need(steps.length > 0, 'Add at least one step.');
@@ -93,9 +98,6 @@ const IGNORED = ['id', 'verified', 'verification', 'submittedBy']; // set by the
 const STEP_KEYS = ['at', 'to', 'text', 'tempC', 'valve', 'durationSec'];
 const drop = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
-// Limits for submitted data: over a limit is an error, never a silent cut.
-const MAX = { steps: 50, text: 500, url: 500, grams: 5000, timeSec: 172800 };
-const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const isText = (t) => t && typeof t === 'object' && !Array.isArray(t) && Object.keys(t).every((k) => k === 'pl' || k === 'en') &&
   typeof t.pl === 'string' && typeof t.en === 'string' && (t.pl.trim() || t.en.trim()) && squash(t.pl).length <= MAX.text && squash(t.en).length <= MAX.text;
 const textOf = (t) => ({ pl: squash(t.pl) || squash(t.en), en: squash(t.en) || squash(t.pl) });
@@ -109,7 +111,8 @@ function fromJson(raw, issue, login, errors) {
   if (!need(r, '"recipe" is missing.')) return null;
   for (const k of Object.keys(r)) need(KEYS.includes(k) || IGNORED.includes(k), `unknown field "${k}".`);
   need(methods.includes(r.method), `method "${clean(r.method)}" is unknown.`);
-  need(isText(r.name) && r.name.pl.trim() && r.name.en.trim(), 'name needs Polish and English (name.pl, name.en).');
+  need(isText(r.name) && r.name.pl.trim() && r.name.en.trim() && squash(r.name.pl).length <= 200 && squash(r.name.en).length <= 200, 'name needs Polish and English (name.pl, name.en), each at most 200 characters.');
+  for (const k of ['author', 'title']) need(r.source?.[k] === undefined || typeof r.source[k] === 'string' && squash(r.source[k]).length <= 200, `source.${k} must be text of at most 200 characters.`);
   need(isNum(r.dose) && r.dose > 0 && r.dose < 200, 'dose must be grams between 0 and 200.');
   need(isNum(r.water) && r.water > 0 && r.water < 5000, 'water must be grams between 0 and 5000.');
   for (const k of ['ice', 'bypass', 'targetYield', 'minDose', 'maxDose', 'maxWater']) need(r[k] === undefined || isNum(r[k]) && r[k] >= 0 && r[k] < MAX.grams, `${k} must be grams between 0 and ${MAX.grams}.`);
@@ -171,7 +174,7 @@ export function toRecipe(f, issue, login) {
   else {
     const a = legacy.recipe;
     const pick = (x) => ({ method: x.method, name: x.name, dose: x.dose, water: x.water, ice: x.ice, tempC: x.tempC, grindUm: x.grindUm, timeSec: x.timeSec,
-      steps: x.steps.map((s) => [s.at, s.to, clean(s.text.pl), clean(s.text.en)]), url: x.source.url });
+      steps: x.steps.map((s) => [s.at, s.to, s.text.pl, s.text.en]), url: x.source.url });
     const p = pick(a), q = pick(recipe);
     const differ = Object.keys(p).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(q[k]));
     if (clean(f.author) && clean(f.author) !== recipe.source.author) differ.push('author');
