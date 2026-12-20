@@ -401,6 +401,16 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
             Section(stringResource(R.string.watch)) { WatchSection() }
             Section(stringResource(R.string.methods)) { Hint(stringResource(R.string.methods_hint)); MethodList(state) }
             Section(stringResource(R.string.whats_new)) { ChangelogSection(state) }
+            Section(stringResource(R.string.about)) {
+                val code = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode }
+                Text(stringResource(R.string.about_version, state.version, code), style = Swiss.row, color = c.ink)
+                Text(stringResource(R.string.about_author), Modifier.padding(top = 4.dp), style = Swiss.body, color = c.secondary)
+                val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                Column(Modifier.padding(top = 8.dp)) {
+                    TextButton(colors = inkText(), onClick = { uri.openUri(app.coffeecalc.domain.REPO_URL) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_github) + " ↗") }
+                    TextButton(colors = inkText(), onClick = { uri.openUri(app.coffeecalc.domain.WEB_URL) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_web) + " ↗") }
+                }
+            }
             Section(stringResource(R.string.licenses)) {
                 TextButton(colors = inkText(), onClick = { license = !license }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.font_license)) }
                 if (license) {

@@ -164,4 +164,9 @@
     <string name="dont_show_again">Don\'t show again</string>
     <string name="changelog_all">All versions</string>
     <string name="changelog_hide">Hide versions</string>
+    <string name="about">About</string>
+    <string name="about_version">Dial %1$s (build %2$d)</string>
+    <string name="about_author">Made by Maciej Piesio. Free and open source (GPL-3.0).</string>
+    <string name="about_github">Source code on GitHub</string>
+    <string name="about_web">Web version</string>
 </resources>

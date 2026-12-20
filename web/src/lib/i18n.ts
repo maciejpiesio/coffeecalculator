@@ -116,6 +116,13 @@ const dict = {
   outOfRange: { pl: 'Poza zakresem przepisu. Sprawdź pojemność sprzętu.', en: 'Outside recipe range. Check brewer capacity.' },
   invalid: { pl: 'Podaj poprawne dodatnie wartości; proporcja musi przekraczać absorpcję.', en: 'Enter valid positive values; ratio must exceed absorption.' },
   concentrate: { pl: 'Koncentrat', en: 'Concentrate' },
+  about: { pl: 'O aplikacji', en: 'About' },
+  aboutAuthor: { pl: 'Autor: Maciej Piesio. Darmowa, otwarty kod (GPL-3.0).', en: 'Made by Maciej Piesio. Free and open source (GPL-3.0).' },
+  aboutGithub: { pl: 'Kod źródłowy na GitHubie', en: 'Source code on GitHub' },
+  android: { pl: 'Dial na Androida', en: 'Dial for Android' },
+  androidHint: { pl: 'Te same przepisy i kalkulatory, do tego minutnik w powiadomieniu (Live Update), widżet i aplikacja na zegarek z Wear OS. Wymaga Androida 16.', en: 'The same recipes and calculators, plus a timer in the notification (Live Update), a home-screen widget and a Wear OS watch app. Needs Android 16.' },
+  androidApk: { pl: 'Pobierz APK', en: 'Download the APK' },
+  androidObtainium: { pl: 'Dodaj w Obtainium (automatyczne aktualizacje)', en: 'Add to Obtainium (automatic updates)' },
   licenses: { pl: 'Licencje', en: 'Licences' },
   fontLicense: { pl: 'Inter (SIL Open Font License 1.1)', en: 'Inter (SIL Open Font License 1.1)' },
   pour: { pl: 'Nalewanie', en: 'Pour' }

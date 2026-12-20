@@ -166,4 +166,9 @@
     <string name="dont_show_again">Nie pokazuj więcej</string>
     <string name="changelog_all">Wszystkie wersje</string>
     <string name="changelog_hide">Ukryj wersje</string>
+    <string name="about">O aplikacji</string>
+    <string name="about_version">Dial %1$s (build %2$d)</string>
+    <string name="about_author">Autor: Maciej Piesio. Darmowa, otwarty kod (GPL-3.0).</string>
+    <string name="about_github">Kod źródłowy na GitHubie</string>
+    <string name="about_web">Wersja webowa</string>
 </resources>

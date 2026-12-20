@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.net.URLEncoder
 
 const val REPO_URL = "https://github.com/maciejpiesio/coffeecalculator"
+const val WEB_URL = "https://maciejpiesio.github.io/coffeecalculator/"
 /** The reviewed community list on main. Fetched only when the user turns community recipes on. */
 const val COMMUNITY_URL = "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/community/recipes.json"
 
