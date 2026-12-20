@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="idle">Zacznij parzenie w Dial na telefonie.</string>
+    <string name="done">Parzenie zakończone.</string>
+    <string name="step">Krok</string>
+    <string name="pause">Pauza</string>
+    <string name="resume">Wznów</string>
+    <string name="channel">Parzenie</string>
+    <string name="update_channel">Aktualizacje</string>
+    <string name="update_ready">Dotknij, aby zainstalować aktualizację Dial</string>
+</resources>

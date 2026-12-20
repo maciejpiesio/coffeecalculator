@@ -15,8 +15,9 @@ android {
         applicationId = "app.dial.coffee"
         minSdk = 36
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.4.1"
+        // Shared with :wear, see gradle.properties.
+        versionCode = providers.gradleProperty("dialVersionCode").get().toInt()
+        versionName = providers.gradleProperty("dialVersionName").get()
     }
 
     // Release signing reads android/keystore.properties (gitignored). Without it, release builds stay unsigned.
@@ -53,9 +54,34 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Kadb's BouncyCastle and coroutines jars each carry the same licence files.
+    packaging { resources { excludes += setOf("META-INF/LICENSE.md", "META-INF/LICENSE-notice.md", "META-INF/versions/9/OSGI-INF/MANIFEST.MF") } }
 }
 
 kotlin { jvmToolchain(17) }
+
+/** Copies the :wear APK of the same build type into generated assets as wear/dial-wear.apk. */
+abstract class EmbedWearApk : DefaultTask() {
+    @get:InputFiles abstract val apks: ConfigurableFileCollection
+    @get:OutputDirectory abstract val out: DirectoryProperty
+    @TaskAction fun copy() {
+        val dir = out.get().asFile.resolve("wear").apply { deleteRecursively(); mkdirs() }
+        val apk = apks.asFileTree.matching { include("*.apk") }.singleFile
+        apk.copyTo(dir.resolve("dial-wear.apk"))
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val type = variant.buildType ?: return@onVariants
+        val cap = type.replaceFirstChar(Char::uppercase)
+        val task = tasks.register<EmbedWearApk>("embedWearApk$cap") {
+            dependsOn(":wear:assemble$cap")
+            apks.from(project(":wear").layout.buildDirectory.dir("outputs/apk/$type"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(task, EmbedWearApk::out)
+    }
+}
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
@@ -69,6 +95,9 @@ dependencies {
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.glance:glance-material3:1.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("com.google.android.gms:play-services-wearable:20.0.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
+    implementation("com.flyfishxu:kadb:2.1.5")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }

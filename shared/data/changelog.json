@@ -1,0 +1,83 @@
+[
+  {
+    "version": "1.5.0",
+    "date": "2026-12-20",
+    "items": [
+      { "en": "Wear OS watch app. Install it from Settings → Watch over wireless debugging; later updates arrive from the phone.", "pl": "Aplikacja na zegarek z Wear OS. Instalujesz ją z Ustawienia → Zegarek przez debugowanie bezprzewodowe; kolejne aktualizacje przychodzą z telefonu." },
+      { "en": "The watch shows the current step, its target and countdown, buzzes at each step, and can pause or resume the brew.", "pl": "Zegarek pokazuje bieżący krok, cel i odliczanie, wibruje przy każdym kroku i może wstrzymać lub wznowić parzenie." },
+      { "en": "What's new after each update, and the history of changes in Settings.", "pl": "Nowości po każdej aktualizacji i historia zmian w Ustawieniach." },
+      { "en": "Introduction: every grinder in one list to pick from.", "pl": "Wprowadzenie: wszystkie młynki na jednej liście do wyboru." },
+      { "en": "Fix: the introduction header no longer jumps on the last page.", "pl": "Poprawka: nagłówek wprowadzenia nie podskakuje już na ostatnim ekranie." }
+    ]
+  },
+  {
+    "version": "1.4.1",
+    "date": "2026-12-18",
+    "items": [
+      { "en": "Fix: Water and Settings show one rule under the title instead of two.", "pl": "Poprawka: Woda i Ustawienia mają jedną linię pod tytułem zamiast dwóch." }
+    ]
+  },
+  {
+    "version": "1.4.0",
+    "date": "2026-12-18",
+    "items": [
+      { "en": "Theme: system, light or dark.", "pl": "Motyw: systemowy, jasny lub ciemny." },
+      { "en": "Colour palettes: Gruvbox, Solarized, Catppuccin, Rosé Pine and Nord.", "pl": "Palety kolorów: Gruvbox, Solarized, Catppuccin, Rosé Pine i Nord." },
+      { "en": "The grinder is picked from a drop-down list.", "pl": "Młynek wybierasz z rozwijanej listy." }
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-12-18",
+    "items": [
+      { "en": "New design: Recent and My gear on the home screen, a dose dial, and a full-screen brew view.", "pl": "Nowy wygląd: Ostatnie i Mój sprzęt na ekranie głównym, pokrętło dawki i pełnoekranowe parzenie." },
+      { "en": "Brew view: a larger clock, and the current target shown apart from the next one.", "pl": "Ekran parzenia: większy zegar, bieżący cel osobno od następnego." },
+      { "en": "Reorder My gear in Settings → Brew methods.", "pl": "Kolejność Mojego sprzętu zmienisz w Ustawienia → Metody parzenia." },
+      { "en": "Above the brewer's capacity the app warns instead of blocking.", "pl": "Powyżej pojemności naczynia aplikacja ostrzega zamiast blokować." }
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-12-18",
+    "items": [
+      { "en": "Recipes checked against their sources; new Lance Hedrick techniques, bypass and concentrate yields.", "pl": "Przepisy sprawdzone ze źródłami; nowe techniki Lance'a Hedricka, bypass i koncentraty." },
+      { "en": "Interactive 4:6: pick taste, strength and roast.", "pl": "Interaktywne 4:6: wybierasz smak, moc i palenie." }
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-12-17",
+    "items": [
+      { "en": "Community recipes (off by default, turn on in Settings).", "pl": "Przepisy społeczności (domyślnie wyłączone, włączysz w Ustawieniach)." },
+      { "en": "Suggest your recipe for the catalogue, or report a problem with a community recipe.", "pl": "Zaproponuj swój przepis do katalogu albo zgłoś problem z przepisem społeczności." }
+    ]
+  },
+  {
+    "version": "1.0.3",
+    "date": "2026-12-17",
+    "items": [
+      { "en": "One button shows or hides all brew methods.", "pl": "Jeden przycisk pokazuje lub ukrywa wszystkie metody parzenia." }
+    ]
+  },
+  {
+    "version": "1.0.2",
+    "date": "2026-12-17",
+    "items": [
+      { "en": "The splash screen zooms the dial as it fades out.", "pl": "Ekran startowy przybliża pokrętło, gdy znika." }
+    ]
+  },
+  {
+    "version": "1.0.1",
+    "date": "2026-12-17",
+    "items": [
+      { "en": "Animated dial on the splash screen.", "pl": "Animowane pokrętło na ekranie startowym." }
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-17",
+    "items": [
+      { "en": "First release: brew-ratio calculator with recipes, DIY water calculator and brew timer.", "pl": "Pierwsze wydanie: kalkulator proporcji z przepisami, kalkulator wody DIY i minutnik parzenia." }
+    ]
+  }
+]
