@@ -3,6 +3,7 @@
   import { grinders, methods } from '#lib/data.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
   import { community, refreshCommunity } from '#lib/community.svelte.ts';
+  import { REPO } from '#lib/community.ts';
   const fmtDate = (t: number) => (t ? new Date(t).toLocaleString(settings.lang) : '—');
   import { settings, palettes } from '#lib/settings.svelte.ts';
   const paletteName: Record<string, string> = { gruvbox: 'Gruvbox', solarized: 'Solarized', catppuccin: 'Catppuccin', rosepine: 'Rosé Pine', nord: 'Nord' };
@@ -96,6 +97,19 @@
       </label>
     {/if}
   {/each}
+</section>
+
+<section class="rule methods">
+  <h2>{tr(L, 'android')}</h2>
+  <p class="hint">{tr(L, 'androidHint')}</p>
+  <p><a class="lic" href={`${REPO}/releases/latest`} target="_blank" rel="noopener">{tr(L, 'androidApk')} ↗</a></p>
+  <p><a class="lic" href={`https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/${REPO}`} target="_blank" rel="noopener">{tr(L, 'androidObtainium')} ↗</a></p>
+</section>
+
+<section class="rule methods">
+  <h2>{tr(L, 'about')}</h2>
+  <p class="hint">{tr(L, 'aboutAuthor')}</p>
+  <p><a class="lic" href={REPO} target="_blank" rel="noopener">{tr(L, 'aboutGithub')} ↗</a></p>
 </section>
 
 <section class="rule methods">

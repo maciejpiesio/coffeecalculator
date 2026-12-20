@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.5.1",
+    "date": "2026-12-20",
+    "items": [
+      { "en": "Settings → About: version, author, and links to the source code and the web version.", "pl": "Ustawienia → O aplikacji: wersja, autor i linki do kodu źródłowego oraz wersji webowej." }
+    ]
+  },
+  {
     "version": "1.5.0",
     "date": "2026-12-20",
     "items": [
