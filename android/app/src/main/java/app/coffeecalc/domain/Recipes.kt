@@ -1,6 +1,9 @@
 package app.coffeecalc.domain
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.util.UUID
 
 fun Recipe.valid(methods: List<Method>): Boolean = id.isNotBlank() && methods.any { it.id == method } &&
@@ -20,9 +23,19 @@ fun Recipe.valid(methods: List<Method>): Boolean = id.isNotBlank() && methods.an
 @Serializable
 data class RecipeFile(val version: Int, val recipes: List<Recipe>)
 
+/** The recipe-file version this client reads and writes (shared/schema/recipe-file.schema.json). */
+const val FILE_VERSION = 1
+
+/** A refused file. newer: written by a newer Dial ([version] says which), so update the app; invalid: damaged or not a recipe file. */
+class FileError(val reason: String, val version: Int? = null) :
+    IllegalArgumentException(if (reason == "newer") "Recipe file version $version is newer than $FILE_VERSION" else "Invalid recipe file")
+
+/** Reads a recipe file: version 1 only; a newer version is refused by name before its recipes are read. Unknown fields are dropped. */
 fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, catalog: List<Recipe> = emptyList()): List<Recipe> {
-    val file = json.decodeFromString<RecipeFile>(raw)
-    require(file.version == 1 && file.recipes.all { it.valid(methods) })
+    val v = runCatching { json.parseToJsonElement(raw).jsonObject["version"]?.jsonPrimitive?.intOrNull }.getOrElse { throw FileError("invalid") }
+    if (v != null && v > FILE_VERSION) throw FileError("newer", v)
+    val file = runCatching { json.decodeFromString<RecipeFile>(raw) }.getOrElse { throw FileError("invalid") }
+    if (file.version != FILE_VERSION || !file.recipes.all { it.valid(methods) }) throw FileError("invalid")
     val result = existing.toMutableList()
     for (r in file.recipes) {
         if (result.any { it.copy(id = r.id) == r }) continue

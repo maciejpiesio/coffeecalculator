@@ -1,0 +1,100 @@
+package app.coffeecalc
+
+import app.coffeecalc.domain.Catalog
+import app.coffeecalc.domain.Concentrate
+import app.coffeecalc.domain.Descriptor
+import app.coffeecalc.domain.FileError
+import app.coffeecalc.domain.Grinder
+import app.coffeecalc.domain.Group
+import app.coffeecalc.domain.Kasuya
+import app.coffeecalc.domain.Last
+import app.coffeecalc.domain.Method
+import app.coffeecalc.domain.Recipe
+import app.coffeecalc.domain.RecipeFile
+import app.coffeecalc.domain.Source
+import app.coffeecalc.domain.Step
+import app.coffeecalc.domain.SwissPrefs
+import app.coffeecalc.domain.WaterRecipe
+import app.coffeecalc.domain.WaterSource
+import app.coffeecalc.domain.importRecipes
+import app.coffeecalc.domain.json
+import app.coffeecalc.wear.WearFrame
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.File
+
+/** Data contracts (roadmap PR 05): the models follow shared/schema; file versions; unknown fields. Mirrors web contracts.test.ts. */
+class ContractsTest {
+    private val shared = File("../../shared")
+    private val catalog = Catalog(File(shared, "data/methods.json").readText(), File(shared, "data/grinders.json").readText(), File(shared, "data/water.json").readText())
+    private val methods = catalog.brew.methods
+    private val recipes = catalog.brew.recipes
+    private fun schema(name: String) = json.parseToJsonElement(File(shared, "schema/$name").readText()).jsonObject
+    private fun JsonObject.at(vararg path: String) = path.fold(this) { o, k -> o.getValue(k).jsonObject }
+    private fun props(o: JsonObject) = o.getValue("properties").jsonObject.keys
+
+    /** Fields of a serializable model, as it reads and writes them. */
+    private fun fields(s: KSerializer<*>) = (0 until s.descriptor.elementsCount).map { s.descriptor.getElementName(it) }.toSet()
+    private fun same(what: String, schemaProps: Set<String>, model: Set<String>, ignored: Set<String> = emptySet()) =
+        assertEquals("$what: model fields vs schema properties", schemaProps - ignored, model)
+
+    @Test fun modelsFollowTheSchema() {
+        val recipe = schema("recipe.schema.json")
+        same("Recipe", props(recipe), fields(Recipe.serializer()))
+        same("Step", props(recipe.at("\$defs", "step")), fields(Step.serializer()))
+        same("Source", props(recipe.at("\$defs", "source")), fields(Source.serializer()))
+        val m = schema("methods.schema.json")
+        same("Method", props(m.at("\$defs", "method")), fields(Method.serializer()))
+        same("Group", props(m.at("\$defs", "group")), fields(Group.serializer()))
+        val g = schema("grinders.schema.json")
+        // The apps do not read where umPerStep comes from (CLAUDE.md); schema keeps it for the data file.
+        same("Grinder", props(g.at("\$defs", "grinder")), fields(Grinder.serializer()), ignored = setOf("source"))
+        same("Descriptor", props(g.at("\$defs", "descriptor")), fields(Descriptor.serializer()))
+        val w = schema("water.schema.json")
+        same("WaterRecipe", props(w.at("\$defs", "recipe")), fields(WaterRecipe.serializer()))
+        same("WaterSource", props(w.at("\$defs", "recipe", "properties", "source")), fields(WaterSource.serializer()))
+        same("Concentrate", props(w.at("\$defs", "concentrate")), fields(Concentrate.serializer()))
+        same("RecipeFile", props(schema("recipe-file.schema.json")), fields(RecipeFile.serializer()))
+        val c = schema("config.schema.json")
+        same("SwissPrefs", props(c), fields(SwissPrefs.serializer()))
+        same("Last", props(c.at("\$defs", "last")), fields(Last.serializer()))
+        same("Kasuya", props(c.at("\$defs", "kasuya")), fields(Kasuya.serializer()))
+        // The session DataMap is WearFrame plus seq (WearSync.push).
+        val frame = WearFrame::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { it.name }.toSet()
+        same("WearFrame", props(schema("wear.schema.json").at("\$defs", "session")), frame + "seq")
+    }
+
+    @Test fun schemaEnumsMatchTheValidator() {
+        val step = schema("recipe.schema.json").at("\$defs", "step", "properties", "valve")
+        assertEquals(setOf("open", "closed"), step.getValue("enum").toString().let { Regex("\"(\\w+)\"").findAll(it).map { m -> m.groupValues[1] }.toSet() })
+    }
+
+    @Test fun aNewerFileIsRefusedByName() {
+        val existing = listOf(recipes[0].copy(id = "mine-a"))
+        val raw = """{"version":2,"recipes":[{"id":"x","shape":"from the future"}]}"""
+        try { importRecipes(raw, existing, methods, recipes); fail("imported a newer file") }
+        catch (e: FileError) { assertEquals("newer", e.reason); assertEquals(2, e.version) }
+        assertEquals(listOf(recipes[0].copy(id = "mine-a")), existing)
+    }
+
+    @Test fun aDamagedFileIsInvalidNotNewer() {
+        for (raw in listOf("""{"version":1,"recipes":[{"id":1}]}""", "not json", """{"version":0,"recipes":[]}""", """{"recipes":[]}"""))
+            try { importRecipes(raw, emptyList(), methods, recipes); fail(raw) } catch (e: FileError) { assertEquals(raw, "invalid", e.reason) }
+    }
+
+    @Test fun unknownFieldsAreDroppedAndAbsentMeansNull() {
+        val r = recipes[0]
+        val o = json.encodeToJsonElement(Recipe.serializer(), r.copy(id = "mine-x")).jsonObject
+        // A web export leaves missing values out; a newer client may add fields.
+        val web = JsonObject(o.filterValues { it.toString() != "null" } + ("futureField" to JsonPrimitive(1)))
+        val got = importRecipes("""{"version":1,"recipes":[$web]}""", emptyList(), methods, recipes)
+        assertEquals(listOf(r.copy(id = "mine-x")), got)
+        assertTrue(!json.encodeToString(RecipeFile.serializer(), RecipeFile(1, got)).contains("futureField"))
+    }
+}

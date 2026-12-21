@@ -5,7 +5,7 @@
   import { settings, mine, addMine, removeMine } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass } from '#lib/units.ts';
-  import { importRecipes } from '#lib/recipes.ts';
+  import { FILE_VERSION, FileError, importRecipes } from '#lib/recipes.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
   import { swiss } from '#lib/swiss.svelte.ts';
   import RecipeRow from '#lib/RecipeRow.svelte';
@@ -15,11 +15,15 @@
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
     try { if (await addMine(...importRecipes(await file.text(), mine.list).slice(mine.list.length))) message = L === 'pl' ? 'Zaimportowano' : 'Imported'; }
-    catch { message = L === 'pl' ? 'Niepoprawny plik' : 'Invalid file'; }
+    catch (e) {
+      message = e instanceof FileError && e.reason === 'newer'
+        ? (L === 'pl' ? `Plik z nowszej wersji Dial (format ${e.version}). Zaktualizuj aplikację. Nic nie zmieniono.` : `This file is from a newer Dial (format ${e.version}). Update the app. Nothing was changed.`)
+        : (L === 'pl' ? 'Niepoprawny plik' : 'Invalid file');
+    }
     (event.target as HTMLInputElement).value = '';
   }
   function download() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, recipes: mine.list }, null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: FILE_VERSION, recipes: mine.list }, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'coffee-recipes.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

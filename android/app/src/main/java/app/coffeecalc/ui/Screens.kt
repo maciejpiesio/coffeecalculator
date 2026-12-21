@@ -75,6 +75,8 @@ import app.coffeecalc.domain.Status
 import app.coffeecalc.domain.fmtClock
 import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.fmtTime
+import app.coffeecalc.domain.FILE_VERSION
+import app.coffeecalc.domain.FileError
 import app.coffeecalc.domain.importRecipes
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.normalize
@@ -302,12 +304,17 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     // File IO runs off the main thread; the loading indicator shows while it works.
     fun work(ok: String, fail: String, block: suspend () -> Unit) = scope.launch {
         busy = true
-        message = runCatching { withContext(Dispatchers.IO) { block() }; ok }.getOrElse { fail }
+        message = runCatching { withContext(Dispatchers.IO) { block() }; ok }.getOrElse { e ->
+            if (e is FileError && e.reason == "newer")
+                if (l == "pl") "Plik z nowszej wersji Dial (format ${e.version}). Zaktualizuj aplikację. Nic nie zmieniono."
+                else "This file is from a newer Dial (format ${e.version}). Update the app. Nothing was changed."
+            else fail
+        }
         busy = false
     }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) work(if (l == "pl") "Wyeksportowano" else "Exported", if (l == "pl") "Błąd eksportu" else "Export failed") {
-            val raw = json.encodeToString(RecipeFile(1, state.mine.toList()))
+            val raw = json.encodeToString(RecipeFile(FILE_VERSION, state.mine.toList()))
             requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(raw) }
         }
     }
