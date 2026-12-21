@@ -7,17 +7,21 @@ import app.coffeecalc.domain.RecipeFile
 import app.coffeecalc.domain.brewCup
 import app.coffeecalc.domain.importRecipes
 import app.coffeecalc.domain.json
-import app.coffeecalc.domain.num
-import app.coffeecalc.domain.parseDecimal
-import app.coffeecalc.domain.scaleTo
+import app.coffeecalc.domain.planBrew
+import app.coffeecalc.domain.Entry
+import app.coffeecalc.domain.fieldValue
+import app.coffeecalc.domain.retention
+import app.coffeecalc.domain.setField
+import app.coffeecalc.domain.showField
+import app.coffeecalc.domain.ratioInUse
+import app.coffeecalc.domain.ratioShown
+import app.coffeecalc.domain.ratioToKeep
 import app.coffeecalc.domain.suggestUrl
 import app.coffeecalc.domain.valid
-import app.coffeecalc.domain.validBrew
 import java.io.File
 import java.net.URI
 import java.net.URLDecoder
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -93,15 +97,16 @@ class AuditTest {
             val a = absorption(base)
             val value = c.getValue("value").jsonPrimitive.double
             val ratio = c["ratio"]?.jsonPrimitive?.doubleOrNull ?: (base.water / base.dose)
-            val preview = brewCup(base, Mode.valueOf(c.str("mode")!!.uppercase()), value, ratio, a)
-            val accepted = validBrew(value, ratio, a) && preview.dose > 0 && preview.water > 0
+            val plan = planBrew(base, Mode.valueOf(c.str("mode")!!.uppercase()), value, ratio, a, catalog.brew.methods)
+            val preview = plan.res
+            val accepted = plan.ok
             same("accepted", accepted, c.getValue("accepted").jsonPrimitive.content.toBoolean())
             if (!accepted) return@check
             val e = c.getValue("expect").jsonObject
             val tol = c["tolerance"]?.jsonPrimitive?.double ?: 0.0
             fun expect(label: String, actual: Double?, key: String) = e[key]?.jsonPrimitive?.double?.let { near(label, actual, it, tol) }
             expect("preview water", preview.water, "water"); expect("preview cup", preview.beverage, "beverage")
-            val copy = scaleTo(base, preview).copy(id = "mine-audit")
+            val copy = plan.recipe.copy(id = "mine-audit")
             expect("saved targetYield", copy.targetYield, "targetYield"); expect("saved bypass", copy.bypass, "bypass")
             same("saved copy valid", copy.valid(catalog.brew.methods), true)
             near("saved water", copy.water, preview.water)
@@ -117,13 +122,15 @@ class AuditTest {
             val base = recipe(c.str("recipe")!!)
             val dose = c.getValue("dose").jsonPrimitive.double
             val want = c.getValue("expectWater").jsonPrimitive.double
-            val shown = (base.water / base.dose * 10).roundToInt() / 10.0
-            // As RecipeScreen does today: a typed value equal to the shown one counts as the default.
-            val typed = c.str("typed")?.let { parseDecimal(it)!! } ?: shown
-            fun water(r: Double) = brewCup(base, Mode.DOSE, dose, if (r == shown) base.water / base.dose else r, absorption(base)).water
-            near("first open", water(typed), want)
-            val saved = if (typed == shown) null else typed // Last.ratio
-            near("after Recent", water(parseDecimal(num(saved ?: shown, 1))!!), want)
+            fun water(r: Double) = brewCup(base, Mode.DOSE, dose, r, absorption(base)).water
+            // First open: the field shows ratioShown; typing replaces it and marks it touched.
+            val typed = c.str("typed")
+            val touched = typed != null
+            val text = typed ?: ratioShown(base, null).toString()
+            near("first open", water(ratioInUse(base, text, touched, null)), want)
+            val kept = ratioToKeep(text, touched, null) // Last.ratio
+            // Recent: the kept number is used as is, the field untouched.
+            near("after Recent", water(ratioInUse(base, ratioShown(base, kept).toString(), false, kept)), want)
         }
     }
 
@@ -149,6 +156,53 @@ class AuditTest {
                 present.filterNot { text.contains(it) }.map { "${r.id}.$it" }
             }
             same("parameters missing from the link", missing.size, 0)
+        }
+    }
+
+    @Test fun modeSwitchKeepsTheRecipe() {
+        for (c in v.getValue("modeSwitch").jsonArray.map { it.jsonObject }) {
+            val base = recipe(c.str("recipe")!!)
+            val a = absorption(base)
+            val dose = c.getValue("dose").jsonPrimitive.double
+            fun plan(e: Entry) = planBrew(base, e.mode, e.value, base.water / base.dose, a, catalog.brew.methods)
+            var entry = Entry(Mode.DOSE, dose, Mode.DOSE)
+            val first = plan(entry)
+            same("accepted", first.ok, true)
+            for (m in c.getValue("path").jsonArray.map { Mode.valueOf(it.jsonPrimitive.content.uppercase()) }) {
+                entry = showField(entry, m)
+                val p = plan(entry)
+                same("${c.str("id")} recipe after showing $m", p.recipe, first.recipe)
+                same("$m field", fieldValue(entry, p.res), if (m == Mode.DOSE) dose else first.res.of(m))
+            }
+            entry = setField(showField(entry, Mode.WATER), first.res.water)
+            same("edited field", entry.mode, Mode.WATER)
+        }
+    }
+
+    @Test fun acceptedPlanHasPositiveExtract() {
+        for (base in catalog.brew.recipes) {
+            val a = absorption(base)
+            val ret = retention(base, a)
+            for (f in listOf(0.5, 1.0, 2.0)) for (d in listOf(0.005, 0.01, 0.03, 0.05, 0.1)) {
+                val dose = Math.round(base.dose * f * 10) / 10.0
+                val plan = planBrew(base, Mode.DOSE, dose, ret + d, a, catalog.brew.methods)
+                if (plan.ok) same("${base.id} $dose g 1:${ret + d} extract > 0", Math.round(plan.res.water - plan.res.dose * ret) > 0, true)
+            }
+        }
+    }
+
+    @Test fun everyRecipePlansSavesAndReopens() {
+        for (base in catalog.brew.recipes) for (f in listOf(0.5, 1.0, 2.0)) for (k in listOf(0.9, 1.0, 1.1)) {
+            val a = absorption(base)
+            val plan = planBrew(base, Mode.DOSE, Math.round(base.dose * f * 10) / 10.0, base.water / base.dose * k, a, catalog.brew.methods)
+            if (!plan.ok) continue
+            val copy = plan.recipe
+            val at = "${base.id} x$f ratio x$k"
+            assertTrue(at, copy.valid(catalog.brew.methods))
+            assertEquals(at, copy.water, copy.steps.mapNotNull { it.to }.last(), 1e-9)
+            assertEquals(at, plan.res.beverage, cup(copy), 1e-9)
+            val again = planBrew(copy, Mode.DOSE, copy.dose, copy.water / copy.dose, a, catalog.brew.methods)
+            assertEquals(at, listOf(true, plan.res.beverage, copy.water), listOf(again.ok, again.res.beverage, again.recipe.water))
         }
     }
 }

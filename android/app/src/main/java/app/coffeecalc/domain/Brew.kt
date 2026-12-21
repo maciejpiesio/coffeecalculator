@@ -4,7 +4,21 @@ package app.coffeecalc.domain
 
 enum class Mode { DOSE, WATER, BEVERAGE }
 
-data class BrewResult(val dose: Double, val water: Double, val beverage: Double)
+data class BrewResult(val dose: Double, val water: Double, val beverage: Double) {
+    fun of(m: Mode) = when (m) { Mode.DOSE -> dose; Mode.WATER -> water; Mode.BEVERAGE -> beverage }
+}
+
+/**
+ * The recipe screen's field state. mode/value: the field the user last set and its exact grams, which plan the brew.
+ * shown: the field on the dial. Showing another field never rewrites the input, so the recipe stays as it was
+ * (OXO Soupacano 15.6 g stays 15.6 g, not 15.7 g re-planned from a rounded 57 g). Mirrors Entry in web/src/lib/brew.ts.
+ */
+data class Entry(val mode: Mode, val value: Double, val shown: Mode = mode)
+fun showField(e: Entry, m: Mode) = e.copy(shown = m)
+/** An edit on the dial: the shown field becomes the input. */
+fun setField(e: Entry, value: Double) = Entry(e.shown, value, e.shown)
+/** What the dial shows: the exact input in its own field, else the plan's rounded result. */
+fun fieldValue(e: Entry, res: BrewResult) = if (e.shown == e.mode) e.value else res.of(e.shown)
 
 private fun r1(x: Double) = Math.round(x * 10) / 10.0
 private fun r0(x: Double) = Math.round(x).toDouble()
@@ -16,8 +30,10 @@ fun calc(mode: Mode, value: Double, ratio: Double, absorption: Double): BrewResu
         Mode.WATER -> value / ratio
         Mode.BEVERAGE -> value / (ratio - absorption)
     }
-    val water = dose * ratio
-    return BrewResult(r1(dose), r0(water), r0(water - dose * absorption))
+    // The cup comes from the rounded dose and water that are shown, saved and brewed, so a saved copy reopens to the same cup.
+    val d = r1(dose)
+    val w = r0(dose * ratio)
+    return BrewResult(d, w, r0(w - d * absorption))
 }
 
 /** Scales water, ice and every cumulative pour target linearly; step times stay fixed. */
@@ -33,12 +49,21 @@ fun scale(recipe: Recipe, dose: Double): Recipe {
     )
 }
 
-/** Scale by dose, then stretch pours so the last one hits the requested water (ratio change). */
+/** Grams of water each gram of coffee keeps: a concentrate target fixes it per recipe, otherwise the method's absorption. */
+fun retention(r: Recipe, absorption: Double) = r.targetYield?.let { (r.water - it) / r.dose } ?: absorption
+
+/**
+ * Scale by dose, then stretch the pours so the last one is exactly the new water. A concentrate target follows
+ * the water with the base recipe's retention, so the saved copy keeps the cup it showed (WAC 30/120: 80 g, not 60).
+ */
 fun scaleTo(recipe: Recipe, res: BrewResult): Recipe {
     if (res.dose <= 0) return recipe
     val s = scale(recipe, res.dose)
     val k = if (s.water > 0) res.water / s.water else 0.0
-    return s.copy(water = res.water, steps = s.steps.map { st -> st.to?.let { st.copy(to = r0(it * k)) } ?: st })
+    val last = s.steps.indexOfLast { it.to != null }
+    val steps = s.steps.mapIndexed { i, st -> st.to?.let { st.copy(to = if (i == last) res.water else r0(it * k)) } ?: st }
+    val targetYield = recipe.targetYield?.let { r0(res.water - res.dose * retention(recipe, 0.0)) }
+    return s.copy(water = res.water, targetYield = targetYield, steps = steps)
 }
 
 val Recipe.ratio get() = water / dose
@@ -54,11 +79,25 @@ fun parseDecimal(text: String): Double? = text.trim().replace(',', '.').takeIf {
 fun validBrew(value: Double, ratio: Double, absorption: Double) =
     value.isFinite() && ratio.isFinite() && absorption.isFinite() && value > 0 && absorption >= 0 && ratio > absorption
 
+// The cup is the sum of the rounded parts a saved copy stores: extract (or concentrate) + bypass + ice.
 fun brewCup(recipe: Recipe, mode: Mode, value: Double, ratio: Double, absorption: Double): BrewResult {
-    val retained = recipe.targetYield?.let { (recipe.water - it) / recipe.dose } ?: absorption
+    val ret = retention(recipe, absorption)
     val added = ((recipe.bypass ?: 0.0) + (recipe.ice ?: 0.0)) / recipe.dose
-    return calc(mode, value, ratio, retained - added)
+    val r = calc(mode, value, ratio, ret - added) // the cup-mode inverse uses the exact shares
+    val f = r.dose / recipe.dose
+    return r.copy(beverage = r0(r.water - r.dose * ret) + r0((recipe.bypass ?: 0.0) * f) + r0((recipe.ice ?: 0.0) * f))
 }
+
+/**
+ * The ratio in force. Untouched, the field means the restored Recent ratio or the recipe's exact one (30/500 stays 500 g
+ * although the field shows 16.7). Once the user edits it, the typed number counts, even when it equals the rounded default.
+ */
+fun ratioInUse(base: Recipe, text: String, touched: Boolean, restored: Double?) =
+    if (touched) parseDecimal(text) ?: Double.NaN else restored ?: base.ratio
+/** Last.ratio: the number in force, or null while it is still the recipe's own. Never re-read from the 1-decimal field. */
+fun ratioToKeep(text: String, touched: Boolean, restored: Double?) = if (touched) parseDecimal(text) else restored
+/** The number the untouched field shows: a restored ratio in full (16.25 stays 16.25), else the recipe's rounded to 1 decimal. */
+fun ratioShown(base: Recipe, restored: Double?) = restored ?: (Math.round(base.ratio * 10) / 10.0)
 
 fun kasuya(base: Recipe, balance: Int, strength: Int, temp: Int): Recipe {
     if (base.id != "v60-kasuya-46") return base

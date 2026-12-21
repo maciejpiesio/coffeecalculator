@@ -2,13 +2,14 @@
   "_doc": [
     "Regressions from the 2026-12-20 audit (docs/Dial-Roadmap, PR 01). Both clients run every case.",
     "known: the bug still reproduces on the current code. The value is the exact failure it gives ('label: expected X to be Y', the same text in both clients; community.known has one per test). Only that failure passes: a pass or any other failure fails the test. AUDIT_SHOW=1 runs known cases plainly. The fix PR removes 'known' and the case must then pass as written.",
-    "Pipeline 'saveReopen' mirrors the recipe screen: preview = brewCup(base, mode, value, ratio ?? exact recipe ratio, method absorption); accepted = validBrew(value, ratio, absorption) and preview > 0; copy = scaleTo(base, preview); reopened = brewCup(copy, dose, copy.dose, copy.water / copy.dose, absorption).",
-    "Pipeline 'ratioRestore' mirrors Recent: the saved Last keeps the typed ratio (null when the field still shows the recipe's rounded ratio); reopening fills the field with the ratio formatted to 1 decimal and parses it again.",
+    "Pipeline 'saveReopen' is planBrew, which the recipe screen uses: preview = brewCup(base, mode, value, ratio ?? exact recipe ratio, method absorption); accepted = planBrew(...).ok; copy = planBrew(...).recipe; reopened = brewCup(copy, dose, copy.dose, copy.water / copy.dose, absorption).",
+    "Pipeline 'modeSwitch' is the recipe screen's field state: the input (the field the user last set, its exact grams) plans the brew; showField only changes which field the dial shows. Every step of the path must plan the identical recipe and cup, and the dose field must still read the dialled dose.",
+    "Pipeline 'ratioRestore' is the Recent round trip: typed text counts once the field is edited (ratioInUse), Last keeps ratioToKeep, reopening uses the kept number untouched.",
     "tolerance: absolute grams allowed between expected and actual; 0 means exact."
   ],
   "saveReopen": [
     {
-      "id": "A01", "known": "saved targetYield: expected 60 to be 80",
+      "id": "A01",
       "reason": "WAC 2019 at 30 g changed to 1:4 showed 200 g, the saved copy reopened at 180 g: scaleTo kept targetYield 60 while water went to 120.",
       "recipe": "aeropress-wac-2019", "mode": "dose", "value": 30, "ratio": 4,
       "accepted": true, "expect": { "water": 120, "beverage": 200, "targetYield": 80, "bypass": 120 }, "tolerance": 0
@@ -20,7 +21,7 @@
       "accepted": true, "expect": { "water": 100, "beverage": 180, "targetYield": 60, "bypass": 120 }, "tolerance": 0
     },
     {
-      "id": "A02", "known": "saved targetYield: expected 90 to be 14",
+      "id": "A02",
       "reason": "WAC 2017 at 35 g and 1:2.1 accepted 74 g of water next to a 90 g concentrate target; the saved copy then fails validation. Base retention is 60 g at 35 g, so the concentrate is about 14 g.",
       "recipe": "aeropress-wac-2017", "mode": "dose", "value": 35, "ratio": 2.1,
       "accepted": true, "expect": { "water": 74, "beverage": 194, "targetYield": 14, "bypass": 180 }, "tolerance": 1
@@ -32,7 +33,7 @@
       "accepted": false
     },
     {
-      "id": "A02-above", "known": "accepted: expected false to be true",
+      "id": "A02-above",
       "reason": "Just above the retention (1:1.8, 63 g water) about 3 g of concentrate is left; validity must follow the recipe's retention, not the method's 2 g/g absorption.",
       "recipe": "aeropress-wac-2017", "mode": "dose", "value": 35, "ratio": 1.8,
       "accepted": true, "expect": { "water": 63, "beverage": 183, "targetYield": 3, "bypass": 180 }, "tolerance": 1
@@ -48,16 +49,38 @@
       "reason": "Acceptance control: yield-based espresso (water = yield in the cup), no retention subtracted twice.",
       "recipe": "espresso-classic", "mode": "dose", "value": 20, "ratio": 2,
       "accepted": true, "expect": { "water": 40, "beverage": 40 }, "tolerance": 0
+    },
+    {
+      "id": "zero-cup",
+      "reason": "V60 Ultimate at 15 g and 1:2.01 gave 30 g of water and a 0 g cup, and was accepted. The extract, rounded, before bypass and ice, must be above 0 g.",
+      "recipe": "v60-hoffmann-ultimate", "mode": "dose", "value": 15, "ratio": 2.01, "accepted": false
+    }
+  ],
+  "modeSwitch": [
+    {
+      "id": "soupacano-15.6",
+      "reason": "OXO Soupacano at 15.6 g: Water showed 57 g, which re-planned to 15.7 g and a 122 g cup; switching back kept 15.7.",
+      "recipe": "oxo-soupacano", "dose": 15.6, "path": ["water", "beverage", "dose", "beverage", "water", "dose"]
+    },
+    {
+      "id": "iced-15.2",
+      "reason": "Iced Hedrick flash at 15.2 g: Cup and Water each re-planned from a rounded number and drifted to 15.3 g / 184 g.",
+      "recipe": "iced-hedrick-flash", "dose": 15.2, "path": ["water", "beverage", "dose", "beverage", "water", "dose"]
+    },
+    {
+      "id": "wac2017-17.4",
+      "reason": "AeroPress WAC 2017 at 17.4 g: Water 75 g re-planned to 17.5 g and a 135 g cup.",
+      "recipe": "aeropress-wac-2017", "dose": 17.4, "path": ["water", "beverage", "dose", "beverage", "water", "dose"]
     }
   ],
   "ratioRestore": [
     {
-      "id": "A03", "known": "after Recent: expected 326 to be 325",
+      "id": "A03",
       "reason": "V60 Hedrick 1-2-1 at 20 g with a typed 16.25 gave 325 g; Recent reopened it as 16.3 → 326 g.",
       "recipe": "v60-hedrick-121", "dose": 20, "typed": "16.25", "expectWater": 325
     },
     {
-      "id": "A03-comma", "known": "after Recent: expected 326 to be 325",
+      "id": "A03-comma",
       "reason": "Same with a decimal comma (Polish keyboard).",
       "recipe": "v60-hedrick-121", "dose": 20, "typed": "16,25", "expectWater": 325
     },
@@ -67,7 +90,7 @@
       "recipe": "v60-hoffmann-ultimate", "dose": 30, "typed": null, "expectWater": 500
     },
     {
-      "id": "A03-typed-equal-shown", "known": "first open: expected 500 to be 501",
+      "id": "A03-typed-equal-shown",
       "reason": "A typed 16.7 is the user's number, not the recipe default that happens to round to it: 30 g × 16.7 = 501 g.",
       "recipe": "v60-hoffmann-ultimate", "dose": 30, "typed": "16.7", "expectWater": 501
     }

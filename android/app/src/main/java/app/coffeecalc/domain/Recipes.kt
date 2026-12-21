@@ -31,3 +31,20 @@ fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, ca
     }
     return result
 }
+
+/**
+ * One result for preview, save, start and Recent: the cup shown, whether it may be used, and the recipe to save or brew.
+ * Valid only when the extract left after retention, rounded and before bypass and ice, is above 0 g, and the scaled copy passes the same
+ * check it meets when read back, so an accepted configuration is never refused later. Mirrors planBrew in web/src/lib/recipes.ts.
+ */
+data class BrewPlan(val res: BrewResult, val ok: Boolean, val recipe: Recipe)
+
+fun planBrew(base: Recipe, mode: Mode, value: Double, ratio: Double, absorption: Double, methods: List<Method>): BrewPlan {
+    val res = brewCup(base, mode, value, ratio, absorption)
+    val ret = retention(base, absorption)
+    // The extract, rounded as the saved copy stores it, before bypass and ice: 0 g is no brew (V60 15 g at 1:2.01).
+    val extract = Math.round(res.water - res.dose * ret)
+    if (!validBrew(value, ratio, ret) || !(res.dose > 0 && res.water > 0 && extract > 0)) return BrewPlan(res, false, base)
+    val recipe = scaleTo(base, res)
+    return BrewPlan(res, recipe.valid(methods), recipe)
+}

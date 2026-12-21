@@ -99,16 +99,20 @@ import app.coffeecalc.domain.kasuya
 import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ratio
 import app.coffeecalc.domain.reportUrl
-import app.coffeecalc.domain.scaleTo
 import app.coffeecalc.domain.suggestUrl
 import app.coffeecalc.domain.toGrams
-import app.coffeecalc.domain.validBrew
 import app.coffeecalc.domain.exceedsCapacity
-import app.coffeecalc.domain.parseDecimal
+import app.coffeecalc.domain.planBrew
+import app.coffeecalc.domain.Entry
+import app.coffeecalc.domain.fieldValue
+import app.coffeecalc.domain.setField
+import app.coffeecalc.domain.showField
+import app.coffeecalc.domain.ratioInUse
+import app.coffeecalc.domain.ratioShown
+import app.coffeecalc.domain.ratioToKeep
 import app.coffeecalc.timer.TimerState
 import app.coffeecalc.widget.BrewWidget
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -135,22 +139,29 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     LaunchedEffect(id) { state.lastRecipeId = id; runCatching { BrewWidget().updateAll(ctx) } }
 
+    // inputMode/valueG: the field the user last set and its exact grams, which plan the brew. mode: the field the dial
+    // shows. Switching Coffee / Water / Cup without an edit never changes the recipe (Entry in domain/Brew.kt).
+    var inputMode by rememberSaveable(id) { mutableStateOf(last?.brewMode ?: Mode.DOSE) }
     var mode by rememberSaveable(id) { mutableStateOf(last?.brewMode ?: Mode.DOSE) }
-    val shownRatio = (original.ratio * 10).roundToInt() / 10.0
-    var ratioText by rememberSaveable(id) { mutableStateOf(num(last?.ratio ?: shownRatio, 1)) }
-    val ratioNum = parseDecimal(ratioText) ?: Double.NaN
-    // The field shows 1 decimal; while it still holds the recipe's value, compute with the exact ratio (30 g → 500 g, not 501 g).
-    val r = if (ratioNum == shownRatio) base.ratio else ratioNum
+    // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
+    // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
+    val restoredRatio = last?.ratio
+    var ratioText by rememberSaveable(id) { mutableStateOf(num(ratioShown(original, restoredRatio), 3)) }
+    var ratioTouched by rememberSaveable(id) { mutableStateOf(false) }
+    val r = ratioInUse(base, ratioText, ratioTouched, restoredRatio)
     // Canonical grams of the controlled field; units change only the presentation.
     var valueG by rememberSaveable(id) { mutableDoubleStateOf(last?.value ?: original.dose) }
     var badText by remember { mutableStateOf(false) }
-    val res = brewCup(base, mode, valueG, r, method.absorption)
-    val valid = !badText && res.dose > 0 && res.water > 0 && validBrew(valueG, r, method.absorption)
+    // One plan for the preview, Start, Save and Recent; invalid input (or a scaled copy that would not read back) blocks.
+    val entry = Entry(inputMode, valueG, mode)
+    val plan = planBrew(base, inputMode, valueG, r, method.absorption, state.catalog.brew.methods)
+    val res = plan.res
+    val valid = !badText && plan.ok
     val overCapacity = valid && exceedsCapacity(base, res.water)
     val outOfRange = valid && (res.dose < (base.minDose ?: 0.0) || res.dose > (base.maxDose ?: Double.MAX_VALUE))
     // Capacity and dose range only warn; only invalid input blocks start and save.
     val canStart = valid
-    val scaled = if (valid) scaleTo(base, res) else base
+    val scaled = if (valid) plan.recipe else base
     val yieldBased = method.yieldBased
     fun fieldLabel(m: Mode) = when (m) { Mode.DOSE -> R.string.coffee; Mode.WATER -> if (yieldBased) R.string.yield_out else R.string.water_in; Mode.BEVERAGE -> R.string.beverage }
     val step = if (u == Units.IMPERIAL) 0.01 else if (mode == Mode.DOSE) 0.1 else 1.0
@@ -161,7 +172,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled)) state.recordStart(Last(id, mode.name.lowercase(), valueG, if (ratioNum == shownRatio) null else ratioNum,
+        if (TimerState.start(scaled)) state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
             if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
     }
     fun start() {
@@ -241,17 +252,16 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     if (!yieldBased) add(Mode.BEVERAGE to stringResource(R.string.beverage))
                 }
                 Segmented(options, mode, { m ->
-                    if (valid) valueG = when (m) { Mode.DOSE -> res.dose; Mode.WATER -> res.water; Mode.BEVERAGE -> res.beverage } // keep the result
-                    mode = m
+                    mode = showField(entry, m).shown
                 }, enabled = !active)
             }
             }
 
             androidx.compose.runtime.key(mode, u) {
                 DialControl(
-                    display(valueG), display(defaultG), step, if (u == Units.METRIC) "g" else "oz", stringResource(fieldLabel(mode)), !active,
+                    display(if (valid || mode == inputMode) fieldValue(entry, res) else defaultG), display(defaultG), step, if (u == Units.METRIC) "g" else "oz", stringResource(fieldLabel(mode)), !active,
                     stringResource(R.string.decrease), stringResource(R.string.increase), stringResource(R.string.edit_value),
-                    onValue = { valueG = toGrams(it, u) }, onInvalid = { badText = it }, maxDiameter = budget,
+                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value } }, onInvalid = { badText = it }, maxDiameter = budget,
                 )
             }
 
@@ -281,7 +291,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).clickable(enabled = !active) { ratioFocus.requestFocus() }, verticalAlignment = Alignment.CenterVertically) {
                     Text(ratioName, Modifier.weight(1f), style = Swiss.summaryKey, color = c.ink)
                     Text("1:", Modifier.clearAndSetSemantics {}, style = Swiss.summaryValue, color = c.ink)
-                    BasicTextField(ratioText, { ratioText = it }, Modifier.width(IntrinsicSize.Min).widthIn(min = 24.dp).focusRequester(ratioFocus)
+                    BasicTextField(ratioText, { ratioText = it; ratioTouched = true }, Modifier.width(IntrinsicSize.Min).widthIn(min = 24.dp).focusRequester(ratioFocus)
                         .semantics { contentDescription = "$ratioName 1:" },
                         enabled = !active, singleLine = true, textStyle = Swiss.summaryValue.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))

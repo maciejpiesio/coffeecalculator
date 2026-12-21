@@ -4,10 +4,10 @@
 // The fix PR deletes "known" and the same assertions must then pass.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import V from '../../../shared/test-vectors/audit-regressions.json';
-import { brewCup, parseDecimal, ratioOf, scaleTo, validBrew, type Mode } from './brew';
+import { brewCup, ratioShown, ratioInUse, ratioOf, ratioToKeep, type Mode } from './brew';
 import { methodById, recipes, type Recipe } from './data';
-import { importRecipes, validRecipe } from './recipes';
-import { fmt } from './units';
+import { importRecipes, planBrew, validRecipe } from './recipes';
+import { fieldValue, retention, setField, showField, type Entry } from './brew';
 import { activeMs, tick } from './session';
 import { suggestUrl } from './community';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
@@ -54,15 +54,15 @@ describe('A01/A02 one result for preview, save and reopen', () => {
     known((c as { known?: string }).known)(`${c.id}: ${c.reason}`, () => {
       const base = byId(c.recipe), abs = absorption(base);
       const ratio = c.ratio ?? ratioOf(base);
-      const preview = brewCup(base, c.mode as Mode, c.value, ratio, abs);
-      const accepted = validBrew(c.value, ratio, abs) && preview.dose > 0 && preview.water > 0;
+      const plan = planBrew(base, c.mode as Mode, c.value, ratio, abs);
+      const preview = plan.res, accepted = plan.ok;
       same(accepted, c.accepted, 'accepted');
       if (!accepted) return;
       const e = c.expect as Partial<Record<'water' | 'beverage' | 'targetYield' | 'bypass', number>>, tol = c.tolerance ?? 0;
       const want = (actual: number | undefined, w: number | undefined, label: string) => { if (w !== undefined) near(actual, w, label, tol); };
       want(preview.water, e.water, 'preview water');
       want(preview.beverage, e.beverage, 'preview cup');
-      const copy = { ...scaleTo(base, preview), id: 'mine-audit' };
+      const copy = { ...plan.recipe, id: 'mine-audit' };
       want(copy.targetYield, e.targetYield, 'saved targetYield');
       want(copy.bypass, e.bypass, 'saved bypass');
       // Saved, reopened and repeated: the same water, pours and cup; a copy that was accepted is never refused on read.
@@ -77,18 +77,63 @@ describe('A01/A02 one result for preview, save and reopen', () => {
   }
 });
 
+describe('switching Coffee / Water / Cup without an edit keeps the recipe', () => {
+  for (const c of V.modeSwitch) it(`${c.id}: ${c.reason}`, () => {
+    const base = byId(c.recipe), abs = absorption(base), ratio = ratioOf(base);
+    let entry: Entry = { mode: 'dose', value: c.dose, shown: 'dose' };
+    const plan = (e: Entry) => planBrew(base, e.mode, e.value, ratio, abs);
+    const first = plan(entry);
+    same(first.ok, true, 'accepted');
+    for (const m of c.path as Mode[]) {
+      entry = showField(entry, m);
+      const p = plan(entry);
+      same(JSON.stringify(p.recipe), JSON.stringify(first.recipe), `recipe after showing ${m}`);
+      same(fieldValue(entry, p.res), m === 'dose' ? c.dose : first.res[m], `${m} field`);
+    }
+    // An edit is the only thing that moves the input: setting the shown field to what it shows re-plans from there.
+    entry = setField(showField(entry, 'water'), first.res.water);
+    same(entry.mode, 'water', 'edited field');
+  });
+});
+
+describe('an accepted plan has a positive extract, rounded, before bypass and ice', () => {
+  for (const base of recipes) it(base.id, () => {
+    const abs = absorption(base), ret = retention(base, abs);
+    for (const f of [0.5, 1, 2]) for (const d of [0.005, 0.01, 0.03, 0.05, 0.1]) {
+      const dose = Math.round(base.dose * f * 10) / 10, plan = planBrew(base, 'dose', dose, ret + d, abs);
+      if (plan.ok) same(Math.round(plan.res.water - plan.res.dose * ret) > 0, true, `${base.id} ${dose} g 1:${ret + d} extract > 0`);
+    }
+  });
+});
+
+describe('every catalog recipe: an accepted plan saves, reopens and re-plans to the same cup', () => {
+  // Covers the acceptance list (iced, espresso, 4:6, concentrate/bypass) and own recipes: a saved copy planned again.
+  for (const base of recipes) it(base.id, () => {
+    const abs = absorption(base);
+    for (const f of [0.5, 1, 2]) for (const k of [0.9, 1, 1.1]) {
+      const plan = planBrew(base, 'dose', Math.round(base.dose * f * 10) / 10, ratioOf(base) * k, abs);
+      if (!plan.ok) continue;
+      const copy = plan.recipe, at = `${base.id} ×${f} ratio×${k}`;
+      expect(validRecipe(copy), at).toBe(true);
+      expect(copy.steps.flatMap((s) => (s.to === undefined ? [] : [s.to])).at(-1), at).toBe(copy.water);
+      expect(cup(copy), at).toBe(plan.res.beverage);
+      const again = planBrew(copy, 'dose', copy.dose, ratioOf(copy), abs); // own recipe opened as is
+      expect([again.ok, again.res.beverage, again.recipe.water], at).toEqual([true, plan.res.beverage, copy.water]);
+    }
+  });
+});
+
 describe('A03 ratio survives Recent', () => {
   for (const c of V.ratioRestore) {
-    known(c.known)(`${c.id}: ${c.reason}`, () => {
+    known((c as { known?: string }).known)(`${c.id}: ${c.reason}`, () => {
       const base = byId(c.recipe);
-      const shown = Math.round(ratioOf(base) * 10) / 10;
-      // As the screen does today: a typed value equal to the shown one is treated as the default.
-      const typed = c.typed === null ? shown : parseDecimal(c.typed)!;
-      const exact = (r: number) => (r === shown ? ratioOf(base) : r);
-      const saved = typed === shown ? null : typed; // Last.ratio
-      const water = (r: number) => brewCup(base, 'dose', c.dose, exact(r), absorption(base)).water;
-      near(water(typed), c.expectWater, 'first open');
-      const reopened = parseDecimal(fmt(saved ?? shown, 1).replace(/\s/g, ''))!;
+      const water = (r: number) => brewCup(base, 'dose', c.dose, r, absorption(base)).water;
+      // First open: the field shows ratioShown; typing replaces it and marks it touched.
+      const touched = c.typed !== null, text = c.typed ?? String(ratioShown(base, null));
+      near(water(ratioInUse(base, text, touched, null)), c.expectWater, 'first open');
+      const kept = ratioToKeep(text, touched, null); // Last.ratio
+      // Recent: the kept number is used as is, the field untouched.
+      const reopened = ratioInUse(base, String(ratioShown(base, kept)), false, kept);
       near(water(reopened), c.expectWater, 'after Recent');
     });
   }
