@@ -1,5 +1,12 @@
 import type { Recipe } from './data';
 
+/**
+ * Version of the brew math (calc, brewCup, scaleTo, planBrew). Bump it, here and in Brew.kt, when the same input gives another
+ * shown result, and regenerate shared/test-vectors/properties.json. Separate from file versions (recipe-file version) and
+ * schema revisions (shared/schema).
+ */
+export const ENGINE = 1;
+
 export type Mode = 'dose' | 'water' | 'beverage';
 export type BrewResult = { dose: number; water: number; beverage: number };
 
@@ -22,6 +29,8 @@ const r0 = (x: number) => Math.round(x);
 export function calc(mode: Mode, value: number, ratio: number, absorption: number): BrewResult {
   const dose =
     mode === 'dose' ? value : mode === 'water' ? value / ratio : value / (ratio - absorption);
+  // No number (malformed ratio, a zero denominator): all three are NaN, never Infinity or 0 g. Same in Brew.kt.
+  if (!Number.isFinite(dose) || !Number.isFinite(dose * ratio)) return { dose: NaN, water: NaN, beverage: NaN };
   // The cup comes from the rounded dose and water that are shown, saved and brewed, so a saved copy reopens to the same cup.
   const d = r1(dose), w = r0(dose * ratio);
   return { dose: d, water: w, beverage: r0(w - d * absorption) };
@@ -81,6 +90,7 @@ export function brewCup(recipe: Recipe, mode: Mode, value: number, ratio: number
   const ret = retention(recipe, absorption);
   const added = ((recipe.bypass ?? 0) + (recipe.ice ?? 0)) / recipe.dose;
   const { dose, water } = calc(mode, value, ratio, ret - added); // the cup-mode inverse uses the exact shares
+  if (!Number.isFinite(dose)) return { dose, water, beverage: NaN };
   const f = dose / recipe.dose;
   return { dose, water, beverage: r0(water - dose * ret) + r0((recipe.bypass ?? 0) * f) + r0((recipe.ice ?? 0) * f) };
 }

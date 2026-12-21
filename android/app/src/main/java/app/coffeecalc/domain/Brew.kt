@@ -2,6 +2,12 @@ package app.coffeecalc.domain
 
 // Mirrors web/src/lib/brew.ts. Both are checked by /shared/test-vectors/brew.json.
 
+/**
+ * Version of the brew math (calc, brewCup, scaleTo, planBrew). Bump it, here and in brew.ts, when the same input gives another
+ * shown result, and regenerate shared/test-vectors/properties.json. Separate from file versions and schema revisions.
+ */
+const val ENGINE = 1
+
 enum class Mode { DOSE, WATER, BEVERAGE }
 
 data class BrewResult(val dose: Double, val water: Double, val beverage: Double) {
@@ -30,6 +36,8 @@ fun calc(mode: Mode, value: Double, ratio: Double, absorption: Double): BrewResu
         Mode.WATER -> value / ratio
         Mode.BEVERAGE -> value / (ratio - absorption)
     }
+    // No number (malformed ratio, a zero denominator): all three are NaN, never Long.MAX_VALUE or 0 g (Math.round(NaN) = 0). Same in brew.ts.
+    if (!dose.isFinite() || !(dose * ratio).isFinite()) return BrewResult(Double.NaN, Double.NaN, Double.NaN)
     // The cup comes from the rounded dose and water that are shown, saved and brewed, so a saved copy reopens to the same cup.
     val d = r1(dose)
     val w = r0(dose * ratio)
@@ -84,6 +92,7 @@ fun brewCup(recipe: Recipe, mode: Mode, value: Double, ratio: Double, absorption
     val ret = retention(recipe, absorption)
     val added = ((recipe.bypass ?: 0.0) + (recipe.ice ?: 0.0)) / recipe.dose
     val r = calc(mode, value, ratio, ret - added) // the cup-mode inverse uses the exact shares
+    if (!r.dose.isFinite()) return r
     val f = r.dose / recipe.dose
     return r.copy(beverage = r0(r.water - r.dose * ret) + r0((recipe.bypass ?: 0.0) * f) + r0((recipe.ice ?: 0.0) * f))
 }
