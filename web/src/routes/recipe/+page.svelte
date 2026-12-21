@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { recipes, methodById, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
-  import { brewCup, kasuya, ratioOf, grindSetting, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, type Mode } from '#lib/brew.ts';
+  import { brewCup, kasuya, ratioOf, grindSetting, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
   import { settings, mine, saveRecipes } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
@@ -26,19 +26,20 @@
   const L = $derived(settings.lang);
   const U = $derived(settings.units);
 
-  let mode: Mode = $state(restore?.mode ?? 'dose');
+  // The field the user last set and its exact grams plan the brew; the segment only picks the field the dial shows,
+  // so switching Coffee / Water / Cup without an edit never changes the recipe (see Entry in brew.ts).
+  let entry: Entry = $state(restore ? { mode: restore.mode, value: restore.value, shown: restore.mode } : { mode: 'dose', value: original?.dose ?? 15, shown: 'dose' });
+  const mode = $derived(entry.shown);
   // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
   const restoredRatio = restore?.ratio ?? null;
   let ratioText = $state(fmt(original ? ratioShown(original, restoredRatio) : 16, 3).replace(/\s/g, ''));
   let ratioTouched = $state(false);
   const r = $derived(base ? ratioInUse(base, ratioText, ratioTouched, restoredRatio) : NaN);
-  // Canonical grams of the controlled field; units only change the presentation.
-  let valueG = $state(restore?.value ?? original?.dose ?? 15);
   let badText = $state(false);
 
   // One plan for the preview, Start, Save and Recent; invalid input (or a scaled copy that would not read back) blocks.
-  const plan = $derived(base ? planBrew(base, mode, valueG, r, absorption) : null);
+  const plan = $derived(base ? planBrew(base, entry.mode, entry.value, r, absorption) : null);
   const res = $derived(plan?.res ?? { dose: 0, water: 0, beverage: 0 });
   const valid = $derived(!badText && !!plan?.ok);
   const overCapacity = $derived(valid && !!base && exceedsCapacity(base, res.water));
@@ -64,11 +65,10 @@
     const valve = lang === 'pl' && s.valve ? (s.valve === 'open' ? 'Otwarty' : 'Zamknięty') : s.valve;
     return [valve, s.tempC == null ? null : fmtTemp(s.tempC, U), s.text[lang], s.durationSec ? s.durationSec + ' s' : null].filter(Boolean).join(' · ');
   }
-  function switchMode(m: Mode) {
-    if (valid) valueG = m === 'dose' ? res.dose : m === 'water' ? res.water : res.beverage; // keep the result
-    mode = m;
-  }
-  const last = (): Last => ({ recipeId: id!, mode, value: valueG, ratio: ratioToKeep(ratioText, ratioTouched, restoredRatio),
+  const switchMode = (m: Mode) => (entry = showField(entry, m));
+  // Canonical grams: the exact input in its own field, else the plan's result (the field's default while invalid).
+  const dialG = $derived(valid || entry.shown === entry.mode ? fieldValue(entry, res) : defaultG);
+  const last = (): Last => ({ recipeId: id!, mode: entry.mode, value: entry.value, ratio: ratioToKeep(ratioText, ratioTouched, restoredRatio),
     kasuya: original?.id === 'v60-kasuya-46' ? { balance, strength, roast } : null });
   const active = $derived(brew.s && brew.s.status !== 'done');
   function start() {
@@ -135,9 +135,9 @@
 
   <div bind:this={dialBox}>
   {#key mode + U}
-    <DialControl value={display(valueG)} base={display(defaultG)} {step} unit={U === 'metric' ? 'g' : 'oz'} label={fieldLabel(mode)}
+    <DialControl value={display(dialG)} base={display(defaultG)} {step} unit={U === 'metric' ? 'g' : 'oz'} label={fieldLabel(mode)}
       minus={tr(L, 'decrease')} plus={tr(L, 'increase')} edit={tr(L, 'edit')} disabled={!!active} {budget}
-      onvalue={(v) => (valueG = toGrams(v, U))} oninvalid={(b) => (badText = b)} />
+      onvalue={(v) => (entry = setField(entry, toGrams(v, U)))} oninvalid={(b) => (badText = b)} />
   {/key}
   </div>
 
