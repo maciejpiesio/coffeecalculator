@@ -1,6 +1,7 @@
 // Audit regressions A01–A05 (shared/test-vectors/audit-regressions.json, roadmap PR 01).
-// A case marked "known" still reproduces: it runs as it.fails, so CI stays green while the bug is proven.
-// The fix PR deletes "known" (or the it.fails below) and the same assertions must then pass.
+// A case marked "known" still reproduces. "known" holds the exact failure the bug gives ("label: expected X to be Y",
+// the same text AuditTest.kt prints): that failure keeps CI green, a pass or any other failure turns it red.
+// The fix PR deletes "known" and the same assertions must then pass.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import V from '../../../shared/test-vectors/audit-regressions.json';
 import { brewCup, parseDecimal, ratioOf, scaleTo, validBrew, type Mode } from './brew';
@@ -14,37 +15,64 @@ import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.
 const byId = (id: string) => recipes.find((r) => r.id === id)!;
 const absorption = (r: Recipe) => methodById(r.method)?.absorption ?? 2;
 const cup = (r: Recipe, ratio = ratioOf(r)) => brewCup(r, 'dose', r.dose, ratio, absorption(r)).beverage;
-// AUDIT_SHOW=1 runs known cases as plain tests, to check each one fails at the intended assertion.
-const known = (flag: unknown) => (flag && !process.env.AUDIT_SHOW ? it.fails : it);
+const show = (x: unknown) => (x === undefined ? 'undefined' : String(x));
+const same = (actual: unknown, want: unknown, label: string) => {
+  if (actual !== want) throw new Error(`${label}: expected ${show(actual)} to be ${show(want)}`);
+};
+const near = (actual: number | undefined, want: number, label: string, tol = 0) => {
+  if (actual === undefined || Math.abs(actual - want) > tol + 1e-9) throw new Error(`${label}: expected ${show(actual)} to be ${show(want)}`);
+};
+// AUDIT_SHOW=1 runs known cases as plain tests, so their own failure shows.
+export async function expectKnown(sig: string | undefined, name: string, fn: () => unknown) {
+  if (!sig || process.env.AUDIT_SHOW) return void (await fn());
+  let err: unknown = null;
+  try { await fn(); } catch (e) { err = e ?? new Error('thrown nothing'); }
+  if (err === null) throw new Error(`${name} was fixed: remove "known" from the vector`);
+  const msg = err instanceof Error ? err.message : String(err);
+  if (!msg.includes(sig)) throw new Error(`${name} failed differently than the known bug\nwant: ${sig}\ngot: ${msg}`, { cause: err });
+}
+const known = (sig: unknown) => (name: string, fn: () => unknown) => it(name, () => expectKnown(sig as string | undefined, name, fn));
+
+describe('known-bug harness', () => {
+  const sig = 'x: expected 1 to be 2';
+  it('accepts only the recorded failure', async () => {
+    vi.stubEnv('AUDIT_SHOW', '');
+    await expectKnown(sig, 'same', () => same(1, 2, 'x'));
+    await expect(expectKnown(sig, 'other', () => (undefined as any).x)).rejects.toThrow(/failed differently/);
+    await expect(expectKnown(sig, 'value', () => same(3, 2, 'x'))).rejects.toThrow(/failed differently/);
+    await expect(expectKnown(sig, 'fixed', () => {})).rejects.toThrow(/was fixed/);
+    vi.unstubAllEnvs();
+  });
+  it('AUDIT_SHOW=1 lets the real failure through', async () => {
+    vi.stubEnv('AUDIT_SHOW', '1');
+    try { await expect(expectKnown(sig, 'show', () => same(1, 2, 'x'))).rejects.toThrow(sig); } finally { vi.unstubAllEnvs(); }
+  });
+});
 
 describe('A01/A02 one result for preview, save and reopen', () => {
   for (const c of V.saveReopen) {
-    known((c as { known?: boolean }).known)(`${c.id}: ${c.reason}`, () => {
+    known((c as { known?: string }).known)(`${c.id}: ${c.reason}`, () => {
       const base = byId(c.recipe), abs = absorption(base);
       const ratio = c.ratio ?? ratioOf(base);
       const preview = brewCup(base, c.mode as Mode, c.value, ratio, abs);
       const accepted = validBrew(c.value, ratio, abs) && preview.dose > 0 && preview.water > 0;
-      expect(accepted, 'accepted').toBe(c.accepted);
+      same(accepted, c.accepted, 'accepted');
       if (!accepted) return;
       const e = c.expect as Partial<Record<'water' | 'beverage' | 'targetYield' | 'bypass', number>>, tol = c.tolerance ?? 0;
-      const near = (actual: number | undefined, want: number | undefined, what: string) => {
-        if (want === undefined) return;
-        expect(actual, what).toBeDefined();
-        expect(Math.abs(actual! - want), `${what}: ${actual} vs ${want}`).toBeLessThanOrEqual(tol);
-      };
-      near(preview.water, e.water, 'preview water');
-      near(preview.beverage, e.beverage, 'preview cup');
+      const want = (actual: number | undefined, w: number | undefined, label: string) => { if (w !== undefined) near(actual, w, label, tol); };
+      want(preview.water, e.water, 'preview water');
+      want(preview.beverage, e.beverage, 'preview cup');
       const copy = { ...scaleTo(base, preview), id: 'mine-audit' };
-      near(copy.targetYield, e.targetYield, 'saved targetYield');
-      near(copy.bypass, e.bypass, 'saved bypass');
+      want(copy.targetYield, e.targetYield, 'saved targetYield');
+      want(copy.bypass, e.bypass, 'saved bypass');
       // Saved, reopened and repeated: the same water, pours and cup; a copy that was accepted is never refused on read.
-      expect(validRecipe(copy), 'saved copy valid').toBe(true);
-      expect(copy.water).toBe(preview.water);
-      expect(copy.steps.flatMap((s) => (s.to === undefined ? [] : [s.to])).at(-1), 'last pour = water').toBe(preview.water);
-      expect(cup(copy), 'reopened cup').toBe(preview.beverage);
+      same(validRecipe(copy), true, 'saved copy valid');
+      near(copy.water, preview.water, 'saved water');
+      near(copy.steps.flatMap((s) => (s.to === undefined ? [] : [s.to])).at(-1), preview.water, 'last pour = water');
+      near(cup(copy), preview.beverage, 'reopened cup');
       // Export/import of the saved copy keeps the same result.
       const [back] = importRecipes(JSON.stringify({ version: 1, recipes: [copy] }), []);
-      expect(cup(back), 'imported cup').toBe(preview.beverage);
+      near(cup(back), preview.beverage, 'imported cup');
     });
   }
 });
@@ -59,9 +87,9 @@ describe('A03 ratio survives Recent', () => {
       const exact = (r: number) => (r === shown ? ratioOf(base) : r);
       const saved = typed === shown ? null : typed; // Last.ratio
       const water = (r: number) => brewCup(base, 'dose', c.dose, exact(r), absorption(base)).water;
-      expect(water(typed), 'first open').toBe(c.expectWater);
+      near(water(typed), c.expectWater, 'first open');
       const reopened = parseDecimal(fmt(saved ?? shown, 1).replace(/\s/g, ''))!;
-      expect(water(reopened), 'after Recent').toBe(c.expectWater);
+      near(water(reopened), c.expectWater, 'after Recent');
     });
   }
 });
@@ -91,16 +119,21 @@ describe('A04 recipes survive the community suggest link', () => {
   it('every catalog recipe still parses without errors', () => {
     for (const r of recipes) expect(viaIssue(r).errors, r.id).toEqual([]);
   });
-  known(V.community.known)(`every field survives: ${V.community.reason}`, () => {
-    expect(lossy().map((r) => r.id)).toEqual([]);
+  const knownA04 = (key: string) => (V.community as { known?: Record<string, string> }).known?.[key];
+  known(knownA04('web-fields'))(`every field survives: ${V.community.reason}`, () => {
+    same(lossy().length, 0, 'recipes that lose a field');
   });
-  known(V.community.known)('cup mass survives the round trip', () => {
-    for (const [id, mass] of Object.entries(V.community.cupMass)) expect(cup(viaIssue(byId(id)).recipe as Recipe), id).toBe(mass);
+  known(knownA04('web-cup'))('cup mass survives the round trip', () => {
+    for (const [id, mass] of Object.entries(V.community.cupMass)) near(cup(viaIssue(byId(id)).recipe as Recipe), mass, `${id} cup`);
   });
-  known(V.community.known)('Switch keeps step temperature and valve; V60 keeps pour duration', () => {
+  known(knownA04('web-steps'))('Switch keeps step temperature and valve; V60 keeps pour duration', () => {
     const switchR = recipes.find((r) => r.steps.some((s) => s.valve) && r.steps.some((s) => s.tempC != null))!;
     const timed = recipes.find((r) => r.method === 'v60' && r.steps.some((s) => s.durationSec))!;
-    for (const r of [switchR, timed]) expect(norm(viaIssue(r).recipe).steps, r.id).toEqual(norm(r).steps);
+    for (const r of [switchR, timed]) {
+      const a = norm(r).steps as Record<string, unknown>[], b = (norm(viaIssue(r).recipe).steps ?? []) as Record<string, unknown>[];
+      const lost = [...new Set(a.flatMap((s, i) => Object.keys(s).filter((k) => JSON.stringify(s[k]) !== JSON.stringify(b[i]?.[k]))))].sort();
+      same(lost.join(','), '', `${r.id} step fields lost`);
+    }
   });
   it('documents the current loss (count only, not a limit)', () => {
     // Printed so the fix PR can show before/after; the assertions above are the gate.

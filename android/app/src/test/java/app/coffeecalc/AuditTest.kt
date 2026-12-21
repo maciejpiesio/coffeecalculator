@@ -46,43 +46,74 @@ class AuditTest {
     private fun absorption(r: Recipe) = catalog.brew.methods.first { it.id == r.method }.absorption
     private fun cup(r: Recipe, ratio: Double = r.water / r.dose) = brewCup(r, Mode.DOSE, r.dose, ratio, absorption(r)).beverage
     private fun JsonObject.str(k: String) = this[k]?.jsonPrimitive?.contentOrNull
-    private fun JsonObject.isKnown() = this["known"]?.jsonPrimitive?.booleanOrNull == true
+    private fun JsonObject.known() = str("known")
 
-    private fun check(known: Boolean, name: String, block: () -> Unit) {
-        if (System.getenv("AUDIT_SHOW") != null) runCatching(block).onFailure { println("AUDIT $name: $it") }.onSuccess { println("AUDIT $name: ok") }
-        else if (!known) block()
-        else assertThrows("$name was fixed: remove \"known\" from the vector", AssertionError::class.java) { block() }
+    /**
+     * A known bug must fail with exactly its recorded message ("label: expected X to be Y", the same text the web
+     * test prints). A pass means it was fixed; any other failure is a new problem and fails the test.
+     * AUDIT_SHOW=1 runs every case plainly, so its own failure propagates.
+     */
+    private fun check(known: String?, name: String, show: Boolean = System.getenv("AUDIT_SHOW") != null, block: () -> Unit) {
+        if (known == null || show) return block()
+        val e = runCatching(block).exceptionOrNull()
+            ?: throw AssertionError("$name was fixed: remove \"known\" from the vector")
+        if (e !is AssertionError || e.message?.contains(known) != true)
+            throw AssertionError("$name failed differently than the known bug\nwant: $known\ngot: $e", e)
+    }
+
+    private fun show(x: Any?): String = when (x) {
+        null -> "undefined"
+        is Double -> if (x % 1.0 == 0.0) x.toLong().toString() else x.toString()
+        else -> x.toString()
+    }
+    private fun same(label: String, actual: Any?, want: Any?) {
+        if (actual != want) throw AssertionError("$label: expected ${show(actual)} to be ${show(want)}")
+    }
+    private fun near(label: String, actual: Double?, want: Double, tol: Double = 0.0) {
+        if (actual == null || abs(actual - want) > tol + 1e-9) throw AssertionError("$label: expected ${show(actual)} to be ${show(want)}")
+    }
+
+    @Test fun knownBugMustFailAsRecorded() {
+        val sig = "x: expected 1 to be 2"
+        check(sig, "same failure", show = false) { same("x", 1.0, 2.0) }
+        val other = assertThrows(AssertionError::class.java) { check(sig, "other failure", show = false) { error("boom") } }
+        assertTrue(other.message!!.contains("failed differently"))
+        val wrongValue = assertThrows(AssertionError::class.java) { check(sig, "other value", show = false) { same("x", 3.0, 2.0) } }
+        assertTrue(wrongValue.message!!.contains("failed differently"))
+        val fixed = assertThrows(AssertionError::class.java) { check(sig, "fixed", show = false) {} }
+        assertTrue(fixed.message!!.contains("was fixed"))
+        // AUDIT_SHOW: the case's own failure comes through unchanged.
+        val shown = assertThrows(AssertionError::class.java) { check(sig, "show", show = true) { same("x", 1.0, 2.0) } }
+        assertEquals(sig, shown.message)
     }
 
     @Test fun saveReopen() {
-        for (c in v.getValue("saveReopen").jsonArray.map { it.jsonObject }) check(c.isKnown(), c.str("id")!!) {
+        for (c in v.getValue("saveReopen").jsonArray.map { it.jsonObject }) check(c.known(), c.str("id")!!) {
             val base = recipe(c.str("recipe")!!)
             val a = absorption(base)
             val value = c.getValue("value").jsonPrimitive.double
             val ratio = c["ratio"]?.jsonPrimitive?.doubleOrNull ?: (base.water / base.dose)
             val preview = brewCup(base, Mode.valueOf(c.str("mode")!!.uppercase()), value, ratio, a)
             val accepted = validBrew(value, ratio, a) && preview.dose > 0 && preview.water > 0
-            assertEquals("${c.str("id")} accepted", c.getValue("accepted").jsonPrimitive.content.toBoolean(), accepted)
+            same("accepted", accepted, c.getValue("accepted").jsonPrimitive.content.toBoolean())
             if (!accepted) return@check
             val e = c.getValue("expect").jsonObject
             val tol = c["tolerance"]?.jsonPrimitive?.double ?: 0.0
-            fun near(actual: Double?, key: String) = e[key]?.jsonPrimitive?.double?.let { want ->
-                assertTrue("$key: $actual vs $want", actual != null && abs(actual - want) <= tol)
-            }
-            near(preview.water, "water"); near(preview.beverage, "beverage")
+            fun expect(label: String, actual: Double?, key: String) = e[key]?.jsonPrimitive?.double?.let { near(label, actual, it, tol) }
+            expect("preview water", preview.water, "water"); expect("preview cup", preview.beverage, "beverage")
             val copy = scaleTo(base, preview).copy(id = "mine-audit")
-            near(copy.targetYield, "targetYield"); near(copy.bypass, "bypass")
-            assertTrue("saved copy valid", copy.valid(catalog.brew.methods))
-            assertEquals(preview.water, copy.water, 1e-9)
-            assertEquals("last pour = water", preview.water, copy.steps.mapNotNull { it.to }.last(), 1e-9)
-            assertEquals("reopened cup", preview.beverage, cup(copy), 1e-9)
+            expect("saved targetYield", copy.targetYield, "targetYield"); expect("saved bypass", copy.bypass, "bypass")
+            same("saved copy valid", copy.valid(catalog.brew.methods), true)
+            near("saved water", copy.water, preview.water)
+            near("last pour = water", copy.steps.mapNotNull { it.to }.last(), preview.water)
+            near("reopened cup", cup(copy), preview.beverage)
             val back = importRecipes(json.encodeToString(RecipeFile.serializer(), RecipeFile(1, listOf(copy))), emptyList(), catalog.brew.methods).single()
-            assertEquals("imported cup", preview.beverage, cup(back), 1e-9)
+            near("imported cup", cup(back), preview.beverage)
         }
     }
 
     @Test fun ratioRestore() {
-        for (c in v.getValue("ratioRestore").jsonArray.map { it.jsonObject }) check(c.isKnown(), c.str("id")!!) {
+        for (c in v.getValue("ratioRestore").jsonArray.map { it.jsonObject }) check(c.known(), c.str("id")!!) {
             val base = recipe(c.str("recipe")!!)
             val dose = c.getValue("dose").jsonPrimitive.double
             val want = c.getValue("expectWater").jsonPrimitive.double
@@ -90,9 +121,9 @@ class AuditTest {
             // As RecipeScreen does today: a typed value equal to the shown one counts as the default.
             val typed = c.str("typed")?.let { parseDecimal(it)!! } ?: shown
             fun water(r: Double) = brewCup(base, Mode.DOSE, dose, if (r == shown) base.water / base.dose else r, absorption(base)).water
-            assertEquals("first open", want, water(typed), 1e-9)
+            near("first open", water(typed), want)
             val saved = if (typed == shown) null else typed // Last.ratio
-            assertEquals("after Recent", want, water(parseDecimal(num(saved ?: shown, 1))!!), 1e-9)
+            near("after Recent", water(parseDecimal(num(saved ?: shown, 1))!!), want)
         }
     }
 
@@ -106,7 +137,7 @@ class AuditTest {
         for ((id, mass) in c.getValue("cupMass").jsonObject) assertEquals(id, mass.jsonPrimitive.double, cup(recipe(id)), 1e-9)
         // The issue parser is JS (web test runs the full round trip); here the Android link must at least carry
         // every parameter the recipe has, by name, whatever the format.
-        check(c.isKnown(), "A04 suggest link") {
+        check(c["known"]?.jsonObject?.str("android-link"), "A04 suggest link") {
             val missing = catalog.brew.recipes.flatMap { r ->
                 val text = URI(suggestUrl(r)).rawQuery.split('&').joinToString("\n") { URLDecoder.decode(it, Charsets.UTF_8) }
                 val present = listOfNotNull(
@@ -117,7 +148,7 @@ class AuditTest {
                 )
                 present.filterNot { text.contains(it) }.map { "${r.id}.$it" }
             }
-            assertEquals(emptyList<String>(), missing)
+            same("parameters missing from the link", missing.size, 0)
         }
     }
 }
