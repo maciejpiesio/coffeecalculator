@@ -10,7 +10,7 @@ Merge i release wyłącznie po decyzji właściciela.
 | PR 02 Jeden wynik obliczeń | zmergowane (v1.6.0) | fix/brew-consistency | [#10](https://github.com/maciejpiesio/coffeecalculator/pull/10) | #9 |
 | PR 03 Dane i timer w wielu kartach | zmergowane (v1.6.0) | fix/pwa-storage-session | [#11](https://github.com/maciejpiesio/coffeecalculator/pull/11) | #9 |
 | PR 04 Community bez utraty parametrów | zmergowane (v1.6.0) | fix/community-roundtrip | [#12](https://github.com/maciejpiesio/coffeecalculator/pull/12) | #10 |
-| PR 05 Kontrakty, migracje, porównanie klientów | w review | feat/data-contracts | (PR) | main |
+| PR 05 Kontrakty, migracje, porównanie klientów | w review | feat/data-contracts | [#13](https://github.com/maciejpiesio/coffeecalculator/pull/13) | main |
 | PR 06–17 | do zrobienia, w kolejności zależności | | | |
 
 Kolejność integracji: #9, #10, #12, #11 (sprawdzona lokalnie, sekcja „Integracja” niżej). P0 zmergowane do main 21.12.2026 (e9a91e3), wydane jako v1.6.0 (bb5f30f). Roadmapa wznowiona przez właściciela 21.12.2026 od PR 05.
