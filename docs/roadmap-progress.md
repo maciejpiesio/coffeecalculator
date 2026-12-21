@@ -6,13 +6,14 @@ Merge i release wyłącznie po decyzji właściciela.
 
 | Etap | Status | Gałąź | PR | Baza PR |
 |---|---|---|---|---|
-| PR 01 Testy odtwarzające błędy | poprawki po review gotowe | test/audit-regressions | [#9](https://github.com/maciejpiesio/coffeecalculator/pull/9) | main |
-| PR 02 Jeden wynik obliczeń | poprawki po review gotowe | fix/brew-consistency | [#10](https://github.com/maciejpiesio/coffeecalculator/pull/10) | #9 |
-| PR 03 Dane i timer w wielu kartach | poprawki po review gotowe | fix/pwa-storage-session | [#11](https://github.com/maciejpiesio/coffeecalculator/pull/11) | #9 |
-| PR 04 Community bez utraty parametrów | poprawki po review gotowe | fix/community-roundtrip | [#12](https://github.com/maciejpiesio/coffeecalculator/pull/12) | #10 |
-| PR 05–17 | wstrzymane do decyzji właściciela po review P0 | | | |
+| PR 01 Testy odtwarzające błędy | zmergowane (v1.6.0) | test/audit-regressions | [#9](https://github.com/maciejpiesio/coffeecalculator/pull/9) | main |
+| PR 02 Jeden wynik obliczeń | zmergowane (v1.6.0) | fix/brew-consistency | [#10](https://github.com/maciejpiesio/coffeecalculator/pull/10) | #9 |
+| PR 03 Dane i timer w wielu kartach | zmergowane (v1.6.0) | fix/pwa-storage-session | [#11](https://github.com/maciejpiesio/coffeecalculator/pull/11) | #9 |
+| PR 04 Community bez utraty parametrów | zmergowane (v1.6.0) | fix/community-roundtrip | [#12](https://github.com/maciejpiesio/coffeecalculator/pull/12) | #10 |
+| PR 05 Kontrakty, migracje, porównanie klientów | w review | feat/data-contracts | (PR) | main |
+| PR 06–17 | do zrobienia, w kolejności zależności | | | |
 
-Kolejność integracji: #9, #10, #12, #11 (sprawdzona lokalnie, sekcja „Integracja” niżej).
+Kolejność integracji: #9, #10, #12, #11 (sprawdzona lokalnie, sekcja „Integracja” niżej). P0 zmergowane do main 21.12.2026 (e9a91e3), wydane jako v1.6.0 (bb5f30f). Roadmapa wznowiona przez właściciela 21.12.2026 od PR 05.
 
 ## PR 01 • Testy odtwarzające błędy
 
@@ -147,3 +148,44 @@ Kolejność: #9 → #10 → #12 → #11. #9, #10 i #12 scaliły się bez konflik
 | Chrome headless, build zintegrowany | Soupacano 15,6 g: 6 przełączeń, kawa 15,6 g, woda 57 g, napój 123 g; długi przepis: link 216 znaków, odmowa schowka → komunikat, 3017 znaków JSON w polu, przycisk pobrania |
 
 **Nie sprawdzone:** fizyczny telefon (Android i przeglądarka mobilna), bot na GitHubie (żadne zgłoszenie nie zostało wysłane), prefill formularza GitHub z `%20` i długimi polami, offline/N+1 (PR 06). Zapis pliku przez SAF na Androidzie zbudowany, nieuruchomiony na urządzeniu.
+
+## PR 05 • Kontrakty, migracje i porównanie klientów
+
+Baza: `bb5f30f` (main, v1.6.0). Gałąź `feat/data-contracts`.
+
+**Zakres.**
+- `shared/schema/`: JSON Schema 2020-12 dla przepisu, katalogu, młynków, wody, pliku przepisów (eksport/import, community), konfiguracji (ulubione i ostatnia konfiguracja) oraz komunikatów Wear. `README.md` opisuje obsługiwany podzbiór, semantykę i wersje.
+- Kopia zapasowa ma dziś postać pliku przepisów v1, więc obejmuje ją `recipe-file.schema.json`. Pełna kopia (PR 09) i wpisy dziennika (PR 11) dostaną schemat razem z funkcją, zgodnie z planem.
+- Definicje pól są wspólne:
+  - web bierze nazwy pól importu z `recipe.schema.json`;
+  - Kotlin ma test, że pola każdego modelu (`Recipe`, `Step`, `Source`, `Method`, `Group`, `Grinder`, `Descriptor`, `WaterRecipe`, `WaterSource`, `Concentrate`, `RecipeFile`, `SwissPrefs`, `Last`, `Kasuya`, `WearFrame`) są równe właściwościom schematu.
+- Wersje:
+  - dokumentu: `FILE_VERSION` = 1;
+  - schematu: „Schema revision 1.” w `$comment`;
+  - silnika obliczeń: `ENGINE` = 1 w `brew.ts` i `Brew.kt`, `engine` w wektorach właściwości.
+- Nowszy plik dostaje czytelną odmowę: `FileError('newer', v)` w obu klientach i komunikat „Plik z nowszej wersji Dial (format N). Zaktualizuj aplikację. Nic nie zmieniono.”. Uszkodzony plik to `invalid`. Istniejące dane zostają nietknięte.
+- Wektory właściwości `shared/test-vectors/properties.json`: 1200 przypadków (mulberry32, ziarno 20261221). Czytają je `web/src/lib/properties.test.ts` i `PropertiesTest.kt`. Tolerancja dla surowej retencji to 1e-9; wartości po kwantyzacji muszą być identyczne. Sekcja `nonFinite` trzyma znalezione przypadki brzegowe jako stałe regresje.
+
+**Błędy znalezione i naprawione (najpierw test odtwarzający).**
+
+| Błąd | Przed | Po |
+|---|---|---|
+| Web: import eksportu z Androida (`encodeDefaults` zapisuje `null`) | `"to": null` skalowane do 0 g. V60 Ultimate po imporcie `ok: false`, nie da się zaparzyć. Test „Android export” czerwony | `normalizeRecipe`: `null` = brak, nieznane pola usuwane; 57/57 przepisów daje ten sam napój i kroki |
+| Oba klienty: nowsza wersja pliku | Ogólne „Niepoprawny plik” / „Błąd importu” | `FileError` `newer` z numerem wersji i komunikatem; testy web i Kotlin |
+| Kotlin: mianownik 0 (napój przy proporcji = retencji, woda przy 1:0) | `Math.round(Infinity)` = `Long.MAX_VALUE`: dawka 9,2·10¹⁷ g (web: Infinity) | NaN dla dawki, wody i napoju w obu klientach |
+| Kotlin: błędny tekst proporcji („abc”, „1,2,3”) | `Math.round(NaN)` = 0: wynik 0 g (web: NaN) | NaN w obu klientach |
+| Razem w wektorach właściwości | Kotlin: 127 z 1200 przypadków niezgodnych z webem | 0 |
+
+UI na tym nie traci: przy niepoprawnym wyniku obie platformy pokazują „—”, tarcza pokazuje wartość domyślną, a Start i Zapis są wyłączone. NaN nie trafia do tarczy.
+
+**Testy.**
+- Web: `npm test` 1522 testy w 6 plikach (audit, contracts, domain, properties, schema, session), `npm run check` 0 błędów, `npm run build` OK.
+- Android: `testDebugUnitTest` 45 testów (nowe: `ContractsTest` 5, `PropertiesTest` 3), `assembleDebug assembleRelease lintDebug` OK.
+
+**Ograniczenia.**
+- Walidator schematów jest w teście webowym (podzbiór, bez zależności). Kotlin sprawdza zgodność pól modeli ze schematem, nie waliduje plików drugi raz.
+- Nieznane pola są odrzucane przy odczycie, nie przechowywane. Ponowny eksport ze starszego klienta traci dane nowszego.
+- Rekordy IndexedDB i sesja mają własne wersje (`v: 1`, rewizje z PR 03). Ich schemat przyjdzie z pełną kopią (PR 09).
+- Brak testu na urządzeniu: komunikat odmowy na Androidzie zbudowany, nieuruchomiony na telefonie.
+
+**Następny krok.** PR 06 (CI, Playwright, regresja wydania) po decyzji o PR 05.

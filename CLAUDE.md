@@ -16,6 +16,7 @@ shared/
   data/grinders.json     # grinders (linear µm/step model) + grind-size descriptors
   data/water.json        # molar masses, 1000 ppm concentrates, water recipes (GH/KH)
   test-vectors/*.json    # input → expected output; BOTH implementations must pass them
+  schema/*.schema.json   # JSON Schema 2020-12 contracts for every shipped/read/written file (README: subset, semantics, versions)
 web/                     # SvelteKit 3 + Svelte 5 (runes), adapter-static, @vite-pwa/sveltekit
 android/                 # :app (phone) + :wear (watch companion), AGP 9.5.3 (built-in Kotlin 2.5), Gradle 9.7.1, Compose BOM 2026.12 + material3 1.5
 .github/workflows/ci.yml # web test/check/build + android tests, debug and release builds; on main, deploys GitHub Pages
@@ -37,6 +38,7 @@ The domain logic has a TypeScript copy and a Kotlin copy. They must stay identic
 | Brew-screen copy (`stepCopy`, `nextNote`) | `web/src/lib/session.ts` | `.../domain/Session.kt` |
 | Gear order | `web/src/lib/gear.ts` | `.../domain/Gear.kt` |
 | Session, search, dial, QA vectors | `web/src/lib/session.test.ts` | `android/app/src/test/java/app/coffeecalc/SessionTest.kt` |
+| Schemas, file versions, property vectors | `web/src/lib/schema.test.ts`, `contracts.test.ts`, `properties.test.ts` | `ContractsTest.kt`, `PropertiesTest.kt` |
 
 To change a formula:
 1. Add or adjust a case in `shared/test-vectors/`.
@@ -44,6 +46,13 @@ To change a formula:
 3. Run both test suites.
 
 Never change only one side.
+
+Data contracts (`shared/schema/README.md`):
+- A model field change also changes its schema; `ContractsTest` fails when a Kotlin model and its schema differ, and `schema.test.ts` validates every shipped file and every file the apps write.
+- `null` and absent mean the same; readers drop unknown fields (web `normalizeRecipe`, Kotlin `ignoreUnknownKeys`).
+- Three versions: document (`FILE_VERSION` = 1; a newer file is refused by name with `FileError('newer')`, nothing changes), schema revision (`$comment`), engine (`ENGINE` in `brew.ts`/`Brew.kt`).
+- When a brew output changes on purpose: bump `ENGINE` on both sides and regenerate `shared/test-vectors/properties.json` (`UPDATE_VECTORS=1 npx vitest run src/lib/properties.test.ts` in `web/`). Otherwise never regenerate it to make a test pass.
+- No number (malformed ratio, zero denominator) is `NaN` in dose, water and cup on both sides, never Infinity or 0 g.
 
 Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.round` and Kotlin `Math.round`. Never use Kotlin `round()`, because it rounds half-even.
 
