@@ -96,12 +96,6 @@
     }
   ],
   "community": {
-    "known": {
-      "web-fields": "recipes that lose a field: expected 57 to be 0",
-      "web-cup": "coldbrew-concentrate cup: expected 550 to be 1100",
-      "web-steps": "switch-kasuya-hybrid step fields lost: expected tempC,valve to be ",
-      "android-link": "parameters missing from the link: expected 41 to be 0"
-    },
     "reason": "A04: suggest link → issue form → toRecipe must keep every recipe field except id and trust (verified, verification). Audit: 32 of 57 catalog recipes lost parameters, 5 changed the cup mass.",
     "cupMass": { "coldbrew-concentrate": 1100, "aeropress-hedrick-different": 140, "aeropress-wac-2019": 180, "oxo-soupacano": 172, "aeropress-wac-2017": 270 }
   }

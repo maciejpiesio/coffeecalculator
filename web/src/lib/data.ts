@@ -24,6 +24,8 @@ export type Recipe = {
   timeSec: number;
   steps: Step[];
   source: { author: string; title: string; url: string };
+  /** Community only: who sent the issue (the recipe's own author stays in source.author). */
+  submittedBy?: string | null;
 };
 export type Method = { id: string; group: string; name: Text; icon: string; absorption: number; yieldBased?: boolean };
 export type Grinder = { id: string; name: string; umPerStep: number; unit: Text; verified: boolean };

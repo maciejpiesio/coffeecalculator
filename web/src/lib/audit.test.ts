@@ -9,7 +9,8 @@ import { methodById, recipes, type Recipe } from './data';
 import { importRecipes, planBrew, validRecipe } from './recipes';
 import { fieldValue, retention, setField, showField, type Entry } from './brew';
 import { activeMs, tick } from './session';
-import { suggestUrl } from './community';
+import { copyText, LINK_BUDGET, suggestLink, suggestUrl } from './community';
+import CL from '../../../shared/test-vectors/community-links.json';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
 
 const byId = (id: string) => recipes.find((r) => r.id === id)!;
@@ -140,17 +141,17 @@ describe('A03 ratio survives Recent', () => {
 });
 
 describe('A04 recipes survive the community suggest link', () => {
-  const labels: Record<string, string> = { method: 'Method', name_pl: 'Name (Polish)', name_en: 'Name (English)', dose: 'Coffee (g)', water: 'Water (g)', ice: 'Ice (g)', temp: 'Water temperature (°C)', grind: 'Grind range (µm)', time: 'Total time (m:ss)', steps: 'Steps', author: 'Recipe author', source: 'Source link' };
+  const labels: Record<string, string> = { method: 'Method', name_pl: 'Name (Polish)', name_en: 'Name (English)', dose: 'Coffee (g)', water: 'Water (g)', ice: 'Ice (g)', temp: 'Water temperature (°C)', grind: 'Grind range (µm)', time: 'Total time (m:ss)', steps: 'Steps', author: 'Recipe author', source: 'Source link', recipe_json: 'Recipe data (JSON)' };
   // Offline: builds the issue body the form would render; nothing is sent.
   const viaIssue = (r: Recipe) => {
     const q = new URL(suggestUrl(r)).searchParams;
     const body = Object.entries(labels).map(([k, label]) => `### ${label}\n\n${q.get(k) || '_No response_'}`).join('\n\n');
     return toRecipe(parseForm(body), 5, 'submitter');
   };
-  // Only id and trust may differ: the issue gives the id, and a submission never verifies itself.
+  // Only id and trust may differ: the issue gives the id, a submission never verifies itself, and submittedBy is added.
   // Key order is not data: sort keys so only values are compared.
   const sorted = (v: any): any => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
-  const norm = (r: Recipe) => { const { id, verified, verification, ...rest } = sorted(JSON.parse(JSON.stringify(r))); void id; void verified; void verification; return rest; };
+  const norm = (r: Recipe) => { const { id, verified, verification, submittedBy, ...rest } = sorted(JSON.parse(JSON.stringify(r))); void id; void verified; void verification; void submittedBy; return rest; };
   const lossy = () => recipes.filter((r) => JSON.stringify(norm(viaIssue(r).recipe)) !== JSON.stringify(norm(r)));
 
   it('control: plain JSON export/import keeps every catalog recipe', () => {
@@ -179,6 +180,98 @@ describe('A04 recipes survive the community suggest link', () => {
       const lost = [...new Set(a.flatMap((s, i) => Object.keys(s).filter((k) => JSON.stringify(s[k]) !== JSON.stringify(b[i]?.[k]))))].sort();
       same(lost.join(','), '', `${r.id} step fields lost`);
     }
+  });
+  const body = (fields: Record<string, string>) => Object.entries(labels).map(([k, label]) => `### ${label}\n\n${fields[k] || '_No response_'}`).join('\n\n');
+  const fieldsOf = (r: Recipe) => Object.fromEntries(new URL(suggestUrl(r)).searchParams);
+  it('keeps the recipe author apart from the submitter and never trusts verified', () => {
+    const r = byId('aeropress-wac-2019');
+    const f = fieldsOf({ ...r, verified: true, verification: 'primary' });
+    const { recipe, errors } = toRecipe(parseForm(body(f)), 7, 'someone');
+    expect(errors).toEqual([]);
+    expect([recipe.verified, recipe.verification, recipe.submittedBy, recipe.source.author, recipe.id]).toEqual([false, undefined, '@someone', r.source.author, 'community-wac-2019-7']);
+  });
+  it('reports bad recipe data by field, and fields that disagree with it', () => {
+    const r = byId('aeropress-wac-2019'), f = fieldsOf(r);
+    const bad = JSON.parse(f.recipe_json);
+    bad.recipe.steps[1].valve = 'half';
+    bad.recipe.extra = 1;
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: JSON.stringify(bad) })), 7, 'x').errors).toEqual(expect.arrayContaining([
+      'Recipe data: unknown field "extra".', 'Recipe data: steps[1].valve must be "open" or "closed".']));
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: '{' })), 7, 'x').errors[0]).toMatch(/not valid JSON/);
+    expect(toRecipe(parseForm(body({ ...f, dose: '31' })), 7, 'x').errors[0]).toMatch(/disagree on: dose/);
+  });
+  it('rebuilds steps from allowed keys and refuses oversized data instead of cutting it', () => {
+    const r = byId('aeropress-wac-2019'), f = fieldsOf(r);
+    const doc = JSON.parse(f.recipe_json);
+    doc.recipe.steps[0].text = { pl: '  Nalej   ', en: 'Pour', html: '<b>x</b>' };
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: JSON.stringify(doc) })), 7, 'x').errors.join()).toMatch(/steps\[0\]\.text needs pl and en \(only\)/);
+    doc.recipe.steps[0].text = { pl: 'y'.repeat(501), en: 'y' };
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: JSON.stringify(doc) })), 7, 'x').errors.join()).toMatch(/at most 500 characters/);
+    doc.recipe.steps = Array.from({ length: 51 }, (_, i) => ({ at: i, text: { pl: 'a', en: 'a' } }));
+    expect(toRecipe(parseForm(body({ ...f, recipe_json: JSON.stringify(doc) })), 7, 'x').errors.join()).toMatch(/at most 50 steps/);
+    const ok = JSON.parse(f.recipe_json);
+    ok.recipe.steps[0].text = { pl: '  Nalej \n  wodę ', en: 'Pour' };
+    const res = toRecipe(parseForm(body({ ...f, steps: f.steps.replace(/^([^|]*\|[^|]*\|).*$/m, '$1 Nalej wodę // Pour'), recipe_json: JSON.stringify(ok) })), 7, 'x');
+    expect(res.recipe.steps[0].text).toEqual({ pl: 'Nalej wodę', en: 'Pour' });
+    expect(Object.keys(res.recipe.steps[0]).sort()).toEqual(['at', 'text', 'to']);
+  });
+  it('visible step text and recipe data are compared in full, not cut', () => {
+    const r = byId('aeropress-wac-2019'), f = fieldsOf(r);
+    const doc = JSON.parse(f.recipe_json);
+    const long = 'a'.repeat(250);
+    doc.recipe.steps[0].text = { pl: long + 'X', en: long + 'X' };
+    const shown = f.steps.replace(/^([^|]*\|[^|]*\|).*$/m, `$1 ${long}Y // ${long}Y`);
+    expect(toRecipe(parseForm(body({ ...f, steps: shown, recipe_json: JSON.stringify(doc) })), 7, 'x').errors.join()).toMatch(/disagree on: steps/);
+  });
+  it('broken visible fields are an error even with valid recipe data', () => {
+    const r = byId('aeropress-wac-2019'), f = fieldsOf(r);
+    expect(toRecipe(parseForm(body({ ...f, time: 'soon' })), 7, 'x').errors.join()).toMatch(/Fields above: Total time/);
+  });
+  it('an old form without recipe data still reads its fields', () => {
+    const r = byId('v60-hoffmann-ultimate'), { recipe_json, ...old } = fieldsOf(r);
+    void recipe_json;
+    const { recipe, errors } = toRecipe(parseForm(body(old)), 7, 'x');
+    expect(errors).toEqual([]);
+    expect([recipe.dose, recipe.water, recipe.steps.length]).toEqual([r.dose, r.water, r.steps.length]);
+  });
+  // Step text in the link has whitespace collapsed (a line break would split the step); the bot stores the same text.
+  const squashed = (r: Recipe): Recipe => ({ ...r, steps: r.steps.map((s) => ({ ...s, text: { pl: s.text.pl.replace(/\s+/g, ' ').trim(), en: s.text.en.replace(/\s+/g, ' ').trim() } })) });
+  const trusted = (r: any) => { const { submittedBy, ...rest } = norm(r); void submittedBy; return rest; };
+  for (const c of CL.cases as { id: string; recipe: Recipe; expect?: { complete: boolean; omitted: string[]; params: Record<string, string> }; rejected?: string }[]) {
+    it(`link ${c.id}: within ${LINK_BUDGET} characters, same as Android, and back through the bot unchanged`, () => {
+      const link = suggestLink(c.recipe);
+      same(link.url.length <= LINK_BUDGET, true, `${c.id}: link of ${link.url.length} characters within budget`);
+      const { recipe_json, ...params } = Object.fromEntries(new URL(link.url).searchParams);
+      if (c.expect) {
+        same(link.complete, c.expect.complete, 'complete');
+        same(link.omitted.join(), c.expect.omitted.join(), 'omitted');
+        expect(params, 'decoded params (Android must give the same)').toEqual(c.expect.params);
+      }
+      same(recipe_json === undefined, !link.complete, 'recipe_json only in a complete link');
+      // The user pastes the data when the link could not carry it.
+      const { recipe, errors } = toRecipe(parseForm(body({ ...params, recipe_json: recipe_json ?? link.payload })), 7, 'x');
+      if (c.rejected) { expect(errors.join('\n')).toMatch(new RegExp(c.rejected)); return; }
+      expect(errors).toEqual([]);
+      expect(trusted(recipe)).toEqual(trusted(squashed(c.recipe)));
+    });
+  }
+  it('every catalog recipe: the visible step text agrees with the data, separators included', () => {
+    for (const r of recipes) expect(viaIssue(r).errors, r.id).toEqual([]);
+  });
+  it('a refused clipboard is reported, so the data is offered for manual copy or download', async () => {
+    same(await copyText('x', { writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) }), false, 'denied');
+    same(await copyText('x', undefined), false, 'no clipboard');
+    same(await copyText('x', { writeText: async () => {} }), true, 'copied');
+  });
+  it('a recipe too long for a link is not cut: the data is offered for pasting', () => {
+    const r = byId('v60-hoffmann-ultimate');
+    const long = { ...r, steps: r.steps.map((s) => ({ ...s, text: { pl: 'ł'.repeat(450), en: 'x'.repeat(450) } })) };
+    const link = suggestLink(long);
+    expect(link.complete).toBe(false);
+    expect(new URL(link.url).searchParams.has('recipe_json')).toBe(false);
+    const { recipe, errors } = toRecipe(parseForm(body({ ...Object.fromEntries(new URL(link.url).searchParams), recipe_json: link.payload })), 7, 'x');
+    expect(errors).toEqual([]);
+    expect(norm(recipe).steps).toEqual(norm(long).steps);
   });
   it('documents the current loss (count only, not a limit)', () => {
     // Printed so the fix PR can show before/after; the assertions above are the gate.

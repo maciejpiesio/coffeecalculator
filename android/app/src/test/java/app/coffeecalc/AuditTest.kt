@@ -16,7 +16,13 @@ import app.coffeecalc.domain.showField
 import app.coffeecalc.domain.ratioInUse
 import app.coffeecalc.domain.ratioShown
 import app.coffeecalc.domain.ratioToKeep
+import app.coffeecalc.domain.LINK_BUDGET
+import app.coffeecalc.domain.suggestLink
 import app.coffeecalc.domain.suggestUrl
+import app.coffeecalc.domain.suggestLink
+import app.coffeecalc.domain.LINK_BUDGET
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import app.coffeecalc.domain.valid
 import java.io.File
 import java.net.URI
@@ -24,6 +30,8 @@ import java.net.URLDecoder
 import kotlin.math.abs
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
@@ -134,6 +142,28 @@ class AuditTest {
         }
     }
 
+    /** Same vectors as the web test (shared/test-vectors/community-links.json): the same decoded link, within budget. */
+    @Test fun communityLinksMatchTheWeb() {
+        val cl = Json.parseToJsonElement(File(shared, "test-vectors/community-links.json").readText()).jsonObject
+        for (c in cl.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val r = json.decodeFromJsonElement(Recipe.serializer(), c.getValue("recipe"))
+            val e = c.getValue("expect").jsonObject
+            val id = c.str("id")
+            val link = suggestLink(r)
+            same("$id: link of ${link.url.length} characters within budget", link.url.length <= LINK_BUDGET, true)
+            same("$id complete", link.complete, e.getValue("complete").jsonPrimitive.boolean)
+            same("$id omitted", link.omitted.joinToString(","), e.getValue("omitted").jsonArray.joinToString(",") { it.jsonPrimitive.content })
+            // Without recipe data the link is the same text on both sides, so the same length.
+            if (!link.complete) same("$id length", link.url.length, e.getValue("length").jsonPrimitive.int)
+            val q = URI(link.url).rawQuery.split('&').associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), Charsets.UTF_8) }
+            same("$id params", q - "recipe_json", e.getValue("params").jsonObject.mapValues { it.value.jsonPrimitive.content })
+            same("$id recipe_json only in a complete link", q.containsKey("recipe_json"), link.complete)
+            val data = json.parseToJsonElement(q["recipe_json"] ?: link.payload).jsonObject.getValue("recipe").jsonObject
+            val back = json.decodeFromJsonElement(Recipe.serializer(), JsonObject(data + mapOf("id" to JsonPrimitive(r.id), "verified" to JsonPrimitive(r.verified))))
+            same("$id recipe data", back, r)
+        }
+    }
+
     @Test fun community() {
         val c = v.getValue("community").jsonObject
         // Control: plain JSON export/import keeps every catalog recipe.
@@ -203,6 +233,19 @@ class AuditTest {
             assertEquals(at, plan.res.beverage, cup(copy), 1e-9)
             val again = planBrew(copy, Mode.DOSE, copy.dose, copy.water / copy.dose, a, catalog.brew.methods)
             assertEquals(at, listOf(true, plan.res.beverage, copy.water), listOf(again.ok, again.res.beverage, again.recipe.water))
+        }
+    }
+
+    @Test fun payloadCarriesTheWholeRecipe() {
+        // The JS parser reads this payload (web test runs it on the web payload); here: the Android payload is the
+        // recipe itself, minus id and trust, and the link stays under the budget for every catalog recipe.
+        for (r in catalog.brew.recipes) {
+            val link = suggestLink(r)
+            assertTrue(r.id, link.complete && link.url.length <= LINK_BUDGET)
+            val doc = Json.parseToJsonElement(link.payload).jsonObject
+            assertEquals(1, doc.getValue("v").jsonPrimitive.int)
+            val back = json.decodeFromJsonElement(Recipe.serializer(), JsonObject(doc.getValue("recipe").jsonObject + ("id" to JsonPrimitive(r.id)) + ("verified" to JsonPrimitive(r.verified))))
+            assertEquals(r.id, r.copy(verification = null), back)
         }
     }
 }
