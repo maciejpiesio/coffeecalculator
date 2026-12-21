@@ -3,6 +3,18 @@ import type { Recipe } from './data';
 export type Mode = 'dose' | 'water' | 'beverage';
 export type BrewResult = { dose: number; water: number; beverage: number };
 
+/**
+ * The recipe screen's field state. mode/value: the field the user last set and its exact grams, which plan the brew.
+ * shown: the field on the dial. Showing another field never rewrites the input, so the recipe stays as it was
+ * (OXO Soupacano 15.6 g stays 15.6 g, not 15.7 g re-planned from a rounded 57 g). Mirrors Entry in Brew.kt.
+ */
+export type Entry = { mode: Mode; value: number; shown: Mode };
+export const showField = (e: Entry, m: Mode): Entry => ({ ...e, shown: m });
+/** An edit on the dial: the shown field becomes the input. */
+export const setField = (e: Entry, value: number): Entry => ({ mode: e.shown, value, shown: e.shown });
+/** What the dial shows: the exact input in its own field, else the plan's rounded result. */
+export const fieldValue = (e: Entry, res: BrewResult) => (e.shown === e.mode ? e.value : res[e.shown]);
+
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const r0 = (x: number) => Math.round(x);
 

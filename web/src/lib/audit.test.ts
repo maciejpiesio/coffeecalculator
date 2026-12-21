@@ -7,6 +7,7 @@ import V from '../../../shared/test-vectors/audit-regressions.json';
 import { brewCup, ratioShown, ratioInUse, ratioOf, ratioToKeep, type Mode } from './brew';
 import { methodById, recipes, type Recipe } from './data';
 import { importRecipes, planBrew, validRecipe } from './recipes';
+import { fieldValue, retention, setField, showField, type Entry } from './brew';
 import { activeMs, tick } from './session';
 import { suggestUrl } from './community';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
@@ -74,6 +75,35 @@ describe('A01/A02 one result for preview, save and reopen', () => {
       near(cup(back), preview.beverage, 'imported cup');
     });
   }
+});
+
+describe('switching Coffee / Water / Cup without an edit keeps the recipe', () => {
+  for (const c of V.modeSwitch) it(`${c.id}: ${c.reason}`, () => {
+    const base = byId(c.recipe), abs = absorption(base), ratio = ratioOf(base);
+    let entry: Entry = { mode: 'dose', value: c.dose, shown: 'dose' };
+    const plan = (e: Entry) => planBrew(base, e.mode, e.value, ratio, abs);
+    const first = plan(entry);
+    same(first.ok, true, 'accepted');
+    for (const m of c.path as Mode[]) {
+      entry = showField(entry, m);
+      const p = plan(entry);
+      same(JSON.stringify(p.recipe), JSON.stringify(first.recipe), `recipe after showing ${m}`);
+      same(fieldValue(entry, p.res), m === 'dose' ? c.dose : first.res[m], `${m} field`);
+    }
+    // An edit is the only thing that moves the input: setting the shown field to what it shows re-plans from there.
+    entry = setField(showField(entry, 'water'), first.res.water);
+    same(entry.mode, 'water', 'edited field');
+  });
+});
+
+describe('an accepted plan has a positive extract, rounded, before bypass and ice', () => {
+  for (const base of recipes) it(base.id, () => {
+    const abs = absorption(base), ret = retention(base, abs);
+    for (const f of [0.5, 1, 2]) for (const d of [0.005, 0.01, 0.03, 0.05, 0.1]) {
+      const dose = Math.round(base.dose * f * 10) / 10, plan = planBrew(base, 'dose', dose, ret + d, abs);
+      if (plan.ok) same(Math.round(plan.res.water - plan.res.dose * ret) > 0, true, `${base.id} ${dose} g 1:${ret + d} extract > 0`);
+    }
+  });
 });
 
 describe('every catalog recipe: an accepted plan saves, reopens and re-plans to the same cup', () => {

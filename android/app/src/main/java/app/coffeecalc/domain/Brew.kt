@@ -4,7 +4,21 @@ package app.coffeecalc.domain
 
 enum class Mode { DOSE, WATER, BEVERAGE }
 
-data class BrewResult(val dose: Double, val water: Double, val beverage: Double)
+data class BrewResult(val dose: Double, val water: Double, val beverage: Double) {
+    fun of(m: Mode) = when (m) { Mode.DOSE -> dose; Mode.WATER -> water; Mode.BEVERAGE -> beverage }
+}
+
+/**
+ * The recipe screen's field state. mode/value: the field the user last set and its exact grams, which plan the brew.
+ * shown: the field on the dial. Showing another field never rewrites the input, so the recipe stays as it was
+ * (OXO Soupacano 15.6 g stays 15.6 g, not 15.7 g re-planned from a rounded 57 g). Mirrors Entry in web/src/lib/brew.ts.
+ */
+data class Entry(val mode: Mode, val value: Double, val shown: Mode = mode)
+fun showField(e: Entry, m: Mode) = e.copy(shown = m)
+/** An edit on the dial: the shown field becomes the input. */
+fun setField(e: Entry, value: Double) = Entry(e.shown, value, e.shown)
+/** What the dial shows: the exact input in its own field, else the plan's rounded result. */
+fun fieldValue(e: Entry, res: BrewResult) = if (e.shown == e.mode) e.value else res.of(e.shown)
 
 private fun r1(x: Double) = Math.round(x * 10) / 10.0
 private fun r0(x: Double) = Math.round(x).toDouble()

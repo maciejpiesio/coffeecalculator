@@ -8,6 +8,11 @@ import app.coffeecalc.domain.brewCup
 import app.coffeecalc.domain.importRecipes
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.planBrew
+import app.coffeecalc.domain.Entry
+import app.coffeecalc.domain.fieldValue
+import app.coffeecalc.domain.retention
+import app.coffeecalc.domain.setField
+import app.coffeecalc.domain.showField
 import app.coffeecalc.domain.ratioInUse
 import app.coffeecalc.domain.ratioShown
 import app.coffeecalc.domain.ratioToKeep
@@ -151,6 +156,38 @@ class AuditTest {
                 present.filterNot { text.contains(it) }.map { "${r.id}.$it" }
             }
             same("parameters missing from the link", missing.size, 0)
+        }
+    }
+
+    @Test fun modeSwitchKeepsTheRecipe() {
+        for (c in v.getValue("modeSwitch").jsonArray.map { it.jsonObject }) {
+            val base = recipe(c.str("recipe")!!)
+            val a = absorption(base)
+            val dose = c.getValue("dose").jsonPrimitive.double
+            fun plan(e: Entry) = planBrew(base, e.mode, e.value, base.water / base.dose, a, catalog.brew.methods)
+            var entry = Entry(Mode.DOSE, dose, Mode.DOSE)
+            val first = plan(entry)
+            same("accepted", first.ok, true)
+            for (m in c.getValue("path").jsonArray.map { Mode.valueOf(it.jsonPrimitive.content.uppercase()) }) {
+                entry = showField(entry, m)
+                val p = plan(entry)
+                same("${c.str("id")} recipe after showing $m", p.recipe, first.recipe)
+                same("$m field", fieldValue(entry, p.res), if (m == Mode.DOSE) dose else first.res.of(m))
+            }
+            entry = setField(showField(entry, Mode.WATER), first.res.water)
+            same("edited field", entry.mode, Mode.WATER)
+        }
+    }
+
+    @Test fun acceptedPlanHasPositiveExtract() {
+        for (base in catalog.brew.recipes) {
+            val a = absorption(base)
+            val ret = retention(base, a)
+            for (f in listOf(0.5, 1.0, 2.0)) for (d in listOf(0.005, 0.01, 0.03, 0.05, 0.1)) {
+                val dose = Math.round(base.dose * f * 10) / 10.0
+                val plan = planBrew(base, Mode.DOSE, dose, ret + d, a, catalog.brew.methods)
+                if (plan.ok) same("${base.id} $dose g 1:${ret + d} extract > 0", Math.round(plan.res.water - plan.res.dose * ret) > 0, true)
+            }
         }
     }
 

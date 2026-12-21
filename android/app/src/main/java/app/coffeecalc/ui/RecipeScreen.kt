@@ -103,6 +103,10 @@ import app.coffeecalc.domain.suggestUrl
 import app.coffeecalc.domain.toGrams
 import app.coffeecalc.domain.exceedsCapacity
 import app.coffeecalc.domain.planBrew
+import app.coffeecalc.domain.Entry
+import app.coffeecalc.domain.fieldValue
+import app.coffeecalc.domain.setField
+import app.coffeecalc.domain.showField
 import app.coffeecalc.domain.ratioInUse
 import app.coffeecalc.domain.ratioShown
 import app.coffeecalc.domain.ratioToKeep
@@ -135,6 +139,9 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     LaunchedEffect(id) { state.lastRecipeId = id; runCatching { BrewWidget().updateAll(ctx) } }
 
+    // inputMode/valueG: the field the user last set and its exact grams, which plan the brew. mode: the field the dial
+    // shows. Switching Coffee / Water / Cup without an edit never changes the recipe (Entry in domain/Brew.kt).
+    var inputMode by rememberSaveable(id) { mutableStateOf(last?.brewMode ?: Mode.DOSE) }
     var mode by rememberSaveable(id) { mutableStateOf(last?.brewMode ?: Mode.DOSE) }
     // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
     // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
@@ -146,7 +153,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     var valueG by rememberSaveable(id) { mutableDoubleStateOf(last?.value ?: original.dose) }
     var badText by remember { mutableStateOf(false) }
     // One plan for the preview, Start, Save and Recent; invalid input (or a scaled copy that would not read back) blocks.
-    val plan = planBrew(base, mode, valueG, r, method.absorption, state.catalog.brew.methods)
+    val entry = Entry(inputMode, valueG, mode)
+    val plan = planBrew(base, inputMode, valueG, r, method.absorption, state.catalog.brew.methods)
     val res = plan.res
     val valid = !badText && plan.ok
     val overCapacity = valid && exceedsCapacity(base, res.water)
@@ -164,7 +172,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled)) state.recordStart(Last(id, mode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
+        if (TimerState.start(scaled)) state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
             if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
     }
     fun start() {
@@ -244,17 +252,16 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     if (!yieldBased) add(Mode.BEVERAGE to stringResource(R.string.beverage))
                 }
                 Segmented(options, mode, { m ->
-                    if (valid) valueG = when (m) { Mode.DOSE -> res.dose; Mode.WATER -> res.water; Mode.BEVERAGE -> res.beverage } // keep the result
-                    mode = m
+                    mode = showField(entry, m).shown
                 }, enabled = !active)
             }
             }
 
             androidx.compose.runtime.key(mode, u) {
                 DialControl(
-                    display(valueG), display(defaultG), step, if (u == Units.METRIC) "g" else "oz", stringResource(fieldLabel(mode)), !active,
+                    display(if (valid || mode == inputMode) fieldValue(entry, res) else defaultG), display(defaultG), step, if (u == Units.METRIC) "g" else "oz", stringResource(fieldLabel(mode)), !active,
                     stringResource(R.string.decrease), stringResource(R.string.increase), stringResource(R.string.edit_value),
-                    onValue = { valueG = toGrams(it, u) }, onInvalid = { badText = it }, maxDiameter = budget,
+                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value } }, onInvalid = { badText = it }, maxDiameter = budget,
                 )
             }
 
