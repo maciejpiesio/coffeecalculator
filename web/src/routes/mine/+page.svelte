@@ -2,7 +2,7 @@
   import { resolve } from '$app/paths';
   import { methodById, recipes } from '#lib/data.ts';
   import { ratioOf } from '#lib/brew.ts';
-  import { settings, mine, saveRecipes } from '#lib/settings.svelte.ts';
+  import { settings, mine, addMine, removeMine } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass } from '#lib/units.ts';
   import { importRecipes } from '#lib/recipes.ts';
@@ -14,7 +14,7 @@
   async function loadFile(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    try { if (saveRecipes(importRecipes(await file.text(), mine.list))) message = L === 'pl' ? 'Zaimportowano' : 'Imported'; }
+    try { if (await addMine(...importRecipes(await file.text(), mine.list).slice(mine.list.length))) message = L === 'pl' ? 'Zaimportowano' : 'Imported'; }
     catch { message = L === 'pl' ? 'Niepoprawny plik' : 'Invalid file'; }
     (event.target as HTMLInputElement).value = '';
   }
@@ -48,7 +48,7 @@
   <div class="row">
     <a class="grow" href={resolve('/recipe') + '?id=' + encodeURIComponent(r.id)}><span class="t-row">{r.name[L]}</span>
       <span class="t-caption muted">{methodById(r.method)?.name[L]} · {fmtMass(r.dose, settings.units)} · 1:{fmt(ratioOf(r), 1)}</span></a>
-    <button onclick={() => saveRecipes(mine.list.filter((_, n) => n !== i))}>{tr(L, 'delete')}</button>
+    <button onclick={() => removeMine(r.id)}>{tr(L, 'delete')}</button>
   </div>
 {:else}
   <p class="empty">{tr(L, 'noMine')}</p>

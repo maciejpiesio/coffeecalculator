@@ -8,7 +8,9 @@ import { brewCup, ratioShown, ratioInUse, ratioOf, ratioToKeep, type Mode } from
 import { methodById, recipes, type Recipe } from './data';
 import { importRecipes, planBrew, validRecipe } from './recipes';
 import { fieldValue, retention, setField, showField, type Entry } from './brew';
-import { activeMs, tick } from './session';
+import { activeMs, begin, frame, planMs, tick, type Session } from './session';
+import { getSession, openDb, tx } from './db';
+import { applyCommand, command, stepOf } from './commands';
 import { copyText, LINK_BUDGET, suggestLink, suggestUrl } from './community';
 import CL from '../../../shared/test-vectors/community-links.json';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
@@ -290,69 +292,322 @@ describe('A04 recipes survive the community suggest link', () => {
 });
 
 // ---- A05: two tabs of one origin. Each tab is a fresh module instance over the same storage. ----
+// IndexedDB comes from fake-indexeddb (a new database per test); BroadcastChannel is Node's, shared by the "tabs" of a test.
+// Without navigator.locks every tab may tick; the session transaction lets one win, which is what these tests check.
+import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 describe('A05 two tabs', () => {
   const mem = new Map<string, string>();
+  let signals = 0;
+  const tabs: Array<{ closeTab: () => void }> = [];
   const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
-  // Each tab gets its own module registry, like a page load.
-  const tab = async <T>(path: string): Promise<T> => {
+  const settle = async (n = 30) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
+  type Settings = typeof import('./settings.svelte');
+  type Swiss = typeof import('./swiss.svelte');
+  // A page load: own module registry, then storage opened and migrated.
+  const tab = async (): Promise<Swiss & { mine: Settings['mine']; addMine: Settings['addMine']; removeMine: Settings['removeMine']; storage: Settings['storageStatus'] }> => {
     vi.resetModules();
-    const m = (await import(/* @vite-ignore */ path)) as T;
-    return m;
+    const sw = (await import('./swiss.svelte.ts')) as Swiss;
+    const st = (await import('./settings.svelte.ts')) as Settings;
+    await sw.initStorage();
+    await settle();
+    tabs.push(sw);
+    return Object.assign({}, sw, { mine: st.mine, addMine: st.addMine, removeMine: st.removeMine, storage: st.storageStatus });
   };
-  const setup = () => {
-    mem.clear();
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+  const run = async (ms: number) => { for (let t = 0; t < ms; t += 250) { vi.advanceTimersByTime(250); await settle(8); } };
+  const setup = (idb: unknown = new IDBFactory()) => {
+    mem.clear(); signals = 0;
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(1_000_000);
+    vi.stubGlobal('indexedDB', idb);
     vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
     vi.stubGlobal('document', doc);
     vi.stubGlobal('window', new EventTarget());
-    vi.stubGlobal('navigator', { language: 'en', vibrate: () => true });
+    vi.stubGlobal('navigator', { language: 'en', vibrate: () => { signals++; return true; } });
   };
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules(); });
-  type Settings = typeof import('./settings.svelte');
-  type Swiss = typeof import('./swiss.svelte');
+  afterEach(() => { tabs.splice(0).forEach((t) => t.closeTab()); vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules(); });
   const recipe = byId('v60-hoffmann-ultimate'); // first boundary at 45 s
   const last = { recipeId: recipe.id, mode: 'dose' as const, value: recipe.dose, ratio: null, kasuya: null };
+  const ids = (t: { mine: { list: Recipe[] } }) => t.mine.list.map((r) => r.id).sort();
 
-  known('saved ids: expected mine-b to be mine-a,mine-b')('saving in two tabs keeps both recipes', async () => {
+  it('saving in two tabs keeps both recipes', async () => {
     setup();
-    const a = await tab<Settings>('./settings.svelte.ts');
-    const b = await tab<Settings>('./settings.svelte.ts'); // opened before A saved: holds the old list
-    expect(a.saveRecipes([...a.mine.list, { ...recipe, id: 'mine-a' }])).toBe(true);
-    expect(b.saveRecipes([...b.mine.list, { ...recipe, id: 'mine-b' }])).toBe(true);
-    const reload = await tab<Settings>('./settings.svelte.ts');
-    same(reload.mine.list.map((r) => r.id).sort().join(), 'mine-a,mine-b', 'saved ids');
+    const a = await tab();
+    const b = await tab(); // opened before A saved: holds the old list
+    expect(await a.addMine({ ...recipe, id: 'mine-a' })).toBe(true);
+    expect(await b.addMine({ ...recipe, id: 'mine-b' })).toBe(true);
+    const reload = await tab();
+    expect(ids(reload)).toEqual(['mine-a', 'mine-b']);
+    await settle();
+    expect(ids(a), 'A hears about B').toEqual(['mine-a', 'mine-b']);
   });
 
-  // Node compiles .svelte.ts for the server, where $effect (the 250 ms ticker, visibility listener) never runs.
-  // So the ticker is modelled with the same pure tick() each tab runs on its own copy of the stored session;
-  // the real two-tab browser check belongs to PR 06 (Playwright).
-  known('signals at the 45 s boundary: expected 2 to be 1')('one running session open in two tabs signals each boundary once', async () => {
+  it('one running session open in two tabs signals each boundary once', async () => {
     setup();
-    const a = await tab<Swiss>('./swiss.svelte.ts');
-    a.startBrew(structuredClone(recipe), last);
-    const b = await tab<Swiss>('./swiss.svelte.ts'); // restores the running session
-    let count = 0;
-    const tabs = [a.brew.s!, b.brew.s!];
-    const t0 = Date.now();
-    for (let t = t0; t <= t0 + 46_000; t += 250)
-      tabs.forEach((s, i) => { const r = tick(s, t); tabs[i] = r.s; if (r.signal) count++; });
-    same(count, 1, 'signals at the 45 s boundary');
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    await tab(); // restores the running session
+    signals = 0; // the start beep
+    await run(46_000);
+    expect(signals).toBe(1);
   });
 
-  known('brewed seconds: expected 40 to be 50')('pause in A, resume in B: a later tap in stale A cannot rewind B', async () => {
+  it('pause in A, resume in B: A follows B and a later tap in A cannot rewind B', async () => {
     setup();
-    const a = await tab<Swiss>('./swiss.svelte.ts');
-    a.startBrew(structuredClone(recipe), last);
-    vi.advanceTimersByTime(40_000);
-    a.pauseBrew(); // 5 s before the boundary
-    const b = await tab<Swiss>('./swiss.svelte.ts');
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    await run(40_000);
+    await a.pauseBrew(); // 5 s before the boundary
+    const b = await tab();
     expect(b.brew.s?.status).toBe('paused');
-    vi.advanceTimersByTime(60_000); // waiting in B: paused
-    b.resumeBrew();
-    vi.advanceTimersByTime(10_000); // B brews past 45 s
-    a.resumeBrew(); // A never saw B's resume; this tap must not rewind the 10 s brewed in B
-    const stored = JSON.parse(mem.get('cc.swiss.v1.session')!);
-    same(Math.min(activeMs(stored, Date.now()), 50_000) / 1000, 50, 'brewed seconds');
+    await run(60_000); // waiting in B: paused, no signal
+    signals = 0;
+    await b.resumeBrew();
+    await run(10_000); // crosses 45 s once
+    expect(signals, 'one boundary signal').toBe(1);
+    expect(a.brew.s?.status, 'A shows the running session').toBe('running');
+    await a.resumeBrew(); // already running: nothing to do, nothing rewound
+    expect(activeMs(a.brew.s!, Date.now()), 'brewed time kept').toBeGreaterThanOrEqual(50_000);
+  });
+
+  it('two tabs starting at once get one session', async () => {
+    setup();
+    const a = await tab(), b = await tab();
+    const started = await Promise.all([a.startBrew(structuredClone(recipe), last), b.startBrew(structuredClone(recipe), last)]);
+    expect(started.filter(Boolean)).toHaveLength(1);
+    await settle();
+    expect(a.brew.s?.id).toBe(b.brew.s?.id);
+  });
+
+  it('End in one tab is not undone by a late tick or command from the other', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    const b = await tab();
+    a.endBrew();
+    await settle();
+    await b.pauseBrew(); // B's command was for the ended session
+    await run(1000);
+    expect([a.brew.s, b.brew.s]).toEqual([null, null]);
+  });
+
+  it('the same id from two tabs keeps both versions', async () => {
+    setup();
+    const a = await tab(), b = await tab();
+    await a.addMine({ ...recipe, id: 'mine-x', dose: 20 });
+    await b.addMine({ ...recipe, id: 'mine-x', dose: 25 });
+    const reload = await tab();
+    expect(reload.mine.list.map((r) => r.dose).sort()).toEqual([20, 25]);
+  });
+
+  it('a deletion is not undone by an older client saving its stale list', async () => {
+    setup();
+    const a = await tab();
+    await a.addMine({ ...recipe, id: 'mine-a' });
+    await a.removeMine('mine-a');
+    // An older client (localStorage only) in another tab still holds mine-a and saves its list.
+    window.dispatchEvent(Object.assign(new Event('storage'), { key: 'cc.mine', newValue: JSON.stringify({ list: [{ ...recipe, id: 'mine-a' }, { ...recipe, id: 'mine-old' }] }) }));
+    await settle();
+    expect(ids(a)).toEqual(['mine-old']);
+  });
+
+  it('a failed transaction (quota) keeps the previous data and says so', async () => {
+    setup();
+    const a = await tab();
+    await a.addMine({ ...recipe, id: 'mine-a' });
+    const real = IDBDatabase.prototype.transaction;
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...args: Parameters<typeof real>) {
+      if (args[1] === 'readwrite') throw new DOMException('full', 'QuotaExceededError');
+      return real.apply(this, args);
+    });
+    expect(await a.addMine({ ...recipe, id: 'mine-b' })).toBe(false);
+    expect(a.storage.failed).toBe(true);
+    expect(ids(a)).toEqual(['mine-a']);
+    vi.restoreAllMocks();
+  });
+
+  it('without IndexedDB the tab runs in temporary mode and never reports a save', async () => {
+    setup(null);
+    const a = await tab();
+    expect(a.storage.temporary).toBe(true);
+    expect(await a.addMine({ ...recipe, id: 'mine-a' })).toBe(false);
+    expect(ids(a)).toEqual(['mine-a']); // kept in this tab, offered for export
+  });
+
+  it('migrates cc.mine and the session once, verified, and keeps the legacy keys', async () => {
+    setup();
+    const legacy = JSON.stringify({ list: [{ ...recipe, id: 'mine-1' }, { ...recipe, id: 'mine-2' }] });
+    mem.set('cc.mine', legacy);
+    const session = { v: 1, id: 's1', recipe, status: 'paused', active: 1000, skip: 0, anchor: null, signaled: 1 };
+    mem.set('cc.swiss.v1.session', JSON.stringify(session));
+    const a = await tab();
+    expect(ids(a)).toEqual(['mine-1', 'mine-2']);
+    expect(a.brew.s?.id).toBe('s1');
+    expect(mem.get('cc.mine')).toBe(legacy);
+    await a.removeMine('mine-1');
+    const again = await tab(); // second start: the marker stops a second copy, the deletion stays
+    expect(ids(again)).toEqual(['mine-2']);
+  });
+
+  it('an interrupted migration writes nothing and runs again on the next start', async () => {
+    setup();
+    mem.set('cc.mine', JSON.stringify({ list: [{ ...recipe, id: 'mine-1' }] }));
+    const real = IDBObjectStore.prototype.put;
+    let fail = true;
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args: Parameters<typeof real>) {
+      if (fail && args[1] === 'migrated') throw new DOMException('crash', 'AbortError');
+      return real.apply(this, args);
+    });
+    const a = await tab();
+    expect(a.storage.temporary, 'not switched to IndexedDB').toBe(true);
+    expect(ids(a)).toEqual(['mine-1']); // still shown from the legacy copy
+    fail = false;
+    const b = await tab();
+    expect(b.storage.temporary).toBe(false);
+    expect(ids(b)).toEqual(['mine-1']);
+    vi.restoreAllMocks();
+  });
+
+  // ---- Review of PR 03: concurrent commands, the clock owner without Web Locks, no BroadcastChannel, the migration marker.
+  const stored = async () => { const db = (await openDb(() => {}))!; const rec = await getSession(db); db.close(); return rec; };
+  const segment = (s: Session) => { const f = frame(s.recipe, planMs(s, Date.now())); return f.done ? -1 : f.index; };
+
+  it('two Next taps for the same step, one in each tab at the same moment, move one step', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    const b = await tab();
+    same(segment(a.brew.s!), 1, 'A shows the first step');
+    same(segment(b.brew.s!), 1, 'B shows the first step');
+    a.nextBrew(); b.nextBrew(); // both issued before either transaction commits
+    await settle();
+    same(segment((await stored()).s!), 2, 'stored step after two Next taps for step 1');
+    // A tab that did not hear about the move (stale view of step 1) cannot move it again.
+    const c = await tab();
+    a.brew.s = c.brew.s && { ...c.brew.s, skip: 0, signaled: 1 }; a.brew.rev = 1;
+    a.nextBrew(); await settle();
+    same(segment((await stored()).s!), 2, 'stored step after a stale Next');
+  });
+
+  it('pause, resume, finish and end from two tabs at once each apply once', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    const b = await tab();
+    const rev0 = (await stored()).rev;
+    await Promise.all([a.pauseBrew(), b.pauseBrew()]);
+    same((await stored()).rev, rev0 + 1, 'revisions after two pauses');
+    await settle();
+    await Promise.all([a.resumeBrew(), b.resumeBrew()]);
+    same((await stored()).rev, rev0 + 2, 'revisions after two resumes');
+    await settle();
+    signals = 0;
+    // Finish on the last step: both tabs confirm at once; one end signal.
+    a.brew.s = b.brew.s = (await stored()).s;
+    a.finishBrew(); b.finishBrew(); await settle();
+    same((await stored()).s?.status, 'done', 'status after two Finish taps');
+    same(signals, 1, 'end signals');
+    a.endBrew(); b.endBrew(); await settle();
+    const end = await stored();
+    same(end.s, null, 'session after two End taps');
+    same(end.rev, rev0 + 4, 'revisions after two End taps');
+  });
+
+  it('without Web Locks one tab owns the clock, and another takes over when it closes', async () => {
+    setup(); // navigator has no locks
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    const b = await tab();
+    await run(1_000);
+    same([a.ownsClock(), b.ownsClock()].join(), 'true,false', 'owners A,B');
+    a.closeTab();
+    await run(5_000);
+    same(b.ownsClock(), true, 'B owns the clock after A closed');
+    signals = 0;
+    await run(40_000); // B alone crosses 45 s
+    same(signals, 1, 'boundary signals from B');
+  });
+
+  it('without BroadcastChannel a tab reads the change when it is shown again', async () => {
+    setup();
+    vi.stubGlobal('BroadcastChannel', undefined);
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    const b = await tab();
+    await a.pauseBrew();
+    await a.addMine({ ...recipe, id: 'mine-a' });
+    await settle();
+    same(b.brew.s?.status, 'running', 'B before it is shown again');
+    window.dispatchEvent(new Event('focus'));
+    await settle();
+    same(b.brew.s?.status, 'paused', 'B after focus');
+    same(ids(b).join(), 'mine-a', 'B recipes after focus');
+  });
+
+  it('a marker without its records (inconsistent) copies the missing ones again', async () => {
+    setup();
+    mem.set('cc.mine', JSON.stringify({ list: [{ ...recipe, id: 'mine-1' }, { ...recipe, id: 'mine-2' }] }));
+    const db = (await openDb(() => {}))!;
+    await tx(db, ['kv'], 'readwrite', async (t) => void t.objectStore('kv').put({ v: 1, recipes: 2, session: false, at: 1 }, 'migrated'));
+    db.close();
+    const a = await tab();
+    same(ids(a).join(), 'mine-1,mine-2', 'recipes after start');
+    same(a.storage.temporary, false, 'temporary mode');
+  });
+
+  it('the marker is written only after the copied records and session are read back', async () => {
+    setup();
+    mem.set('cc.mine', JSON.stringify({ list: [{ ...recipe, id: 'mine-1' }] }));
+    mem.set('cc.swiss.v1.session', JSON.stringify({ v: 1, id: 's1', recipe, status: 'paused', active: 1000, skip: 0, anchor: null, signaled: 1 }));
+    const real = IDBObjectStore.prototype.put;
+    const order: string[] = [];
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args: Parameters<typeof real>) {
+      order.push(String(args[1] ?? (args[0] as { id?: string }).id));
+      return real.apply(this, args);
+    });
+    const realGet = IDBObjectStore.prototype.getAll;
+    vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(function (this: IDBObjectStore, ...args: Parameters<typeof realGet>) {
+      order.push('verify'); return realGet.apply(this, args);
+    });
+    const a = await tab();
+    vi.restoreAllMocks();
+    same(order.indexOf('migrated') > order.indexOf('verify') && order.indexOf('verify') > order.indexOf('session'), true, `order ${order.join(' ')}`);
+    same(a.brew.s?.id, 's1', 'session after migration');
+  });
+
+  it('a migration stopped after the copy, before the marker, finishes on the next start', async () => {
+    setup();
+    mem.set('cc.mine', JSON.stringify({ list: [{ ...recipe, id: 'mine-1' }] }));
+    const db = (await openDb(() => {}))!;
+    await tx(db, ['recipes'], 'readwrite', async (t) => void t.objectStore('recipes').put({ id: 'mine-1', rev: 1, deleted: false, recipe: { ...recipe, id: 'mine-1' } }));
+    await tx(db, ['kv'], 'readwrite', async (t) => void t.objectStore('kv').put({ v: 9 }, 'migrated')); // damaged marker
+    db.close();
+    const a = await tab();
+    same(a.storage.temporary, false, 'temporary mode');
+    same(ids(a).join(), 'mine-1', 'recipes');
+    const check = (await openDb(() => {}))!;
+    const marker = await tx(check, ['kv'], 'readonly', (t) => new Promise((ok) => { const r = t.objectStore('kv').get('migrated'); r.onsuccess = () => ok(r.result); }));
+    check.close();
+    same((marker as { v?: number }).v, 1, 'marker version');
+  });
+});
+
+describe('applyCommand: what a command from a tab does to the stored session', () => {
+  const r = byId('v60-hoffmann-ultimate'), t0 = 1_000_000;
+  const s0 = begin(r, t0, 's1');
+  it('Next acts once per step, whoever sends it', () => {
+    const c = command('next', s0, 5, t0);
+    const once = applyCommand({ rev: 5, s: s0 }, c, t0)!;
+    same(stepOf(once, t0), 2, 'step after one Next');
+    same(applyCommand({ rev: 6, s: once }, c, t0), undefined, 'the same Next again');
+    same(applyCommand({ rev: 5, s: s0 }, c, t0 + 46_000), undefined, 'Next for a step the clock already crossed');
+  });
+  it('another session is never touched; End ends the shown one', () => {
+    same(applyCommand({ rev: 1, s: { ...s0, id: 's2' } }, command('end', s0, 1, t0), t0), undefined, 'End for another session');
+    same(applyCommand({ rev: 9, s: s0 }, command('end', s0, 1, t0), t0), null, 'End on a newer revision');
+  });
+  it('a command made on an older revision acts only on the step it was made for', () => {
+    const later = applyCommand({ rev: 1, s: s0 }, command('next', s0, 1, t0), t0)!; // another tab moved on
+    same(applyCommand({ rev: 2, s: later }, command('pause', s0, 1, t0), t0), undefined, 'stale Pause on another step');
+    same(applyCommand({ rev: 2, s: later }, command('pause', later, 2, t0), t0)?.status, 'paused', 'Pause on the shown step');
   });
 });

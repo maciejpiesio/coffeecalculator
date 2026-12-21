@@ -3,8 +3,10 @@
 import { methods, type Recipe } from './data';
 import type { Mode } from './brew';
 import { validRecipe } from './recipes';
-import { storageStatus } from './settings.svelte';
-import { begin, finish, next as nextStep, pause as pauseS, resume as resumeS, tick, validSession, type Session, type Signal } from './session';
+import { app, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
+import { claimClock, getSession, migrate, openDb, releaseClock, updateSession, type SessionRec } from './db';
+import { applyCommand, command, type Kind } from './commands';
+import { begin, next as nextStep, tick, validSession, type Session, type Signal } from './session';
 
 const KEY = 'cc.swiss.v1';
 const SESSION = 'cc.swiss.v1.session';
@@ -49,16 +51,21 @@ export const gear = $state({ order: read<string[] | null>(GEAR, null, v =>
 export function setGearOrder(order: string[] | null) { gear.order = order; write(GEAR, order); }
 
 // ---- Session runtime -------------------------------------------------------------------------
-const restored = read<Session | null>(SESSION, null, v => (validSession(v, validRecipe) ? v : null));
-// A wall clock that moved backwards cannot be trusted: keep the brewed time, pause and say so.
-const clockBack = restored?.status === 'running' && restored.anchor! > Date.now();
+// One session for all tabs, stored in IndexedDB with a revision. Commands are applied to the stored session inside
+// their transaction (never this tab's memory), so a stale tab cannot rewind or revive it; each carries the session id,
+// revision and step the tab showed (commands.ts), so a repeated or late command does nothing. Other tabs hear about changes on a BroadcastChannel and read again;
+// without one they read again on focus, pageshow and visibility.
+const legacySession = read<Session | null>(SESSION, null, v => (validSession(v, validRecipe) ? v : null));
 export const brew = $state({
-  s: clockBack ? { ...restored!, status: 'paused' as const, anchor: null } : restored,
+  s: null as Session | null,
+  rev: 0,
   now: Date.now(),
   visible: false,
-  recovered: clockBack,
+  recovered: false,
   announce: ''
 });
+let db: IDBDatabase | null = null;
+let channel: BroadcastChannel | null = null;
 let audio: AudioContext | null = null;
 function sound(kind: Exclude<Signal, null>) {
   try { navigator.vibrate?.(kind === 'end' ? [200, 100, 200] : 200); } catch { /* no vibration */ }
@@ -75,36 +82,110 @@ function unlockAudio() { // only from a user gesture
   if (audio) return;
   try { audio = new AudioContext(); } catch { audio = null; }
 }
-function set(s: Session | null) { brew.s = s; brew.now = Date.now(); write(SESSION, s); }
+const notify = (kind: 'session' | 'recipes') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
 
-export function startBrew(recipe: Recipe, last: Last) {
-  if (brew.s && brew.s.status !== 'done') return false; // never two clocks
+function show(rec: SessionRec) {
+  if (rec.rev < brew.rev) return; // an older read finished late
+  brew.s = rec.s; brew.rev = rec.rev; brew.now = Date.now();
+  syncTicker(); void syncLock();
+}
+async function refreshSession() {
+  if (!db) return;
+  try { show(await getSession(db)); } catch { storageStatus.failed = true; }
+}
+/** Runs a command on the stored session. Temporary mode applies it to this tab's memory only. */
+async function apply(fn: (cur: Session | null, rev: number) => Session | null | undefined): Promise<boolean> {
+  if (!db) {
+    const next = fn(brew.s, brew.rev);
+    if (next === undefined) return false;
+    show({ rev: brew.rev + 1, s: next });
+    return true;
+  }
+  try {
+    const { rec, changed } = await updateSession(db, fn);
+    show(rec);
+    if (changed) notify('session');
+    return changed;
+  } catch { storageStatus.failed = true; return false; }
+}
+/** A command for the session, revision and step this tab shows (commands.ts). */
+function send(kind: Kind): Promise<boolean> {
+  if (!brew.s) return Promise.resolve(false);
+  const c = command(kind, brew.s, brew.rev, Date.now());
+  return apply((cur, rev) => applyCommand({ rev, s: cur }, c, Date.now()));
+}
+
+export async function startBrew(recipe: Recipe, last: Last) {
   unlockAudio();
-  set(begin(recipe, Date.now(), crypto.randomUUID()));
+  const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : begin(recipe, Date.now(), crypto.randomUUID()))); // never two clocks
+  brew.visible = true;
+  if (!started) return false;
   swiss.last = last;
   persist();
-  brew.visible = true;
   brew.announce = '';
   sound('step');
   return true;
 }
-export function pauseBrew() { if (brew.s) set(pauseS(brew.s, Date.now())); }
-export function resumeBrew() { if (brew.s) { unlockAudio(); set(resumeS(brew.s, Date.now())); } }
+export function pauseBrew() { return send('pause'); }
+export function resumeBrew() { unlockAudio(); return send('resume'); }
 /** Returns true when the plan is on its last segment and finishing needs confirmation. */
 export function nextBrew(): boolean {
   if (!brew.s) return false;
-  const r = nextStep(brew.s, Date.now());
-  if (r.confirm) return true;
-  set(r.s);
-  if (r.signal) sound(r.signal);
+  if (nextStep(brew.s, Date.now()).confirm) return true;
+  void send('next').then(changed => { if (changed) sound('step'); });
   return false;
 }
-export function finishBrew() { if (brew.s) { set(finish(brew.s, Date.now())); sound('end'); } }
-export function endBrew() { set(null); brew.visible = false; brew.recovered = false; void audio?.close().catch(() => {}); audio = null; }
+export function finishBrew() { void send('finish').then(changed => { if (changed) sound('end'); }); }
+export function endBrew() {
+  void send('end');
+  brew.visible = false; brew.recovered = false; void audio?.close().catch(() => {}); audio = null;
+}
+
+// Signals: one tab owns the clock, by a lease in IndexedDB (db.ts claimClock; no Web Locks needed). The owner renews it
+// every second; when it closes or sleeps the lease runs out and another tab takes it, and the tab the user looks at
+// takes it at once. The owner advances the stored session in a transaction that compares the stored signal index, so a
+// boundary sounds once even while two tabs briefly both think they own it. A tab that was asleep or just took over moves
+// the index silently: no backlog of missed signals.
+const tabId = globalThis.crypto?.randomUUID?.() ?? String(Math.random());
+let owner = false;
+let claimedAt = 0;
+async function claim(steal: boolean) {
+  if (!db) { owner = true; return; } // temporary mode: this tab only
+  claimedAt = Date.now();
+  try { owner = await claimClock(db, tabId, Date.now(), steal); } catch { owner = false; }
+}
+/** Tests and diagnostics: whether this tab runs the clock. */
+export const ownsClock = () => owner;
+let timer: ReturnType<typeof setInterval> | null = null;
+let lastStep = 0;
+let busy = false;
+function syncTicker() {
+  const run = brew.s?.status === 'running';
+  if (run && !timer) { lastStep = Date.now(); timer = setInterval(step, 250); }
+  if (!run && timer) { clearInterval(timer); timer = null; }
+}
+function step() {
+  const now = Date.now();
+  const awake = now - lastStep < 2500; // false after sleep or a throttled background tab
+  lastStep = now;
+  brew.now = now;
+  if (now - claimedAt >= 1000) void claim(false); // renew, or take an expired lease
+  const s = brew.s;
+  if (!s || s.status !== 'running' || !owner || busy || tick(s, now).s === s) return;
+  busy = true;
+  let signal: Signal = null;
+  void apply(cur => {
+    if (!cur || cur.id !== s.id) return undefined;
+    const r = tick(cur, Date.now());
+    signal = r.signal;
+    return r.s === cur ? undefined : r.s;
+  }).then(changed => { if (changed && signal && awake) sound(signal); }).finally(() => { busy = false; });
+}
 
 let lock: WakeLockSentinel | null = null;
 let wanted = false;
 async function syncLock() {
+  if (typeof document === 'undefined') return;
   wanted = !!brew.s && brew.s.status === 'running' && brew.visible && document.visibilityState === 'visible';
   if (!wanted) { const l = lock; lock = null; await l?.release().catch(() => {}); return; }
   if (lock) return;
@@ -113,25 +194,49 @@ async function syncLock() {
   lock = l ?? null;
 }
 
-function step() {
-  if (!brew.s) return;
-  brew.now = Date.now();
-  const r = tick(brew.s, brew.now);
-  if (r.s !== brew.s) set(r.s);
-  if (r.signal) sound(r.signal);
-}
-$effect.root(() => {
-  $effect(() => {
-    if (brew.s?.status !== 'running') return;
-    // Text needs 4 updates a second; the arc is redrawn only while the session view is visible.
-    const id = setInterval(step, 250);
-    return () => clearInterval(id);
-  });
-  $effect(() => { void brew.s?.status; void brew.visible; void syncLock(); });
-  $effect(() => {
-    const wake = () => { step(); void syncLock(); };
+/**
+ * Opens IndexedDB, migrates the localStorage data once (verified, legacy keys kept), loads recipes and the session,
+ * and wires the cross-tab updates. Without IndexedDB the app runs in temporary mode: the layout says so and offers export.
+ */
+export async function initStorage() {
+  db = await openDb(() => { storageStatus.reload = true; db = null; });
+  if (db) {
+    try { if (!(await migrate(db, { recipes: legacyMine, session: legacySession }, Date.now()))) db = null; }
+    catch { db = null; }
+  }
+  if (!db) storageStatus.temporary = true;
+  channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dial');
+  channel?.addEventListener('message', e => { if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); });
+  useRecipeDb(db, () => notify('recipes'));
+  if (db) { await refreshMine(); await refreshSession(); }
+  else {
+    mine.list = [...legacyMine];
+    show({ rev: 1, s: legacySession });
+  }
+  // A wall clock that moved backwards cannot be trusted: keep the brewed time, pause and say so.
+  const now = Date.now();
+  brew.recovered = await apply(cur => (cur?.status === 'running' && cur.anchor! > now ? { ...cur, status: 'paused', anchor: null } : undefined));
+  await claim(false);
+  if (typeof window !== 'undefined') {
+    const wake = () => {
+      if (document.visibilityState === 'visible' && !owner) void claim(true);
+      void refreshSession(); void refreshMine(); step(); void syncLock();
+    };
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);
-    return () => { document.removeEventListener('visibilitychange', wake); window.removeEventListener('pageshow', wake); };
-  });
-});
+    window.addEventListener('focus', wake);
+    window.addEventListener('pagehide', () => { if (db && owner) void releaseClock(db, tabId); owner = false; });
+    // An older client (localStorage only) still open in another tab: merge recipes it saves, never drop them.
+    window.addEventListener('storage', e => {
+      if (e.key !== 'cc.mine' || !e.newValue) return;
+      try { void mergeLegacyMine((JSON.parse(e.newValue).list ?? []).filter(validRecipe)); } catch { /* ignore */ }
+    });
+  }
+  app.ready = true;
+}
+/** Tests: forget this tab's channel and timer, as closing a tab does. */
+export function closeTab() {
+  channel?.close(); channel = null; if (timer) clearInterval(timer); timer = null;
+  if (db && owner) void releaseClock(db, tabId); // a closing transaction still commits before close
+  owner = false; db?.close();
+}

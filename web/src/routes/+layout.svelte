@@ -4,10 +4,12 @@
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { pushState } from '$app/navigation';
-  import { settings, storageStatus } from '#lib/settings.svelte.ts';
+  import { app, settings, storageStatus } from '#lib/settings.svelte.ts';
   import { tr, type Key } from '#lib/i18n.ts';
   import { refreshCommunity } from '#lib/community.svelte.ts';
-  import { brew } from '#lib/swiss.svelte.ts';
+  import { brew, initStorage } from '#lib/swiss.svelte.ts';
+  // Opens IndexedDB and migrates once; routes render after, so a saved recipe opened by link is found.
+  void initStorage();
   import { planMs } from '#lib/session.ts';
   import { fmtClock } from '#lib/units.ts';
   import Icon, { type IconName } from '#lib/Icon.svelte';
@@ -71,7 +73,9 @@
         <Icon name="chevron" />
       </button>
     {/if}
-    {@render children()}
+    {#if storageStatus.temporary}<p role="alert" class="alert">{L === 'pl' ? 'Tryb tymczasowy: ta przeglądarka nie pozwala zapisać danych. Zmiany znikną po zamknięciu karty. ' : 'Temporary mode: this browser does not let the app store data. Changes are lost when the tab closes. '}<a href={resolve('/mine')}>{L === 'pl' ? 'Eksportuj przepisy' : 'Export recipes'}</a></p>{/if}
+    {#if storageStatus.reload}<p role="alert" class="alert">{L === 'pl' ? 'Nowsza wersja Dial działa w innej karcie. Odśwież tę kartę, zanim coś zmienisz.' : 'A newer version of Dial is open in another tab. Reload this tab before changing anything.'} <button onclick={() => location.reload()}>{L === 'pl' ? 'Odśwież' : 'Reload'}</button></p>{/if}
+    {#if app.ready}{@render children()}{/if}
   </main>
 </div>
 {#if brew.visible && brew.s}<SessionView />{/if}
