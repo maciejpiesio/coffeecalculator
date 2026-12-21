@@ -101,3 +101,8 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
+
+// AUDIT_SHOW=1 runs known audit bugs plainly (AuditTest). It must be a task input, or Gradle reuses a green result.
+tasks.withType<Test>().configureEach {
+    inputs.property("auditShow", providers.environmentVariable("AUDIT_SHOW").orElse(""))
+}

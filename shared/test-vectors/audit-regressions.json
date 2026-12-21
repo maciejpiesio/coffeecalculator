@@ -1,7 +1,7 @@
 {
   "_doc": [
     "Regressions from the 2026-12-20 audit (docs/Dial-Roadmap, PR 01). Both clients run every case.",
-    "known: the bug still reproduces on the current code, so the test asserts that it fails (vitest it.fails, Kotlin knownBug). The fix PR removes 'known' and the case must then pass as written.",
+    "known: the bug still reproduces on the current code. The value is the exact failure it gives ('label: expected X to be Y', the same text in both clients; community.known has one per test). Only that failure passes: a pass or any other failure fails the test. AUDIT_SHOW=1 runs known cases plainly. The fix PR removes 'known' and the case must then pass as written.",
     "Pipeline 'saveReopen' is planBrew, which the recipe screen uses: preview = brewCup(base, mode, value, ratio ?? exact recipe ratio, method absorption); accepted = planBrew(...).ok; copy = planBrew(...).recipe; reopened = brewCup(copy, dose, copy.dose, copy.water / copy.dose, absorption).",
     "Pipeline 'ratioRestore' is the Recent round trip: typed text counts once the field is edited (ratioInUse), Last keeps ratioToKeep, reopening uses the kept number untouched.",
     "tolerance: absolute grams allowed between expected and actual; 0 means exact."
@@ -73,7 +73,12 @@
     }
   ],
   "community": {
-    "known": true,
+    "known": {
+      "web-fields": "recipes that lose a field: expected 57 to be 0",
+      "web-cup": "coldbrew-concentrate cup: expected 550 to be 1100",
+      "web-steps": "switch-kasuya-hybrid step fields lost: expected tempC,valve to be ",
+      "android-link": "parameters missing from the link: expected 41 to be 0"
+    },
     "reason": "A04: suggest link → issue form → toRecipe must keep every recipe field except id and trust (verified, verification). Audit: 32 of 57 catalog recipes lost parameters, 5 changed the cup mass.",
     "cupMass": { "coldbrew-concentrate": 1100, "aeropress-hedrick-different": 140, "aeropress-wac-2019": 180, "oxo-soupacano": 172, "aeropress-wac-2017": 270 }
   }
