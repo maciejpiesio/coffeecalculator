@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/methods.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Catalog (shared/data/methods.json)",
+  "type": "object",
+  "properties": {
+    "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } },
+    "methods": { "type": "array", "items": { "$ref": "#/$defs/method" } },
+    "recipes": { "type": "array", "items": { "$ref": "recipe.schema.json" } }
+  },
+  "required": ["groups", "methods", "recipes"],
+  "additionalProperties": false,
+  "$defs": {
+    "group": {
+      "type": "object",
+      "properties": { "id": { "$ref": "common.schema.json#/$defs/id" }, "name": { "$ref": "common.schema.json#/$defs/text" } },
+      "required": ["id", "name"],
+      "additionalProperties": false
+    },
+    "method": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "group": { "$ref": "common.schema.json#/$defs/id" },
+        "name": { "$ref": "common.schema.json#/$defs/text" },
+        "icon": { "description": "SVG path data: M/L/H/V/Z only, drawn with stroke 1.6.", "type": "string", "pattern": "^[MLHVZmlhvz0-9.,\\s-]+$" },
+        "absorption": { "description": "Grams of water one gram of grounds keeps.", "type": "number", "minimum": 0 },
+        "yieldBased": { "description": "Espresso: water means the yield in the cup and absorption is 0.", "type": "boolean" }
+      },
+      "required": ["id", "group", "name", "icon", "absorption"],
+      "additionalProperties": false
+    }
+  }
+}

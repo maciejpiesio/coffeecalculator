@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/water.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Water (shared/data/water.json)",
+  "description": "GH and KH in ppm as CaCO3. Concentrates are 1000 ppm: 1 g of concentrate per 1 L of finished water adds 1 ppm.",
+  "type": "object",
+  "properties": {
+    "_note": { "type": "string" },
+    "molarMass": { "description": "g/mol.", "type": "object", "properties": { "NaHCO3": { "type": "number" }, "MgSO4_7H2O": { "type": "number" }, "CaCO3": { "type": "number" } }, "required": ["NaHCO3", "MgSO4_7H2O", "CaCO3"], "additionalProperties": false },
+    "concentrates": { "type": "object", "properties": { "buffer": { "$ref": "#/$defs/concentrate" }, "hardness": { "$ref": "#/$defs/concentrate" } }, "required": ["buffer", "hardness"], "additionalProperties": false },
+    "recipes": { "type": "array", "items": { "$ref": "#/$defs/recipe" } }
+  },
+  "required": ["molarMass", "concentrates", "recipes"],
+  "additionalProperties": false,
+  "$defs": {
+    "concentrate": {
+      "type": "object",
+      "properties": { "salt": { "type": "string", "enum": ["NaHCO3", "MgSO4_7H2O"] }, "name": { "$ref": "common.schema.json#/$defs/text" }, "ppm": { "type": "number", "exclusiveMinimum": 0 } },
+      "required": ["salt", "name", "ppm"],
+      "additionalProperties": false
+    },
+    "recipe": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "name": { "type": "string" },
+        "gh": { "type": "number", "minimum": 0 },
+        "kh": { "type": "number", "minimum": 0 },
+        "verified": { "type": "boolean" },
+        "note": { "$ref": "common.schema.json#/$defs/text" },
+        "source": { "type": "object", "properties": { "author": { "type": "string" }, "url": { "type": "string" } }, "required": ["author", "url"], "additionalProperties": false }
+      },
+      "required": ["id", "name", "gh", "kh", "verified", "note", "source"],
+      "additionalProperties": false
+    }
+  }
+}

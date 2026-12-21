@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/wear.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Wear OS Data Layer messages",
+  "description": "DataItems as key → value maps. The phone renders the text, so the watch has no domain logic. Messages /dial/pause and /dial/resume carry no data; /dial/apk/<code>/<size>/<sha256> is a ChannelClient stream of the watch APK.",
+  "$defs": {
+    "session": {
+      "description": "DataItem /dial/session, put by the phone.",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["none", "running", "paused", "done"] },
+        "title": { "type": "string" },
+        "step": { "description": "Segment index / count, e.g. 2/5.", "type": "string" },
+        "target": { "description": "Rendered target in the phone's language and units.", "type": "string" },
+        "stepEnd": { "description": "Wall-clock ms when the step ends, while running; else 0.", "type": "integer" },
+        "stepLeft": { "description": "ms left in the step, while paused; else 0.", "type": "integer" },
+        "stepLen": { "description": "Step length in ms.", "type": "integer" },
+        "seq": { "description": "Wall-clock ms of the put: equal maps are not re-delivered.", "type": "integer" }
+      },
+      "required": ["status", "title", "step", "target", "stepEnd", "stepLeft", "stepLen", "seq"],
+      "additionalProperties": false
+    },
+    "watch": {
+      "description": "DataItem /dial/watch, put by the watch.",
+      "type": "object",
+      "properties": {
+        "versionCode": { "type": "integer" },
+        "versionName": { "type": "string" },
+        "canInstall": { "type": "boolean" }
+      },
+      "required": ["versionCode", "versionName", "canInstall"],
+      "additionalProperties": false
+    }
+  }
+}
