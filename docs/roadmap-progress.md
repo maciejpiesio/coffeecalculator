@@ -4,19 +4,21 @@ Baza: `e358f1a25293e63f3ae591c2482356c38e06a997` (main po PR #8, 20.12.2026).
 Środowisko: Node v26.10.0, OpenJDK 17.0.20.1, Gradle 9.7.1 (wrapper), Android SDK 36 / 37.1, build-tools 37.0.0.
 Merge i release wyłącznie po decyzji właściciela.
 
-| Etap | Status | Gałąź | PR | SHA |
+| Etap | Status | Gałąź | PR | Baza PR |
 |---|---|---|---|---|
-| PR 01 Testy odtwarzające błędy | gotowy do przeglądu | test/audit-regressions | [#9](https://github.com/maciejpiesio/coffeecalculator/pull/9) | 85a0275 |
-| PR 02 Jeden wynik obliczeń | gotowy do przeglądu (na PR 01) | fix/brew-consistency | (link po utworzeniu) | (po commicie) |
-| PR 03 Dane i timer w wielu kartach | nie rozpoczęty | fix/pwa-storage-session | | |
-| PR 04 Community bez utraty parametrów | nie rozpoczęty | fix/community-roundtrip | | |
-| PR 05–17 | nie rozpoczęte | | | |
+| PR 01 Testy odtwarzające błędy | poprawki po review gotowe | test/audit-regressions | [#9](https://github.com/maciejpiesio/coffeecalculator/pull/9) | main |
+| PR 02 Jeden wynik obliczeń | poprawki po review gotowe | fix/brew-consistency | [#10](https://github.com/maciejpiesio/coffeecalculator/pull/10) | #9 |
+| PR 03 Dane i timer w wielu kartach | poprawki po review gotowe | fix/pwa-storage-session | [#11](https://github.com/maciejpiesio/coffeecalculator/pull/11) | #9 |
+| PR 04 Community bez utraty parametrów | poprawki po review gotowe | fix/community-roundtrip | [#12](https://github.com/maciejpiesio/coffeecalculator/pull/12) | #10 |
+| PR 05–17 | wstrzymane do decyzji właściciela po review P0 | | | |
+
+Kolejność integracji: #9, #10, #12, #11 (sprawdzona lokalnie, sekcja „Integracja” niżej).
 
 ## PR 01 • Testy odtwarzające błędy
 
 **Zakres.** `shared/test-vectors/audit-regressions.json` (wejście, oczekiwanie, tolerancja, powód), `web/src/lib/audit.test.ts`, `android/app/src/test/java/app/coffeecalc/AuditTest.kt`. Bez zmian w kodzie aplikacji.
 
-**Różnica wobec planu (udokumentowana).** Plan każe przenieść czerwony test do pierwszego commitu poprawki, jeśli blokuje merge. Zamiast tego przypadek ma flagę `known`: web uruchamia go jako `it.fails`, Kotlin przez `assertThrows(AssertionError)`. CI zostaje zielone, a błąd jest udowodniony; gdy ktoś naprawi błąd bez zdjęcia flagi, test sam zrobi się czerwony. PR z poprawką usuwa `known` i te same asercje muszą przejść. `AUDIT_SHOW=1` uruchamia przypadki wprost i wypisuje rzeczywisty błąd (sprawdzone: każdy znany przypadek pada na zamierzonej asercji, w obu klientach identycznie).
+**Różnica wobec planu (udokumentowana).** Plan każe przenieść czerwony test do pierwszego commitu poprawki, jeśli blokuje merge. Zamiast tego przypadek ma flagę `known` z dokładnym komunikatem błędu, który ma dać (do review: `it.fails` / `assertThrows`; zob. „Poprawki po review”). CI zostaje zielone, a błąd jest udowodniony; gdy ktoś naprawi błąd bez zdjęcia flagi, test sam zrobi się czerwony. PR z poprawką usuwa `known` i te same asercje muszą przejść. `AUDIT_SHOW=1` uruchamia przypadki wprost i wypisuje rzeczywisty błąd (sprawdzone: każdy znany przypadek pada na zamierzonej asercji, w obu klientach identycznie).
 
 **Wynik na bazie (przed poprawkami).**
 
@@ -62,3 +64,86 @@ Brak testu na fizycznym telefonie.
 **Migracja i rollback.** Brak migracji danych. Kopie zapisane przed zmianą (np. WAC 120 g z targetYield 60) otwierają się po staremu jako własne przepisy (180 g), bo ich `targetYield` jest częścią zapisanych danych. Powrót do poprzedniej wersji klienta nie wymaga działań; nowe kopie są poprawnymi przepisami w tym samym formacie.
 
 **Następny krok.** PR 03 (fix/pwa-storage-session) i PR 04 (fix/community-roundtrip).
+
+## PR 03 • Ochrona danych i jeden timer w wielu kartach (web)
+
+**Zakres.** Nowy `web/src/lib/db.ts` (IndexedDB `dial`: `recipes` z rewizją i nagrobkiem, `kv` z sesją z rewizją i znacznikiem migracji). `settings.svelte.ts`: `addMine`, `removeMine`, `mergeLegacyMine`, `refreshMine` zamiast zapisu całej listy. `swiss.svelte.ts`: polecenia sesji jako transakcje na zapisanym stanie z id sesji, `initStorage()`, BroadcastChannel, Web Locks, CAS na `signaled`, ciche nadrabianie po uśpieniu. `+layout.svelte`: render tras po `initStorage`, baner trybu tymczasowego z eksportem, baner „odśwież” przy nowszej wersji. Dev dependency `fake-indexeddb` (Apache-2.0) tylko do testów.
+
+**Różnice wobec planu.** Bez Web Locks wyłączność zapewnia transakcja porównująca `signaled` i rewizję (zamiast osobnej dzierżawy z generacją); efekt ten sam: jedna karta wygrywa, sygnał raz. Konflikt tego samego id rozwiązany przez zachowanie obu wersji (druga pod nowym id); ręcznego wyboru nie ma, bo nie ma jeszcze edycji przepisów (PR 13). Preferencje (`cc.settings`, ulubione, kolejność, ostatnia konfiguracja) zostają w localStorage zgodnie z planem.
+
+**Wynik.** A05: dwa zapisy z dwóch kart → oba zostają, druga karta dostaje zmianę; jedna sesja w dwóch kartach → 1 sygnał; pauza w A, wznowienie w B → A pokazuje działającą sesję, jej tap nie cofa czasu. Dodatkowo: równoczesny start → jedna sesja; Koniec w A nie jest cofany przez B; to samo id z dwóch kart → obie wersje; nagrobek nie wraca po zapisie starego klienta; błąd transakcji (QuotaExceeded) → dane bez zmian i komunikat; brak IndexedDB → tryb tymczasowy, `addMine` nie zgłasza zapisu; migracja raz, zweryfikowana, klucze legacy zostają; przerwana migracja nic nie zapisuje i rusza ponownie.
+Vitest: 151 passed + 9 expected fail (A01–A03 do PR 02, A04 do PR 04), svelte-check 0, build OK.
+Headless Chrome, dwie prawdziwe karty (build pod /coffeecalculator/): dwa równoczesne zapisy → oba na liście; start w A → B pokazuje sesję; pauza w A → B „Paused 0:30”; wznowienie w B → A działa; granica 45 s → sygnały A=1, B=0.
+
+**Ograniczenia.** Odświeżenie offline i instalacja N → N+1 nie są testowane tutaj (PR 06, Playwright). Brak testu na fizycznym telefonie. GitHub Pages i własna domena mają osobne magazyny (osobne origin).
+
+**Migracja i rollback.** Pierwszy start nowej wersji kopiuje `cc.mine` i sesję do IndexedDB; klucze localStorage zostają nietknięte. Powrót do starszego klienta: zobaczy dane z chwili migracji (`cc.mine` sprzed zmian w nowej wersji); przepisy dodane później w nowej wersji będą tylko w IndexedDB. Ponowne wdrożenie nowej wersji odczyta IndexedDB i dołączy przepisy zapisane w międzyczasie przez starego klienta (zdarzenie `storage` działa tylko przy równoczesnych kartach; przepisy starego klienta z okresu rollbacku trzeba wtedy zaimportować z eksportu).
+
+## PR 04 • Community bez utraty parametrów
+
+**Zakres.** Formularz `.github/ISSUE_TEMPLATE/recipe.yml`: nowe pole `recipe_json` („Recipe data (JSON)”), stare pola bez zmian. `community.ts` / `Community.kt`: `recipePayload` (`{ v: 1, recipe }` bez id i zaufania), `suggestLink` z budżetem 8000 znaków i kopiowaniem danych do wklejenia, gdy link byłby za długi. `scripts/community/issue-to-recipe.mjs`: odczyt JSON z walidacją każdego pola (błąd wskazuje ścieżkę), wymóg zgodności widocznych pól z JSON, stare zgłoszenia czytane jak dotąd. `Recipe.submittedBy` (oba modele) oddziela zgłaszającego od autora przepisu; `verified` zawsze false, `verification` pomijane.
+
+**Wynik.** A04: 0/57 przepisów traci pola po linku (przed: 32/57, maxWater 31, bypass 5, kroki 4, maxDose 3, minDose 2, targetYield 2, source.title 57). Masy po linku: cold brew 1100, Different 140, WAC 2019 180, Soupacano 172, WAC 2017 270. Switch z temperaturą i zaworem oraz V60 z czasem nalewania bez zmian. Linki z Androida (57/57) przechodzą bezstratnie przez parser JS (sprawdzenie jednorazowe; w CI każdy klient sprawdza swój ładunek). Najdłuższy link w katalogu: 2675 znaków.
+Nowe testy: autor ≠ zgłaszający, `verified: true` w zgłoszeniu ignorowane; błędny JSON, nieznane pole, zły zawór → czytelny błąd; pola niezgodne z JSON → błąd; stary formularz bez JSON działa; przepis za długi na link nie jest obcinany.
+Vitest 210 passed + 3 expected fail (A05 → PR 03), svelte-check 0, build OK. Android 33 testy, assembleDebug/Release, lintDebug OK. Żadnych prawdziwych zgłoszeń nie wysłano.
+
+**Ograniczenia.** Workflow bota nie był uruchomiony na GitHubie (zmiana tylko w skrypcie, który testy uruchamiają lokalnie). Brak testu na urządzeniu.
+
+**Migracja i rollback.** Brak. Istniejące wpisy community bez `submittedBy` są poprawne. Stary bot zignorowałby pole `recipe_json` i czytał widoczne pola jak przed zmianą.
+
+## Poprawki po niezależnym review (21.12.2026)
+
+Review właściciela wstrzymało kolejne etapy. Poprawki weszły do istniejących gałęzi i PR-ów (bez nowych PR). Każdy problem najpierw dostał test, który go odtwarzał; wynik „przed” to ten test na kodzie sprzed poprawki.
+
+### PR 01 (#9): mechanizm znanych błędów
+
+| Problem | Przed | Po |
+|---|---|---|
+| `AUDIT_SHOW=1` w Kotlinie | błąd połykany (`runCatching`), a Gradle brał wynik z cache: 0 porażek | błąd przechodzi wprost; `AUDIT_SHOW` jest wejściem zadania testowego; 4 porażki z tymi samymi komunikatami co web |
+| Oczekiwana porażka | `it.fails` przyjmował dowolny błąd (sprawdzone: `TypeError` przechodził jako „expected fail”) | `known` to dokładny komunikat („saved targetYield: expected 60 to be 80”), identyczny w obu klientach; inny błąd lub zaliczenie kończy test na czerwono; autotesty mechanizmu w obu klientach |
+
+### PR 02 (#10): obliczenia
+
+| Problem | Przed | Po |
+|---|---|---|
+| Przełączanie Kawa/Woda/Napój bez edycji | OXO Soupacano 15,6 g → 15,7 g (napój 122 zamiast 123); iced Hedrick 15,2 g → 15,3 g / 184 g; WAC 2017 17,4 g → 17,5 g | stan ekranu `Entry`: pole ostatnio edytowane i jego dokładne gramy; segment zmienia tylko pole pokazywane; 6 przełączeń daje identyczny przepis (web, Kotlin, Chrome) |
+| V60 Ultimate 15 g, 1:2,01 | 30 g wody, 0 g napoju, `ok: true` | odrzucone: `planBrew` wymaga `round(woda − dawka × retencja) > 0` przed bypassem i lodem; test na całym katalogu (57 przepisów × 3 dawki × 5 proporcji tuż nad retencją); przed poprawką nowe testy PR 02 dały 52 porażki |
+| Zgodność | | te same wektory (`modeSwitch`, `zero-cup`) i funkcje (`showField`, `setField`, `fieldValue`) w TS i Kotlinie |
+
+Zmiana zachowania: edycja proporcji trzyma pole ostatnio edytowane (nie pole tylko pokazane). `Last` zapisuje to pole i jego dokładną wartość.
+
+### PR 03 (#11): wiele kart (web)
+
+| Problem | Przed | Po |
+|---|---|---|
+| Dwa Next dla tego samego kroku (dwie karty naraz) | krok 3 (dwa przesunięcia) | krok 2; komendy niosą `sessionId`, `expectedRevision`, `expectedStep` i są stosowane w transakcji (`commands.ts`) |
+| Pauza/wznowienie/koniec/End z dwóch kart naraz | już idempotentne (status) | potwierdzone testem: po jednej rewizji, jeden sygnał końca |
+| Znacznik migracji | zapisywany w tej samej transakcji co kopia, przed weryfikacją; znacznik bez rekordów (niespójny) gubił przepisy; uszkodzony znacznik `{v:9}` uznany za ukończony | kopia → odczyt rekordów i sesji → znacznik w osobnej transakcji; niespójny lub uszkodzony znacznik uruchamia kopię ponownie |
+| Właściciel zegara bez Web Locks | każda karta była właścicielem (`ownsClock` brak) | dzierżawa w IndexedDB (3 s, odnawiana co 1 s, przejmowana od razu przez kartę widoczną, zwalniana przy zamknięciu); po zamknięciu A karta B przejmuje zegar i daje 1 sygnał na granicy |
+| Brak BroadcastChannel | | test: karta B czyta pauzę i przepisy po `focus` |
+| Prawdziwa współbieżność | | vitest: dwie instancje modułów na wspólnym IndexedDB, komendy wysłane przed zatwierdzeniem którejkolwiek; Chrome headless, dwie prawdziwe karty: Next w A i B naraz → rewizja 2, sygnał 2 (jeden krok); pauza z obu → jedna rewizja; bez BroadcastChannel B pokazuje pauzę po focusie; po zamknięciu A dzierżawę ma B |
+
+### PR 04 (#12): community
+
+| Problem | Przed | Po |
+|---|---|---|
+| Link awaryjny ponad `LINK_BUDGET` | 16196 znaków (450 × „ł” i 450 × „x” w każdym kroku); 25760 przy długiej nazwie | bez danych JSON link pomija najdłuższe pola opcjonalne, aż się zmieści: 309 i 1558 znaków; puste pole bot czyta z wklejonych danych; pole Steps w formularzu jest opcjonalne |
+| Odmowa schowka | błąd połykany, użytkownik bez danych | `copyText` zwraca false; web: komunikat, pole z JSON do zaznaczenia, „Pobierz JSON”; Android: komunikat, zaznaczalny tekst, „Zapisz JSON” (SAF) |
+| Teksty kroków z `//`, `|`, nową linią, NBSP, polskimi znakami | bot dzielił po `//`, więc dane i pola widoczne „nie zgadzały się” | link zwija białe znaki; bot porównuje każdy krok z `pl // en` w całości; wektor `community-links.json` (separatory, polskie znaki, emoji, `### `, `_No response_`) przechodzi przez bota bez błędów |
+| Zgodność Android/Web | Kotlin kodował spację jako `%20`, web jako `+` (różne długości); Kotlin `\s` pomijał NBSP | oba `%20` i białe znaki JavaScriptu; Kotlin porównuje swój link z tymi samymi oczekiwanymi parametrami co web (także długość linku bez danych) |
+
+### Integracja (lokalnie, gałąź `integration/p0-review`, niewypchnięta)
+
+Kolejność: #9 → #10 → #12 → #11. #9, #10 i #12 scaliły się bez konfliktów (po wcześniejszym scaleniu poprawek w gałęziach). #11 dał konflikty w `web/src/routes/recipe/+page.svelte` (importy: `Entry` z #10, `addMine` z #11), `web/src/lib/audit.test.ts` (importy) i w tym pliku; rozwiązane. Ten plik ma tę samą treść na wszystkich czterech gałęziach, więc przy scalaniu nie da konfliktu.
+
+| Sprawdzenie | Wynik |
+|---|---|
+| Web `npm test` | 302 passed (3 pliki) |
+| Web `AUDIT_SHOW=1` audyt | 171 passed: nie został żaden znany błąd |
+| `npm run check` | 0 błędów, 0 ostrzeżeń |
+| Build `BASE_PATH=/coffeecalculator` | OK |
+| Android `testDebugUnitTest` | 37 testów, 0 porażek; z `AUDIT_SHOW=1` też zielone |
+| Android `assembleDebug assembleRelease lintDebug` | OK |
+| Chrome headless, build zintegrowany | Soupacano 15,6 g: 6 przełączeń, kawa 15,6 g, woda 57 g, napój 123 g; długi przepis: link 216 znaków, odmowa schowka → komunikat, 3017 znaków JSON w polu, przycisk pobrania |
+
+**Nie sprawdzone:** fizyczny telefon (Android i przeglądarka mobilna), bot na GitHubie (żadne zgłoszenie nie zostało wysłane), prefill formularza GitHub z `%20` i długimi polami, offline/N+1 (PR 06). Zapis pliku przez SAF na Androidzie zbudowany, nieuruchomiony na urządzeniu.
