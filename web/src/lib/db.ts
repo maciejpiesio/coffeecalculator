@@ -46,22 +46,33 @@ export function tx<T>(db: IDBDatabase, stores: string[], mode: IDBTransactionMod
   });
 }
 
+const validMarker = (m: any): m is Migration => !!m && m.v === 1 && Number.isInteger(m.recipes) && typeof m.session === 'boolean';
+
 /**
- * Copies the legacy localStorage data in one transaction, writes the marker in the same one and checks the count after.
- * An interrupted run writes nothing (the transaction aborts) and runs again on the next start; ids already there are kept.
- * The legacy keys are not removed in this release.
+ * Copies the legacy localStorage data, reads it back, and only then writes the marker:
+ * 1. one transaction copies the recipes and the session; ids and a session already there are kept (a rerun is a no-op);
+ * 2. a read checks that every legacy recipe has a record (a tombstone counts: the user deleted it later) and that a
+ *    legacy session has a stored record;
+ * 3. the marker is written in its own transaction.
+ * A run stopped anywhere leaves no marker and runs again on the next start. A marker whose records are missing
+ * (storage partly cleared) or a damaged marker counts as no marker. The legacy keys are not removed in this release.
  */
 export async function migrate(db: IDBDatabase, legacy: { recipes: Recipe[]; session: Session | null }, now: number): Promise<boolean> {
-  const done = await tx(db, ['kv'], 'readonly', (t) => req(t.objectStore('kv').get('migrated')));
-  if (done) return true;
+  const verified = async () => {
+    const all = await tx(db, ['recipes'], 'readonly', (t) => req(t.objectStore('recipes').getAll() as IDBRequest<RecipeRec[]>));
+    const session = await getSession(db);
+    return legacy.recipes.every((r) => all.some((x) => x.id === r.id)) && (!legacy.session || session.rev > 0);
+  };
+  const marker = await tx(db, ['kv'], 'readonly', (t) => req(t.objectStore('kv').get('migrated')));
+  if (validMarker(marker) && (await verified())) return true;
   await tx(db, ['recipes', 'kv'], 'readwrite', async (t) => {
     const recipes = t.objectStore('recipes'), kv = t.objectStore('kv');
     for (const r of legacy.recipes) if (!(await req(recipes.get(r.id)))) await req(recipes.put({ id: r.id, rev: 1, deleted: false, recipe: r } satisfies RecipeRec));
     if (legacy.session && !(await req(kv.get('session')))) await req(kv.put({ rev: 1, s: legacy.session } satisfies SessionRec, 'session'));
-    await req(kv.put({ v: 1, recipes: legacy.recipes.length, session: !!legacy.session, at: now } satisfies Migration, 'migrated'));
   });
-  const stored = await listRecipes(db);
-  return legacy.recipes.every((r) => stored.some((x) => x.id === r.id));
+  if (!(await verified())) return false;
+  await tx(db, ['kv'], 'readwrite', (t) => req(t.objectStore('kv').put({ v: 1, recipes: legacy.recipes.length, session: !!legacy.session, at: now } satisfies Migration, 'migrated')));
+  return true;
 }
 
 export async function listRecipes(db: IDBDatabase): Promise<Recipe[]> {
@@ -101,14 +112,39 @@ export async function getSession(db: IDBDatabase): Promise<SessionRec> {
  * Applies fn to the stored session inside one transaction and bumps the revision. fn returns undefined to change
  * nothing (an idempotent command, or a command for another session id). Resolves with the stored record and whether it changed.
  */
-export function updateSession(db: IDBDatabase, fn: (cur: Session | null) => Session | null | undefined): Promise<{ rec: SessionRec; changed: boolean }> {
+export function updateSession(db: IDBDatabase, fn: (cur: Session | null, rev: number) => Session | null | undefined): Promise<{ rec: SessionRec; changed: boolean }> {
   return tx(db, ['kv'], 'readwrite', async (t) => {
     const kv = t.objectStore('kv');
     const cur = ((await req(kv.get('session'))) as SessionRec | undefined) ?? { rev: 0, s: null };
-    const next = fn(cur.s);
+    const next = fn(cur.s, cur.rev);
     if (next === undefined) return { rec: cur, changed: false };
     const rec = { rev: cur.rev + 1, s: next };
     await req(kv.put(rec, 'session'));
     return { rec, changed: true };
+  });
+}
+
+/** The tab that runs the brew clock: a lease in IndexedDB, so no Web Locks are needed. */
+export type Lease = { tab: string; until: number };
+export const LEASE_MS = 3000;
+/**
+ * Takes or renews the clock lease in one transaction: when it is this tab's, free, or expired, or when steal is set
+ * (the tab the user looks at). Resolves true when this tab holds it.
+ */
+export function claimClock(db: IDBDatabase, tab: string, now: number, steal: boolean): Promise<boolean> {
+  return tx(db, ['kv'], 'readwrite', async (t) => {
+    const kv = t.objectStore('kv');
+    const cur = (await req(kv.get('clock'))) as Lease | undefined;
+    if (!steal && cur && cur.tab !== tab && cur.until > now) return false;
+    await req(kv.put({ tab, until: now + LEASE_MS } satisfies Lease, 'clock'));
+    return true;
+  });
+}
+/** Gives the lease up (tab closing), so another tab takes over at once. */
+export function releaseClock(db: IDBDatabase, tab: string): Promise<void> {
+  return tx(db, ['kv'], 'readwrite', async (t) => {
+    const kv = t.objectStore('kv');
+    const cur = (await req(kv.get('clock'))) as Lease | undefined;
+    if (cur?.tab === tab) await req(kv.delete('clock'));
   });
 }
