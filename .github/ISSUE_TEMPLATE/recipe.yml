@@ -73,12 +73,13 @@ body:
       description: |
         One step per line: `m:ss | grams poured so far (or empty) | text`. Write the text as `Polish // English`, or in one language.
         The last step that has grams must equal the total water.
+        Empty only when Recipe data (JSON) below is filled: the steps are then read from it (Dial leaves them out of a link that would be too long).
       placeholder: |
         0:00 | 40 | Bloom, swirl // Bloom, swirl
         0:45 | 180 | Pour slowly in circles // Pour slowly in circles
         1:30 | 300 | Pour to the top // Pour to the top
         3:00 |  | Drawdown done // Drawdown done
-    validations: { required: true }
+    validations: { required: false }
   - type: input
     id: author
     attributes: { label: Recipe author, placeholder: "James Hoffmann, or your name" }
@@ -93,7 +94,7 @@ body:
       label: Recipe data (JSON)
       description: |
         Filled in by Dial's "Suggest to the catalogue" button: every parameter, including bypass, concentrate, capacity, and step temperature, valve and pour time. Leave it as it is.
-        If you change a field above, change it here too, or clear this box to use only the fields above.
+        If you change a field above, change it here too, or clear this box to use only the fields above. A field above left empty is read from here.
   - type: checkboxes
     id: license
     attributes:

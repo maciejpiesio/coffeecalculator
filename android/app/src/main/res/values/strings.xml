@@ -169,5 +169,9 @@
     <string name="about_author">Made by Maciej Piesio. Free and open source (GPL-3.0).</string>
     <string name="about_github">Source code on GitHub</string>
     <string name="about_web">Web version</string>
-    <string name="suggest_paste">This recipe is too long for a link: its data is copied. Paste it into the “Recipe data (JSON)” field of the form.</string>
+    <string name="suggest_paste">This recipe is too long for a link. Once the form opens, paste its data into the “Recipe data (JSON)” field.</string>
+    <string name="suggest_copied">Recipe data copied.</string>
+    <string name="suggest_copy_failed">Could not copy. Select the data below and copy it, or save the JSON file.</string>
+    <string name="recipe_data">Recipe data (JSON)</string>
+    <string name="save_json">Save JSON</string>
 </resources>

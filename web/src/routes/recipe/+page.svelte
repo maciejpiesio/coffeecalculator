@@ -9,7 +9,7 @@
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
-  import { suggestLink, reportUrl } from '#lib/community.ts';
+  import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
   import { swiss, brew, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
@@ -68,6 +68,12 @@
   const switchMode = (m: Mode) => (entry = showField(entry, m));
   // Canonical grams: the exact input in its own field, else the plan's result (the field's default while invalid).
   const dialG = $derived(valid || entry.shown === entry.mode ? fieldValue(entry, res) : defaultG);
+  let copied: boolean | null = $state(null);
+  function downloadPayload(payload: string) {
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'dial-recipe.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const last = (): Last => ({ recipeId: id!, mode: entry.mode, value: entry.value, ratio: ratioToKeep(ratioText, ratioTouched, restoredRatio),
     kasuya: original?.id === 'v60-kasuya-46' ? { balance, strength, roast } : null });
   const active = $derived(brew.s && brew.s.status !== 'done');
@@ -188,7 +194,14 @@
     {#if base.id.startsWith('mine-')}
       {@const link = suggestLink(base)}
       <!-- Too long for a link: the readable fields go in the link, the full recipe data is copied for pasting. -->
-      <p class="suggest"><a class="button" href={link.url} target="_blank" rel="noopener" onclick={() => { if (!link.complete) void navigator.clipboard?.writeText(link.payload).catch(() => {}); }}>{tr(L, 'suggest')} ↗</a> <span class="muted">{tr(L, link.complete ? 'suggestHint' : 'suggestPaste')}</span></p>
+      <p class="suggest"><a class="button" href={link.url} target="_blank" rel="noopener" onclick={() => { if (!link.complete) void copyText(link.payload).then((ok) => (copied = ok)); }}>{tr(L, 'suggest')} ↗</a> <span class="muted">{tr(L, link.complete ? 'suggestHint' : 'suggestPaste')}</span></p>
+      {#if !link.complete}
+        <!-- The clipboard may be refused (permission, insecure page): the data is always here to copy by hand or download. -->
+        {#if copied !== null}<p class="muted" role="status">{tr(L, copied ? 'suggestCopied' : 'suggestCopyFailed')}</p>{/if}
+        <label class="payload"><span class="t-summary-key">{tr(L, 'recipeData')}</span>
+          <textarea readonly rows="4" value={link.payload} onfocus={(e) => e.currentTarget.select()}></textarea></label>
+        <p><button onclick={() => downloadPayload(link.payload)}>{tr(L, 'downloadJson')}</button></p>
+      {/if}
     {/if}
   </section>
 
@@ -238,6 +251,8 @@
   .suggest { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
   .suggest .button { border: 1px solid var(--hair); border-radius: var(--radius); padding: 12px 16px; font-weight: 700; }
   .suggest .muted { font-size: 0.875rem; }
+  .payload { display: grid; gap: 8px; margin-top: 8px; }
+  .payload textarea { width: 100%; font: 0.8125rem/1.4 ui-monospace, monospace; border: 1px solid var(--hair); border-radius: var(--radius); padding: 8px; background: transparent; color: inherit; }
   /* Bottom action, 16 px above the safe edge; moves into the document while a keyboard is open. */
   .cta { position: sticky; bottom: 0; padding: 16px 0 calc(16px + env(safe-area-inset-bottom)); background: var(--bg); margin-top: 24px; }
   .cta button { width: 100%; min-height: var(--primary-h); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.25rem; }

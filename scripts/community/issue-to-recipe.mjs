@@ -63,8 +63,10 @@ function fromFields(f, issue, login) {
   need(g && grindUm[0] > 0 && grindUm[0] <= grindUm[1], 'Grind must look like "600-800" (µm, low to high).');
   const timeSec = secs(f.time);
   need(timeSec > 0, 'Total time must look like "3:00" (or "12:00:00").');
+  const shown = []; // each step's text as written, compared with recipe data in full
   const steps = String(f.steps ?? '').split('\n').map((l) => l.trim()).filter(Boolean).map((line, i) => {
     const [at, to, ...rest] = line.split('|');
+    shown.push(squash(rest.join('|')));
     const s = { at: secs(at), text: text(rest.join('|')) };
     if (clean(to)) s.to = num(to);
     need(Number.isInteger(s.at) && s.at >= 0, `Step ${i + 1}: time must look like "0:45".`);
@@ -88,7 +90,22 @@ function fromFields(f, issue, login) {
     dose, water, ...(ice !== undefined ? { ice } : {}), tempC, grindUm, timeSec, steps,
     source: { author, title: `${name.en} (community #${issue})`, url: own ? '' : url },
   };
-  return { recipe, errors };
+  return { recipe, errors, shown };
+}
+
+// The fields as the app's suggest link writes them (web/src/lib/community.ts formFields, Community.kt): an empty field is
+// read from the recipe data, so a link that had to leave a long field out still goes through.
+const clock = (sec) => {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = String(sec % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+};
+const stepLine = (s) => `${s.text.pl} // ${s.text.en}`;
+function fieldsOf(r) {
+  return {
+    method: r.method, name_pl: r.name.pl, name_en: r.name.en, dose: String(r.dose), water: String(r.water),
+    ice: r.ice == null ? '' : String(r.ice), temp: String(r.tempC), grind: `${r.grindUm[0]}-${r.grindUm[1]}`, time: clock(r.timeSec),
+    steps: r.steps.map((s) => `${clock(s.at)} | ${s.to ?? ''} | ${stepLine(s)}`).join('\n'), author: r.source.author, source: r.source.url || 'own',
+  };
 }
 
 // ---- Recipe data (JSON): the app fills it so every parameter survives (bypass, targetYield, limits, step temperature,
@@ -164,19 +181,27 @@ function fromJson(raw, issue, login, errors) {
  * @returns {{ recipe: any, errors: string[] }}
  */
 export function toRecipe(f, issue, login) {
-  const legacy = fromFields(f, issue, login);
-  if (!clean(f.recipe_json)) return legacy;
+  if (!clean(f.recipe_json)) { const { recipe, errors } = fromFields(f, issue, login); return { recipe, errors }; }
   const errors = [];
   const recipe = fromJson(f.recipe_json, issue, login, errors);
-  if (!recipe) return { recipe: legacy.recipe, errors };
+  if (!recipe) return { recipe: fromFields(f, issue, login).recipe, errors };
+  // A field left empty (the app leaves long ones out of a link that would be too long) is read from the data.
+  const filled = { ...f };
+  for (const [k, v] of Object.entries(fieldsOf(recipe))) if (!clean(filled[k])) filled[k] = v;
+  const legacy = fromFields(filled, issue, login);
   // The visible fields are what reviewers read: they must be valid too, and agree with the data.
   if (legacy.errors.length) errors.push(...legacy.errors.map((e) => `Fields above: ${e}`));
   else {
     const a = legacy.recipe;
     const pick = (x) => ({ method: x.method, name: x.name, dose: x.dose, water: x.water, ice: x.ice, tempC: x.tempC, grindUm: x.grindUm, timeSec: x.timeSec,
-      steps: x.steps.map((s) => [s.at, s.to, s.text.pl, s.text.en]), url: x.source.url });
+      steps: x.steps.map((s) => [s.at, s.to]), url: x.source.url });
     const p = pick(a), q = pick(recipe);
     const differ = Object.keys(p).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(q[k]));
+    // Step text as written, in full: "pl // en" (or one text when both are the same). Not split at "//", which the
+    // text itself may contain.
+    const sameText = legacy.shown.length === recipe.steps.length &&
+      recipe.steps.every((s, i) => legacy.shown[i] === stepLine(s) || (s.text.pl === s.text.en && legacy.shown[i] === s.text.pl));
+    if (!sameText && !differ.includes('steps')) differ.push('steps');
     if (clean(f.author) && clean(f.author) !== recipe.source.author) differ.push('author');
     if (differ.length) errors.push(`The fields above and Recipe data disagree on: ${differ.join(', ')}. Edit both, or clear Recipe data to use only the fields above.`);
   }

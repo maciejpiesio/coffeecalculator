@@ -171,5 +171,9 @@
     <string name="about_author">Autor: Maciej Piesio. Darmowa, otwarty kod (GPL-3.0).</string>
     <string name="about_github">Kod źródłowy na GitHubie</string>
     <string name="about_web">Wersja webowa</string>
-    <string name="suggest_paste">Przepis jest za długi na link: jego dane zostaną skopiowane. Wklej je w pole „Recipe data (JSON)” w formularzu.</string>
+    <string name="suggest_paste">Przepis jest za długi na link. Po otwarciu formularza wklej jego dane w pole „Recipe data (JSON)”.</string>
+    <string name="suggest_copied">Dane przepisu skopiowane.</string>
+    <string name="suggest_copy_failed">Nie udało się skopiować. Zaznacz dane poniżej i skopiuj je albo zapisz plik JSON.</string>
+    <string name="recipe_data">Dane przepisu (JSON)</string>
+    <string name="save_json">Zapisz JSON</string>
 </resources>

@@ -9,7 +9,8 @@ import { methodById, recipes, type Recipe } from './data';
 import { importRecipes, planBrew, validRecipe } from './recipes';
 import { fieldValue, retention, setField, showField, type Entry } from './brew';
 import { activeMs, tick } from './session';
-import { suggestLink, suggestUrl } from './community';
+import { copyText, LINK_BUDGET, suggestLink, suggestUrl } from './community';
+import CL from '../../../shared/test-vectors/community-links.json';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
 
 const byId = (id: string) => recipes.find((r) => r.id === id)!;
@@ -233,14 +234,43 @@ describe('A04 recipes survive the community suggest link', () => {
     expect(errors).toEqual([]);
     expect([recipe.dose, recipe.water, recipe.steps.length]).toEqual([r.dose, r.water, r.steps.length]);
   });
+  // Step text in the link has whitespace collapsed (a line break would split the step); the bot stores the same text.
+  const squashed = (r: Recipe): Recipe => ({ ...r, steps: r.steps.map((s) => ({ ...s, text: { pl: s.text.pl.replace(/\s+/g, ' ').trim(), en: s.text.en.replace(/\s+/g, ' ').trim() } })) });
+  const trusted = (r: any) => { const { submittedBy, ...rest } = norm(r); void submittedBy; return rest; };
+  for (const c of CL.cases as { id: string; recipe: Recipe; expect?: { complete: boolean; omitted: string[]; params: Record<string, string> }; rejected?: string }[]) {
+    it(`link ${c.id}: within ${LINK_BUDGET} characters, same as Android, and back through the bot unchanged`, () => {
+      const link = suggestLink(c.recipe);
+      same(link.url.length <= LINK_BUDGET, true, `${c.id}: link of ${link.url.length} characters within budget`);
+      const { recipe_json, ...params } = Object.fromEntries(new URL(link.url).searchParams);
+      if (c.expect) {
+        same(link.complete, c.expect.complete, 'complete');
+        same(link.omitted.join(), c.expect.omitted.join(), 'omitted');
+        expect(params, 'decoded params (Android must give the same)').toEqual(c.expect.params);
+      }
+      same(recipe_json === undefined, !link.complete, 'recipe_json only in a complete link');
+      // The user pastes the data when the link could not carry it.
+      const { recipe, errors } = toRecipe(parseForm(body({ ...params, recipe_json: recipe_json ?? link.payload })), 7, 'x');
+      if (c.rejected) { expect(errors.join('\n')).toMatch(new RegExp(c.rejected)); return; }
+      expect(errors).toEqual([]);
+      expect(trusted(recipe)).toEqual(trusted(squashed(c.recipe)));
+    });
+  }
+  it('every catalog recipe: the visible step text agrees with the data, separators included', () => {
+    for (const r of recipes) expect(viaIssue(r).errors, r.id).toEqual([]);
+  });
+  it('a refused clipboard is reported, so the data is offered for manual copy or download', async () => {
+    same(await copyText('x', { writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) }), false, 'denied');
+    same(await copyText('x', undefined), false, 'no clipboard');
+    same(await copyText('x', { writeText: async () => {} }), true, 'copied');
+  });
   it('a recipe too long for a link is not cut: the data is offered for pasting', () => {
     const r = byId('v60-hoffmann-ultimate');
     const long = { ...r, steps: r.steps.map((s) => ({ ...s, text: { pl: 'ł'.repeat(450), en: 'x'.repeat(450) } })) };
     const link = suggestLink(long);
     expect(link.complete).toBe(false);
     expect(new URL(link.url).searchParams.has('recipe_json')).toBe(false);
-    const { recipe, errors } = toRecipe(parseForm(body({ ...fieldsOf(r), ...Object.fromEntries(new URL(link.url).searchParams), recipe_json: link.payload })), 7, 'x');
-    expect(errors.filter((e) => !/disagree/.test(e))).toEqual([]);
+    const { recipe, errors } = toRecipe(parseForm(body({ ...Object.fromEntries(new URL(link.url).searchParams), recipe_json: link.payload })), 7, 'x');
+    expect(errors).toEqual([]);
     expect(norm(recipe).steps).toEqual(norm(long).steps);
   });
   it('documents the current loss (count only, not a limit)', () => {

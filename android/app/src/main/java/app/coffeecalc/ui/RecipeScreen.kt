@@ -100,6 +100,8 @@ import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ratio
 import app.coffeecalc.domain.reportUrl
 import app.coffeecalc.domain.suggestLink
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.font.FontFamily
 import app.coffeecalc.domain.toGrams
 import app.coffeecalc.domain.exceedsCapacity
 import app.coffeecalc.domain.planBrew
@@ -369,12 +371,31 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 if (id.startsWith("mine-")) {
                     val link = remember(base) { suggestLink(base) }
                     // Too long for a link: the readable fields go in the link, the full recipe data is copied for pasting.
+                    var copied by remember(base) { mutableStateOf<Boolean?>(null) }
+                    val saveJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+                        if (uri != null) runCatching { requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(link.payload) } }
+                    }
                     OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = {
-                        if (!link.complete) ctx.getSystemService(android.content.ClipboardManager::class.java)
-                            .setPrimaryClip(android.content.ClipData.newPlainText("Recipe data (JSON)", link.payload))
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
+                        // The clipboard may be refused (work profile, OEM policy): the data stays below to copy or save.
+                        if (!link.complete) copied = runCatching {
+                            ctx.getSystemService(android.content.ClipboardManager::class.java)
+                                .setPrimaryClip(android.content.ClipData.newPlainText("Recipe data (JSON)", link.payload))
+                        }.isSuccess
+                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url))) }
                     }, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.suggest)) }
                     Text(stringResource(if (link.complete) R.string.suggest_hint else R.string.suggest_paste), Modifier.padding(top = 4.dp, bottom = 8.dp), style = Swiss.caption, color = c.secondary)
+                    if (!link.complete) {
+                        copied?.let { ok ->
+                            Text(stringResource(if (ok) R.string.suggest_copied else R.string.suggest_copy_failed), Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                                style = Swiss.caption, color = c.secondary)
+                        }
+                        Label(stringResource(R.string.recipe_data), color = c.secondary)
+                        SelectionContainer(Modifier.fillMaxWidth().heightIn(max = 160.dp).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+                            Text(link.payload, style = Swiss.caption.copy(fontFamily = FontFamily.Monospace))
+                        }
+                        OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { saveJson.launch("dial-recipe.json") },
+                            modifier = Modifier.padding(bottom = 8.dp)) { Text(stringResource(R.string.save_json)) }
+                    }
                 }
                 Spacer(Modifier.height(24.dp))
             }
