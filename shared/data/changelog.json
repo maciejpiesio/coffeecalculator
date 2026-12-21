@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.6.0",
+    "date": "2026-12-21",
+    "items": [
+      { "en": "A saved or repeated recipe now gives the same cup it showed, also for concentrate and bypass recipes at another ratio (AeroPress WAC).", "pl": "Zapisany lub powtórzony przepis daje teraz ten sam napój, który pokazywał, także przepisy z koncentratem i bypassem przy innej proporcji (AeroPress WAC)." },
+      { "en": "A ratio you type, such as 16.25, comes back exactly from Recent.", "pl": "Wpisana proporcja, np. 16,25, wraca z „Ostatnio” dokładnie taka sama." },
+      { "en": "Switching between Coffee, Water and Cup no longer changes the recipe. A ratio that would leave no coffee in the cup is refused.", "pl": "Przełączanie Kawa / Woda / Napój nie zmienia już przepisu. Proporcja, przy której w filiżance nie zostałaby kawa, jest odrzucana." },
+      { "en": "Suggest to the catalogue carries every parameter of the recipe. A long recipe gets a shorter link plus its data to paste, which you can also copy by hand or save as a JSON file.", "pl": "„Zaproponuj do katalogu” przenosi wszystkie parametry przepisu. Długi przepis dostaje krótszy link i dane do wklejenia, które możesz też skopiować ręcznie albo zapisać jako plik JSON." },
+      { "en": "Web: your recipes and the brew timer stay consistent across several open tabs.", "pl": "Web: Twoje przepisy i timer parzenia pozostają spójne w kilku otwartych kartach." }
+    ]
+  },
+  {
     "version": "1.5.1",
     "date": "2026-12-20",
     "items": [
