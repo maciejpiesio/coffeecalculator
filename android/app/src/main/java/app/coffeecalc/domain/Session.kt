@@ -79,6 +79,9 @@ data class Session(
         return this to null
     }
 
+    /** Restored after process death: moved to [now] silently (state, signaled, maybe done). Later boundaries still signal. */
+    fun settle(now: Long): Session = tick(now).first
+
     fun valid(methods: List<Method>) = v == 1 && id.isNotEmpty() && recipe.valid(methods) && active >= 0 && skip >= 0 && signaled >= 0 &&
         (status != Status.RUNNING || anchor != null)
 

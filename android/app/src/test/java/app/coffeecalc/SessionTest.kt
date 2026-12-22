@@ -87,6 +87,25 @@ class SessionTest {
         }
     }
 
+    /** 1.7.1 fix 3: a session restored after process death signals nothing for what passed meanwhile. */
+    @Test fun restoredSessionSettlesSilently() {
+        val base = catalog.brew.recipes.first { it.id == "v60-hoffmann-ultimate" }
+        val r = base.copy(timeSec = 120, water = 300.0, steps = listOf(0, 10, 20, 30, 60).mapIndexed { i, at -> base.steps[0].copy(at = at, to = 60.0 * (i + 1)) })
+        val s = Session.begin(r, 0, "a")
+        // Before the fix, the first tick after restore gave the old boundary as a signal.
+        assertEquals("the old path signals history", Signal.STEP, s.tick(35_000).second)
+        assertEquals(Signal.END, s.tick(1_000_000).second)
+        val done = s.settle(1_000_000)
+        assertEquals(app.coffeecalc.domain.Status.DONE, done.status)
+        assertEquals(null, done.tick(1_000_500).second)
+        val mid = s.settle(35_000)
+        assertEquals(null, mid.tick(35_250).second)
+        assertEquals("the next real boundary still signals", Signal.STEP, mid.tick(60_000).second)
+        assertEquals(Signal.END, mid.tick(60_000).first.tick(120_000).second)
+        val before = s.settle(59_900)
+        assertEquals("restored just before a boundary: not muted", Signal.STEP, before.tick(60_000).second)
+    }
+
     @Test fun frames() {
         for (g in v.getValue("frames").jsonArray.map { it.jsonObject }) {
             val r = g.getValue("recipe").jsonObject

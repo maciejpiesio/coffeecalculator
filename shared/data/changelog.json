@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.7.1",
+    "date": "2026-12-22",
+    "items": [
+      { "en": "Every catalogue recipe has a short description under its author, and a two-line summary in the method's list, to help you choose before you start.", "pl": "Każdy przepis z katalogu ma krótki opis pod autorem i dwuwierszowy skrót na liście metody, żeby łatwiej wybrać przed startem." },
+      { "en": "Web: settings changed in two open tabs no longer undo each other.", "pl": "Web: ustawienia zmieniane w dwóch otwartych kartach już się nawzajem nie cofają." },
+      { "en": "A brew reopened later no longer plays sounds or vibrations for steps that passed meanwhile; the next real step still signals.", "pl": "Parzenie otwarte ponownie nie odtwarza już dźwięków ani wibracji za kroki, które minęły; kolejny prawdziwy krok nadal daje sygnał." },
+      { "en": "Sounds recover after a failed download or audio error, and vibration keeps working when sound fails.", "pl": "Dźwięki wracają po nieudanym pobraniu lub błędzie audio, a wibracje działają, gdy dźwięk zawiedzie." },
+      { "en": "Watch: one buzz per step of each brew, also for the same recipe twice in a row or after changing the language.", "pl": "Zegarek: jedna wibracja na krok każdego parzenia, także przy tym samym przepisie dwa razy z rzędu lub po zmianie języka." }
+    ]
+  },
+  {
     "version": "1.7.0",
     "date": "2026-12-22",
     "items": [

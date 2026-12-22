@@ -2,7 +2,7 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { recipes, methodById, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
+  import { recipes, methodById, description, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
   import { brewCup, kasuya, ratioOf, grindSetting, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
   import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
@@ -30,6 +30,8 @@
   // The field the user last set and its exact grams plan the brew; the segment only picks the field the dial shows,
   // so switching Coffee / Water / Cup without an edit never changes the recipe (see Entry in brew.ts).
   let entry: Entry = $state(restore ? { mode: restore.mode, value: restore.value, shown: restore.mode } : { mode: 'dose', value: original?.dose ?? 15, shown: 'dose' });
+  // The catalog description of the base recipe (not of a scaled or adjusted brew); none for own or community ones.
+  const desc = $derived(original ? description(original.id, L) : null);
   const mode = $derived(entry.shown);
   // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
@@ -124,6 +126,7 @@
 
   <h1 class="t-recipe">{base.name[L]}</h1>
   {#if base.source.author}<p class="t-body muted author">{base.source.author}</p>{/if}
+  {#if desc}<p class="t-body muted desc">{desc}</p>{/if}
   {#if !base.verified}<p class="t-caption muted note"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
 
   <fieldset disabled={!!active} class="controls">
@@ -223,6 +226,7 @@
   .top .on { color: var(--accent); }
   h1 { margin-top: 8px; }
   .author { margin-top: 4px; }
+  .desc { margin-top: 8px; }
   .note { margin-top: 8px; display: flex; gap: 8px; align-items: baseline; }
   .note .badge { white-space: nowrap; }
   .controls { display: grid; gap: 8px; margin-top: 16px; }

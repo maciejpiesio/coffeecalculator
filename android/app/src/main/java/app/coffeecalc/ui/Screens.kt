@@ -138,7 +138,7 @@ private fun MethodRow(m: Method, count: Int, onClick: () -> Unit) {
 
 /** Title, author, ratio and time; the star is a separate target. */
 @Composable
-fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: Boolean = false, outside: Boolean = false, trailing: (@Composable () -> Unit)? = null) {
+fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: Boolean = false, outside: Boolean = false, summary: Boolean = false, trailing: (@Composable () -> Unit)? = null) {
     val fb = rememberFeedback()
     val c = LocalSwiss.current
     val l = lang()
@@ -148,6 +148,8 @@ fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: 
             Column(Modifier.weight(1f).clickable { onOpen(r.id) }.padding(vertical = 12.dp)) {
                 Text((if (showMethod) state.catalog.method(r.method).name.of(l) + " · " else "") + r.name.of(l), style = Swiss.row, color = c.ink)
                 Text(listOf(r.source.author, "1:${num(r.ratio, 1)}", fmtTime(r.timeSec)).filter { it.isNotEmpty() }.joinToString(" · "), style = Swiss.caption, color = c.secondary)
+                // A method's recipe list only: at most two lines of the catalog description.
+                if (summary) state.descriptions.of(r.id, l)?.let { Text(it, Modifier.padding(top = 2.dp), style = Swiss.caption, color = c.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 if (r.id.startsWith("community-") || !r.verified || outside) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (r.id.startsWith("community-")) Badge(stringResource(R.string.community_badge)) else if (!r.verified) Badge(stringResource(R.string.unverified))
                     if (outside) Badge(stringResource(R.string.outside_gear))
@@ -246,7 +248,7 @@ private fun SubScreen(title: String, onBack: () -> Unit, list: LazyListState, co
 fun MethodScreen(state: AppState, id: String, list: LazyListState, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val m = state.catalog.brew.methods.firstOrNull { it.id == id } ?: return
     SubScreen(m.name.of(lang()), onBack, list) {
-        items(state.listOf(m), key = { "recipe-${it.id}" }) { r -> RecipeRow(r, state, onOpen) }
+        items(state.listOf(m), key = { "recipe-${it.id}" }) { r -> RecipeRow(r, state, onOpen, summary = true) }
     }
 }
 

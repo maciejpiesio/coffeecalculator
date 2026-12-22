@@ -88,7 +88,7 @@
   <a class="back" href={resolve('/')}><Icon name="back" /><span class="sr-only">{tr(L, 'back')}</span></a>
   <h1 class="title">{method.name[L]}</h1>
   <div class="rule"></div>
-  {#each listOf(method) as r (r.id)}<RecipeRow {r} />{/each}
+  {#each listOf(method) as r (r.id)}<RecipeRow {r} summary />{/each}
 {:else if all}
   <a class="back" href={resolve('/')}><Icon name="back" /><span class="sr-only">{tr(L, 'back')}</span></a>
   <h1 class="title">{tr(L, 'allMethods')}</h1>

@@ -35,8 +35,8 @@ import app.coffeecalc.domain.TimerPatterns
  */
 object Sensory {
     private var app: Context? = null
-    private val ui = Pool(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION, 2)
-    private val brew = Pool(AudioAttributes.USAGE_NOTIFICATION_EVENT, 1)
+    private val ui = pool(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION, 2)
+    private val brew = pool(AudioAttributes.USAGE_NOTIFICATION_EVENT, 1)
     /** The composable's haptic handle for the event being decided; null outside a UI action. */
     private var touch: HapticFeedback? = null
 
@@ -48,14 +48,16 @@ object Sensory {
         haptic = ::haptic,
     )
 
+    /** Idempotent; safe in Activity and TimerService start: an audio failure never escapes. */
     fun attach(ctx: Context) { if (app == null) app = ctx.applicationContext; warm() }
 
-    /** Loads the pools a switched-on category needs, in the background. */
+    /** Loads the pools a switched-on category needs, in the background; retries failed samples after their backoff. */
     fun warm() {
-        val c = app ?: return
-        val p = AppState.get(c).feedback
-        if (p.uiSounds) ui.load(c, FeedbackEvent.entries.filter { !it.timer })
-        if (p.brewSounds) brew.load(c, listOf(STEP, FINISH))
+        runCatching {
+            val p = AppState.get(app ?: return).feedback
+            if (p.brewSounds) brew.load(listOf(STEP, FINISH))
+            if (p.uiSounds) ui.load(FeedbackEvent.entries.filter { !it.timer && (!it.dial || p.dialClicks) })
+        }
     }
 
     /** One entry point. [touch]: the screen's HapticFeedback for a UI action; timer and remote events pass null. */
@@ -70,9 +72,7 @@ object Sensory {
     fun preview(ctx: Context, e: FeedbackEvent, vibration: Boolean, touch: HapticFeedback?) {
         attach(ctx)
         if (vibration) { runCatching { if (e.timer) haptic(e) else touch?.performHapticFeedback(type(e)) }; return }
-        val pool = if (e.timer) brew else ui
-        pool.load(app!!, if (e.timer) listOf(STEP, FINISH) else FeedbackEvent.entries.filter { !it.timer })
-        pool.playWhenLoaded(e) { allowed(e) }
+        runCatching { (if (e.timer) brew else ui).playWhenLoaded(e) { allowed(e) } }
     }
 
     private fun vibrator(): Vibrator? = app?.getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -107,37 +107,17 @@ object Sensory {
         STEP, FINISH -> HapticFeedbackType.Confirm // never used: timer events use the waveforms above
     }
 
-    private class Pool(usage: Int, streams: Int) {
-        private val attrs = AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-        private var pool: SoundPool? = null
-        private val ids = mutableMapOf<FeedbackEvent, Int>()
-        private val ready = mutableSetOf<Int>()
-        private var waiting: Pair<Int, () -> Boolean>? = null
-        private val maxStreams = streams
-
-        @Synchronized fun load(c: Context, events: List<FeedbackEvent>) {
-            val p = pool ?: SoundPool.Builder().setMaxStreams(maxStreams).setAudioAttributes(attrs).build().also { sp ->
-                pool = sp
-                sp.setOnLoadCompleteListener { s, id, status ->
-                    synchronized(this) {
-                        if (status == 0) ready += id
-                        val w = waiting
-                        if (w != null && w.first == id) { waiting = null; if (status == 0 && w.second()) s.play(id, 1f, 1f, 1, 0, 1f) }
-                    }
-                }
-            }
-            for (e in events) if (e !in ids) ids[e] = p.load(c, raw(e), 1)
+    /** A SoundPool behind [Samples]: created lazily on the application context, kept for the process. */
+    private fun pool(usage: Int, streams: Int) = Samples(create = {
+        val c = app ?: error("not attached")
+        val attrs = AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+        val sp = SoundPool.Builder().setMaxStreams(streams).setAudioAttributes(attrs).build()
+        object : Samples.Port {
+            override fun load(e: FeedbackEvent) = sp.load(c, raw(e), 1)
+            override fun play(id: Int) = sp.play(id, 1f, 1f, 1, 0, 1f) != 0
+            override fun onLoaded(cb: (Int, Boolean) -> Unit) = sp.setOnLoadCompleteListener { _, id, status -> cb(id, status == 0) }
         }
-        @Synchronized fun play(e: FeedbackEvent) {
-            val id = ids[e] ?: return
-            if (id in ready) pool?.play(id, 1f, 1f, 1, 0, 1f)
-        }
-        /** Preview only: an explicit test may wait for its sample. */
-        @Synchronized fun playWhenLoaded(e: FeedbackEvent, allowed: () -> Boolean) {
-            val id = ids[e] ?: return
-            if (id in ready) { if (allowed()) pool?.play(id, 1f, 1f, 1, 0, 1f) } else waiting = id to allowed
-        }
-    }
+    }, now = SystemClock::elapsedRealtime)
 
     private fun raw(e: FeedbackEvent) = when (e) {
         TICK -> R.raw.dial_tick; MARK -> R.raw.dial_mark; SELECT -> R.raw.dial_select; ON -> R.raw.dial_on

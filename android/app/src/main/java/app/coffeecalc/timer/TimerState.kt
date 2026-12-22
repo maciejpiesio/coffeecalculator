@@ -38,7 +38,13 @@ object TimerState {
     fun attach(ctx: Context, restored: Session?, recovered: Boolean, store: (Session?) -> Unit) {
         app = ctx.applicationContext
         this.store = store
-        if (restored != null) { session = restored; this.recovered = recovered }
+        // What passed while the process was gone is history: no step or finish for it (1.7.1 fix 3).
+        if (restored != null) {
+            val now = clock()
+            session = restored.settle(now)
+            this.recovered = recovered
+            if (session != restored) store(session)
+        }
     }
 
     fun clock() = SystemClock.elapsedRealtime()
