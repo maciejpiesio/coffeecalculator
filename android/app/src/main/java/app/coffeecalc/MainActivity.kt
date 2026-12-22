@@ -108,6 +108,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val state = AppState.get(this)
         app.coffeecalc.feedback.Sensory.attach(this) // preloads switched-on sounds
+        // The callback lives for the process: it captures the Application only, never this Activity.
+        val application = application
+        app.coffeecalc.timer.AppVisibility.install(application) { app.coffeecalc.timer.TimerService.visibilityChanged(application) }
         Launch.handle(intent)
         // A session restored after process death keeps its foreground service and Live Update.
         TimerService.sync(this)

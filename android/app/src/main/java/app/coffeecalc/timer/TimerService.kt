@@ -58,23 +58,38 @@ class TimerService : Service() {
         }
     }
 
-    private fun placeholder() = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_timer).setContentTitle(getString(R.string.app_name)).build()
+    private fun placeholder() = Notification.Builder(this, TimerChannels.running(AppVisibility.visible)).setSmallIcon(R.drawable.ic_timer).setContentTitle(getString(R.string.app_name)).build()
 
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
 
     companion object {
-        private const val CHANNEL = "timer"
-        private const val CHANNEL_PAUSED = "timer_paused" // low importance: a paused brew never pops up
+        private const val CHANNEL_PAUSED = TimerChannels.PAUSED // low importance: a paused brew never pops up
         private const val ID = 1
         private const val ACTION_PAUSE = "pause"
         const val EXTRA_OPEN_SESSION = "open_session"
 
-        private fun channel(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
-            // Dial gives its own brew signals: a new channel has no sound or vibration of its own. An existing channel
-            // keeps the user's settings (Android ignores these on update); every post is silent anyway.
-            NotificationChannel(CHANNEL, ctx.getString(R.string.timer_channel), NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false) },
-            NotificationChannel(CHANNEL_PAUSED, ctx.getString(R.string.paused), NotificationManager.IMPORTANCE_LOW),
-        ))
+        /** Creates the channels before the first post (so startForeground is already quiet) and migrates 1.7.2's HIGH one. */
+        private fun channel(ctx: Context) {
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            val old = nm.getNotificationChannel(TimerChannels.OLD)?.let { TimerChannels.Old(it.importance, it.lockscreenVisibility) }
+            val existing = listOf(TimerChannels.LIVE, TimerChannels.BACKGROUND, TimerChannels.PAUSED).filter { nm.getNotificationChannel(it) != null }.toSet()
+            val plan = TimerChannels.plan(old, existing)
+            val names = mapOf(TimerChannels.LIVE to R.string.timer_channel_open, TimerChannels.BACKGROUND to R.string.timer_channel, TimerChannels.PAUSED to R.string.paused)
+            for (c in plan.create) nm.createNotificationChannel(NotificationChannel(c.id, ctx.getString(names.getValue(c.id)), c.importance).apply {
+                // Dial gives its own brew signals: no sound, vibration or light from the channel.
+                setSound(null, null); enableVibration(false); enableLights(false)
+                c.lockscreenVisibility?.let { lockscreenVisibility = it }
+            })
+            if (plan.deleteOld) nm.deleteNotificationChannel(TimerChannels.OLD)
+        }
+
+        /** Dial came to the screen or left it: present the running brew on the matching channel now, not at the next tick. */
+        fun visibilityChanged(ctx: Context) {
+            val s = TimerState.session ?: return
+            if (s.status != Status.RUNNING) return
+            channel(ctx)
+            runCatching { ctx.getSystemService(NotificationManager::class.java).notify(ID, build(ctx, s, true)) }
+        }
 
         /** Follows the session status: running → foreground service; paused → plain notification; otherwise nothing. */
         fun sync(ctx: Context) {
@@ -102,13 +117,11 @@ class TimerService : Service() {
             }
             val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).putExtra(EXTRA_OPEN_SESSION, true)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val b = Notification.Builder(ctx, CHANNEL)
+            val b = Notification.Builder(ctx, TimerChannels.running(AppVisibility.visible)) // one notification id, two presentations
                 .setSmallIcon(R.drawable.ic_timer)
                 .setContentTitle(s.recipe.name.of(l))
                 .setContentText(if (running) text else "${ctx.getString(R.string.paused)} · $text")
-                .setOnlyAlertOnce(true)
-                // Silent like NotificationCompat.setSilent: a group child that never alerts, so no second sound or buzz.
-                .setGroup("dial-timer").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+                .setOnlyAlertOnce(true) // the low channel never alerts; this keeps a user-raised channel to one alert
                 .setContentIntent(open)
             if (!running) return b.setOngoing(false).setChannelId(CHANNEL_PAUSED).build()
             val ends = boundaries(s.recipe).map { it / 1000 } + s.recipe.timeSec.toLong()
