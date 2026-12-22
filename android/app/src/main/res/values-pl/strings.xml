@@ -183,7 +183,7 @@
     <string name="fb_brew_sounds">Dźwięki parzenia</string>
     <string name="fb_brew_vibration">Wibracje parzenia</string>
     <string name="fb_no_vibrator">To urządzenie nie ma silnika wibracji.</string>
-    <string name="fb_hint">Dźwięki interfejsu obejmują start, pauzę i wznowienie; dźwięk pokrętła wymaga ich włączenia. Dźwięki respektują tryb cichy, Nie przeszkadzać i systemowe dźwięki dotyku.</string>
+    <string name="fb_hint">Dźwięki interfejsu obejmują start, pauzę i wznowienie; dźwięk pokrętła wymaga ich włączenia. Zależą od przełączników Dial i głośności multimediów, nie od systemowych dźwięków dotyku; tryb cichy i Nie przeszkadzać nadal je wyciszają.</string>
     <string name="fb_preview">Odsłuch (test)</string>
     <string name="fb_try_ui">Interfejs</string>
     <string name="fb_try_dial">Pokrętło</string>
@@ -199,4 +199,5 @@
     <string name="off">Wyłączone</string>
     <string name="shown_count">Widoczne: %1$d</string>
     <string name="watch_summary">Instalacja i aktualizacje</string>
+    <string name="timer_channel_open">Timer parzenia przy otwartym Dial</string>
 </resources>

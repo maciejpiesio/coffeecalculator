@@ -57,10 +57,15 @@ class Samples(private val create: () -> Port, private val now: () -> Long) {
 
     private fun fail(e: FeedbackEvent) { failed[e] = now() to ((failed[e]?.second ?: 0) + 1) }
 
-    /** Plays a loaded sample at once; false when it is not ready or the pool refused. */
+    /**
+     * Plays a loaded sample at once; false when it is not ready or the pool refused. A refused play drops the sample
+     * (it is never left "ready" but unusable) and a missing one is requested again, within the backoff; nothing waits.
+     */
     @Synchronized fun play(e: FeedbackEvent): Boolean {
-        val id = ids[e]?.takeIf { it in ready } ?: return false
-        return runCatching { port?.play(id) == true }.getOrDefault(false)
+        val id = ids[e]?.takeIf { it in ready } ?: run { if (e !in ids) load(listOf(e)); return false }
+        if (runCatching { port?.play(id) == true }.getOrDefault(false)) return true
+        ids.remove(e); ready.remove(id); fail(e)
+        return false
     }
 
     /** Preview only: an explicit test may wait for its own sample; another sample failing does not matter. */

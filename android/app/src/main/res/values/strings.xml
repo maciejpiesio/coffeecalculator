@@ -181,7 +181,7 @@
     <string name="fb_brew_sounds">Brew sounds</string>
     <string name="fb_brew_vibration">Brew vibration</string>
     <string name="fb_no_vibrator">This device has no vibration motor.</string>
-    <string name="fb_hint">Interface sounds include start, pause and resume; dial clicks need them. Sounds follow silent mode, Do Not Disturb and the system touch sounds setting.</string>
+    <string name="fb_hint">Interface sounds include start, pause and resume; dial clicks need them. They follow Dial\'s switches and the media volume, not Android\'s touch sounds; silent mode and Do Not Disturb still silence them.</string>
     <string name="fb_preview">Preview (test)</string>
     <string name="fb_try_ui">Interface</string>
     <string name="fb_try_dial">Dial</string>
@@ -197,4 +197,5 @@
     <string name="off">Off</string>
     <string name="shown_count">Shown: %1$d</string>
     <string name="watch_summary">Install and updates</string>
+    <string name="timer_channel_open">Brew timer while Dial is open</string>
 </resources>

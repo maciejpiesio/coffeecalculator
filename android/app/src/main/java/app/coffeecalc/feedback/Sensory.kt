@@ -29,13 +29,15 @@ import app.coffeecalc.domain.TimerPatterns
 /**
  * Android adapters for domain/Feedback.kt, on the application context so the timer service signals without an
  * activity. UI haptics go through the composable's semantic HapticFeedback (the system touch setting applies);
- * timer waveforms through VibratorManager. Two SoundPools: interface sounds (sonification, only with system touch
- * sounds on) and brew sounds (notification event). Neither plays in silent/vibrate mode or under Do Not Disturb,
- * neither takes audio focus or changes a volume. A sample that is not loaded yet is skipped, never queued.
+ * timer waveforms through VibratorManager. Two SoundPools: interface sounds (media sonification: Dial's switches and
+ * the media volume decide, never Android's touch sounds setting) and brew sounds (notification event). Neither plays
+ * in silent/vibrate mode, under Do Not Disturb or at volume 0 (AudioPolicy), neither takes audio focus or changes a
+ * volume. A sample that is not loaded yet is skipped, never queued.
  */
 object Sensory {
     private var app: Context? = null
-    private val ui = pool(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION, 2)
+    // Interface: media sonification, so the user's media volume rules and Android's touch sounds setting does not.
+    private val ui = pool(AudioAttributes.USAGE_MEDIA, 2)
     private val brew = pool(AudioAttributes.USAGE_NOTIFICATION_EVENT, 1)
     /** The composable's haptic handle for the event being decided; null outside a UI action. */
     private var touch: HapticFeedback? = null
@@ -54,9 +56,10 @@ object Sensory {
     /** Loads the pools a switched-on category needs, in the background; retries failed samples after their backoff. */
     fun warm() {
         runCatching {
-            val p = AppState.get(app ?: return).feedback
-            if (p.brewSounds) brew.load(listOf(STEP, FINISH))
-            if (p.uiSounds) ui.load(FeedbackEvent.entries.filter { !it.timer && (!it.dial || p.dialClicks) })
+            val (b, u) = AudioPolicy.toLoad(AppState.get(app ?: return).feedback)
+            if (b.isNotEmpty()) brew.load(b)
+            if (u.isNotEmpty()) ui.load(u)
+            debug { "warm: brew ${b.map { it.id }} ${b.map { brew.state(it) }}, ui ${u.map { it.id }} ${u.map { ui.state(it) }}" }
         }
     }
 
@@ -65,7 +68,7 @@ object Sensory {
     fun emit(ctx: Context, e: FeedbackEvent, origin: Origin = Origin.USER, ok: Boolean = true, key: String = "", touch: HapticFeedback? = null) {
         attach(ctx)
         this.touch = touch
-        try { core.emit(e, origin, ok, key) } finally { this.touch = null }
+        try { core.emit(e, origin, ok, key).also { r -> debug { "emit ${e.id} $origin ok=$ok key=$key → sound ${r.sound?.id} haptic ${r.haptic?.id}" } } } finally { this.touch = null }
     }
 
     /** Settings → Preview: one sample, regardless of its switch; no timer, no history. */
@@ -77,17 +80,30 @@ object Sensory {
 
     private fun vibrator(): Vibrator? = app?.getSystemService(VibratorManager::class.java)?.defaultVibrator
 
-    private fun allowed(e: FeedbackEvent): Boolean {
-        val c = app ?: return false
-        val am = c.getSystemService(AudioManager::class.java) ?: return false
-        if (am.ringerMode != AudioManager.RINGER_MODE_NORMAL) return false // silent or vibrate: no sound, haptics stay
-        val nm = c.getSystemService(NotificationManager::class.java)
-        if (nm != null && nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL) return false // DND
-        if (!e.timer && Settings.System.getInt(c.contentResolver, Settings.System.SOUND_EFFECTS_ENABLED, 1) == 0) return false
-        return true
+    /** Why the system suppresses this sample now, or null (AudioPolicy). Never Android's touch sounds setting. */
+    private fun blocked(e: FeedbackEvent): String? {
+        val c = app ?: return "not attached"
+        val am = c.getSystemService(AudioManager::class.java) ?: return "no audio service"
+        val filter = c.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_ALL
+        val stream = if (e.timer) AudioPolicy.BREW_STREAM else AudioPolicy.UI_STREAM
+        return AudioPolicy.block(am.ringerMode, filter, am.getStreamVolume(stream)).also { r ->
+            debug { "policy ${e.id}: ${r ?: "play"} (ringer ${am.ringerMode}, filter $filter, stream $stream volume ${am.getStreamVolume(stream)}/${am.getStreamMaxVolume(stream)})" }
+        }
+    }
+    private fun allowed(e: FeedbackEvent) = blocked(e) == null
+
+    /** Debug builds only (debuggable flag): never in a release build, no telemetry. */
+    private inline fun debug(msg: () -> String) {
+        val c = app ?: return
+        if (c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) android.util.Log.d("DialFeedback", msg())
     }
 
-    private fun play(e: FeedbackEvent) { if (allowed(e)) (if (e.timer) brew else ui).play(e) }
+    private fun play(e: FeedbackEvent) {
+        if (!allowed(e)) return
+        val pool = if (e.timer) brew else ui
+        val ok = pool.play(e)
+        debug { "play ${e.id}: ${if (ok) "started" else "not played (${pool.state(e)})"}" }
+    }
 
     private fun haptic(e: FeedbackEvent) {
         if (!e.timer) { touch?.performHapticFeedback(type(e)); return }
