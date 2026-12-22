@@ -32,6 +32,14 @@
   let entry: Entry = $state(restore ? { mode: restore.mode, value: restore.value, shown: restore.mode } : { mode: 'dose', value: original?.dose ?? 15, shown: 'dose' });
   // The catalog description of the base recipe (not of a scaled or adjusted brew); none for own or community ones.
   const desc = $derived(original ? description(original.id, L) : null);
+  // Collapsed to 3 lines with the end of the last line fading out; More / Less only when it does not fit.
+  let descOpen = $state(false), descLong = $state(false), descW = $state(0);
+  let descEl = $state<HTMLElement>();
+  $effect(() => {
+    void desc; void descW; void L;
+    if (!descEl || descOpen) return;
+    descLong = descEl.scrollHeight > descEl.clientHeight + 1;
+  });
   const mode = $derived(entry.shown);
   // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
@@ -106,10 +114,11 @@
   const back = () => (history.length > 1 ? history.back() : goto(resolve('/')));
   // Ring budget: the viewport minus everything above the dial, the summary through Time and the bottom action,
   // so Water…Time stay visible above Start. Measured, not guessed; the layout viewport ignores the keyboard.
-  let vh = $state(844), ctaH = $state(88), sumH = $state(0), headH = $state(0), top = $state(0);
+  // The catalog description does not count: it scrolls away and the dial keeps its size.
+  let vh = $state(844), ctaH = $state(88), sumH = $state(0), headH = $state(0), top = $state(0), descH = $state(0);
   let dialBox = $state<HTMLElement>();
   $effect(() => { void headH; void vh; top = dialBox?.offsetTop ?? 0; });
-  const budget = $derived(vh - ctaH - top - sumH - 24);
+  const budget = $derived(vh - ctaH - top - sumH - 24 + (desc ? descH + 8 : 0));
   const fav = $derived(id ? isFavorite(id) : false);
 </script>
 
@@ -126,7 +135,10 @@
 
   <h1 class="t-recipe">{base.name[L]}</h1>
   {#if base.source.author}<p class="t-body muted author">{base.source.author}</p>{/if}
-  {#if desc}<p class="t-body muted desc">{desc}</p>{/if}
+  {#if desc}<div class="desc" bind:offsetHeight={descH}>
+    <p id="recipe-desc" class="t-body muted" class:clamped={!descOpen} class:fade={!descOpen && descLong} bind:this={descEl} bind:clientWidth={descW}>{desc}</p>
+    {#if descLong}<button class="more" aria-expanded={descOpen} aria-controls="recipe-desc" onclick={() => (descOpen = !descOpen)}>{tr(L, descOpen ? 'less' : 'more')}</button>{/if}
+  </div>{/if}
   {#if !base.verified}<p class="t-caption muted note"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
 
   <fieldset disabled={!!active} class="controls">
@@ -227,6 +239,14 @@
   h1 { margin-top: 8px; }
   .author { margin-top: 4px; }
   .desc { margin-top: 8px; }
+  .desc p { margin: 0; }
+  .desc .clamped { max-height: 3lh; overflow: hidden; } /* no ellipsis: the fade marks the cut */
+  /* The end of the third line fades: lines 1-2 stay solid, the last one goes transparent towards its end. */
+  .desc .fade {
+    -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat, linear-gradient(to right, #000 55%, transparent) bottom / 100% 1lh no-repeat;
+    mask: linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat, linear-gradient(to right, #000 55%, transparent) bottom / 100% 1lh no-repeat;
+  }
+  .more { border: 0; padding: 0; min-height: var(--hit); color: var(--fg); margin-left: 0; }
   .note { margin-top: 8px; display: flex; gap: 8px; align-items: baseline; }
   .note .badge { white-space: nowrap; }
   .controls { display: grid; gap: 8px; margin-top: 16px; }

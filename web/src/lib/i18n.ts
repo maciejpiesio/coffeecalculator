@@ -54,6 +54,8 @@ const dict = {
   downloadJson: { pl: 'Pobierz JSON', en: 'Download JSON' },
   suggestHint: { pl: 'Otwiera formularz na GitHubie (potrzebne konto) wypełniony tym przepisem.', en: 'Opens a GitHub form (account needed) filled in with this recipe.' },
   showAll: { pl: 'Pokaż wszystkie', en: 'Show all' },
+  more: { pl: 'Więcej', en: 'More' },
+  less: { pl: 'Mniej', en: 'Less' },
   hideAll: { pl: 'Ukryj wszystkie', en: 'Hide all' },
   reorder: { pl: 'Zmień kolejność', en: 'Reorder' },
   reorderDone: { pl: 'Gotowe', en: 'Done' },

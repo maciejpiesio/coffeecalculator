@@ -187,4 +187,6 @@
     <string name="fb_try_dial">Dial</string>
     <string name="fb_try_brew">Brew</string>
     <string name="fb_try_vibration">Vibration</string>
+    <string name="desc_more">More</string>
+    <string name="desc_less">Less</string>
 </resources>
