@@ -189,4 +189,6 @@
     <string name="fb_try_dial">Pokrętło</string>
     <string name="fb_try_brew">Parzenie</string>
     <string name="fb_try_vibration">Wibracje</string>
+    <string name="desc_more">Więcej</string>
+    <string name="desc_less">Mniej</string>
 </resources>

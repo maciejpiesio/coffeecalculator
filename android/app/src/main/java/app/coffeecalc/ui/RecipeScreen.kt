@@ -1,5 +1,16 @@
 package app.coffeecalc.ui
 
+import androidx.compose.foundation.layout.defaultMinSize
+
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.layout.PaddingValues
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -241,7 +252,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Text(base.name.of(l), Modifier.padding(top = 8.dp), style = Swiss.recipe, color = c.ink)
             if (base.source.author.isNotEmpty()) Text(base.source.author, Modifier.padding(top = 4.dp), style = Swiss.body, color = c.secondary)
             // The base recipe's catalog description, in full; none for own or community recipes.
-            state.descriptions.of(original.id, l)?.let { Text(it, Modifier.onSizeChanged { s -> descPx = s.height }.padding(top = 8.dp), style = Swiss.body, color = c.secondary) }
+            state.descriptions.of(original.id, l)?.let { Column(Modifier.onSizeChanged { s -> descPx = s.height }.padding(top = 8.dp)) { Description(it, id) } }
             if (!base.verified) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Badge(stringResource(R.string.unverified))
                 Text(stringResource(R.string.unverified_long), style = Swiss.caption, color = c.secondary)
@@ -427,3 +438,39 @@ private fun CtaButton(active: Boolean, enabled: Boolean, onClick: () -> Unit, mo
         Text(stringResource(if (active) R.string.resume_brew else R.string.start_brew), style = Swiss.row.copy(fontSize = Swiss.row.fontSize * 1.1f))
     }
 }
+
+/**
+ * The catalog description, collapsed to 3 lines: the end of the third line fades out and More / Less follows, only
+ * when the text does not fit. TalkBack reads the whole text either way; expanding gives no sound or haptic.
+ */
+@Composable
+private fun Description(text: String, id: String) {
+    val c = LocalSwiss.current
+    var open by rememberSaveable(id) { mutableStateOf(false) }
+    var long by remember(id, text) { mutableStateOf(false) }
+    var lastLine by remember(id, text) { mutableStateOf<Pair<Float, Float>?>(null) }
+    Text(
+        text,
+        Modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+            drawContent()
+            val band = lastLine
+            if (!open && long && band != null) drawRect(
+                Brush.horizontalGradient(0.55f to Color.Black, 1f to Color.Transparent, startX = 0f, endX = size.width),
+                topLeft = Offset(0f, band.first), size = Size(size.width, band.second - band.first), blendMode = BlendMode.DstIn,
+            )
+        },
+        style = Swiss.body, color = c.secondary,
+        maxLines = if (open) Int.MAX_VALUE else 3,
+        onTextLayout = { r ->
+            if (!open) {
+                long = r.hasVisualOverflow
+                lastLine = if (r.lineCount >= 3) r.getLineTop(2) to r.getLineBottom(2) else null
+            }
+        },
+    )
+    if (long) TextButton(onClick = { open = !open }, colors = inkText(), shapes = ButtonDefaults.shapes(),
+        contentPadding = PaddingValues(0.dp), modifier = Modifier.defaultMinSize(minWidth = 1.dp, minHeight = 48.dp)) { // flush with the text
+        Text(stringResource(if (open) R.string.desc_less else R.string.desc_more), style = Swiss.row)
+    }
+}
+
