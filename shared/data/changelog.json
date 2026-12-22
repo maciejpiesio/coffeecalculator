@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.7.2",
+    "date": "2026-12-22",
+    "items": [
+      { "en": "The dose dial is back on every recipe, also on shorter screens; the summary below it scrolls instead.", "pl": "Pokrętło dawki wróciło we wszystkich przepisach, także na niższych ekranach; podsumowanie pod nim przewija się zamiast tego." },
+      { "en": "A recipe's description shows up to 3 lines, fading at the end, with More / Less.", "pl": "Opis przepisu zajmuje do 3 linii, z zanikającym końcem i przyciskiem Więcej / Mniej." },
+      { "en": "Recipe lists show coffee and water next to ratio and time. Choose what to show in Settings → Recipe list, including the cup and the grind for your grinder.", "pl": "Listy przepisów pokazują kawę i wodę obok proporcji i czasu. Wybierz, co widać, w Ustawienia → Lista przepisów, także napój i mielenie dla Twojego młynka." },
+      { "en": "Settings are grouped into pages: General, Appearance, Recipe list, Sound & vibration, Brew methods, Community, Watch and About.", "pl": "Ustawienia są podzielone na strony: Ogólne, Wygląd, Lista przepisów, Dźwięk i wibracje, Metody parzenia, Społeczność, Zegarek i O aplikacji." }
+    ]
+  },
+  {
     "version": "1.7.1",
     "date": "2026-12-22",
     "items": [
