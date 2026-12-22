@@ -132,6 +132,7 @@ object Sensory {
             override fun load(e: FeedbackEvent) = sp.load(c, raw(e), 1)
             override fun play(id: Int) = sp.play(id, 1f, 1f, 1, 0, 1f) != 0
             override fun onLoaded(cb: (Int, Boolean) -> Unit) = sp.setOnLoadCompleteListener { _, id, status -> cb(id, status == 0) }
+            override fun unload(id: Int) { sp.unload(id) }
         }
     }, now = SystemClock::elapsedRealtime)
 

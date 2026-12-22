@@ -52,7 +52,9 @@ class HotfixTest {
         var cb: (Int, Boolean) -> Unit = { _, _ -> }
         var next = 1
         val loads = mutableListOf<FeedbackEvent>()
+        val unloaded = mutableListOf<Int>()
         val s = Samples({ object : Samples.Port {
+            override fun unload(id: Int) { unloaded += id }
             override fun load(e: FeedbackEvent): Int { loads += e; return next++ }
             override fun play(id: Int) = !refuse
             override fun onLoaded(cb2: (Int, Boolean) -> Unit) { cb = cb2 }
@@ -60,10 +62,12 @@ class HotfixTest {
         s.load(listOf(MARK)); cb(1, true)
         assertFalse("SoundPool.play returned 0", s.play(MARK))
         assertEquals("not left ready", "failed", s.state(MARK))
+        assertEquals("the refused copy is freed before a reload", listOf(1), unloaded)
         refuse = false
         t = 1500; assertFalse("the next play requests it again", s.play(MARK)); cb(2, true)
         assertTrue(s.play(MARK))
         assertEquals(listOf(MARK, MARK), loads)
+        assertEquals("only the dropped copy was freed", listOf(1), unloaded)
     }
 
     private val low = NotificationManager.IMPORTANCE_LOW
@@ -96,6 +100,13 @@ class HotfixTest {
     @Test fun onScreenLowElsewhereDefault() {
         assertEquals(TimerChannels.LIVE, TimerChannels.running(visible = true))
         assertEquals(TimerChannels.BACKGROUND, TimerChannels.running(visible = false))
+    }
+
+    /** Codex review: the process-wide visibility callback must not capture MainActivity. */
+    @Test fun visibilityCallbackCapturesTheApplicationOnly() {
+        val line = File("src/main/java/app/coffeecalc/MainActivity.kt").readLines().first { "AppVisibility.install" in it }
+        assertFalse(line, "applicationContext" in line || "this@" in line)
+        assertTrue(line, "visibilityChanged(application)" in line)
     }
 
     @Test fun noHighImportanceOrGroupTrickInTheService() {

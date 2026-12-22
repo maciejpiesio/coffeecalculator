@@ -29,6 +29,8 @@ class SamplesTest {
         override fun load(e: FeedbackEvent): Int { loads += e; if (e in refuse) return 0; return next++.also { ids[it] = e } }
         override fun play(id: Int): Boolean { if (playFails) error("AudioTrack"); played += id; return true }
         override fun onLoaded(cb: (Int, Boolean) -> Unit) { this.cb = cb }
+        val unloaded = mutableListOf<Int>()
+        override fun unload(id: Int) { unloaded += id }
         fun complete(e: FeedbackEvent, ok: Boolean = true) = cb(ids.entries.last { it.value == e }.key, ok)
     }
     private val pool = FakePool()
@@ -59,6 +61,7 @@ class SamplesTest {
     @Test fun asyncLoadErrorDropsTheIdAndRetries() {
         s.load(listOf(STEP)); pool.complete(STEP, ok = false)
         assertEquals("failed", s.state(STEP))
+        assertEquals("a failed load is freed", listOf(1), pool.unloaded)
         assertFalse(s.play(STEP))
         t = 1000; s.load(listOf(STEP)); pool.complete(STEP)
         assertTrue(s.play(STEP))
