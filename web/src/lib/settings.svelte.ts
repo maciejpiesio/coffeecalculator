@@ -2,10 +2,13 @@ import { grinders, methods, type Lang, type Recipe } from './data';
 import type { Units } from './units';
 import { validRecipe } from './recipes';
 import { addRecipe, deleteRecipe, listRecipes } from './db';
+import type { FeedbackPrefs } from './feedback';
 export type Theme = 'system' | 'light' | 'dark';
 export const palettes = ['swiss', 'gruvbox', 'solarized', 'catppuccin', 'rosepine', 'nord'] as const;
 export type Palette = (typeof palettes)[number];
-type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; theme: Theme; palette: Palette };
+type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; theme: Theme; palette: Palette } & FeedbackPrefs;
+/** Sound and vibration: independent switches; an old profile without them takes these defaults. */
+export const FEEDBACK_KEYS = ['touchHaptics', 'uiSounds', 'dialClicks', 'brewSounds', 'brewVibration'] as const;
 const KEY = 'cc.settings';
 const MINE = 'cc.mine';
 /** failed: a read or write went wrong; temporary: no IndexedDB, changes live only in this tab; reload: a newer version opened elsewhere. */
@@ -31,7 +34,8 @@ function backup(key: string, raw: string) {
   try { localStorage.setItem(key + '.damaged.' + Date.now(), raw); }
   catch { blocked.add(key); }
 }
-const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [], community: false, theme: 'system', palette: 'swiss' };
+const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [], community: false, theme: 'system', palette: 'swiss',
+  touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
@@ -40,7 +44,12 @@ const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   hidden: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   community: v => typeof v === 'boolean',
   theme: v => v === 'system' || v === 'light' || v === 'dark',
-  palette: v => (palettes as readonly unknown[]).includes(v)
+  palette: v => (palettes as readonly unknown[]).includes(v),
+  touchHaptics: v => typeof v === 'boolean',
+  uiSounds: v => typeof v === 'boolean',
+  dialClicks: v => typeof v === 'boolean',
+  brewSounds: v => typeof v === 'boolean',
+  brewVibration: v => typeof v === 'boolean'
 };
 // Missing keys (older or newer formats) take defaults silently; only present-but-invalid values count as damage.
 export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
@@ -114,4 +123,12 @@ $effect.root(() => {
     const raw = JSON.stringify(settings);
     try { if (!blocked.has(KEY)) localStorage.setItem(KEY, raw); } catch { storageStatus.failed = true; }
   });
+});
+// Another tab changed sound or vibration: take the switches (never an effect; each tab signals only its own actions).
+if (typeof window !== 'undefined') window.addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try {
+    const v = JSON.parse(e.newValue);
+    for (const k of FEEDBACK_KEYS) if (typeof v?.[k] === 'boolean' && settings[k] !== v[k]) settings[k] = v[k];
+  } catch { /* the other tab wrote damage; ours stays */ }
 });

@@ -3,6 +3,8 @@
   import { parseDecimal } from './brew';
   import Icon from './Icon.svelte';
   import { fmt } from './units';
+  import { dialEvent, dialIndex } from './feedback';
+  import { feedback } from './sensory';
   /** value/base/step are in display units (g or oz). onvalue gets valid numbers only; oninvalid reports a bad typed value.
    *  budget: height the page can give the ring so the summary stays above the start button. */
   let { value, base, step, unit, label, minus, plus, edit, disabled = false, budget = 300, onvalue, oninvalid }: {
@@ -30,12 +32,12 @@
   const tail = $derived(pt(marker, R - 18));
 
   let drag: Drag | null = null;
-  let lastBuzz = 0;
+  // Drag, +/- and the accessible slider share this path; typing stays quiet (half-typed numbers are not positions).
   function emit(v: number) {
     if (v === value) return; // no events without a change
+    const e = dialEvent(dialIndex(value, step), dialIndex(v, step), dialIndex(base, step));
     onvalue(v);
-    const now = performance.now();
-    if (now - lastBuzz > 80) { lastBuzz = now; try { navigator.vibrate?.(4); } catch { /* none */ } }
+    if (e) feedback(e);
   }
   const local = (e: PointerEvent, el: Element) => { const b = el.getBoundingClientRect(); return [e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2]; };
   function down(e: PointerEvent) {

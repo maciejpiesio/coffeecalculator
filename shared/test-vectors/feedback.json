@@ -1,0 +1,136 @@
+{
+  "_doc": "Sound and haptics policy (web/src/lib/feedback.ts, android domain/Feedback.kt). Each policy case replays calls on one fresh gate; prefs and caps override the all-on defaults below. t is monotonic ms. sound/haptic: the event chosen, or null.",
+  "prefs": { "touchHaptics": true, "uiSounds": true, "dialClicks": true, "brewSounds": true, "brewVibration": true },
+  "caps": { "audio": true, "haptics": true, "vibration": true },
+  "defaults": {
+    "web": { "touchHaptics": true, "uiSounds": false, "dialClicks": false, "brewSounds": true, "brewVibration": true },
+    "android": { "touchHaptics": true, "uiSounds": false, "dialClicks": false, "brewSounds": false, "brewVibration": true }
+  },
+  "policy": [
+    { "id": "all on: every UI event gives its own sound and haptic", "calls": [
+      { "e": "select", "t": 0, "sound": "select", "haptic": "select" },
+      { "e": "on", "t": 1000, "sound": "on", "haptic": "on" },
+      { "e": "off", "t": 2000, "sound": "off", "haptic": "off" },
+      { "e": "save", "t": 3000, "sound": "save", "haptic": "save" },
+      { "e": "reject", "t": 4000, "sound": "reject", "haptic": "reject" },
+      { "e": "start", "t": 5000, "sound": "start", "haptic": "start" },
+      { "e": "pause", "t": 6000, "sound": "pause", "haptic": "pause" },
+      { "e": "resume", "t": 7000, "sound": "resume", "haptic": "resume" },
+      { "e": "tick", "t": 8000, "sound": "tick", "haptic": "tick" },
+      { "e": "mark", "t": 9000, "sound": "mark", "haptic": "mark" },
+      { "e": "step", "t": 10000, "key": "s:1", "sound": "step", "haptic": "step" },
+      { "e": "finish", "t": 11000, "key": "s:done", "sound": "finish", "haptic": "finish" }
+    ] },
+    { "id": "web defaults: haptics only in the UI, brew sound and vibration", "prefs": { "uiSounds": false, "dialClicks": false }, "calls": [
+      { "e": "save", "t": 0, "sound": null, "haptic": "save" },
+      { "e": "start", "t": 1000, "sound": null, "haptic": "start" },
+      { "e": "tick", "t": 2000, "sound": null, "haptic": "tick" },
+      { "e": "step", "t": 3000, "key": "a:1", "sound": "step", "haptic": "step" },
+      { "e": "finish", "t": 4000, "key": "a:done", "sound": "finish", "haptic": "finish" }
+    ] },
+    { "id": "android defaults: no brew sound for existing phone users", "prefs": { "uiSounds": false, "dialClicks": false, "brewSounds": false }, "calls": [
+      { "e": "step", "t": 0, "key": "a:1", "sound": null, "haptic": "step" },
+      { "e": "finish", "t": 1000, "key": "a:done", "sound": null, "haptic": "finish" },
+      { "e": "pause", "t": 2000, "sound": null, "haptic": "pause" }
+    ] },
+    { "id": "dial clicks need interface sounds; they never turn off dial haptics", "prefs": { "uiSounds": false, "dialClicks": true }, "calls": [
+      { "e": "tick", "t": 0, "sound": null, "haptic": "tick" },
+      { "e": "mark", "t": 500, "sound": null, "haptic": "mark" }
+    ] },
+    { "id": "interface sounds without dial clicks: quiet dial, other UI sounds play", "prefs": { "dialClicks": false }, "calls": [
+      { "e": "tick", "t": 0, "sound": null, "haptic": "tick" },
+      { "e": "select", "t": 500, "sound": "select", "haptic": "select" }
+    ] },
+    { "id": "dial rate limit: 1 pulse per 80 ms, 1 click per 100 ms", "calls": [
+      { "e": "tick", "t": 0, "sound": "tick", "haptic": "tick" },
+      { "e": "tick", "t": 16, "sound": null, "haptic": null },
+      { "e": "mark", "t": 33, "sound": null, "haptic": null },
+      { "e": "tick", "t": 83, "sound": null, "haptic": "tick" },
+      { "e": "tick", "t": 100, "sound": "tick", "haptic": null },
+      { "e": "mark", "t": 166, "sound": null, "haptic": "mark" },
+      { "e": "tick", "t": 199, "sound": null, "haptic": null },
+      { "e": "tick", "t": 200, "sound": "tick", "haptic": null }
+    ] },
+    { "id": "an explicit action is never rate limited", "calls": [
+      { "e": "tick", "t": 0, "sound": "tick", "haptic": "tick" },
+      { "e": "select", "t": 10, "sound": "select", "haptic": "select" },
+      { "e": "tick", "t": 50, "sound": null, "haptic": null },
+      { "e": "tick", "t": 100, "sound": "tick", "haptic": "tick" }
+    ] },
+    { "id": "timer first: the dial is quiet while a step or finish plays", "calls": [
+      { "e": "step", "t": 0, "key": "s:2", "sound": "step", "haptic": "step" },
+      { "e": "tick", "t": 100, "sound": null, "haptic": null },
+      { "e": "mark", "t": 339, "sound": null, "haptic": null },
+      { "e": "tick", "t": 340, "sound": "tick", "haptic": "tick" },
+      { "e": "finish", "t": 1000, "key": "s:done", "sound": "finish", "haptic": "finish" },
+      { "e": "select", "t": 1200, "sound": "select", "haptic": "select" },
+      { "e": "tick", "t": 1759, "sound": null, "haptic": null }
+    ] },
+    { "id": "one signal per boundary: a manual Next and the clock on the same target", "calls": [
+      { "e": "step", "t": 0, "key": "s:3", "sound": "step", "haptic": "step" },
+      { "e": "step", "t": 4, "key": "s:3", "sound": null, "haptic": null },
+      { "e": "step", "t": 5000, "key": "s:4", "sound": "step", "haptic": "step" },
+      { "e": "finish", "t": 9000, "key": "s:done", "sound": "finish", "haptic": "finish" },
+      { "e": "finish", "t": 9001, "key": "s:done", "sound": null, "haptic": null },
+      { "e": "step", "t": 20000, "key": "t:1", "sound": "step", "haptic": "step" }
+    ] },
+    { "id": "pause and resume are separate transitions, never deduplicated", "calls": [
+      { "e": "pause", "t": 0, "sound": "pause", "haptic": "pause" },
+      { "e": "resume", "t": 1000, "sound": "resume", "haptic": "resume" },
+      { "e": "pause", "t": 2000, "sound": "pause", "haptic": "pause" },
+      { "e": "resume", "t": 3000, "sound": "resume", "haptic": "resume" }
+    ] },
+    { "id": "nothing for a failure, the watch, another tab or a restore", "calls": [
+      { "e": "save", "t": 0, "ok": false, "sound": null, "haptic": null },
+      { "e": "pause", "t": 1000, "origin": "remote", "sound": null, "haptic": null },
+      { "e": "step", "t": 2000, "origin": "restore", "key": "r:1", "sound": null, "haptic": null },
+      { "e": "step", "t": 3000, "origin": "timer", "key": "r:1", "sound": "step", "haptic": "step" }
+    ] },
+    { "id": "all options off: nothing at all", "prefs": { "touchHaptics": false, "uiSounds": false, "dialClicks": false, "brewSounds": false, "brewVibration": false }, "calls": [
+      { "e": "tick", "t": 0, "sound": null, "haptic": null },
+      { "e": "mark", "t": 1000, "sound": null, "haptic": null },
+      { "e": "select", "t": 2000, "sound": null, "haptic": null },
+      { "e": "on", "t": 3000, "sound": null, "haptic": null },
+      { "e": "save", "t": 4000, "sound": null, "haptic": null },
+      { "e": "reject", "t": 5000, "sound": null, "haptic": null },
+      { "e": "start", "t": 6000, "sound": null, "haptic": null },
+      { "e": "step", "t": 7000, "key": "o:1", "sound": null, "haptic": null },
+      { "e": "finish", "t": 8000, "key": "o:done", "sound": null, "haptic": null }
+    ] },
+    { "id": "no audio and no vibration API: nothing, and the timer gate stays open", "caps": { "audio": false, "haptics": false, "vibration": false }, "calls": [
+      { "e": "step", "t": 0, "key": "n:1", "sound": null, "haptic": null },
+      { "e": "tick", "t": 10, "sound": null, "haptic": null },
+      { "e": "save", "t": 20, "sound": null, "haptic": null }
+    ] },
+    { "id": "brew vibration is independent of touch haptics", "prefs": { "touchHaptics": false, "uiSounds": false }, "calls": [
+      { "e": "tick", "t": 0, "sound": null, "haptic": null },
+      { "e": "step", "t": 1000, "key": "v:1", "sound": "step", "haptic": "step" },
+      { "e": "save", "t": 3000, "sound": null, "haptic": null }
+    ] }
+  ],
+  "dial": [
+    { "prev": 10, "next": 11, "base": 50, "expect": "tick" },
+    { "prev": 11, "next": 10, "base": 50, "expect": "mark" },
+    { "prev": 19, "next": 20, "base": 50, "expect": "mark" },
+    { "prev": 21, "next": 20, "base": 50, "expect": "mark" },
+    { "prev": 20, "next": 19, "base": 50, "expect": "tick" },
+    { "prev": 20, "next": 21, "base": 50, "expect": "tick" },
+    { "prev": 12, "next": 35, "base": 50, "expect": "mark" },
+    { "prev": 35, "next": 31, "base": 50, "expect": "tick" },
+    { "prev": 49, "next": 50, "base": 50, "expect": "mark" },
+    { "prev": 52, "next": 51, "base": 51, "expect": "mark" },
+    { "prev": 50, "next": 50, "base": 50, "expect": null },
+    { "prev": 155, "next": 153, "base": 150, "expect": "tick" },
+    { "prev": 153, "next": 149, "base": 150, "expect": "mark" },
+    { "prev": 1, "next": 2, "base": 7, "expect": "tick" },
+    { "prev": 9, "next": 10, "base": 7, "expect": "mark" }
+  ],
+  "index": [
+    { "value": 15.3, "step": 0.1, "expect": 153 },
+    { "value": 0.3, "step": 0.1, "expect": 3 },
+    { "value": 250, "step": 1, "expect": 250 },
+    { "value": 1.06, "step": 0.01, "expect": 106 },
+    { "value": 8.82, "step": 0.01, "expect": 882 },
+    { "value": 0.07, "step": 0.01, "expect": 7 }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "sampleRate": 48000,
+  "encoding": "PCM_S16LE",
+  "channels": 1,
+  "events": [
+    {
+      "event": "tick",
+      "label": "Ząbek pokrętła",
+      "file": "dial_tick.wav",
+      "group": "ui",
+      "durationMs": 26,
+      "peakDbFS": -21,
+      "androidHaptic": "SegmentFrequentTick",
+      "webVibrationMs": []
+    },
+    {
+      "event": "mark",
+      "label": "Pełna podziałka",
+      "file": "dial_mark.wav",
+      "group": "ui",
+      "durationMs": 43,
+      "peakDbFS": -18,
+      "androidHaptic": "SegmentTick",
+      "webVibrationMs": []
+    },
+    {
+      "event": "select",
+      "label": "Zmiana trybu",
+      "file": "dial_select.wav",
+      "group": "ui",
+      "durationMs": 62,
+      "peakDbFS": -19,
+      "androidHaptic": "SegmentTick",
+      "webVibrationMs": [
+        9
+      ]
+    },
+    {
+      "event": "on",
+      "label": "Włącz lub dodaj do ulubionych",
+      "file": "dial_on.wav",
+      "group": "ui",
+      "durationMs": 94,
+      "peakDbFS": -18,
+      "androidHaptic": "ToggleOn",
+      "webVibrationMs": [
+        12
+      ]
+    },
+    {
+      "event": "off",
+      "label": "Wyłącz lub usuń z ulubionych",
+      "file": "dial_off.wav",
+      "group": "ui",
+      "durationMs": 86,
+      "peakDbFS": -19,
+      "androidHaptic": "ToggleOff",
+      "webVibrationMs": [
+        9
+      ]
+    },
+    {
+      "event": "save",
+      "label": "Zapis potwierdzony",
+      "file": "dial_save.wav",
+      "group": "ui",
+      "durationMs": 230,
+      "peakDbFS": -16,
+      "androidHaptic": "Confirm",
+      "webVibrationMs": [
+        13,
+        42,
+        18
+      ]
+    },
+    {
+      "event": "reject",
+      "label": "Odrzucona akcja",
+      "file": "dial_reject.wav",
+      "group": "ui",
+      "durationMs": 152,
+      "peakDbFS": -17,
+      "androidHaptic": "Reject",
+      "webVibrationMs": [
+        16,
+        38,
+        16
+      ]
+    },
+    {
+      "event": "start",
+      "label": "Start parzenia",
+      "file": "dial_start.wav",
+      "group": "ui",
+      "durationMs": 305,
+      "peakDbFS": -14,
+      "androidHaptic": "Confirm",
+      "webVibrationMs": [
+        24
+      ]
+    },
+    {
+      "event": "pause",
+      "label": "Pauza",
+      "file": "dial_pause.wav",
+      "group": "ui",
+      "durationMs": 135,
+      "peakDbFS": -17,
+      "androidHaptic": "ToggleOff",
+      "webVibrationMs": [
+        12
+      ]
+    },
+    {
+      "event": "resume",
+      "label": "Wznowienie",
+      "file": "dial_resume.wav",
+      "group": "ui",
+      "durationMs": 150,
+      "peakDbFS": -16,
+      "androidHaptic": "ToggleOn",
+      "webVibrationMs": [
+        16
+      ]
+    },
+    {
+      "event": "step",
+      "label": "Kolejny etap",
+      "file": "dial_step.wav",
+      "group": "timer",
+      "durationMs": 340,
+      "peakDbFS": -11,
+      "androidHaptic": "timer",
+      "webVibrationMs": [
+        42
+      ]
+    },
+    {
+      "event": "finish",
+      "label": "Gotowe",
+      "file": "dial_finish.wav",
+      "group": "timer",
+      "durationMs": 760,
+      "peakDbFS": -10,
+      "androidHaptic": "timer",
+      "webVibrationMs": [
+        48,
+        95,
+        72
+      ]
+    }
+  ],
+  "timerPatterns": {
+    "phone": {
+      "step": [
+        0,
+        42
+      ],
+      "finish": [
+        0,
+        48,
+        95,
+        72
+      ]
+    },
+    "wear": {
+      "step": [
+        0,
+        32
+      ],
+      "finish": [
+        0,
+        38,
+        105,
+        52
+      ]
+    }
+  },
+  "preview": [
+    {
+      "event": "tick",
+      "atMs": 250
+    },
+    {
+      "event": "mark",
+      "atMs": 1175
+    },
+    {
+      "event": "select",
+      "atMs": 1643
+    },
+    {
+      "event": "on",
+      "atMs": 2130
+    },
+    {
+      "event": "off",
+      "atMs": 2649
+    },
+    {
+      "event": "save",
+      "atMs": 3160
+    },
+    {
+      "event": "reject",
+      "atMs": 3815
+    },
+    {
+      "event": "start",
+      "atMs": 4582
+    },
+    {
+      "event": "pause",
+      "atMs": 5312
+    },
+    {
+      "event": "resume",
+      "atMs": 5872
+    },
+    {
+      "event": "step",
+      "atMs": 6637
+    },
+    {
+      "event": "finish",
+      "atMs": 7592
+    }
+  ]
+}

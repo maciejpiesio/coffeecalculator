@@ -298,6 +298,7 @@ import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 describe('A05 two tabs', () => {
   const mem = new Map<string, string>();
   let signals = 0;
+  let patterns: unknown[] = [];
   const tabs: Array<{ closeTab: () => void }> = [];
   const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
   const settle = async (n = 30) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
@@ -315,14 +316,14 @@ describe('A05 two tabs', () => {
   };
   const run = async (ms: number) => { for (let t = 0; t < ms; t += 250) { vi.advanceTimersByTime(250); await settle(8); } };
   const setup = (idb: unknown = new IDBFactory()) => {
-    mem.clear(); signals = 0;
+    mem.clear(); signals = 0; patterns = [];
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(1_000_000);
     vi.stubGlobal('indexedDB', idb);
     vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
     vi.stubGlobal('document', doc);
     vi.stubGlobal('window', new EventTarget());
-    vi.stubGlobal('navigator', { language: 'en', vibrate: () => { signals++; return true; } });
+    vi.stubGlobal('navigator', { language: 'en', vibrate: (p: unknown) => { signals++; patterns.push(p); return true; } });
   };
   afterEach(() => { tabs.splice(0).forEach((t) => t.closeTab()); vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules(); });
   const recipe = byId('v60-hoffmann-ultimate'); // first boundary at 45 s
@@ -351,6 +352,67 @@ describe('A05 two tabs', () => {
     expect(signals).toBe(1);
   });
 
+  it('start gives one start signal, never a start and a step', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    await run(1_000);
+    expect(patterns).toEqual([[24]]);
+    expect(await a.startBrew(structuredClone(recipe), last), 'a second start is refused').toBe(false);
+    expect(patterns, 'opening the running timer again is quiet').toEqual([[24]]);
+  });
+
+  it('pause confirms only in the tab that paused; the boundary sounds only in the clock tab', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    const b = await tab();
+    patterns = [];
+    await b.pauseBrew();
+    await settle();
+    expect(patterns, 'one pause, from B').toEqual([[12]]);
+    expect(await a.pauseBrew(), 'A shows paused already: nothing to change').toBe(false);
+    expect(patterns).toEqual([[12]]);
+  });
+
+  it('without BroadcastChannel each boundary still signals once', async () => {
+    setup();
+    vi.stubGlobal('BroadcastChannel', undefined);
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    await tab();
+    patterns = [];
+    await run(46_000);
+    expect(patterns).toEqual([[42]]);
+  });
+
+  it('a natural end gives finish once; ending early gives none', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone({ ...recipe, timeSec: 2, steps: [{ ...recipe.steps[0], at: 0 }] }), last);
+    patterns = [];
+    await run(4_000);
+    expect(patterns).toEqual([[48, 95, 72]]);
+    a.endBrew();
+    await a.startBrew(structuredClone(recipe), last);
+    patterns = [];
+    a.endBrew();
+    await run(2_000);
+    expect(patterns, 'an interrupted session never plays finish').toEqual([]);
+  });
+
+  it('with every option off a whole brew makes zero vibration calls', async () => {
+    setup();
+    mem.set('cc.settings', JSON.stringify({ touchHaptics: false, uiSounds: false, dialClicks: false, brewSounds: false, brewVibration: false }));
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    await a.pauseBrew(); await a.resumeBrew();
+    a.nextBrew(); await settle();
+    a.toggleFavorite(recipe.id);
+    await run(300_000);
+    expect(signals).toBe(0);
+  });
+
   it('pause in A, resume in B: A follows B and a later tap in A cannot rewind B', async () => {
     setup();
     const a = await tab();
@@ -360,8 +422,8 @@ describe('A05 two tabs', () => {
     const b = await tab();
     expect(b.brew.s?.status).toBe('paused');
     await run(60_000); // waiting in B: paused, no signal
-    signals = 0;
     await b.resumeBrew();
+    signals = 0; // B confirms its own resume
     await run(10_000); // crosses 45 s once
     expect(signals, 'one boundary signal').toBe(1);
     expect(a.brew.s?.status, 'A shows the running session').toBe('running');
