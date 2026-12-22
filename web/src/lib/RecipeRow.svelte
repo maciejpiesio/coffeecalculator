@@ -33,7 +33,7 @@
   <a class="main" href={resolve('/recipe') + '?id=' + encodeURIComponent(r.id)}>
     <span class="t-row">{showMethod ? methodById(r.method)?.name[L] + ' · ' : ''}{r.name[L]}</span>
     {#if r.source.author}<span class="t-caption muted">{r.source.author}</span>{/if}
-    {#if parts.length}<span class="t-caption muted nums">{parts.map(show).join(' · ')}</span>{/if}
+    {#if parts.length}<span class="t-caption muted nums">{#each parts as p, i (p.field)}{#if i}{' · '}{/if}<span class="np">{show(p)}</span>{/each}</span>{/if}
     {#if desc}<span class="t-caption muted sum">{desc}</span>{/if}
     {#if r.id.startsWith('community-') || !r.verified || outside}<span class="badges">
       {#if r.id.startsWith('community-')}<span class="badge">{tr(L, 'communityBadge')}</span>{:else if !r.verified}<span class="badge">{tr(L, 'unverified')}</span>{/if}
@@ -50,6 +50,7 @@
   .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
   .star { flex: none; margin-right: -12px; }
   .nums { font-feature-settings: 'tnum' 1; }
+  .np { white-space: nowrap; } /* a value never breaks inside; the line breaks between values */
   .sum { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .star.on { color: var(--accent); }
 </style>

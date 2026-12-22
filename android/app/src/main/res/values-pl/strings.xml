@@ -194,4 +194,9 @@
     <string name="list_yield">Uzysk</string>
     <string name="recipe_list">Lista przepisów</string>
     <string name="recipe_list_hint">Wartości przy każdym przepisie na liście. Dotyczą przepisu bazowego.</string>
+    <string name="general">Ogólne</string>
+    <string name="on">Włączone</string>
+    <string name="off">Wyłączone</string>
+    <string name="shown_count">Widoczne: %1$d</string>
+    <string name="watch_summary">Instalacja i aktualizacje</string>
 </resources>
