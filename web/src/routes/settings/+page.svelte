@@ -8,6 +8,7 @@
   import { settings, palettes } from '#lib/settings.svelte.ts';
   import { canVibrate, feedback, preview, unlock } from '#lib/sensory.ts';
   import type { FeedbackPrefs } from '#lib/feedback.ts';
+  import { LIST_FIELDS } from '#lib/listline.ts';
   const vibrate = canVibrate();
   const feedbackRows: { key: keyof FeedbackPrefs; label: { pl: string; en: string }; needs?: 'vibrate' | 'ui' }[] = [
     { key: 'touchHaptics', label: { pl: 'Haptyka interfejsu', en: 'Touch feedback' }, needs: 'vibrate' },
@@ -88,6 +89,18 @@
     <button onclick={() => preview('step', 'sound')}>{L === 'pl' ? 'Parzenie' : 'Brew'}</button>
     {#if vibrate}<button onclick={() => preview('finish', 'vibration')}>{L === 'pl' ? 'Wibracje' : 'Vibration'}</button>{/if}
   </p>
+</section>
+
+<section class="rule methods" aria-labelledby="list-title">
+  <h2 id="list-title">{tr(L, 'recipeList')}</h2>
+  <p class="muted hint">{tr(L, 'recipeListHint')}</p>
+  {#each LIST_FIELDS as f (f)}
+    <label class="m hair">
+      <span></span><span>{tr(L, f === 'dose' ? 'coffee' : f)}</span>
+      <input type="checkbox" checked={settings.listFields.includes(f)}
+        onchange={(e) => (settings.listFields = LIST_FIELDS.filter(x => x === f ? e.currentTarget.checked : settings.listFields.includes(x)))} />
+    </label>
+  {/each}
 </section>
 
 <section class="rule methods">

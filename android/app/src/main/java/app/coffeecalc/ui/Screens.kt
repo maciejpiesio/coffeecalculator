@@ -1,6 +1,9 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import app.coffeecalc.domain.ListField
+import app.coffeecalc.domain.listParts
+
 import app.coffeecalc.domain.FeedbackEvent
 import app.coffeecalc.feedback.rememberFeedback
 
@@ -147,7 +150,9 @@ fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: 
         Row(Modifier.fillMaxWidth().heightIn(min = Swiss.methodRow), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).clickable { onOpen(r.id) }.padding(vertical = 12.dp)) {
                 Text((if (showMethod) state.catalog.method(r.method).name.of(l) + " · " else "") + r.name.of(l), style = Swiss.row, color = c.ink)
-                Text(listOf(r.source.author, "1:${num(r.ratio, 1)}", fmtTime(r.timeSec)).filter { it.isNotEmpty() }.joinToString(" · "), style = Swiss.caption, color = c.secondary)
+                if (r.source.author.isNotEmpty()) Text(r.source.author, style = Swiss.caption, color = c.secondary)
+                val line = listLine(r, state, l)
+                if (line.isNotEmpty()) Text(line, style = Swiss.caption.copy(fontFeatureSettings = "tnum"), color = c.secondary)
                 // A method's recipe list only: at most two lines of the catalog description.
                 if (summary) state.descriptions.of(r.id, l)?.let { Text(it, Modifier.padding(top = 2.dp), style = Swiss.caption, color = c.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 if (r.id.startsWith("community-") || !r.verified || outside) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -385,6 +390,7 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
                 }
             }
             Section(stringResource(R.string.sound_vibration)) { SoundSection(state) }
+            Section(stringResource(R.string.recipe_list)) { ListFieldsSection(state) }
             Section(stringResource(R.string.units)) { UnitsChoice(state) }
             Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
             Section(stringResource(R.string.grinder)) { GrinderList(state) }
@@ -435,3 +441,24 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
         }
     }
 }
+
+/** The row's numbers, as chosen in Settings → Recipe list (domain/ListLine.kt). */
+@Composable
+private fun listLine(r: Recipe, state: AppState, l: String): String {
+    val m = state.catalog.method(r.method)
+    val g = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }
+    val coffee = stringResource(R.string.coffee)
+    val water = stringResource(if (m.yieldBased) R.string.list_yield else R.string.water)
+    val cup = stringResource(R.string.beverage)
+    return listParts(r, state.listFields, m.absorption, m.yieldBased, g?.umPerStep).joinToString(" · ") { p ->
+        when (p.field) {
+            ListField.DOSE -> (if (p.labeled) "$coffee " else "") + fmtMass(p.value, state.units)
+            ListField.WATER -> (if (p.labeled) "$water " else "") + fmtMass(p.value, state.units)
+            ListField.BEVERAGE -> (if (p.labeled) "$cup " else "") + "≈ " + fmtMass(p.value, state.units)
+            ListField.RATIO -> "1:${num(p.value, 1)}"
+            ListField.TIME -> fmtTime(p.value.toInt())
+            ListField.GRIND -> (if (p.value.toInt() == p.to) "${p.to}" else "${p.value.toInt()}–${p.to}") + " " + (g?.unit?.of(l) ?: "")
+        }
+    }
+}
+

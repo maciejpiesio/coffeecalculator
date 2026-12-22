@@ -2,6 +2,7 @@ package app.coffeecalc
 
 import app.coffeecalc.domain.FeedbackPrefs
 import app.coffeecalc.domain.Descriptions
+import app.coffeecalc.domain.ListField
 
 import app.coffeecalc.domain.orderGear
 
@@ -165,6 +166,15 @@ class AppState(private val context: Context) {
         }.getOrDefault(false)
         if (ok) feedback = v else storageError = true
         return ok
+    }
+
+    /** Numbers shown with each recipe in a list (pref list.fields); no key: coffee, water, ratio, time. */
+    var listFields by mutableStateOf(setting("list.fields", ListField.DEFAULT) {
+        prefs.getStringSet("list.fields", null)?.mapNotNull(ListField::of)?.toSet() ?: ListField.DEFAULT
+    })
+        private set
+    fun updateListFields(v: Set<ListField>) {
+        if (!blocked && runCatching { prefs.edit().putStringSet("list.fields", v.map { it.id }.toSet()).commit() }.getOrDefault(false)) listFields = v else storageError = true
     }
 
     // Community recipes: opt-in. The last good download is cached in filesDir and refreshed at most once a day.
