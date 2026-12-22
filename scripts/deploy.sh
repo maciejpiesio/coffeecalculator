@@ -5,7 +5,7 @@
 set -euo pipefail
 
 HOST="${HOST:-hostinger}"
-DOMAIN="${DOMAIN:-coffee.179-67-213-209.sslip.io}"
+DOMAIN="${DOMAIN:-coffee.piesio.cloud}"  # DNS: A coffee → 179.67.213.209 in the Hostinger zone of piesio.cloud
 REMOTE_DIR="coffee"                                         # relative to the remote $HOME
 NOD_DIR="nod/nod-server-linux-amd64"                         # nod stack that owns ports 80/443
 NOD_CADDY="nod-edba2bb04f34bacb-https-1"
@@ -25,6 +25,15 @@ ssh "$HOST" DOMAIN="$DOMAIN" REMOTE_DIR="$REMOTE_DIR" NOD_DIR="$NOD_DIR" NOD_CAD
 set -euo pipefail
 cd "$HOME/$REMOTE_DIR" && docker compose up -d --quiet-pull
 f="$HOME/$NOD_DIR/Caddyfile"
+# A tool that replaced the file (new inode) leaves the container on the old one: validate the host file and restart.
+if ! docker exec "$NOD_CADDY" cat /etc/caddy/Caddyfile | cmp -s - "$f"; then
+  docker cp "$f" "$NOD_CADDY:/tmp/Caddyfile.host"
+  if docker exec "$NOD_CADDY" caddy validate --config /tmp/Caddyfile.host --adapter caddyfile >/dev/null 2>&1; then
+    docker restart "$NOD_CADDY" >/dev/null && sleep 5 && echo "nod Caddy restarted on the current Caddyfile"
+  else
+    echo "host Caddyfile is invalid and differs from the running one; not touching nod" >&2; exit 1
+  fi
+fi
 # A nod update may overwrite its Caddyfile: re-add our site block if missing.
 if ! grep -q "^$DOMAIN {" "$f"; then
   cp "$f" "$f.bak-coffee"
