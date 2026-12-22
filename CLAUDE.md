@@ -291,7 +291,7 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 
 ## Deploy (web → Hostinger VPS, secondary)
 
-The live site is https://coffee.179-67-213-209.sslip.io/. It is a free sslip.io subdomain that resolves to the VPS IP, and Let's Encrypt issues its certificate automatically.
+The live site is https://coffee.piesio.cloud/ (A record `coffee` → 179.67.213.209 in the Hostinger DNS zone of `piesio.cloud`; the apex points at Hostinger web hosting, not the VPS). The older https://coffee.179-67-213-209.sslip.io/ still works. Let's Encrypt issues both certificates automatically.
 
 To deploy, run `scripts/deploy.sh`. It builds, tests, uploads, wires the proxy and checks the result.
 - It uses the SSH alias `hostinger` (a Docker host).
@@ -305,6 +305,7 @@ How the server is set up:
   - The container joins nod's network `nod-edba2bb04f34bacb_outbound` under the alias `coffee`.
 - nod's `Caddyfile` has one extra block appended: `<DOMAIN> { reverse_proxy coffee:80 }`.
   - The deploy script re-adds the block if a nod update removes it.
+  - If something replaced the Caddyfile (new inode, as when `hermes.piesio.cloud` was added), the container keeps reading the old file; the script compares them, validates the host file and restarts the nod Caddy container (a few seconds of downtime).
   - It appends in place, because the file is bind-mounted and its inode must not change. Never use `sed -i`.
   - It validates the config, then runs `caddy reload` with no restart. If either step fails, it restores `Caddyfile.bak-coffee`.
 - Content updates are a plain `rsync --delete --delay-updates` into `~/coffee/site`. The container mounts it read-only, so no restart is needed.
