@@ -6,6 +6,22 @@
   import { REPO } from '#lib/community.ts';
   const fmtDate = (t: number) => (t ? new Date(t).toLocaleString(settings.lang) : '—');
   import { settings, palettes } from '#lib/settings.svelte.ts';
+  import { canVibrate, feedback, preview, unlock } from '#lib/sensory.ts';
+  import type { FeedbackPrefs } from '#lib/feedback.ts';
+  const vibrate = canVibrate();
+  const feedbackRows: { key: keyof FeedbackPrefs; label: { pl: string; en: string }; needs?: 'vibrate' | 'ui' }[] = [
+    { key: 'touchHaptics', label: { pl: 'Haptyka interfejsu', en: 'Touch feedback' }, needs: 'vibrate' },
+    { key: 'uiSounds', label: { pl: 'Dźwięki interfejsu', en: 'Interface sounds' } },
+    { key: 'dialClicks', label: { pl: 'Dźwięk pokrętła', en: 'Dial clicks' }, needs: 'ui' },
+    { key: 'brewSounds', label: { pl: 'Dźwięki parzenia', en: 'Brew sounds' } },
+    { key: 'brewVibration', label: { pl: 'Wibracje parzenia', en: 'Brew vibration' }, needs: 'vibrate' }
+  ];
+  /** The new value counts at once: switching a category off is silent, switching on confirms with the new setting. */
+  function toggleFeedback(k: keyof FeedbackPrefs, v: boolean) {
+    settings[k] = v;
+    if (v) unlock(); // still inside the gesture
+    feedback(v ? 'on' : 'off');
+  }
   const paletteName: Record<string, string> = { gruvbox: 'Gruvbox', solarized: 'Solarized', catppuccin: 'Catppuccin', rosepine: 'Rosé Pine', nord: 'Nord' };
   import { tr } from '#lib/i18n.ts';
   import { gear, setGearOrder } from '#lib/swiss.svelte.ts';
@@ -52,6 +68,26 @@
     <div class="seg">{#each ['ppm', 'dh', 'gpg'] as const as h}<button aria-pressed={settings.hardness === h} onclick={() => (settings.hardness = h)}>{h === 'dh' ? '°dH' : h}</button>{/each}</div></div>
   <div class="row hair"><span class="label">{tr(L, 'grinder')}</span>
     <select bind:value={settings.grinder}>{#each grinders as g}<option value={g.id}>{g.name}</option>{/each}</select></div>
+</section>
+
+<section class="rule methods" aria-labelledby="fb-title">
+  <h2 id="fb-title">{L === 'pl' ? 'Dźwięk i wibracje' : 'Sound & vibration'}</h2>
+  {#each feedbackRows as r (r.key)}
+    {@const off = r.needs === 'vibrate' ? !vibrate : r.needs === 'ui' ? !settings.uiSounds : false}
+    <label class="m hair" class:dim={off}>
+      <span></span><span>{r.label[L]}{#if r.needs === 'vibrate' && !vibrate}<small class="muted block">{L === 'pl' ? 'Ta przeglądarka nie udostępnia wibracji.' : 'This browser offers no vibration.'}</small>{/if}</span>
+      <input type="checkbox" checked={settings[r.key] && !(r.needs === 'vibrate' && !vibrate)} disabled={off}
+        onchange={(e) => toggleFeedback(r.key, e.currentTarget.checked)} />
+    </label>
+  {/each}
+  <p class="muted hint">{L === 'pl' ? 'Przeglądarka nie zdradza trybu cichego telefonu; w tle sygnały są możliwie najlepsze.' : 'The browser cannot see the phone’s silent mode; in the background signals are best effort.'}</p>
+  <p class="tools" role="group" aria-label={L === 'pl' ? 'Odsłuch (test)' : 'Preview (test)'}>
+    <span class="label">{L === 'pl' ? 'Odsłuch (test)' : 'Preview (test)'}</span>
+    <button onclick={() => preview('save', 'sound')}>{L === 'pl' ? 'Interfejs' : 'Interface'}</button>
+    <button onclick={() => preview('mark', 'sound')}>{L === 'pl' ? 'Pokrętło' : 'Dial'}</button>
+    <button onclick={() => preview('step', 'sound')}>{L === 'pl' ? 'Parzenie' : 'Brew'}</button>
+    {#if vibrate}<button onclick={() => preview('finish', 'vibration')}>{L === 'pl' ? 'Wibracje' : 'Vibration'}</button>{/if}
+  </p>
 </section>
 
 <section class="rule methods">
@@ -124,6 +160,8 @@
   .row { display: grid; grid-template-columns: 4fr 8fr; align-items: center; gap: 24px; padding: 16px 0; }
   .methods { margin-top: 24px; }
   .muted { color: var(--muted); }
+  .block { display: block; font-size: 0.875rem; font-weight: 400; }
+  .dim { opacity: 0.55; }
   .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
   .hint { margin-bottom: 8px; }
   .m.order { grid-template-columns: 48px 28px 1fr 48px 48px; gap: 4px 8px; cursor: default; }

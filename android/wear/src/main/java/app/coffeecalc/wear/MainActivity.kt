@@ -37,7 +37,9 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -69,10 +71,15 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(f) { while (f?.status == "running") { now = System.currentTimeMillis(); delay(200) } }
         Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
             if (f == null || !f.active) {
-                Text(
-                    if (f?.status == "done") stringResource(R.string.done) else stringResource(R.string.idle),
-                    textAlign = TextAlign.Center, color = Ink, modifier = Modifier.padding(24.dp),
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        if (f?.status == "done") stringResource(R.string.done) else stringResource(R.string.idle),
+                        textAlign = TextAlign.Center, color = Ink, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    )
+                    var vibrate by remember { mutableStateOf(WatchService.vibrates(this@MainActivity)) }
+                    SwitchButton(checked = vibrate, onCheckedChange = { vibrate = it; WatchService.setVibrates(this@MainActivity, it) },
+                        modifier = Modifier.padding(horizontal = 16.dp), label = { Text(stringResource(R.string.brew_vibration)) })
+                }
                 return@Box
             }
             val left = f.left(now)

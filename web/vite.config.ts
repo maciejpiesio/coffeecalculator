@@ -23,7 +23,7 @@ export default defineConfig({
         display: 'standalone',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }]
       },
-        generateSW: { globPatterns: ['**/*.{js,css,html,svg,woff2,txt}'], navigateFallback: './' }
+        generateSW: { globPatterns: ['**/*.{js,css,html,svg,woff2,txt,wav}'], navigateFallback: './' }
       }
     )
   ],

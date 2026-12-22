@@ -2,8 +2,6 @@ package app.coffeecalc.timer
 
 import android.content.Context
 import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.VibratorManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,11 +10,14 @@ import app.coffeecalc.domain.Recipe
 import app.coffeecalc.domain.Session
 import app.coffeecalc.domain.Signal
 import app.coffeecalc.domain.Status
+import app.coffeecalc.domain.FeedbackEvent
+import app.coffeecalc.domain.Origin
+import app.coffeecalc.feedback.Sensory
 import app.coffeecalc.wear.WearSync
 import java.util.UUID
 
 /**
- * The one brew session of the process. Compose, the notification and the vibration all read
+ * The one brew session of the process. Compose, the notification and the brew signals all read
  * position and signals from here, computed from SystemClock.elapsedRealtime (never from tick counts).
  * The state machine itself is the tested domain [Session]; this object only stores, persists and signals.
  */
@@ -55,20 +56,20 @@ object TimerState {
         set(Session.begin(recipe, clock(), UUID.randomUUID().toString()))
         recovered = false
         visible = true
-        signal(Signal.STEP)
-        return true
+        return true // the screen gives the one start signal; the first step needs none
     }
-    fun pause() { session?.let { set(it.pause(clock())) } }
-    fun resume() { session?.let { recovered = false; set(it.resume(clock())) } }
+    /** True when the state changed. Callers confirm only their own command (the watch and the notification stay quiet). */
+    fun pause(): Boolean { val s = session ?: return false; val n = s.pause(clock()); if (n == s) return false; set(n); return true }
+    fun resume(): Boolean { val s = session ?: return false; val n = s.resume(clock()); if (n == s) return false; recovered = false; set(n); return true }
     /** True when the plan is on its last segment and finishing needs confirmation. */
     fun next(): Boolean {
         val r = session?.next(clock()) ?: return false
         if (r.confirm) return true
         set(r.s)
-        r.signal?.let(::signal)
+        r.signal?.let { signal(it, Origin.USER) }
         return false
     }
-    fun finish() { session?.let { set(it.finish(clock())); signal(Signal.END) } }
+    fun finish() { session?.let { val n = it.finish(clock()); if (n != it) { set(n); signal(Signal.END, Origin.USER) } } }
     fun end() { visible = false; recovered = false; set(null) }
 
     /** Called by the service and by the visible screen. At most one signal per boundary, no backlog. */
@@ -76,17 +77,16 @@ object TimerState {
         val s = session ?: return null
         val (n, sig) = s.tick(clock())
         if (n !== s) set(n)
-        sig?.let(::signal)
+        sig?.let { signal(it, Origin.TIMER) }
         now = clock()
         return session
     }
 
-    private fun signal(kind: Signal) {
-        runCatching {
-            app?.getSystemService(VibratorManager::class.java)?.defaultVibrator?.vibrate(
-                if (kind == Signal.END) VibrationEffect.createWaveform(longArrayOf(0, 200, 100, 200, 100, 400), -1)
-                else VibrationEffect.createWaveform(longArrayOf(0, 120, 80, 120), -1),
-            )
-        }
+    /** One signal per boundary: the key is the session id + target index, or done, so Next and the clock never both sound. */
+    private fun signal(kind: Signal, origin: Origin) {
+        val c = app ?: return
+        val s = session ?: return
+        val key = "${s.id}:${if (s.status == Status.DONE) "done" else s.signaled}"
+        Sensory.emit(c, if (kind == Signal.END) FeedbackEvent.FINISH else FeedbackEvent.STEP, origin, key = key)
     }
 }

@@ -9,4 +9,5 @@
     <string name="channel">Brew</string>
     <string name="update_channel">Updates</string>
     <string name="update_ready">Tap to install the Dial update</string>
+    <string name="brew_vibration">Brew vibration</string>
 </resources>

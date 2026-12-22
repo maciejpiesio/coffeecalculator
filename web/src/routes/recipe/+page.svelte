@@ -5,7 +5,8 @@
   import { recipes, methodById, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
   import { brewCup, kasuya, ratioOf, grindSetting, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
-  import { settings, mine, addMine } from '#lib/settings.svelte.ts';
+  import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
+  import { feedback } from '#lib/sensory.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
@@ -65,7 +66,9 @@
     const valve = lang === 'pl' && s.valve ? (s.valve === 'open' ? 'Otwarty' : 'Zamknięty') : s.valve;
     return [valve, s.tempC == null ? null : fmtTemp(s.tempC, U), s.text[lang], s.durationSec ? s.durationSec + ' s' : null].filter(Boolean).join(' · ');
   }
-  const switchMode = (m: Mode) => (entry = showField(entry, m));
+  const switchMode = (m: Mode) => { if (m !== entry.shown) { entry = showField(entry, m); feedback('select'); } };
+  /** A recipe option (4:6 taste, strength, roast): select only on a real change. */
+  const pick = <T,>(cur: T, v: T, set: (v: T) => void) => { if (cur !== v) { set(v); feedback('select'); } };
   // Canonical grams: the exact input in its own field, else the plan's result (the field's default while invalid).
   const dialG = $derived(valid || entry.shown === entry.mode ? fieldValue(entry, res) : defaultG);
   let copied: boolean | null = $state(null);
@@ -89,7 +92,8 @@
     if (!scaled || !canStart) return;
     const name = saveName.trim() || scaled.name[L];
     const copy: Recipe = { ...$state.snapshot(scaled), id: 'mine-' + Date.now(), name: { pl: name, en: name } };
-    void addMine(copy).then(ok => { saved = ok; });
+    // Confirmed by the store: save; a failed write: reject; temporary mode (nothing stored): quiet.
+    void addMine(copy).then(ok => { saved = ok; if (ok) feedback('save'); else if (!storageStatus.temporary) feedback('reject'); });
   }
   function share() {
     if (!scaled) return;
@@ -125,11 +129,11 @@
   <fieldset disabled={!!active} class="controls">
     {#if base.id === 'v60-kasuya-46'}
       <p class="label">{L === 'pl' ? 'Smak (pierwsze 40%)' : 'Taste (first 40%)'}</p>
-      <div class="seg"><button aria-pressed={balance === 70} onclick={() => balance = 70}>{L === 'pl' ? 'Kwaskowa' : 'Bright'}</button><button aria-pressed={balance === 60} onclick={() => balance = 60}>{L === 'pl' ? 'Balans' : 'Balanced'}</button><button aria-pressed={balance === 50} onclick={() => balance = 50}>{L === 'pl' ? 'Słodka' : 'Sweet'}</button></div>
+      <div class="seg"><button aria-pressed={balance === 70} onclick={() => pick(balance, 70, x => (balance = x))}>{L === 'pl' ? 'Kwaskowa' : 'Bright'}</button><button aria-pressed={balance === 60} onclick={() => pick(balance, 60, x => (balance = x))}>{L === 'pl' ? 'Balans' : 'Balanced'}</button><button aria-pressed={balance === 50} onclick={() => pick(balance, 50, x => (balance = x))}>{L === 'pl' ? 'Słodka' : 'Sweet'}</button></div>
       <p class="label">{L === 'pl' ? 'Moc (ostatnie 60%)' : 'Strength (last 60%)'}</p>
-      <div class="seg"><button aria-pressed={strength === 2} onclick={() => strength = 2}>{L === 'pl' ? 'Lekka' : 'Light'}</button><button aria-pressed={strength === 3} onclick={() => strength = 3}>{L === 'pl' ? 'Średnia' : 'Medium'}</button><button aria-pressed={strength === 4} onclick={() => strength = 4}>{L === 'pl' ? 'Mocna' : 'Strong'}</button></div>
+      <div class="seg"><button aria-pressed={strength === 2} onclick={() => pick(strength, 2, x => (strength = x))}>{L === 'pl' ? 'Lekka' : 'Light'}</button><button aria-pressed={strength === 3} onclick={() => pick(strength, 3, x => (strength = x))}>{L === 'pl' ? 'Średnia' : 'Medium'}</button><button aria-pressed={strength === 4} onclick={() => pick(strength, 4, x => (strength = x))}>{L === 'pl' ? 'Mocna' : 'Strong'}</button></div>
       <p class="label">{L === 'pl' ? 'Palenie' : 'Roast'}</p>
-      <div class="seg"><button aria-pressed={roast === 93} onclick={() => roast = 93}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button aria-pressed={roast === 88} onclick={() => roast = 88}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button aria-pressed={roast === 83} onclick={() => roast = 83}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
+      <div class="seg"><button aria-pressed={roast === 93} onclick={() => pick(roast, 93, x => (roast = x))}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button aria-pressed={roast === 88} onclick={() => pick(roast, 88, x => (roast = x))}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button aria-pressed={roast === 83} onclick={() => pick(roast, 83, x => (roast = x))}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
     {/if}
     <div class="seg mode" role="group" aria-label={tr(L, 'from')}>
       <button aria-pressed={mode === 'dose'} onclick={() => switchMode('dose')}>{tr(L, 'coffee')}</button>

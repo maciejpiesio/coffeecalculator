@@ -174,4 +174,17 @@
     <string name="suggest_copy_failed">Could not copy. Select the data below and copy it, or save the JSON file.</string>
     <string name="recipe_data">Recipe data (JSON)</string>
     <string name="save_json">Save JSON</string>
+<string name="sound_vibration">Sound &amp; vibration</string>
+    <string name="fb_touch">Touch feedback</string>
+    <string name="fb_ui_sounds">Interface sounds</string>
+    <string name="fb_dial_clicks">Dial clicks</string>
+    <string name="fb_brew_sounds">Brew sounds</string>
+    <string name="fb_brew_vibration">Brew vibration</string>
+    <string name="fb_no_vibrator">This device has no vibration motor.</string>
+    <string name="fb_hint">Interface sounds include start, pause and resume; dial clicks need them. Sounds follow silent mode, Do Not Disturb and the system touch sounds setting.</string>
+    <string name="fb_preview">Preview (test)</string>
+    <string name="fb_try_ui">Interface</string>
+    <string name="fb_try_dial">Dial</string>
+    <string name="fb_try_brew">Brew</string>
+    <string name="fb_try_vibration">Vibration</string>
 </resources>

@@ -71,8 +71,20 @@ abstract class EmbedWearApk : DefaultTask() {
     }
 }
 
+/** Copies the shared feedback samples (shared/feedback/audio, the one source) into generated res/raw, bytes unchanged. */
+abstract class CopyFeedbackAudio : DefaultTask() {
+    @get:InputFiles abstract val wavs: ConfigurableFileCollection
+    @get:OutputDirectory abstract val out: DirectoryProperty
+    @TaskAction fun copy() {
+        val dir = out.get().asFile.resolve("raw").apply { deleteRecursively(); mkdirs() }
+        wavs.asFileTree.matching { include("dial_*.wav") }.forEach { it.copyTo(dir.resolve(it.name)) }
+    }
+}
+val copyFeedbackAudio = tasks.register<CopyFeedbackAudio>("copyFeedbackAudio") { wavs.from("../../shared/feedback/audio") }
+
 androidComponents {
     onVariants { variant ->
+        variant.sources.res?.addGeneratedSourceDirectory(copyFeedbackAudio, CopyFeedbackAudio::out)
         val type = variant.buildType ?: return@onVariants
         val cap = type.replaceFirstChar(Char::uppercase)
         val task = tasks.register<EmbedWearApk>("embedWearApk$cap") {

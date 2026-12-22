@@ -1,6 +1,9 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import app.coffeecalc.domain.FeedbackEvent
+import app.coffeecalc.feedback.rememberFeedback
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -136,6 +139,7 @@ private fun MethodRow(m: Method, count: Int, onClick: () -> Unit) {
 /** Title, author, ratio and time; the star is a separate target. */
 @Composable
 fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: Boolean = false, outside: Boolean = false, trailing: (@Composable () -> Unit)? = null) {
+    val fb = rememberFeedback()
     val c = LocalSwiss.current
     val l = lang()
     val fav = state.isFavorite(r.id)
@@ -150,7 +154,7 @@ fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: 
                 }
             }
             if (trailing != null) trailing()
-            else IconButton(onClick = { state.toggleFavorite(r.id) }, shapes = IconButtonDefaults.shapes(),
+            else IconButton(onClick = { state.toggleFavorite(r.id); fb(if (state.isFavorite(r.id)) FeedbackEvent.ON else FeedbackEvent.OFF) }, shapes = IconButtonDefaults.shapes(),
                 modifier = Modifier.semantics { stateDescription = if (fav) "★" else "☆" }) {
                 Icon(painterResource(if (fav) R.drawable.ic_star_filled else R.drawable.ic_sp_star),
                     stringResource(if (fav) R.string.remove_favorite else R.string.add_favorite) + ": " + r.name.of(l), tint = if (fav) c.accent else c.ink)
@@ -300,9 +304,10 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // File IO runs off the main thread; the loading indicator shows while it works.
-    fun work(ok: String, fail: String, block: suspend () -> Unit) = scope.launch {
+    val fb = rememberFeedback()
+    fun work(ok: String, fail: String, onFail: () -> Unit = {}, block: suspend () -> Unit) = scope.launch {
         busy = true
-        message = runCatching { withContext(Dispatchers.IO) { block() }; ok }.getOrElse { fail }
+        message = runCatching { withContext(Dispatchers.IO) { block() }; ok }.getOrElse { onFail(); fail }
         busy = false
     }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -312,10 +317,12 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
         }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) work(if (l == "pl") "Zaimportowano" else "Imported", if (l == "pl") "Błąd importu" else "Import failed") {
+        // save once the store committed a complete import; a refused file or write rejects; only duplicates: quiet.
+        if (uri != null) work(if (l == "pl") "Zaimportowano" else "Imported", if (l == "pl") "Błąd importu" else "Import failed", { fb(FeedbackEvent.REJECT) }) {
             val raw = requireNotNull(ctx.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
+            val before = state.mine.size
             val merged = importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)
-            withContext(Dispatchers.Main) { check(state.replaceMine(merged)) }
+            withContext(Dispatchers.Main) { check(state.replaceMine(merged)); if (merged.size > before) fb(FeedbackEvent.SAVE) }
         }
     }
     // Favourites are ids; a deleted copy or a switched-off community recipe is skipped (no dead links).
@@ -375,6 +382,7 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
                     Switch(state.dynamicColor, state::updateDynamicColor)
                 }
             }
+            Section(stringResource(R.string.sound_vibration)) { SoundSection(state) }
             Section(stringResource(R.string.units)) { UnitsChoice(state) }
             Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
             Section(stringResource(R.string.grinder)) { GrinderList(state) }
