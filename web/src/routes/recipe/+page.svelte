@@ -106,10 +106,11 @@
   const back = () => (history.length > 1 ? history.back() : goto(resolve('/')));
   // Ring budget: the viewport minus everything above the dial, the summary through Time and the bottom action,
   // so Water…Time stay visible above Start. Measured, not guessed; the layout viewport ignores the keyboard.
-  let vh = $state(844), ctaH = $state(88), sumH = $state(0), headH = $state(0), top = $state(0);
+  // The catalog description does not count: it scrolls away and the dial keeps its size.
+  let vh = $state(844), ctaH = $state(88), sumH = $state(0), headH = $state(0), top = $state(0), descH = $state(0);
   let dialBox = $state<HTMLElement>();
   $effect(() => { void headH; void vh; top = dialBox?.offsetTop ?? 0; });
-  const budget = $derived(vh - ctaH - top - sumH - 24);
+  const budget = $derived(vh - ctaH - top - sumH - 24 + (desc ? descH + 8 : 0));
   const fav = $derived(id ? isFavorite(id) : false);
 </script>
 
@@ -126,7 +127,7 @@
 
   <h1 class="t-recipe">{base.name[L]}</h1>
   {#if base.source.author}<p class="t-body muted author">{base.source.author}</p>{/if}
-  {#if desc}<p class="t-body muted desc">{desc}</p>{/if}
+  {#if desc}<p class="t-body muted desc" bind:offsetHeight={descH}>{desc}</p>{/if}
   {#if !base.verified}<p class="t-caption muted note"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
 
   <fieldset disabled={!!active} class="controls">

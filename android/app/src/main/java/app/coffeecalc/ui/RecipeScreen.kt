@@ -227,19 +227,21 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
         }
         // Ring budget: the visible document height minus the head and the summary through Time, so Water…Time stay
         // above Start. Measured from this column (the bottom action and its insets are outside it); frozen while the keyboard is open.
+        // The catalog description does not count: it scrolls away, the dial keeps its size (1.7.1 lost the ring otherwise).
         var headPx by remember { mutableIntStateOf(0) }
+        var descPx by remember(id) { mutableIntStateOf(0) }
         var sumPx by remember { mutableIntStateOf(0) }
         var viewport by remember { mutableStateOf(0.dp) }
         BoxWithConstraints(Modifier.weight(1f)) {
         if (!ime || viewport == 0.dp) viewport = maxHeight
         val density = LocalDensity.current
-        val budget = with(density) { viewport - headPx.toDp() - sumPx.toDp() - 16.dp }
+        val budget = with(density) { viewport - (headPx - descPx).toDp() - sumPx.toDp() - 16.dp }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = edge())) {
             Column(Modifier.onSizeChanged { headPx = it.height }) {
             Text(base.name.of(l), Modifier.padding(top = 8.dp), style = Swiss.recipe, color = c.ink)
             if (base.source.author.isNotEmpty()) Text(base.source.author, Modifier.padding(top = 4.dp), style = Swiss.body, color = c.secondary)
             // The base recipe's catalog description, in full; none for own or community recipes.
-            state.descriptions.of(original.id, l)?.let { Text(it, Modifier.padding(top = 8.dp), style = Swiss.body, color = c.secondary) }
+            state.descriptions.of(original.id, l)?.let { Text(it, Modifier.onSizeChanged { s -> descPx = s.height }.padding(top = 8.dp), style = Swiss.body, color = c.secondary) }
             if (!base.verified) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Badge(stringResource(R.string.unverified))
                 Text(stringResource(R.string.unverified_long), style = Swiss.caption, color = c.secondary)

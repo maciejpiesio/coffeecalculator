@@ -13,8 +13,9 @@
   } = $props();
 
   let width = $state(320);
-  // Diameter: min(content width, 300, height budget); below 224 the linear editor takes over.
-  const D = $derived(Math.floor(Math.min(width, 300, budget)));
+  // Diameter: min(content width, 300, height budget), never below 224 because of height: a short screen scrolls the
+  // summary instead of losing the dial. Only a narrow width (or very large text) gives the linear editor.
+  const D = $derived(Math.floor(Math.min(width, 300, Math.max(224, budget))));
   // Very large text (over 130 %) would overflow the ring: use the linear editor, as on Android.
   const textScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
   const ring = $derived(D >= 224 && base > 0 && textScale <= 1.3);

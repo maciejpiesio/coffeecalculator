@@ -113,8 +113,9 @@ fun DialControl(
         contentAlignment = Alignment.Center,
     ) {
         val conf = LocalConfiguration.current
-        // Diameter: min(content width, 300, height budget); below 224 (or with very large text) use the linear editor.
-        val d = minOf(maxWidth, 300.dp, maxDiameter)
+        // Diameter: min(content width, 300, height budget), never below 224 because of height: a short screen scrolls the
+        // summary instead of losing the dial. Only a narrow width (or very large text) gives the linear editor.
+        val d = minOf(maxWidth, 300.dp, maxOf(224.dp, maxDiameter))
         val ring = d >= 224.dp && conf.fontScale <= 1.3f && base > 0
         if (ring) {
             val band = with(LocalDensity.current) { 24.dp.toPx() }
