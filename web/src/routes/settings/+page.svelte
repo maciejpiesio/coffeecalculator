@@ -9,6 +9,10 @@
   import { canVibrate, feedback, preview, unlock } from '#lib/sensory.ts';
   import type { FeedbackPrefs } from '#lib/feedback.ts';
   import { LIST_FIELDS } from '#lib/listline.ts';
+  import { page } from '$app/state';
+  import { resolve } from '$app/paths';
+  import changelog from '../../../../shared/data/changelog.json';
+  const version = changelog[0]?.version ?? '';
   const vibrate = canVibrate();
   const feedbackRows: { key: keyof FeedbackPrefs; label: { pl: string; en: string }; needs?: 'vibrate' | 'ui' }[] = [
     { key: 'touchHaptics', label: { pl: 'Haptyka interfejsu', en: 'Touch feedback' }, needs: 'vibrate' },
@@ -53,16 +57,42 @@
   }
   const toggle = (id: string, shown: boolean) =>
     (settings.hidden = shown ? settings.hidden.filter((x) => x !== id) : [...settings.hidden, id]);
+  // Settings index and sub-pages (?s=…): the same controls, grouped; Back returns to the index.
+  const SECTIONS = ['general', 'appearance', 'list', 'sound', 'methods', 'community', 'about'];
+  const sec = $derived(SECTIONS.find((x) => x === page.url.searchParams.get('s')) ?? null); // unknown: the index
+  const gname = $derived(grinders.find((g) => g.id === settings.grinder)?.name ?? '');
+  const fieldNames = $derived(LIST_FIELDS.filter((f) => settings.listFields.includes(f)).map((f) => tr(L, f === 'dose' ? 'coffee' : f)).join(', '));
+  const pages = $derived([
+    { id: 'general', title: tr(L, 'general'), summary: [settings.lang === 'pl' ? 'Polski' : 'English', tr(L, settings.units), settings.hardness === 'dh' ? '°dH' : settings.hardness, gname].join(' · ') },
+    { id: 'appearance', title: tr(L, 'appearance'), summary: [tr(L, settings.theme === 'system' ? 'themeSystem' : settings.theme === 'light' ? 'themeLight' : 'themeDark'), paletteName[settings.palette] ?? tr(L, 'paletteSwiss')].join(' · ') },
+    { id: 'list', title: tr(L, 'recipeList'), summary: fieldNames || '—' },
+    { id: 'sound', title: L === 'pl' ? 'Dźwięk i wibracje' : 'Sound & vibration', summary: feedbackRows.filter((r) => settings[r.key]).map((r) => r.label[L]).join(' · ') || tr(L, 'off') },
+    { id: 'methods', title: tr(L, 'methods'), summary: tr(L, 'shownCount') + (methods.length - settings.hidden.length) },
+    { id: 'community', title: tr(L, 'community'), summary: tr(L, settings.community ? 'on' : 'off') },
+    { id: 'about', title: tr(L, 'about'), summary: version + ' · ' + tr(L, 'licenses') }
+  ]);
+  const current = $derived(pages.find((p) => p.id === sec));
 </script>
 
+{#if !sec}
 <h1 class="title">{tr(L, 'settings')}</h1>
+<nav class="rule idx" aria-label={tr(L, 'settings')}>
+  {#each pages as pg (pg.id)}
+    <a class="ir hair" href={resolve('/settings') + '?s=' + pg.id}>
+      <span class="grow"><span class="t-method">{pg.title}</span><span class="t-caption muted sub">{pg.summary}</span></span>
+      <Icon name="chevron" size={20} />
+    </a>
+  {/each}
+</nav>
+{:else}
+<header class="sub-head">
+  <a class="icon-btn" href={resolve('/settings')} aria-label={tr(L, 'back')}><Icon name="back" /></a>
+</header>
+<h1 class="title">{current?.title}</h1>
+{#if sec === 'general'}
 <section class="rule">
   <div class="row hair"><span class="label">{tr(L, 'language')}</span>
     <div class="seg"><button aria-pressed={settings.lang === 'pl'} onclick={() => (settings.lang = 'pl')}>Polski</button><button aria-pressed={settings.lang === 'en'} onclick={() => (settings.lang = 'en')}>English</button></div></div>
-  <div class="row hair"><span class="label">{tr(L, 'theme')}</span>
-    <div class="seg">{#each [['system', 'themeSystem'], ['light', 'themeLight'], ['dark', 'themeDark']] as const as [t, k]}<button aria-pressed={settings.theme === t} onclick={() => (settings.theme = t)}>{tr(L, k)}</button>{/each}</div></div>
-  <div class="row hair"><label class="label" for="palette">{tr(L, 'palette')}</label>
-    <select id="palette" bind:value={settings.palette}>{#each palettes as p}<option value={p}>{paletteName[p] ?? tr(L, 'paletteSwiss')}</option>{/each}</select></div>
   <div class="row hair"><span class="label">{tr(L, 'units')}</span>
     <div class="seg"><button aria-pressed={settings.units === 'metric'} onclick={() => (settings.units = 'metric')}>{tr(L, 'metric')}</button><button aria-pressed={settings.units === 'imperial'} onclick={() => (settings.units = 'imperial')}>{tr(L, 'imperial')}</button></div></div>
   <div class="row hair"><span class="label">{tr(L, 'hardnessUnit')}</span>
@@ -70,9 +100,26 @@
   <div class="row hair"><span class="label">{tr(L, 'grinder')}</span>
     <select bind:value={settings.grinder}>{#each grinders as g}<option value={g.id}>{g.name}</option>{/each}</select></div>
 </section>
-
-<section class="rule methods" aria-labelledby="fb-title">
-  <h2 id="fb-title">{L === 'pl' ? 'Dźwięk i wibracje' : 'Sound & vibration'}</h2>
+{:else if sec === 'appearance'}
+<section class="rule">
+  <div class="row hair"><span class="label">{tr(L, 'theme')}</span>
+    <div class="seg">{#each [['system', 'themeSystem'], ['light', 'themeLight'], ['dark', 'themeDark']] as const as [t, k]}<button aria-pressed={settings.theme === t} onclick={() => (settings.theme = t)}>{tr(L, k)}</button>{/each}</div></div>
+  <div class="row hair"><label class="label" for="palette">{tr(L, 'palette')}</label>
+    <select id="palette" bind:value={settings.palette}>{#each palettes as p}<option value={p}>{paletteName[p] ?? tr(L, 'paletteSwiss')}</option>{/each}</select></div>
+</section>
+{:else if sec === 'list'}
+<section class="rule">
+  <p class="muted hint">{tr(L, 'recipeListHint')}</p>
+  {#each LIST_FIELDS as f (f)}
+    <label class="m hair">
+      <span></span><span>{tr(L, f === 'dose' ? 'coffee' : f)}</span>
+      <input type="checkbox" checked={settings.listFields.includes(f)}
+        onchange={(e) => (settings.listFields = LIST_FIELDS.filter(x => x === f ? e.currentTarget.checked : settings.listFields.includes(x)))} />
+    </label>
+  {/each}
+</section>
+{:else if sec === 'sound'}
+<section class="rule">
   {#each feedbackRows as r (r.key)}
     {@const off = r.needs === 'vibrate' ? !vibrate : r.needs === 'ui' ? !settings.uiSounds : false}
     <label class="m hair" class:dim={off}>
@@ -90,37 +137,8 @@
     {#if vibrate}<button onclick={() => preview('finish', 'vibration')}>{L === 'pl' ? 'Wibracje' : 'Vibration'}</button>{/if}
   </p>
 </section>
-
-<section class="rule methods" aria-labelledby="list-title">
-  <h2 id="list-title">{tr(L, 'recipeList')}</h2>
-  <p class="muted hint">{tr(L, 'recipeListHint')}</p>
-  {#each LIST_FIELDS as f (f)}
-    <label class="m hair">
-      <span></span><span>{tr(L, f === 'dose' ? 'coffee' : f)}</span>
-      <input type="checkbox" checked={settings.listFields.includes(f)}
-        onchange={(e) => (settings.listFields = LIST_FIELDS.filter(x => x === f ? e.currentTarget.checked : settings.listFields.includes(x)))} />
-    </label>
-  {/each}
-</section>
-
-<section class="rule methods">
-  <h2>{tr(L, 'community')}</h2>
-  <p class="muted">{tr(L, 'communityHint')}</p>
-  <label class="m hair">
-    <span></span><span>{tr(L, 'communityOn')}</span>
-    <input type="checkbox" checked={settings.community} onchange={(e) => { settings.community = e.currentTarget.checked; void refreshCommunity(true); }} />
-  </label>
-  {#if settings.community}
-    <p class="status">
-      <button onclick={() => refreshCommunity(true)} disabled={community.loading}>{tr(L, 'refresh')}</button>
-      <span class="muted">{community.loading ? '…' : tr(L, 'communityCount') + community.list.length + ' · ' + fmtDate(community.at)}</span>
-      {#if community.error}<span role="alert">{tr(L, 'communityError')}</span>{/if}
-    </p>
-  {/if}
-</section>
-
-<section class="rule methods">
-  <h2>{tr(L, 'methods')}</h2>
+{:else if sec === 'methods'}
+<section class="rule">
   <p class="muted">{tr(L, 'methodsHint')}</p>
   <div class="tools">
     {#if !reorder}<button onclick={() => (settings.hidden = settings.hidden.length ? [] : methods.map((m) => m.id))}>{tr(L, settings.hidden.length ? 'showAll' : 'hideAll')}</button>{/if}
@@ -147,26 +165,44 @@
     {/if}
   {/each}
 </section>
-
+{:else if sec === 'community'}
+<section class="rule">
+  <p class="muted">{tr(L, 'communityHint')}</p>
+  <label class="m hair">
+    <span></span><span>{tr(L, 'communityOn')}</span>
+    <input type="checkbox" checked={settings.community} onchange={(e) => { settings.community = e.currentTarget.checked; void refreshCommunity(true); }} />
+  </label>
+  {#if settings.community}
+    <p class="status">
+      <button onclick={() => refreshCommunity(true)} disabled={community.loading}>{tr(L, 'refresh')}</button>
+      <span class="muted">{community.loading ? '…' : tr(L, 'communityCount') + community.list.length + ' · ' + fmtDate(community.at)}</span>
+      {#if community.error}<span role="alert">{tr(L, 'communityError')}</span>{/if}
+    </p>
+  {/if}
+</section>
+{:else if sec === 'about'}
+<section class="rule">
+  <p class="hint">{tr(L, 'aboutAuthor')}</p>
+  <p><a class="lic" href={REPO} target="_blank" rel="noopener">{tr(L, 'aboutGithub')} ↗</a></p>
+</section>
 <section class="rule methods">
   <h2>{tr(L, 'android')}</h2>
   <p class="hint">{tr(L, 'androidHint')}</p>
   <p><a class="lic" href={`${REPO}/releases/latest`} target="_blank" rel="noopener">{tr(L, 'androidApk')} ↗</a></p>
   <p><a class="lic" href={`https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/${REPO}`} target="_blank" rel="noopener">{tr(L, 'androidObtainium')} ↗</a></p>
 </section>
-
-<section class="rule methods">
-  <h2>{tr(L, 'about')}</h2>
-  <p class="hint">{tr(L, 'aboutAuthor')}</p>
-  <p><a class="lic" href={REPO} target="_blank" rel="noopener">{tr(L, 'aboutGithub')} ↗</a></p>
-</section>
-
 <section class="rule methods">
   <h2>{tr(L, 'licenses')}</h2>
   <p><a class="lic" href={asset('licenses/inter-ofl.txt')} target="_blank" rel="noopener">{tr(L, 'fontLicense')} ↗</a></p>
 </section>
+{/if}
+{/if}
 
 <style>
+  .idx { margin-top: 0; }
+  .ir { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; color: var(--fg); text-decoration: none; }
+  .ir .grow { flex: 1; display: grid; gap: 2px; min-width: 0; }
+  .sub-head { margin: 4px 0 0 -12px; }
   .title { margin: 12px 0 16px; }
   section { padding-top: 12px; }
   .lic { display: inline-flex; align-items: center; min-height: var(--hit); font-weight: 600; }

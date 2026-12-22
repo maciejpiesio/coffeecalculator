@@ -111,7 +111,7 @@
   {/if}
   <h2 class="gear t-section">{tr(L, 'myGear')}</h2>
   {#if visible.length === 0}
-    <a class="row" href={resolve('/settings')}><span class="grow t-row">{tr(L, 'chooseGear')}</span><Icon name="chevron" /></a>
+    <a class="row" href={resolve('/settings') + '?s=methods'}><span class="grow t-row">{tr(L, 'chooseGear')}</span><Icon name="chevron" /></a>
   {:else if personal}
     {#each visible as m}{@render methodRow(m)}{/each}
   {:else}

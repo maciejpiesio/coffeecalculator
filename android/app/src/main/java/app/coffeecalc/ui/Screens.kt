@@ -1,6 +1,10 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import app.coffeecalc.ThemeMode
+import app.coffeecalc.Hardness
+import app.coffeecalc.domain.Units
+
 import app.coffeecalc.domain.ListField
 import app.coffeecalc.domain.listParts
 
@@ -371,30 +375,86 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     }
 }
 
+/** Settings index: one 64 dp row per page with its current values; the controls live on the pages (same as before, grouped). */
 @Composable
-fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
+fun SettingsScreen(state: AppState, onOnboarding: () -> Unit, onPage: (String) -> Unit) {
     val c = LocalSwiss.current
-    var license by remember { mutableStateOf(false) }
-    val ctx = LocalContext.current
+    val l = lang()
     TabScaffold { mod ->
         Column(mod.verticalScroll(rememberScrollState())) {
             ResumeRow()
             ScreenTitle(stringResource(R.string.settings))
-            Section(stringResource(R.string.language), rule = false) { LanguageChoice() }
-            Section(stringResource(R.string.appearance)) {
-                ThemeChoice(state)
-                Column(Modifier.padding(top = 16.dp)) { PaletteChoice(state) }
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.dynamic_color), Modifier.weight(1f), style = Swiss.row, color = c.ink)
-                    Switch(state.dynamicColor, state::updateDynamicColor)
+            Rule()
+            for ((id, title, summary) in settingsPages(state, l)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = Swiss.methodRow).clickable(role = Role.Button) { onPage(id) }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = Swiss.method, color = c.ink)
+                        if (summary.isNotEmpty()) Text(summary, style = Swiss.caption, color = c.secondary)
+                    }
+                    Icon(painterResource(R.drawable.ic_sp_chevron), null, Modifier.size(20.dp), tint = c.ink)
                 }
+                Hair()
             }
-            Section(stringResource(R.string.sound_vibration)) { SoundSection(state) }
-            Section(stringResource(R.string.recipe_list)) { ListFieldsSection(state) }
-            Section(stringResource(R.string.units)) { UnitsChoice(state) }
-            Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
-            Section(stringResource(R.string.grinder)) { GrinderList(state) }
-            Section(stringResource(R.string.community)) {
+            OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = onOnboarding, modifier = Modifier.padding(top = 24.dp, bottom = 48.dp)) { Text(stringResource(R.string.show_onboarding)) }
+        }
+    }
+}
+
+/** id, title, one-line summary of the current values. */
+@Composable
+private fun settingsPages(state: AppState, l: String): List<Triple<String, String, String>> {
+    val on = stringResource(R.string.on); val off = stringResource(R.string.off)
+    val theme = stringResource(when (state.themeMode) { ThemeMode.SYSTEM -> R.string.system; ThemeMode.LIGHT -> R.string.theme_light; ThemeMode.DARK -> R.string.theme_dark })
+    val palette = if (state.palette == "swiss") stringResource(R.string.palette_swiss) else Palettes[state.palette]?.name ?: state.palette
+    val fields = ListField.entries.filter { it in state.listFields }.map { stringResource(listFieldName(it)) }
+    val p = state.feedback
+    val sound = listOfNotNull(stringResource(R.string.fb_touch).takeIf { p.touchHaptics }, stringResource(R.string.fb_ui_sounds).takeIf { p.uiSounds },
+        stringResource(R.string.fb_brew_sounds).takeIf { p.brewSounds }, stringResource(R.string.fb_brew_vibration).takeIf { p.brewVibration })
+    val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }?.name.orEmpty()
+    return listOf(
+        Triple("general", stringResource(R.string.general), listOf(if (l == "pl") "Polski" else "English", stringResource(if (state.units == Units.METRIC) R.string.metric else R.string.imperial),
+            if (state.hardness == Hardness.DH) "°dH" else state.hardness.name.lowercase(), grinder).joinToString(" · ")),
+        Triple("appearance", stringResource(R.string.appearance), "$theme · $palette"),
+        Triple("list", stringResource(R.string.recipe_list), fields.joinToString(", ").ifEmpty { "—" }),
+        Triple("sound", stringResource(R.string.sound_vibration), sound.joinToString(" · ").ifEmpty { off }),
+        Triple("methods", stringResource(R.string.methods), stringResource(R.string.shown_count, state.catalog.brew.methods.size - state.hiddenMethods.size)),
+        Triple("community", stringResource(R.string.community), if (state.communityEnabled) on else off),
+        Triple("watch", stringResource(R.string.watch), stringResource(R.string.watch_summary)),
+        Triple("about", stringResource(R.string.about), "${state.version} · ${stringResource(R.string.whats_new)} · ${stringResource(R.string.licenses)}"),
+    )
+}
+
+/** One settings page; unknown ids go back to the index. */
+@Composable
+fun SettingsPage(state: AppState, id: String, list: LazyListState, onBack: () -> Unit) {
+    val c = LocalSwiss.current
+    val ctx = LocalContext.current
+    val l = lang()
+    val title = settingsPages(state, l).firstOrNull { it.first == id }?.second ?: run { LaunchedEffect(Unit) { onBack() }; return }
+    var license by remember { mutableStateOf(false) }
+    SubScreen(title, onBack, list) {
+        item {
+            Column(Modifier.padding(bottom = 24.dp)) {
+                when (id) {
+                    "general" -> {
+                        Section(stringResource(R.string.language), rule = false) { LanguageChoice() }
+                        Section(stringResource(R.string.units)) { UnitsChoice(state) }
+                        Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
+                        Section(stringResource(R.string.grinder)) { GrinderList(state) }
+                    }
+                    "appearance" -> Section(rule = false) {
+                        ThemeChoice(state)
+                        Column(Modifier.padding(top = 16.dp)) { PaletteChoice(state) }
+                        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.dynamic_color), Modifier.weight(1f), style = Swiss.row, color = c.ink)
+                            Switch(state.dynamicColor, state::updateDynamicColor)
+                        }
+                    }
+                    "list" -> Section(rule = false) { ListFieldsSection(state) }
+                    "sound" -> Section(rule = false) { SoundSection(state) }
+                    "methods" -> Section(rule = false) { Hint(stringResource(R.string.methods_hint)); MethodList(state) }
+                    "community" -> Section(rule = false) {
                 Hint(stringResource(R.string.community_hint))
                 val scope = rememberCoroutineScope()
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -413,11 +473,10 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
                         style = Swiss.caption, color = c.secondary,
                     )
                 }
-            }
-            Section(stringResource(R.string.watch)) { WatchSection() }
-            Section(stringResource(R.string.methods)) { Hint(stringResource(R.string.methods_hint)); MethodList(state) }
-            Section(stringResource(R.string.whats_new)) { ChangelogSection(state) }
-            Section(stringResource(R.string.about)) {
+                    }
+                    "watch" -> Section(rule = false) { WatchSection() }
+                    "about" -> {
+                        Section(rule = false) {
                 val code = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode }
                 Text(stringResource(R.string.about_version, state.version, code), style = Swiss.row, color = c.ink)
                 Text(stringResource(R.string.about_author), Modifier.padding(top = 4.dp), style = Swiss.body, color = c.secondary)
@@ -426,20 +485,27 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
                     TextButton(colors = inkText(), onClick = { uri.openUri(app.coffeecalc.domain.REPO_URL) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_github) + " ↗") }
                     TextButton(colors = inkText(), onClick = { uri.openUri(app.coffeecalc.domain.WEB_URL) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_web) + " ↗") }
                 }
-            }
-            Section(stringResource(R.string.licenses)) {
+                        }
+                        Section(stringResource(R.string.whats_new)) { ChangelogSection(state) }
+                        Section(stringResource(R.string.licenses)) {
                 TextButton(colors = inkText(), onClick = { license = !license }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.font_license)) }
                 if (license) {
                     // Inter TTF (SIL OFL 1.1) and the @expo-google-fonts/inter packaging (MIT) ship inside the app.
                     val text = remember { listOf(R.raw.license_inter_ofl, R.raw.license_expo_fonts_mit).joinToString("\n\n") { id -> ctx.resources.openRawResource(id).bufferedReader().use { it.readText() } } }
                     Text(text, style = Swiss.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = c.secondary)
                 }
-            }
-            Section {
-                OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = onOnboarding, modifier = Modifier.padding(top = 16.dp, bottom = 48.dp)) { Text(stringResource(R.string.show_onboarding)) }
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+@androidx.annotation.StringRes
+fun listFieldName(f: ListField) = when (f) {
+    ListField.DOSE -> R.string.coffee; ListField.WATER -> R.string.water; ListField.BEVERAGE -> R.string.beverage
+    ListField.RATIO -> R.string.ratio; ListField.TIME -> R.string.time; ListField.GRIND -> R.string.grind
 }
 
 /** The row's numbers, as chosen in Settings → Recipe list (domain/ListLine.kt). */
@@ -450,6 +516,7 @@ private fun listLine(r: Recipe, state: AppState, l: String): String {
     val coffee = stringResource(R.string.coffee)
     val water = stringResource(if (m.yieldBased) R.string.list_yield else R.string.water)
     val cup = stringResource(R.string.beverage)
+    // A value never breaks inside (no-break space, word joiners round the dash); the line breaks between values.
     return listParts(r, state.listFields, m.absorption, m.yieldBased, g?.umPerStep).joinToString(" · ") { p ->
         when (p.field) {
             ListField.DOSE -> (if (p.labeled) "$coffee " else "") + fmtMass(p.value, state.units)
@@ -457,8 +524,8 @@ private fun listLine(r: Recipe, state: AppState, l: String): String {
             ListField.BEVERAGE -> (if (p.labeled) "$cup " else "") + "≈ " + fmtMass(p.value, state.units)
             ListField.RATIO -> "1:${num(p.value, 1)}"
             ListField.TIME -> fmtTime(p.value.toInt())
-            ListField.GRIND -> (if (p.value.toInt() == p.to) "${p.to}" else "${p.value.toInt()}–${p.to}") + " " + (g?.unit?.of(l) ?: "")
-        }
+            ListField.GRIND -> (if (p.value.toInt() == p.to) "${p.to}" else "${p.value.toInt()}\u2060–\u2060${p.to}") + " " + (g?.unit?.of(l) ?: "")
+        }.replace(' ', '\u00A0')
     }
 }
 

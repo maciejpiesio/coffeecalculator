@@ -27,10 +27,7 @@ fun ListFieldsSection(state: AppState) {
             Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Switch) { v -> state.updateListFields(if (v) state.listFields + f else state.listFields - f) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(when (f) {
-                ListField.DOSE -> R.string.coffee; ListField.WATER -> R.string.water; ListField.BEVERAGE -> R.string.beverage
-                ListField.RATIO -> R.string.ratio; ListField.TIME -> R.string.time; ListField.GRIND -> R.string.grind
-            }), Modifier.weight(1f), style = Swiss.row, color = c.ink)
+            Text(stringResource(listFieldName(f)), Modifier.weight(1f), style = Swiss.row, color = c.ink)
             Switch(on, onCheckedChange = null)
         }
     }
