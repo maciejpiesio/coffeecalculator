@@ -143,16 +143,23 @@ let claimedAt = 0;
 async function claim(steal: boolean) {
   if (!db) { owner = true; return; } // temporary mode: this tab only
   claimedAt = Date.now();
+  const was = owner;
   try { owner = await claimClock(db, tabId, Date.now(), steal); } catch { owner = false; }
+  if (owner && !was) reconcileAt = claimedAt; // became the owner (restore or takeover): what passed before is history
 }
 /** Tests and diagnostics: whether this tab runs the clock. */
 export const ownsClock = () => owner;
 let timer: ReturnType<typeof setInterval> | null = null;
 let lastStep = 0;
 let busy = false;
+/**
+ * Restored, resumed or taken over at this moment: before the clock signals, the owner moves the stored session to this
+ * moment silently (state and signaled, possibly done). A boundary after it is a real one and still signals.
+ */
+let reconcileAt: number | null = null;
 function syncTicker() {
   const run = brew.s?.status === 'running';
-  if (run && !timer) { lastStep = Date.now(); timer = setInterval(step, 250); }
+  if (run && !timer) { lastStep = Date.now(); reconcileAt ??= lastStep; timer = setInterval(step, 250); }
   if (!run && timer) { clearInterval(timer); timer = null; }
 }
 function step() {
@@ -162,7 +169,19 @@ function step() {
   brew.now = now;
   if (now - claimedAt >= 1000) void claim(false); // renew, or take an expired lease
   const s = brew.s;
-  if (!s || s.status !== 'running' || !owner || busy || tick(s, now).s === s) return;
+  if (!s || s.status !== 'running' || !owner || busy) return;
+  if (reconcileAt !== null) {
+    const at = Math.min(reconcileAt, now);
+    if (tick(s, at).s === s) { reconcileAt = null; return step(); }
+    busy = true;
+    void apply(cur => {
+      if (!cur || cur.id !== s.id || cur.status !== 'running') return undefined;
+      const r = tick(cur, at);
+      return r.s === cur ? undefined : r.s; // history: no signal
+    }).then(() => { reconcileAt = null; }).finally(() => { busy = false; });
+    return;
+  }
+  if (tick(s, now).s === s) return;
   busy = true;
   let signal: Signal = null;
   let key = '';

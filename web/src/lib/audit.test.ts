@@ -441,6 +441,66 @@ describe('A05 two tabs', () => {
     expect(patterns, 'the running session follows the new switch').toEqual([]);
   });
 
+  // 1.7.1 fix 3: a restored or taken-over clock reconciles silently, then signals only real future boundaries.
+  const short = () => structuredClone({ ...recipe, timeSec: 120, water: 300,
+    steps: [0, 10, 20, 30, 60].map((at, i) => ({ ...recipe.steps[0], at, to: [60, 120, 180, 240, 300][i] })) });
+  it('a 120 s session restored after 1000 s is done, with zero sounds and vibrations', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(short(), last);
+    a.closeTab();
+    vi.setSystemTime(Date.now() + 1_000_000);
+    patterns = [];
+    const b = await tab();
+    await run(3_000);
+    expect(b.brew.s?.status).toBe('done');
+    expect(patterns).toEqual([]);
+  });
+
+  it('missed steps are skipped silently; the next real boundary still signals once', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(short(), last);
+    a.closeTab();
+    vi.setSystemTime(Date.now() + 35_000); // past 10, 20, 30
+    patterns = [];
+    const b = await tab();
+    await run(2_000);
+    expect(patterns, 'no backlog').toEqual([]);
+    await run(25_000); // crosses 60
+    expect(patterns).toEqual([[42]]);
+    await run(70_000); // the end at 120
+    expect(patterns, 'finish exactly once').toEqual([[42], [48, 95, 72]]);
+    expect(b.brew.s?.status).toBe('done');
+  });
+
+  it('restored just before a boundary: that boundary is not muted', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(short(), last);
+    a.closeTab();
+    vi.setSystemTime(Date.now() + 59_900);
+    patterns = [];
+    await tab();
+    await run(1_000);
+    expect(patterns).toEqual([[42]]);
+  });
+
+  it('a tab that takes over a sleeping owner catches up silently and signals later boundaries once', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(short(), last);
+    const b = await tab();
+    a.closeTab(); // the owner goes away without ticking past 10 s
+    vi.setSystemTime(Date.now() + 22_000);
+    patterns = [];
+    await run(5_000); // B's lease claim succeeds once A's is gone; 22 → 27 s, no boundary
+    expect(b.ownsClock()).toBe(true);
+    expect(patterns, 'the missed 10 s and 20 s boundaries stay silent').toEqual([]);
+    await run(5_000); // 30 s, a real boundary seen live
+    expect(patterns).toEqual([[42]]);
+  });
+
   it('pause in A, resume in B: A follows B and a later tap in A cannot rewind B', async () => {
     setup();
     const a = await tab();
