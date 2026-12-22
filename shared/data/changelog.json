@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.3",
+    "date": "2026-12-22",
+    "items": [
+      { "en": "Interface sounds and dial clicks play also with Android's touch sounds off; Dial's own switches and the media volume decide. Silent mode and Do Not Disturb still silence them.", "pl": "Dźwięki interfejsu i pokrętła działają także przy wyłączonych systemowych dźwiękach dotyku; decydują przełączniki Dial i głośność multimediów. Tryb cichy i Nie przeszkadzać nadal je wyciszają." },
+      { "en": "The brew notification no longer pops up over the brew screen while Dial is open. In the background and on the lock screen it still shows progress, time and Pause.", "pl": "Powiadomienie parzenia nie wyskakuje już nad ekranem parzenia, gdy Dial jest otwarty. W tle i na ekranie blokady nadal pokazuje postęp, czas i Pauzę." }
+    ]
+  },
+  {
     "version": "1.7.2",
     "date": "2026-12-22",
     "items": [
