@@ -1,4 +1,4 @@
-# Static file server for the web build. Runs on the VPS in ~/coffee.
+# Static file server for the web build (/srv) and the product page (/landing). Runs on the VPS in ~/coffee.
 # Public HTTPS is terminated by the nod stack's Caddy, which proxies to "coffee:80"
 # over nod's docker network.
 name: coffee
@@ -9,6 +9,7 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./site:/srv:ro
+      - ./landing:/landing:ro
     networks:
       nod:
         aliases: [coffee]

@@ -1,0 +1,30 @@
+// Self-check for landing/: every Polish text has an English twin, assets exist, anchors resolve, ids are unique.
+// Usage: node scripts/landing-check.mjs
+import { readFileSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'landing');
+const html = readFileSync(join(dir, 'index.html'), 'utf8');
+const body = html.slice(html.indexOf('<body'));
+
+// Same number of pl and en elements, and they alternate pl → en (each pair is written side by side).
+const langs = [...body.matchAll(/\slang="(pl|en)"/g)].map(m => m[1]);
+assert.equal(langs.filter(l => l === 'pl').length, langs.filter(l => l === 'en').length, 'pl/en element count differs');
+for (let i = 0; i < langs.length; i += 2) assert.deepEqual([langs[i], langs[i + 1]], ['pl', 'en'], `pl/en pair ${i / 2} out of order`);
+
+// Unique ids, and every in-page link points to one.
+const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+assert.equal(new Set(ids).size, ids.length, 'duplicate id');
+for (const [, a] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(a), `missing anchor #${a}`);
+
+// Local assets, and every screenshot variant main.js may ask for.
+for (const [, f] of html.matchAll(/(?:src|href|srcset)="((?:assets\/)[^"]+|style\.css|main\.js)"/g)) assert.ok(existsSync(join(dir, f)), `missing ${f}`);
+for (const [, shot] of html.matchAll(/data-shot="(\w+)"/g))
+  for (const l of ['pl', 'en']) for (const t of ['light', 'dark']) assert.ok(existsSync(join(dir, 'assets/shots', `${shot}-${l}-${t}.webp`)), `missing shot ${shot}-${l}-${t}`);
+
+// Every screenshot has an English alt and a Polish one.
+for (const [img] of html.matchAll(/<img class="shot"[^>]+>/g)) assert.match(img, /alt="[^"]+".*data-alt-pl="[^"]+"/s, `alt missing: ${img.slice(0, 60)}`);
+
+console.log(`landing ok: ${langs.length / 2} pl/en pairs, ${ids.length} ids`);

@@ -146,6 +146,16 @@ Other conventions:
 - PWA: the layout injects the manifest link and registers the service worker (`virtual:pwa-info`, `virtual:pwa-register`). The navigation fallback is the precached home shell; `404.html` is not precached and made the worker fail to install before.
 - Do not use `prompt()`, `alert()` or `confirm()` anywhere. They block browser automation, and the inline inputs fit the design better.
 
+## Product page (landing/)
+
+- https://dial.piesio.cloud/ is a static page: `landing/index.html`, `style.css`, `main.js`, `404.html`. No build step and no dependencies. Design: `docs/superpowers/specs/2026-12-22-landing-design.md`.
+- Both languages are in the markup, side by side: `<span lang="pl">…</span><span lang="en">…</span>`. CSS hides the one that does not match `<html lang>`, which the head script sets before paint (stored choice in `dial.site.lang`, else the first of `navigator.languages` that is pl or en; EN without JS). Strings in attributes (alt, aria-label, title, meta description) are switched in `main.js`.
+- Theme: System / Light / Dark (`dial.site.theme`, `data-theme` on `<html>`). The colour tokens are copied from `web/src/app.css` (Swiss palette only); keep them in sync by hand.
+- Screenshots: `node scripts/landing-shots.mjs` captures them from the live web app into `landing/assets/shots/<screen>-<lang>-<theme>.webp` (needs Chrome and `cwebp`). `main.js` loads only the variant shown. Recapture after a visible UI change.
+- `node scripts/landing-check.mjs` checks the pl/en pairs, ids, anchors, assets and alt texts; `deploy.sh` runs it.
+- The numbers on the page (57 recipes, 18 methods, 17 grinders, 5 water recipes) are written by hand. Update them when the catalogue changes.
+- Served by the same `coffee` container: `deploy/Caddyfile` has a host-matched `http://dial.piesio.cloud` block (own 404, no SPA fallback) next to the app's `:80`. DNS: A `dial` → 179.67.213.209 in the `piesio.cloud` zone.
+
 ## Android (android/)
 
 - `minSdk = targetSdk = 36` (Android 16). This was the user's choice, so no compatibility code is needed.
@@ -296,7 +306,7 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 
 The live site is https://coffee.piesio.cloud/ (A record `coffee` → 179.67.213.209 in the Hostinger DNS zone of `piesio.cloud`; the apex points at Hostinger web hosting, not the VPS). The older https://coffee.179-67-213-209.sslip.io/ still works. Let's Encrypt issues both certificates automatically.
 
-To deploy, run `scripts/deploy.sh`. It builds, tests, uploads, wires the proxy and checks the result.
+To deploy, run `scripts/deploy.sh`. It builds, tests, uploads the app and the product page (`landing/`), wires the proxy for both domains and checks both.
 - It uses the SSH alias `hostinger` (a Docker host).
 - `HOST=…` and `DOMAIN=…` override the defaults.
 
@@ -311,7 +321,9 @@ How the server is set up:
   - If something replaced the Caddyfile (new inode, as when `hermes.piesio.cloud` was added), the container keeps reading the old file; the script compares them, validates the host file and restarts the nod Caddy container (a few seconds of downtime).
   - It appends in place, because the file is bind-mounted and its inode must not change. Never use `sed -i`.
   - It validates the config, then runs `caddy reload` with no restart. If either step fails, it restores `Caddyfile.bak-coffee`.
-- Content updates are a plain `rsync --delete --delay-updates` into `~/coffee/site`. The container mounts it read-only, so no restart is needed.
+- Content updates are a plain `rsync --delete --delay-updates` into `~/coffee/site` and `~/coffee/landing`. The container mounts them read-only, so no restart is needed.
+- Our Caddy runs with `admin off`, so a changed `deploy/Caddyfile` or `compose.yaml` is uploaded to `~/coffee/next/`, validated in a throwaway `caddy:2-alpine` container, copied into place and applied with `docker compose up -d --force-recreate` (a short interruption of both sites). Unchanged config: no restart.
+- nod's Caddyfile gets one `reverse_proxy coffee:80` block per domain (`coffee.piesio.cloud`, `dial.piesio.cloud`); missing ones are appended together, with one backup, validate and reload.
 
 ## Status / not done yet
 

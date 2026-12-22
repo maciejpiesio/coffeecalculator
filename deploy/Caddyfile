@@ -3,6 +3,23 @@
 	admin off
 }
 
+# Product page (landing/). Host-matched, so it wins over the app's catch-all below; no SPA fallback here.
+http://dial.piesio.cloud {
+	root * /landing
+	encode zstd gzip
+	file_server
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=604800"
+	@pages not path /assets/*
+	header @pages Cache-Control "no-cache"
+	handle_errors 404 {
+		header Cache-Control "no-cache"
+		root * /landing
+		rewrite * /404.html
+		file_server
+	}
+}
+
 :80 {
 	root * /srv
 	encode zstd gzip
