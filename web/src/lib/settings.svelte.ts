@@ -118,17 +118,44 @@ export async function removeMine(id: string): Promise<boolean> {
   try { await deleteRecipe(db, id); await refreshMine(); changed(); return true; }
   catch { storageStatus.failed = true; return false; }
 }
+// Persisted per field: each page writes only the options it changed, merged into the stored object, so a change in one
+// page never undoes another page's change. A storage event from another page applies every valid option and marks it
+// as stored, so it is not written back (no echo). The same option changed in two pages: the later write wins.
+const enc = (v: unknown) => JSON.stringify(v);
+const KEYS = Object.keys(allowed) as (keyof Settings)[];
+/** What this page knows is in storage, per option (undefined: absent or invalid there, so the first save writes it). */
+const stored: Partial<Record<keyof Settings, string>> = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    return Object.fromEntries(KEYS.filter(k => v && typeof v === 'object' && k in v && allowed[k](v[k]) && enc(v[k]) === enc(settings[k])).map(k => [k, enc(v[k])]));
+  } catch { return {}; }
+})();
+/** The settings effect: writes the options that differ from what this page last stored or received. */
+export function saveSettings() {
+  const changed = KEYS.filter(k => enc(settings[k]) !== stored[k]);
+  if (!changed.length || blocked.has(KEY)) return;
+  try {
+    let base: Record<string, unknown> = {};
+    try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) base = v; } catch { /* backed up at load */ }
+    for (const k of changed) base[k] = $state.snapshot(settings[k]); // unknown keys of a newer version stay
+    localStorage.setItem(KEY, enc(base));
+    for (const k of changed) stored[k] = enc(settings[k]);
+  } catch { storageStatus.failed = true; }
+}
 $effect.root(() => {
-  $effect(() => {
-    const raw = JSON.stringify(settings);
-    try { if (!blocked.has(KEY)) localStorage.setItem(KEY, raw); } catch { storageStatus.failed = true; }
-  });
+  $effect(() => { for (const k of KEYS) void enc(settings[k]); saveSettings(); });
 });
-// Another tab changed sound or vibration: take the switches (never an effect; each tab signals only its own actions).
+// Another page changed options: take every valid one (never an effect; each page signals only its own actions).
 if (typeof window !== 'undefined') window.addEventListener('storage', e => {
   if (e.key !== KEY || !e.newValue) return;
-  try {
-    const v = JSON.parse(e.newValue);
-    for (const k of FEEDBACK_KEYS) if (typeof v?.[k] === 'boolean' && settings[k] !== v[k]) settings[k] = v[k];
-  } catch { /* the other tab wrote damage; ours stays */ }
+  let v: any;
+  try { v = JSON.parse(e.newValue); } catch { return; } // the other page wrote damage; ours stays
+  if (!v || typeof v !== 'object') return;
+  for (const k of KEYS) {
+    if (!(k in v) || !allowed[k](v[k])) continue;
+    const val = k === 'hidden' ? (v[k] as string[]).filter(id => methods.some(m => m.id === id)) : v[k];
+    if (enc(val) === stored[k]) continue; // the other page did not change it: keep a local edit not yet saved
+    stored[k] = enc(val);
+    if (enc(settings[k]) !== stored[k]) (settings as any)[k] = val; // it did: its write is the later one
+  }
 });
