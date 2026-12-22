@@ -49,9 +49,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalHapticFeedback
+import app.coffeecalc.domain.FeedbackEvent
+import app.coffeecalc.feedback.rememberFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -95,7 +95,7 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
     val c = LocalSwiss.current
     val l = lang()
     val u = state.units
-    val haptic = LocalHapticFeedback.current
+    val fb = rememberFeedback()
     val method = state.catalog.method(s.recipe.method)
     val yieldBased = method.yieldBased
     BackHandler { TimerState.visible = false }
@@ -214,7 +214,7 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
         }
         if (f is Frame.Running) Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(colors = inkOutlined(),
-                onClick = { haptic.performHapticFeedback(HapticFeedbackType.ToggleOn); if (paused) TimerState.resume() else TimerState.pause() },
+                onClick = { if (paused) { if (TimerState.resume()) fb(FeedbackEvent.RESUME) } else if (TimerState.pause()) fb(FeedbackEvent.PAUSE) },
                 shapes = ButtonDefaults.shapes(RoundedCornerShape(Swiss.radius), RoundedCornerShape(8.dp)), modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight),
                 border = androidx.compose.foundation.BorderStroke(2.dp, c.ink),
             ) {

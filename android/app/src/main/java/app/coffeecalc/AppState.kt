@@ -1,5 +1,9 @@
 package app.coffeecalc
 
+import app.coffeecalc.domain.FeedbackPrefs
+import app.coffeecalc.domain.Descriptions
+import app.coffeecalc.domain.ListField
+
 import app.coffeecalc.domain.orderGear
 
 import android.content.Context
@@ -38,6 +42,7 @@ class AppState(private val context: Context) {
 
     val catalog = Catalog(asset("methods.json"), asset("grinders.json"), asset("water.json"))
     val water = WaterCalc(catalog.water.molarMass)
+    val descriptions = Descriptions(runCatching { asset("recipe-descriptions.json") }.getOrNull(), catalog.brew.recipes.map { it.id }.toSet())
 
     var storageError by mutableStateOf(false)
         private set
@@ -145,6 +150,32 @@ class AppState(private val context: Context) {
     }
     fun addMine(r: Recipe) = replaceMine(mine.toList() + r)
     fun removeMine(r: Recipe) = replaceMine(mine.toList() - r)
+
+    /** Sound & vibration: five independent switches (prefs fb.*); a profile without them takes the phone defaults. */
+    var feedback by mutableStateOf(setting("fb", FeedbackPrefs()) {
+        val d = FeedbackPrefs()
+        FeedbackPrefs(prefs.getBoolean("fb.touchHaptics", d.touchHaptics), prefs.getBoolean("fb.uiSounds", d.uiSounds),
+            prefs.getBoolean("fb.dialClicks", d.dialClicks), prefs.getBoolean("fb.brewSounds", d.brewSounds), prefs.getBoolean("fb.brewVibration", d.brewVibration))
+    })
+        private set
+    /** Stored first; the next signal (also in a running session) uses the new value. */
+    fun updateFeedback(v: FeedbackPrefs): Boolean {
+        val ok = !blocked && runCatching {
+            prefs.edit().putBoolean("fb.touchHaptics", v.touchHaptics).putBoolean("fb.uiSounds", v.uiSounds).putBoolean("fb.dialClicks", v.dialClicks)
+                .putBoolean("fb.brewSounds", v.brewSounds).putBoolean("fb.brewVibration", v.brewVibration).commit()
+        }.getOrDefault(false)
+        if (ok) feedback = v else storageError = true
+        return ok
+    }
+
+    /** Numbers shown with each recipe in a list (pref list.fields); no key: coffee, water, ratio, time. */
+    var listFields by mutableStateOf(setting("list.fields", ListField.DEFAULT) {
+        prefs.getStringSet("list.fields", null)?.mapNotNull(ListField::of)?.toSet() ?: ListField.DEFAULT
+    })
+        private set
+    fun updateListFields(v: Set<ListField>) {
+        if (!blocked && runCatching { prefs.edit().putStringSet("list.fields", v.map { it.id }.toSet()).commit() }.getOrDefault(false)) listFields = v else storageError = true
+    }
 
     // Community recipes: opt-in. The last good download is cached in filesDir and refreshed at most once a day.
     var communityEnabled by mutableStateOf(setting("community", false) { prefs.getBoolean("community", false) })

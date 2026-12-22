@@ -1,5 +1,16 @@
 package app.coffeecalc.ui
 
+import androidx.compose.foundation.layout.defaultMinSize
+
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.layout.PaddingValues
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -59,10 +70,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import app.coffeecalc.domain.FeedbackEvent
+import app.coffeecalc.feedback.rememberFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -131,7 +142,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val l = lang()
     val u = state.units
     val ctx = LocalContext.current
-    val haptic = LocalHapticFeedback.current
+    val fb = rememberFeedback()
     fun instruction(step: app.coffeecalc.domain.Step) = buildList {
         step.valve?.let { add(if (l != "pl") it else if (it == "open") "Otwarty" else "Zamknięty") }
         step.tempC?.let { add(fmtTemp(it, u)) }
@@ -174,13 +185,15 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled)) state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
-            if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
+        if (TimerState.start(scaled)) {
+            fb(FeedbackEvent.START) // a session was really created: one start
+            state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
+                if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
+        }
     }
     fun start() {
         if (active) { TimerState.visible = true; return }
         if (!canStart) return
-        haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
         notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
@@ -189,10 +202,12 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     var savedNote by remember { mutableStateOf(false) }
     fun save(open: Boolean) {
         saveMenu = false
-        if (canStart && state.addMine(scaled.copy(id = "mine-${System.currentTimeMillis()}", name = Txt(name, name)))) {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        if (!canStart) return
+        // save once the preferences commit confirmed it; a failed write rejects.
+        if (state.addMine(scaled.copy(id = "mine-${System.currentTimeMillis()}", name = Txt(name, name)))) {
+            fb(FeedbackEvent.SAVE)
             if (open) onSaved() else savedNote = true
-        }
+        } else fb(FeedbackEvent.REJECT)
     }
 
     // Predictive back: the screen shrinks and drifts with the back gesture, and pops when it completes.
@@ -216,24 +231,28 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
         Row(Modifier.fillMaxWidth().height(Swiss.bar).padding(horizontal = edge() - 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) { Icon(painterResource(R.drawable.ic_sp_back), stringResource(R.string.back)) }
             Text(method.name.of(l), Modifier.weight(1f).padding(start = 4.dp), style = Swiss.row, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(shapes = IconButtonDefaults.shapes(), onClick = { haptic.performHapticFeedback(HapticFeedbackType.ToggleOn); state.toggleFavorite(id) }) {
+            IconButton(shapes = IconButtonDefaults.shapes(), onClick = { state.toggleFavorite(id); fb(if (state.isFavorite(id)) FeedbackEvent.ON else FeedbackEvent.OFF) }) {
                 Icon(painterResource(if (fav) R.drawable.ic_star_filled else R.drawable.ic_sp_star),
                     stringResource(if (fav) R.string.remove_favorite else R.string.add_favorite), tint = if (fav) c.accent else c.ink)
             }
         }
         // Ring budget: the visible document height minus the head and the summary through Time, so Water…Time stay
         // above Start. Measured from this column (the bottom action and its insets are outside it); frozen while the keyboard is open.
+        // The catalog description does not count: it scrolls away, the dial keeps its size (1.7.1 lost the ring otherwise).
         var headPx by remember { mutableIntStateOf(0) }
+        var descPx by remember(id) { mutableIntStateOf(0) }
         var sumPx by remember { mutableIntStateOf(0) }
         var viewport by remember { mutableStateOf(0.dp) }
         BoxWithConstraints(Modifier.weight(1f)) {
         if (!ime || viewport == 0.dp) viewport = maxHeight
         val density = LocalDensity.current
-        val budget = with(density) { viewport - headPx.toDp() - sumPx.toDp() - 16.dp }
+        val budget = with(density) { viewport - (headPx - descPx).toDp() - sumPx.toDp() - 16.dp }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = edge())) {
             Column(Modifier.onSizeChanged { headPx = it.height }) {
             Text(base.name.of(l), Modifier.padding(top = 8.dp), style = Swiss.recipe, color = c.ink)
             if (base.source.author.isNotEmpty()) Text(base.source.author, Modifier.padding(top = 4.dp), style = Swiss.body, color = c.secondary)
+            // The base recipe's catalog description, in full; none for own or community recipes.
+            state.descriptions.of(original.id, l)?.let { Column(Modifier.onSizeChanged { s -> descPx = s.height }.padding(top = 8.dp)) { Description(it, id) } }
             if (!base.verified) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Badge(stringResource(R.string.unverified))
                 Text(stringResource(R.string.unverified_long), style = Swiss.caption, color = c.secondary)
@@ -242,11 +261,11 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (base.id == "v60-kasuya-46") {
                     Label(if (l == "pl") "Smak (pierwsze 40%)" else "Taste (first 40%)", color = c.secondary)
-                    Choice(listOf(70 to (if (l == "pl") "Kwaskowa" else "Bright"), 60 to (if (l == "pl") "Balans" else "Balanced"), 50 to (if (l == "pl") "Słodka" else "Sweet")), balance, { balance = it }, enabled = !active)
+                    Choice(listOf(70 to (if (l == "pl") "Kwaskowa" else "Bright"), 60 to (if (l == "pl") "Balans" else "Balanced"), 50 to (if (l == "pl") "Słodka" else "Sweet")), balance, { if (it != balance) { balance = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                     Label(if (l == "pl") "Moc (ostatnie 60%)" else "Strength (last 60%)", color = c.secondary)
-                    Choice(listOf(2 to (if (l == "pl") "Lekka" else "Light"), 3 to (if (l == "pl") "Średnia" else "Medium"), 4 to (if (l == "pl") "Mocna" else "Strong")), strength, { strength = it }, enabled = !active)
+                    Choice(listOf(2 to (if (l == "pl") "Lekka" else "Light"), 3 to (if (l == "pl") "Średnia" else "Medium"), 4 to (if (l == "pl") "Mocna" else "Strong")), strength, { if (it != strength) { strength = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                     Label(if (l == "pl") "Palenie" else "Roast", color = c.secondary)
-                    Choice(listOf(93 to (if (l == "pl") "Jasne" else "Light roast"), 88 to (if (l == "pl") "Średnie" else "Medium roast"), 83 to (if (l == "pl") "Ciemne" else "Dark roast")), roast, { roast = it }, enabled = !active)
+                    Choice(listOf(93 to (if (l == "pl") "Jasne" else "Light roast"), 88 to (if (l == "pl") "Średnie" else "Medium roast"), 83 to (if (l == "pl") "Ciemne" else "Dark roast")), roast, { if (it != roast) { roast = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                 }
                 val options = buildList {
                     add(Mode.DOSE to stringResource(R.string.coffee))
@@ -254,7 +273,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     if (!yieldBased) add(Mode.BEVERAGE to stringResource(R.string.beverage))
                 }
                 Segmented(options, mode, { m ->
-                    mode = showField(entry, m).shown
+                    if (m != mode) { mode = showField(entry, m).shown; fb(FeedbackEvent.SELECT) }
                 }, enabled = !active)
             }
             }
@@ -419,3 +438,39 @@ private fun CtaButton(active: Boolean, enabled: Boolean, onClick: () -> Unit, mo
         Text(stringResource(if (active) R.string.resume_brew else R.string.start_brew), style = Swiss.row.copy(fontSize = Swiss.row.fontSize * 1.1f))
     }
 }
+
+/**
+ * The catalog description, collapsed to 3 lines: the end of the third line fades out and More / Less follows, only
+ * when the text does not fit. TalkBack reads the whole text either way; expanding gives no sound or haptic.
+ */
+@Composable
+private fun Description(text: String, id: String) {
+    val c = LocalSwiss.current
+    var open by rememberSaveable(id) { mutableStateOf(false) }
+    var long by remember(id, text) { mutableStateOf(false) }
+    var lastLine by remember(id, text) { mutableStateOf<Pair<Float, Float>?>(null) }
+    Text(
+        text,
+        Modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+            drawContent()
+            val band = lastLine
+            if (!open && long && band != null) drawRect(
+                Brush.horizontalGradient(0.55f to Color.Black, 1f to Color.Transparent, startX = 0f, endX = size.width),
+                topLeft = Offset(0f, band.first), size = Size(size.width, band.second - band.first), blendMode = BlendMode.DstIn,
+            )
+        },
+        style = Swiss.body, color = c.secondary,
+        maxLines = if (open) Int.MAX_VALUE else 3,
+        onTextLayout = { r ->
+            if (!open) {
+                long = r.hasVisualOverflow
+                lastLine = if (r.lineCount >= 3) r.getLineTop(2) to r.getLineBottom(2) else null
+            }
+        },
+    )
+    if (long) TextButton(onClick = { open = !open }, colors = inkText(), shapes = ButtonDefaults.shapes(),
+        contentPadding = PaddingValues(0.dp), modifier = Modifier.defaultMinSize(minWidth = 1.dp, minHeight = 48.dp)) { // flush with the text
+        Text(stringResource(if (open) R.string.desc_less else R.string.desc_more), style = Swiss.row)
+    }
+}
+

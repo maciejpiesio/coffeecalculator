@@ -298,6 +298,7 @@ import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 describe('A05 two tabs', () => {
   const mem = new Map<string, string>();
   let signals = 0;
+  let patterns: unknown[] = [];
   const tabs: Array<{ closeTab: () => void }> = [];
   const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
   const settle = async (n = 30) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
@@ -315,14 +316,14 @@ describe('A05 two tabs', () => {
   };
   const run = async (ms: number) => { for (let t = 0; t < ms; t += 250) { vi.advanceTimersByTime(250); await settle(8); } };
   const setup = (idb: unknown = new IDBFactory()) => {
-    mem.clear(); signals = 0;
+    mem.clear(); signals = 0; patterns = [];
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(1_000_000);
     vi.stubGlobal('indexedDB', idb);
     vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
     vi.stubGlobal('document', doc);
     vi.stubGlobal('window', new EventTarget());
-    vi.stubGlobal('navigator', { language: 'en', vibrate: () => { signals++; return true; } });
+    vi.stubGlobal('navigator', { language: 'en', vibrate: (p: unknown) => { signals++; patterns.push(p); return true; } });
   };
   afterEach(() => { tabs.splice(0).forEach((t) => t.closeTab()); vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules(); });
   const recipe = byId('v60-hoffmann-ultimate'); // first boundary at 45 s
@@ -351,6 +352,155 @@ describe('A05 two tabs', () => {
     expect(signals).toBe(1);
   });
 
+  it('start gives one start signal, never a start and a step', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    await run(1_000);
+    expect(patterns).toEqual([[24]]);
+    expect(await a.startBrew(structuredClone(recipe), last), 'a second start is refused').toBe(false);
+    expect(patterns, 'opening the running timer again is quiet').toEqual([[24]]);
+  });
+
+  it('pause confirms only in the tab that paused; the boundary sounds only in the clock tab', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    const b = await tab();
+    patterns = [];
+    await b.pauseBrew();
+    await settle();
+    expect(patterns, 'one pause, from B').toEqual([[12]]);
+    expect(await a.pauseBrew(), 'A shows paused already: nothing to change').toBe(false);
+    expect(patterns).toEqual([[12]]);
+  });
+
+  it('without BroadcastChannel each boundary still signals once', async () => {
+    setup();
+    vi.stubGlobal('BroadcastChannel', undefined);
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    await tab();
+    patterns = [];
+    await run(46_000);
+    expect(patterns).toEqual([[42]]);
+  });
+
+  it('a natural end gives finish once; ending early gives none', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone({ ...recipe, timeSec: 2, steps: [{ ...recipe.steps[0], at: 0 }] }), last);
+    patterns = [];
+    await run(4_000);
+    expect(patterns).toEqual([[48, 95, 72]]);
+    a.endBrew();
+    await a.startBrew(structuredClone(recipe), last);
+    patterns = [];
+    a.endBrew();
+    await run(2_000);
+    expect(patterns, 'an interrupted session never plays finish').toEqual([]);
+  });
+
+  it('with every option off a whole brew makes zero vibration calls', async () => {
+    setup();
+    mem.set('cc.settings', JSON.stringify({ touchHaptics: false, uiSounds: false, dialClicks: false, brewSounds: false, brewVibration: false }));
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    await a.pauseBrew(); await a.resumeBrew();
+    a.nextBrew(); await settle();
+    a.toggleFavorite(recipe.id);
+    await run(300_000);
+    expect(signals).toBe(0);
+  });
+
+  it('an old profile keeps its settings and takes the sound defaults; a bad value is backed up once', async () => {
+    setup();
+    mem.set('cc.settings', JSON.stringify({ lang: 'pl', units: 'imperial', uiSounds: 'yes' }));
+    vi.resetModules();
+    const st = (await import('./settings.svelte.ts')) as Settings;
+    expect(st.settings.lang).toBe('pl');
+    expect(st.settings.units).toBe('imperial');
+    expect([st.settings.touchHaptics, st.settings.uiSounds, st.settings.dialClicks, st.settings.brewSounds, st.settings.brewVibration])
+      .toEqual([true, false, false, true, true]);
+    expect([...mem.keys()].filter(k => k.startsWith('cc.settings.damaged.')).length).toBe(1);
+  });
+
+  it('a sound switch changed in another tab applies here without any effect', async () => {
+    setup();
+    const a = await tab();
+    const st = (await import('./settings.svelte.ts')) as Settings;
+    patterns = [];
+    const raw = JSON.stringify({ ...st.settings, brewVibration: false, uiSounds: true });
+    (globalThis.window as EventTarget).dispatchEvent(Object.assign(new Event('storage'), { key: 'cc.settings', newValue: raw }));
+    expect(st.settings.brewVibration).toBe(false);
+    expect(st.settings.uiSounds).toBe(true);
+    expect(patterns).toEqual([]);
+    await a.startBrew(structuredClone(recipe), last);
+    patterns = [];
+    await run(46_000);
+    expect(patterns, 'the running session follows the new switch').toEqual([]);
+  });
+
+  // 1.7.1 fix 3: a restored or taken-over clock reconciles silently, then signals only real future boundaries.
+  const short = () => structuredClone({ ...recipe, timeSec: 120, water: 300,
+    steps: [0, 10, 20, 30, 60].map((at, i) => ({ ...recipe.steps[0], at, to: [60, 120, 180, 240, 300][i] })) });
+  it('a 120 s session restored after 1000 s is done, with zero sounds and vibrations', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(short(), last);
+    a.closeTab();
+    vi.setSystemTime(Date.now() + 1_000_000);
+    patterns = [];
+    const b = await tab();
+    await run(3_000);
+    expect(b.brew.s?.status).toBe('done');
+    expect(patterns).toEqual([]);
+  });
+
+  it('missed steps are skipped silently; the next real boundary still signals once', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(short(), last);
+    a.closeTab();
+    vi.setSystemTime(Date.now() + 35_000); // past 10, 20, 30
+    patterns = [];
+    const b = await tab();
+    await run(2_000);
+    expect(patterns, 'no backlog').toEqual([]);
+    await run(25_000); // crosses 60
+    expect(patterns).toEqual([[42]]);
+    await run(70_000); // the end at 120
+    expect(patterns, 'finish exactly once').toEqual([[42], [48, 95, 72]]);
+    expect(b.brew.s?.status).toBe('done');
+  });
+
+  it('restored just before a boundary: that boundary is not muted', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(short(), last);
+    a.closeTab();
+    vi.setSystemTime(Date.now() + 59_900);
+    patterns = [];
+    await tab();
+    await run(1_000);
+    expect(patterns).toEqual([[42]]);
+  });
+
+  it('a tab that takes over a sleeping owner catches up silently and signals later boundaries once', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(short(), last);
+    const b = await tab();
+    a.closeTab(); // the owner goes away without ticking past 10 s
+    vi.setSystemTime(Date.now() + 22_000);
+    patterns = [];
+    await run(5_000); // B's lease claim succeeds once A's is gone; 22 → 27 s, no boundary
+    expect(b.ownsClock()).toBe(true);
+    expect(patterns, 'the missed 10 s and 20 s boundaries stay silent').toEqual([]);
+    await run(5_000); // 30 s, a real boundary seen live
+    expect(patterns).toEqual([[42]]);
+  });
+
   it('pause in A, resume in B: A follows B and a later tap in A cannot rewind B', async () => {
     setup();
     const a = await tab();
@@ -360,8 +510,8 @@ describe('A05 two tabs', () => {
     const b = await tab();
     expect(b.brew.s?.status).toBe('paused');
     await run(60_000); // waiting in B: paused, no signal
-    signals = 0;
     await b.resumeBrew();
+    signals = 0; // B confirms its own resume
     await run(10_000); // crosses 45 s once
     expect(signals, 'one boundary signal').toBe(1);
     expect(a.brew.s?.status, 'A shows the running session').toBe('running');

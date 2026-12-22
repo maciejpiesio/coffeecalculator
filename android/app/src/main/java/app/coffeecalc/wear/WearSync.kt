@@ -32,6 +32,9 @@ object WearSync {
             dataMap.putLong("stepEnd", f.stepEnd)
             dataMap.putLong("stepLeft", f.stepLeft)
             dataMap.putLong("stepLen", f.stepLen)
+            // Added in 1.7.1; an older watch ignores them, a newer watch without them falls back to title/step.
+            if (f.session.isNotEmpty()) dataMap.putString("session", f.session)
+            if (f.boundary >= 0) dataMap.putInt("boundary", f.boundary)
             dataMap.putLong("seq", System.currentTimeMillis()) // equal maps are not re-delivered
         }.asPutDataRequest().setUrgent()
         runCatching { Wearable.getDataClient(ctx).putDataItem(req).addOnFailureListener { } }

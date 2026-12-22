@@ -7,6 +7,7 @@ import { app, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, use
 import { claimClock, getSession, migrate, openDb, releaseClock, updateSession, type SessionRec } from './db';
 import { applyCommand, command, type Kind } from './commands';
 import { begin, next as nextStep, tick, validSession, type Session, type Signal } from './session';
+import { feedback } from './sensory';
 
 const KEY = 'cc.swiss.v1';
 const SESSION = 'cc.swiss.v1.session';
@@ -39,9 +40,11 @@ export const swiss = $state(read(KEY, { favorites: [] as string[], last: null as
     ? { favorites: [...new Set<string>(v.favorites)], last: v.last } : null));
 const persist = () => write(KEY, { v: 1, favorites: swiss.favorites, last: swiss.last });
 export const isFavorite = (id: string) => swiss.favorites.includes(id);
+/** Only from a tap on a star: on when added, off when removed. */
 export function toggleFavorite(id: string) {
   swiss.favorites = isFavorite(id) ? swiss.favorites.filter(x => x !== id) : [...swiss.favorites, id];
   persist();
+  feedback(isFavorite(id) ? 'on' : 'off');
 }
 
 // ---- My gear order: only the ordered ids; null keeps the catalog order -----------------------
@@ -66,22 +69,6 @@ export const brew = $state({
 });
 let db: IDBDatabase | null = null;
 let channel: BroadcastChannel | null = null;
-let audio: AudioContext | null = null;
-function sound(kind: Exclude<Signal, null>) {
-  try { navigator.vibrate?.(kind === 'end' ? [200, 100, 200] : 200); } catch { /* no vibration */ }
-  if (!audio) return;
-  try {
-    const o = audio.createOscillator();
-    o.frequency.value = kind === 'end' ? 660 : 880;
-    o.connect(audio.destination);
-    o.start();
-    o.stop(audio.currentTime + (kind === 'end' ? 0.4 : 0.15));
-  } catch { /* audio unavailable */ }
-}
-function unlockAudio() { // only from a user gesture
-  if (audio) return;
-  try { audio = new AudioContext(); } catch { audio = null; }
-}
 const notify = (kind: 'session' | 'recipes') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
 
 function show(rec: SessionRec) {
@@ -115,30 +102,34 @@ function send(kind: Kind): Promise<boolean> {
   return apply((cur, rev) => applyCommand({ rev, s: cur }, c, Date.now()));
 }
 
+/** A boundary's identity for the signal: session id + target index, or done. */
+const boundary = (s: Session | null) => (s ? `${s.id}:${s.status === 'done' ? 'done' : s.signaled}` : '');
+
 export async function startBrew(recipe: Recipe, last: Last) {
-  unlockAudio();
   const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : begin(recipe, Date.now(), crypto.randomUUID()))); // never two clocks
   brew.visible = true;
   if (!started) return false;
   swiss.last = last;
   persist();
   brew.announce = '';
-  sound('step');
+  feedback('start'); // one start; the first step needs no second signal
   return true;
 }
-export function pauseBrew() { return send('pause'); }
-export function resumeBrew() { unlockAudio(); return send('resume'); }
+// Manual commands confirm only in the tab that sent them, and only when the stored session changed.
+export function pauseBrew() { return send('pause').then(changed => { if (changed) feedback('pause'); return changed; }); }
+export function resumeBrew() { return send('resume').then(changed => { if (changed) feedback('resume'); return changed; }); }
 /** Returns true when the plan is on its last segment and finishing needs confirmation. */
 export function nextBrew(): boolean {
   if (!brew.s) return false;
   if (nextStep(brew.s, Date.now()).confirm) return true;
-  void send('next').then(changed => { if (changed) sound('step'); });
+  void send('next').then(changed => { if (changed) feedback('step', 'user', true, boundary(brew.s)); });
   return false;
 }
-export function finishBrew() { void send('finish').then(changed => { if (changed) sound('end'); }); }
+export function finishBrew() { void send('finish').then(changed => { if (changed) feedback('finish', 'user', true, boundary(brew.s)); }); }
+/** Ends without a finish signal; the audio context stays for the next brew. */
 export function endBrew() {
   void send('end');
-  brew.visible = false; brew.recovered = false; void audio?.close().catch(() => {}); audio = null;
+  brew.visible = false; brew.recovered = false;
 }
 
 // Signals: one tab owns the clock, by a lease in IndexedDB (db.ts claimClock; no Web Locks needed). The owner renews it
@@ -152,16 +143,23 @@ let claimedAt = 0;
 async function claim(steal: boolean) {
   if (!db) { owner = true; return; } // temporary mode: this tab only
   claimedAt = Date.now();
+  const was = owner;
   try { owner = await claimClock(db, tabId, Date.now(), steal); } catch { owner = false; }
+  if (owner && !was) reconcileAt = claimedAt; // became the owner (restore or takeover): what passed before is history
 }
 /** Tests and diagnostics: whether this tab runs the clock. */
 export const ownsClock = () => owner;
 let timer: ReturnType<typeof setInterval> | null = null;
 let lastStep = 0;
 let busy = false;
+/**
+ * Restored, resumed or taken over at this moment: before the clock signals, the owner moves the stored session to this
+ * moment silently (state and signaled, possibly done). A boundary after it is a real one and still signals.
+ */
+let reconcileAt: number | null = null;
 function syncTicker() {
   const run = brew.s?.status === 'running';
-  if (run && !timer) { lastStep = Date.now(); timer = setInterval(step, 250); }
+  if (run && !timer) { lastStep = Date.now(); reconcileAt ??= lastStep; timer = setInterval(step, 250); }
   if (!run && timer) { clearInterval(timer); timer = null; }
 }
 function step() {
@@ -171,15 +169,28 @@ function step() {
   brew.now = now;
   if (now - claimedAt >= 1000) void claim(false); // renew, or take an expired lease
   const s = brew.s;
-  if (!s || s.status !== 'running' || !owner || busy || tick(s, now).s === s) return;
+  if (!s || s.status !== 'running' || !owner || busy) return;
+  if (reconcileAt !== null) {
+    const at = Math.min(reconcileAt, now);
+    if (tick(s, at).s === s) { reconcileAt = null; return step(); }
+    busy = true;
+    void apply(cur => {
+      if (!cur || cur.id !== s.id || cur.status !== 'running') return undefined;
+      const r = tick(cur, at);
+      return r.s === cur ? undefined : r.s; // history: no signal
+    }).then(() => { reconcileAt = null; }).finally(() => { busy = false; });
+    return;
+  }
+  if (tick(s, now).s === s) return;
   busy = true;
   let signal: Signal = null;
+  let key = '';
   void apply(cur => {
     if (!cur || cur.id !== s.id) return undefined;
     const r = tick(cur, Date.now());
-    signal = r.signal;
+    signal = r.signal; key = boundary(r.s);
     return r.s === cur ? undefined : r.s;
-  }).then(changed => { if (changed && signal && awake) sound(signal); }).finally(() => { busy = false; });
+  }).then(changed => { if (changed && signal && awake) feedback(signal === 'end' ? 'finish' : 'step', 'timer', true, key); }).finally(() => { busy = false; });
 }
 
 let lock: WakeLockSentinel | null = null;

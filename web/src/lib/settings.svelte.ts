@@ -2,10 +2,14 @@ import { grinders, methods, type Lang, type Recipe } from './data';
 import type { Units } from './units';
 import { validRecipe } from './recipes';
 import { addRecipe, deleteRecipe, listRecipes } from './db';
+import type { FeedbackPrefs } from './feedback';
+import { DEFAULT_LIST_FIELDS, LIST_FIELDS, type ListField } from './listline';
 export type Theme = 'system' | 'light' | 'dark';
 export const palettes = ['swiss', 'gruvbox', 'solarized', 'catppuccin', 'rosepine', 'nord'] as const;
 export type Palette = (typeof palettes)[number];
-type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; theme: Theme; palette: Palette };
+type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; theme: Theme; palette: Palette; listFields: ListField[] } & FeedbackPrefs;
+/** Sound and vibration: independent switches; an old profile without them takes these defaults. */
+export const FEEDBACK_KEYS = ['touchHaptics', 'uiSounds', 'dialClicks', 'brewSounds', 'brewVibration'] as const;
 const KEY = 'cc.settings';
 const MINE = 'cc.mine';
 /** failed: a read or write went wrong; temporary: no IndexedDB, changes live only in this tab; reload: a newer version opened elsewhere. */
@@ -31,7 +35,8 @@ function backup(key: string, raw: string) {
   try { localStorage.setItem(key + '.damaged.' + Date.now(), raw); }
   catch { blocked.add(key); }
 }
-const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [], community: false, theme: 'system', palette: 'swiss' };
+const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [], community: false, theme: 'system', palette: 'swiss',
+  touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true, listFields: [...DEFAULT_LIST_FIELDS] };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
@@ -40,7 +45,13 @@ const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   hidden: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   community: v => typeof v === 'boolean',
   theme: v => v === 'system' || v === 'light' || v === 'dark',
-  palette: v => (palettes as readonly unknown[]).includes(v)
+  palette: v => (palettes as readonly unknown[]).includes(v),
+  touchHaptics: v => typeof v === 'boolean',
+  uiSounds: v => typeof v === 'boolean',
+  dialClicks: v => typeof v === 'boolean',
+  brewSounds: v => typeof v === 'boolean',
+  brewVibration: v => typeof v === 'boolean',
+  listFields: v => Array.isArray(v) && v.every(x => (LIST_FIELDS as readonly unknown[]).includes(x))
 };
 // Missing keys (older or newer formats) take defaults silently; only present-but-invalid values count as damage.
 export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
@@ -109,9 +120,44 @@ export async function removeMine(id: string): Promise<boolean> {
   try { await deleteRecipe(db, id); await refreshMine(); changed(); return true; }
   catch { storageStatus.failed = true; return false; }
 }
+// Persisted per field: each page writes only the options it changed, merged into the stored object, so a change in one
+// page never undoes another page's change. A storage event from another page applies every valid option and marks it
+// as stored, so it is not written back (no echo). The same option changed in two pages: the later write wins.
+const enc = (v: unknown) => JSON.stringify(v);
+const KEYS = Object.keys(allowed) as (keyof Settings)[];
+/** What this page knows is in storage, per option (undefined: absent or invalid there, so the first save writes it). */
+const stored: Partial<Record<keyof Settings, string>> = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    return Object.fromEntries(KEYS.filter(k => v && typeof v === 'object' && k in v && allowed[k](v[k]) && enc(v[k]) === enc(settings[k])).map(k => [k, enc(v[k])]));
+  } catch { return {}; }
+})();
+/** The settings effect: writes the options that differ from what this page last stored or received. */
+export function saveSettings() {
+  const changed = KEYS.filter(k => enc(settings[k]) !== stored[k]);
+  if (!changed.length || blocked.has(KEY)) return;
+  try {
+    let base: Record<string, unknown> = {};
+    try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) base = v; } catch { /* backed up at load */ }
+    for (const k of changed) base[k] = $state.snapshot(settings[k]); // unknown keys of a newer version stay
+    localStorage.setItem(KEY, enc(base));
+    for (const k of changed) stored[k] = enc(settings[k]);
+  } catch { storageStatus.failed = true; }
+}
 $effect.root(() => {
-  $effect(() => {
-    const raw = JSON.stringify(settings);
-    try { if (!blocked.has(KEY)) localStorage.setItem(KEY, raw); } catch { storageStatus.failed = true; }
-  });
+  $effect(() => { for (const k of KEYS) void enc(settings[k]); saveSettings(); });
+});
+// Another page changed options: take every valid one (never an effect; each page signals only its own actions).
+if (typeof window !== 'undefined') window.addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  let v: any;
+  try { v = JSON.parse(e.newValue); } catch { return; } // the other page wrote damage; ours stays
+  if (!v || typeof v !== 'object') return;
+  for (const k of KEYS) {
+    if (!(k in v) || !allowed[k](v[k])) continue;
+    const val = k === 'hidden' ? (v[k] as string[]).filter(id => methods.some(m => m.id === id)) : v[k];
+    if (enc(val) === stored[k]) continue; // the other page did not change it: keep a local edit not yet saved
+    stored[k] = enc(val);
+    if (enc(settings[k]) !== stored[k]) (settings as any)[k] = val; // it did: its write is the later one
+  }
 });

@@ -3,6 +3,8 @@
   import { parseDecimal } from './brew';
   import Icon from './Icon.svelte';
   import { fmt } from './units';
+  import { dialEvent, dialIndex } from './feedback';
+  import { feedback } from './sensory';
   /** value/base/step are in display units (g or oz). onvalue gets valid numbers only; oninvalid reports a bad typed value.
    *  budget: height the page can give the ring so the summary stays above the start button. */
   let { value, base, step, unit, label, minus, plus, edit, disabled = false, budget = 300, onvalue, oninvalid }: {
@@ -11,8 +13,9 @@
   } = $props();
 
   let width = $state(320);
-  // Diameter: min(content width, 300, height budget); below 224 the linear editor takes over.
-  const D = $derived(Math.floor(Math.min(width, 300, budget)));
+  // Diameter: min(content width, 300, height budget), never below 224 because of height: a short screen scrolls the
+  // summary instead of losing the dial. Only a narrow width (or very large text) gives the linear editor.
+  const D = $derived(Math.floor(Math.min(width, 300, Math.max(224, budget))));
   // Very large text (over 130 %) would overflow the ring: use the linear editor, as on Android.
   const textScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
   const ring = $derived(D >= 224 && base > 0 && textScale <= 1.3);
@@ -30,12 +33,12 @@
   const tail = $derived(pt(marker, R - 18));
 
   let drag: Drag | null = null;
-  let lastBuzz = 0;
+  // Drag, +/- and the accessible slider share this path; typing stays quiet (half-typed numbers are not positions).
   function emit(v: number) {
     if (v === value) return; // no events without a change
+    const e = dialEvent(dialIndex(value, step), dialIndex(v, step), dialIndex(base, step));
     onvalue(v);
-    const now = performance.now();
-    if (now - lastBuzz > 80) { lastBuzz = now; try { navigator.vibrate?.(4); } catch { /* none */ } }
+    if (e) feedback(e);
   }
   const local = (e: PointerEvent, el: Element) => { const b = el.getBoundingClientRect(); return [e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2]; };
   function down(e: PointerEvent) {

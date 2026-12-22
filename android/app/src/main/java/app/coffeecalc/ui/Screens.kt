@@ -1,6 +1,16 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import app.coffeecalc.ThemeMode
+import app.coffeecalc.Hardness
+import app.coffeecalc.domain.Units
+
+import app.coffeecalc.domain.ListField
+import app.coffeecalc.domain.listParts
+
+import app.coffeecalc.domain.FeedbackEvent
+import app.coffeecalc.feedback.rememberFeedback
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -137,7 +147,8 @@ private fun MethodRow(m: Method, count: Int, onClick: () -> Unit) {
 
 /** Title, author, ratio and time; the star is a separate target. */
 @Composable
-fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: Boolean = false, outside: Boolean = false, trailing: (@Composable () -> Unit)? = null) {
+fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: Boolean = false, outside: Boolean = false, summary: Boolean = false, trailing: (@Composable () -> Unit)? = null) {
+    val fb = rememberFeedback()
     val c = LocalSwiss.current
     val l = lang()
     val fav = state.isFavorite(r.id)
@@ -145,14 +156,18 @@ fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: 
         Row(Modifier.fillMaxWidth().heightIn(min = Swiss.methodRow), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).clickable { onOpen(r.id) }.padding(vertical = 12.dp)) {
                 Text((if (showMethod) state.catalog.method(r.method).name.of(l) + " · " else "") + r.name.of(l), style = Swiss.row, color = c.ink)
-                Text(listOf(r.source.author, "1:${num(r.ratio, 1)}", fmtTime(r.timeSec)).filter { it.isNotEmpty() }.joinToString(" · "), style = Swiss.caption, color = c.secondary)
+                if (r.source.author.isNotEmpty()) Text(r.source.author, style = Swiss.caption, color = c.secondary)
+                val line = listLine(r, state, l)
+                if (line.isNotEmpty()) Text(line, style = Swiss.caption.copy(fontFeatureSettings = "tnum"), color = c.secondary)
+                // A method's recipe list only: at most two lines of the catalog description.
+                if (summary) state.descriptions.of(r.id, l)?.let { Text(it, Modifier.padding(top = 2.dp), style = Swiss.caption, color = c.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 if (r.id.startsWith("community-") || !r.verified || outside) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (r.id.startsWith("community-")) Badge(stringResource(R.string.community_badge)) else if (!r.verified) Badge(stringResource(R.string.unverified))
                     if (outside) Badge(stringResource(R.string.outside_gear))
                 }
             }
             if (trailing != null) trailing()
-            else IconButton(onClick = { state.toggleFavorite(r.id) }, shapes = IconButtonDefaults.shapes(),
+            else IconButton(onClick = { state.toggleFavorite(r.id); fb(if (state.isFavorite(r.id)) FeedbackEvent.ON else FeedbackEvent.OFF) }, shapes = IconButtonDefaults.shapes(),
                 modifier = Modifier.semantics { stateDescription = if (fav) "★" else "☆" }) {
                 Icon(painterResource(if (fav) R.drawable.ic_star_filled else R.drawable.ic_sp_star),
                     stringResource(if (fav) R.string.remove_favorite else R.string.add_favorite) + ": " + r.name.of(l), tint = if (fav) c.accent else c.ink)
@@ -244,7 +259,7 @@ private fun SubScreen(title: String, onBack: () -> Unit, list: LazyListState, co
 fun MethodScreen(state: AppState, id: String, list: LazyListState, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val m = state.catalog.brew.methods.firstOrNull { it.id == id } ?: return
     SubScreen(m.name.of(lang()), onBack, list) {
-        items(state.listOf(m), key = { "recipe-${it.id}" }) { r -> RecipeRow(r, state, onOpen) }
+        items(state.listOf(m), key = { "recipe-${it.id}" }) { r -> RecipeRow(r, state, onOpen, summary = true) }
     }
 }
 
@@ -302,9 +317,11 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // File IO runs off the main thread; the loading indicator shows while it works.
-    fun work(ok: String, fail: String, block: suspend () -> Unit) = scope.launch {
+    val fb = rememberFeedback()
+    fun work(ok: String, fail: String, onFail: () -> Unit = {}, block: suspend () -> Unit) = scope.launch {
         busy = true
         message = runCatching { withContext(Dispatchers.IO) { block() }; ok }.getOrElse { e ->
+            onFail()
             if (e is FileError && e.reason == "newer")
                 if (l == "pl") "Plik z nowszej wersji Dial (format ${e.version}). Zaktualizuj aplikację. Nic nie zmieniono."
                 else "This file is from a newer Dial (format ${e.version}). Update the app. Nothing was changed."
@@ -319,10 +336,12 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
         }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) work(if (l == "pl") "Zaimportowano" else "Imported", if (l == "pl") "Błąd importu" else "Import failed") {
+        // save once the store committed a complete import; a refused file or write rejects; only duplicates: quiet.
+        if (uri != null) work(if (l == "pl") "Zaimportowano" else "Imported", if (l == "pl") "Błąd importu" else "Import failed", { fb(FeedbackEvent.REJECT) }) {
             val raw = requireNotNull(ctx.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
+            val before = state.mine.size
             val merged = importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)
-            withContext(Dispatchers.Main) { check(state.replaceMine(merged)) }
+            withContext(Dispatchers.Main) { check(state.replaceMine(merged)); if (merged.size > before) fb(FeedbackEvent.SAVE) }
         }
     }
     // Favourites are ids; a deleted copy or a switched-off community recipe is skipped (no dead links).
@@ -364,28 +383,86 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     }
 }
 
+/** Settings index: one 64 dp row per page with its current values; the controls live on the pages (same as before, grouped). */
 @Composable
-fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
+fun SettingsScreen(state: AppState, onOnboarding: () -> Unit, onPage: (String) -> Unit) {
     val c = LocalSwiss.current
-    var license by remember { mutableStateOf(false) }
-    val ctx = LocalContext.current
+    val l = lang()
     TabScaffold { mod ->
         Column(mod.verticalScroll(rememberScrollState())) {
             ResumeRow()
             ScreenTitle(stringResource(R.string.settings))
-            Section(stringResource(R.string.language), rule = false) { LanguageChoice() }
-            Section(stringResource(R.string.appearance)) {
-                ThemeChoice(state)
-                Column(Modifier.padding(top = 16.dp)) { PaletteChoice(state) }
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.dynamic_color), Modifier.weight(1f), style = Swiss.row, color = c.ink)
-                    Switch(state.dynamicColor, state::updateDynamicColor)
+            Rule()
+            for ((id, title, summary) in settingsPages(state, l)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = Swiss.methodRow).clickable(role = Role.Button) { onPage(id) }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = Swiss.method, color = c.ink)
+                        if (summary.isNotEmpty()) Text(summary, style = Swiss.caption, color = c.secondary)
+                    }
+                    Icon(painterResource(R.drawable.ic_sp_chevron), null, Modifier.size(20.dp), tint = c.ink)
                 }
+                Hair()
             }
-            Section(stringResource(R.string.units)) { UnitsChoice(state) }
-            Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
-            Section(stringResource(R.string.grinder)) { GrinderList(state) }
-            Section(stringResource(R.string.community)) {
+            OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = onOnboarding, modifier = Modifier.padding(top = 24.dp, bottom = 48.dp)) { Text(stringResource(R.string.show_onboarding)) }
+        }
+    }
+}
+
+/** id, title, one-line summary of the current values. */
+@Composable
+private fun settingsPages(state: AppState, l: String): List<Triple<String, String, String>> {
+    val on = stringResource(R.string.on); val off = stringResource(R.string.off)
+    val theme = stringResource(when (state.themeMode) { ThemeMode.SYSTEM -> R.string.system; ThemeMode.LIGHT -> R.string.theme_light; ThemeMode.DARK -> R.string.theme_dark })
+    val palette = if (state.palette == "swiss") stringResource(R.string.palette_swiss) else Palettes[state.palette]?.name ?: state.palette
+    val fields = ListField.entries.filter { it in state.listFields }.map { stringResource(listFieldName(it)) }
+    val p = state.feedback
+    val sound = listOfNotNull(stringResource(R.string.fb_touch).takeIf { p.touchHaptics }, stringResource(R.string.fb_ui_sounds).takeIf { p.uiSounds },
+        stringResource(R.string.fb_brew_sounds).takeIf { p.brewSounds }, stringResource(R.string.fb_brew_vibration).takeIf { p.brewVibration })
+    val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }?.name.orEmpty()
+    return listOf(
+        Triple("general", stringResource(R.string.general), listOf(if (l == "pl") "Polski" else "English", stringResource(if (state.units == Units.METRIC) R.string.metric else R.string.imperial),
+            if (state.hardness == Hardness.DH) "°dH" else state.hardness.name.lowercase(), grinder).joinToString(" · ")),
+        Triple("appearance", stringResource(R.string.appearance), "$theme · $palette"),
+        Triple("list", stringResource(R.string.recipe_list), fields.joinToString(", ").ifEmpty { "—" }),
+        Triple("sound", stringResource(R.string.sound_vibration), sound.joinToString(" · ").ifEmpty { off }),
+        Triple("methods", stringResource(R.string.methods), stringResource(R.string.shown_count, state.catalog.brew.methods.size - state.hiddenMethods.size)),
+        Triple("community", stringResource(R.string.community), if (state.communityEnabled) on else off),
+        Triple("watch", stringResource(R.string.watch), stringResource(R.string.watch_summary)),
+        Triple("about", stringResource(R.string.about), "${state.version} · ${stringResource(R.string.whats_new)} · ${stringResource(R.string.licenses)}"),
+    )
+}
+
+/** One settings page; unknown ids go back to the index. */
+@Composable
+fun SettingsPage(state: AppState, id: String, list: LazyListState, onBack: () -> Unit) {
+    val c = LocalSwiss.current
+    val ctx = LocalContext.current
+    val l = lang()
+    val title = settingsPages(state, l).firstOrNull { it.first == id }?.second ?: run { LaunchedEffect(Unit) { onBack() }; return }
+    var license by remember { mutableStateOf(false) }
+    SubScreen(title, onBack, list) {
+        item {
+            Column(Modifier.padding(bottom = 24.dp)) {
+                when (id) {
+                    "general" -> {
+                        Section(stringResource(R.string.language), rule = false) { LanguageChoice() }
+                        Section(stringResource(R.string.units)) { UnitsChoice(state) }
+                        Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
+                        Section(stringResource(R.string.grinder)) { GrinderList(state) }
+                    }
+                    "appearance" -> Section(rule = false) {
+                        ThemeChoice(state)
+                        Column(Modifier.padding(top = 16.dp)) { PaletteChoice(state) }
+                        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.dynamic_color), Modifier.weight(1f), style = Swiss.row, color = c.ink)
+                            Switch(state.dynamicColor, state::updateDynamicColor)
+                        }
+                    }
+                    "list" -> Section(rule = false) { ListFieldsSection(state) }
+                    "sound" -> Section(rule = false) { SoundSection(state) }
+                    "methods" -> Section(rule = false) { Hint(stringResource(R.string.methods_hint)); MethodList(state) }
+                    "community" -> Section(rule = false) {
                 Hint(stringResource(R.string.community_hint))
                 val scope = rememberCoroutineScope()
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -404,11 +481,10 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
                         style = Swiss.caption, color = c.secondary,
                     )
                 }
-            }
-            Section(stringResource(R.string.watch)) { WatchSection() }
-            Section(stringResource(R.string.methods)) { Hint(stringResource(R.string.methods_hint)); MethodList(state) }
-            Section(stringResource(R.string.whats_new)) { ChangelogSection(state) }
-            Section(stringResource(R.string.about)) {
+                    }
+                    "watch" -> Section(rule = false) { WatchSection() }
+                    "about" -> {
+                        Section(rule = false) {
                 val code = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode }
                 Text(stringResource(R.string.about_version, state.version, code), style = Swiss.row, color = c.ink)
                 Text(stringResource(R.string.about_author), Modifier.padding(top = 4.dp), style = Swiss.body, color = c.secondary)
@@ -417,18 +493,47 @@ fun SettingsScreen(state: AppState, onOnboarding: () -> Unit) {
                     TextButton(colors = inkText(), onClick = { uri.openUri(app.coffeecalc.domain.REPO_URL) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_github) + " ↗") }
                     TextButton(colors = inkText(), onClick = { uri.openUri(app.coffeecalc.domain.WEB_URL) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_web) + " ↗") }
                 }
-            }
-            Section(stringResource(R.string.licenses)) {
+                        }
+                        Section(stringResource(R.string.whats_new)) { ChangelogSection(state) }
+                        Section(stringResource(R.string.licenses)) {
                 TextButton(colors = inkText(), onClick = { license = !license }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.font_license)) }
                 if (license) {
                     // Inter TTF (SIL OFL 1.1) and the @expo-google-fonts/inter packaging (MIT) ship inside the app.
                     val text = remember { listOf(R.raw.license_inter_ofl, R.raw.license_expo_fonts_mit).joinToString("\n\n") { id -> ctx.resources.openRawResource(id).bufferedReader().use { it.readText() } } }
                     Text(text, style = Swiss.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = c.secondary)
                 }
-            }
-            Section {
-                OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = onOnboarding, modifier = Modifier.padding(top = 16.dp, bottom = 48.dp)) { Text(stringResource(R.string.show_onboarding)) }
+                        }
+                    }
+                }
             }
         }
     }
 }
+
+@androidx.annotation.StringRes
+fun listFieldName(f: ListField) = when (f) {
+    ListField.DOSE -> R.string.coffee; ListField.WATER -> R.string.water; ListField.BEVERAGE -> R.string.beverage
+    ListField.RATIO -> R.string.ratio; ListField.TIME -> R.string.time; ListField.GRIND -> R.string.grind
+}
+
+/** The row's numbers, as chosen in Settings → Recipe list (domain/ListLine.kt). */
+@Composable
+private fun listLine(r: Recipe, state: AppState, l: String): String {
+    val m = state.catalog.method(r.method)
+    val g = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }
+    val coffee = stringResource(R.string.coffee)
+    val water = stringResource(if (m.yieldBased) R.string.list_yield else R.string.water)
+    val cup = stringResource(R.string.beverage)
+    // A value never breaks inside (no-break space, word joiners round the dash); the line breaks between values.
+    return listParts(r, state.listFields, m.absorption, m.yieldBased, g?.umPerStep).joinToString(" · ") { p ->
+        when (p.field) {
+            ListField.DOSE -> (if (p.labeled) "$coffee " else "") + fmtMass(p.value, state.units)
+            ListField.WATER -> (if (p.labeled) "$water " else "") + fmtMass(p.value, state.units)
+            ListField.BEVERAGE -> (if (p.labeled) "$cup " else "") + "≈ " + fmtMass(p.value, state.units)
+            ListField.RATIO -> "1:${num(p.value, 1)}"
+            ListField.TIME -> fmtTime(p.value.toInt())
+            ListField.GRIND -> (if (p.value.toInt() == p.to) "${p.to}" else "${p.value.toInt()}\u2060–\u2060${p.to}") + " " + (g?.unit?.of(l) ?: "")
+        }.replace(' ', '\u00A0')
+    }
+}
+

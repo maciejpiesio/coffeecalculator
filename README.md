@@ -4,6 +4,8 @@
 
 ## Get it
 
+Product page with install steps: <https://dial.piesio.cloud/>
+
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/maciejpiesio/coffeecalculator"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54"></a>
 
 - **Android (Obtainium):** add this repository in [Obtainium](https://github.com/ImranR98/Obtainium). It installs the APK from GitHub Releases and keeps it updated.
@@ -30,6 +32,7 @@ The app needs Android 16 (API 36) or newer. Release builds are signed with a sin
 |---|---|
 | `android/` | Kotlin, Jetpack Compose, Material 3 Expressive |
 | `web/` | SvelteKit PWA |
+| `landing/` | product page at dial.piesio.cloud (static HTML/CSS/JS) |
 | `shared/` | recipe, grinder and water data, plus test vectors that both apps must pass |
 | `docs/brand/` | logo, wordmark and graphics |
 

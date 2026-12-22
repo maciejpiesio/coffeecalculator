@@ -75,6 +75,7 @@ import app.coffeecalc.ui.Onboarding
 import app.coffeecalc.ui.WhatsNewDialog
 import app.coffeecalc.ui.RecipeScreen
 import app.coffeecalc.ui.SettingsScreen
+import app.coffeecalc.ui.SettingsPage
 import app.coffeecalc.ui.WaterScreen
 
 /** Navigation keys. The back stack is a plain list (same model as Navigation 3). */
@@ -86,6 +87,7 @@ sealed interface Dest {
     data object Search : Dest
     data object AllMethods : Dest
     data class Method(val id: String) : Dest
+    data class SettingsPage(val id: String) : Dest
     data class Recipe(val id: String, val restore: Boolean = false) : Dest
 }
 
@@ -105,6 +107,10 @@ class MainActivity : ComponentActivity() {
         holdSplash()
         enableEdgeToEdge()
         val state = AppState.get(this)
+        app.coffeecalc.feedback.Sensory.attach(this) // preloads switched-on sounds
+        // The callback lives for the process: it captures the Application only, never this Activity.
+        val application = application
+        app.coffeecalc.timer.AppVisibility.install(application) { app.coffeecalc.timer.TimerService.visibilityChanged(application) }
         Launch.handle(intent)
         // A session restored after process death keeps its foreground service and Live Update.
         TimerService.sync(this)
@@ -170,6 +176,7 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
     // Lists and the query live here, so returning from a recipe keeps position and text.
     val home = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val methodLists = remember { mutableMapOf<String, LazyListState>() }
+    val settingsLists = remember { mutableMapOf<String, LazyListState>() }
     val allList = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val searchList = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     var query by rememberSaveable { mutableStateOf("") }
@@ -221,8 +228,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
         AnimatedContent(top, Modifier.padding(bottom = pad.calculateBottomPadding()).background(c.bg), label = "nav", transitionSpec = {
             // Short, functional transitions: open 200 ms, fade 120 ms (system animation scale applies).
             val from = initialState; val to = targetState
-            val push = to is Dest.Recipe || to is Dest.Method || to is Dest.AllMethods || to is Dest.Search
-            val pop = from is Dest.Recipe || from is Dest.Method || from is Dest.AllMethods || from is Dest.Search
+            val push = to is Dest.Recipe || to is Dest.Method || to is Dest.AllMethods || to is Dest.Search || to is Dest.SettingsPage
+            val pop = from is Dest.Recipe || from is Dest.Method || from is Dest.AllMethods || from is Dest.Search || from is Dest.SettingsPage
             when {
                 push && !pop || to is Dest.Recipe && from !is Dest.Recipe ->
                     (slideInHorizontally(tween(200)) { it / 4 } + fadeIn(tween(200))) togetherWith fadeOut(tween(120))
@@ -236,7 +243,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
                     onAll = { open(Dest.AllMethods) }, onSettings = { tab(Dest.Settings) })
                 Dest.Water -> WaterScreen(state)
                 Dest.Mine -> MineScreen(state, openRecipe) { tab(Dest.Brew); open(Dest.Search) }
-                Dest.Settings -> SettingsScreen(state, onOnboarding)
+                Dest.Settings -> SettingsScreen(state, onOnboarding) { open(Dest.SettingsPage(it)) }
+                is Dest.SettingsPage -> SettingsPage(state, d.id, settingsLists.getOrPut(d.id) { LazyListState() }) { stack.removeAt(stack.lastIndex) }
                 Dest.Search -> SearchScreen(state, query, { query = it }, searchList, onClose = { query = ""; stack.removeAt(stack.lastIndex) }, onOpen = openRecipe)
                 Dest.AllMethods -> AllMethodsScreen(state, allList, { stack.removeAt(stack.lastIndex) }, { open(Dest.Method(it.id)) }, openRecipe)
                 is Dest.Method -> MethodScreen(state, d.id, methodLists.getOrPut(d.id) { LazyListState() }, { stack.removeAt(stack.lastIndex) }, openRecipe)
@@ -265,10 +273,10 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
 private val DestSaver = listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Dest>, String>(
     save = { list -> list.map { d -> when (d) {
         Dest.Brew -> "brew"; Dest.Water -> "water"; Dest.Mine -> "mine"; Dest.Settings -> "settings"; Dest.Search -> "search"; Dest.AllMethods -> "all"
-        is Dest.Method -> "m:${d.id}"; is Dest.Recipe -> "r:${if (d.restore) 1 else 0}:${d.id}"
+        is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Recipe -> "r:${if (d.restore) 1 else 0}:${d.id}"
     } } },
     restore = { saved -> mutableStateListOf<Dest>().apply { saved.forEach { k -> add(when {
         k == "water" -> Dest.Water; k == "mine" -> Dest.Mine; k == "settings" -> Dest.Settings; k == "search" -> Dest.Search; k == "all" -> Dest.AllMethods
-        k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew
+        k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("s:") -> Dest.SettingsPage(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew
     }) } } },
 )

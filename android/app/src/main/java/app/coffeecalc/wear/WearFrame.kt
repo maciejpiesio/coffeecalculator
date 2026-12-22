@@ -22,13 +22,16 @@ data class WearFrame(
     val stepEnd: Long = 0,
     val stepLeft: Long = 0,
     val stepLen: Long = 0,
+    /** Session UUID and logical boundary index (1-based step, while running or paused), so the watch buzzes once per boundary. */
+    val session: String = "",
+    val boundary: Int = -1,
 )
 
 fun wearFrame(s: Session?, now: Long, wall: Long, lang: String, units: Units): WearFrame {
     if (s == null) return WearFrame("none")
     val title = s.recipe.name.of(lang)
     val f = frame(s.recipe, s.planMs(now))
-    if (s.status == Status.DONE || f !is Frame.Running) return WearFrame("done", title)
+    if (s.status == Status.DONE || f !is Frame.Running) return WearFrame("done", title, session = s.id)
     val target = stepTarget(s.recipe.steps, f.current)?.let { targetText(it, lang, units) }
         ?: stepTitle(s.recipe.steps, f.current, f.index).of(lang)
     val left = f.duration - f.elapsed
@@ -41,5 +44,7 @@ fun wearFrame(s: Session?, now: Long, wall: Long, lang: String, units: Units): W
         stepEnd = if (running) wall + left else 0,
         stepLeft = if (running) 0 else left,
         stepLen = f.duration,
+        session = s.id,
+        boundary = f.index,
     )
 }

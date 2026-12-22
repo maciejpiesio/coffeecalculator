@@ -2,10 +2,11 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { recipes, methodById, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
+  import { recipes, methodById, description, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
   import { brewCup, kasuya, ratioOf, grindSetting, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
-  import { settings, mine, addMine } from '#lib/settings.svelte.ts';
+  import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
+  import { feedback } from '#lib/sensory.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
@@ -29,6 +30,16 @@
   // The field the user last set and its exact grams plan the brew; the segment only picks the field the dial shows,
   // so switching Coffee / Water / Cup without an edit never changes the recipe (see Entry in brew.ts).
   let entry: Entry = $state(restore ? { mode: restore.mode, value: restore.value, shown: restore.mode } : { mode: 'dose', value: original?.dose ?? 15, shown: 'dose' });
+  // The catalog description of the base recipe (not of a scaled or adjusted brew); none for own or community ones.
+  const desc = $derived(original ? description(original.id, L) : null);
+  // Collapsed to 3 lines with the end of the last line fading out; More / Less only when it does not fit.
+  let descOpen = $state(false), descLong = $state(false), descW = $state(0);
+  let descEl = $state<HTMLElement>();
+  $effect(() => {
+    void desc; void descW; void L;
+    if (!descEl || descOpen) return;
+    descLong = descEl.scrollHeight > descEl.clientHeight + 1;
+  });
   const mode = $derived(entry.shown);
   // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
@@ -65,7 +76,9 @@
     const valve = lang === 'pl' && s.valve ? (s.valve === 'open' ? 'Otwarty' : 'Zamknięty') : s.valve;
     return [valve, s.tempC == null ? null : fmtTemp(s.tempC, U), s.text[lang], s.durationSec ? s.durationSec + ' s' : null].filter(Boolean).join(' · ');
   }
-  const switchMode = (m: Mode) => (entry = showField(entry, m));
+  const switchMode = (m: Mode) => { if (m !== entry.shown) { entry = showField(entry, m); feedback('select'); } };
+  /** A recipe option (4:6 taste, strength, roast): select only on a real change. */
+  const pick = <T,>(cur: T, v: T, set: (v: T) => void) => { if (cur !== v) { set(v); feedback('select'); } };
   // Canonical grams: the exact input in its own field, else the plan's result (the field's default while invalid).
   const dialG = $derived(valid || entry.shown === entry.mode ? fieldValue(entry, res) : defaultG);
   let copied: boolean | null = $state(null);
@@ -89,7 +102,8 @@
     if (!scaled || !canStart) return;
     const name = saveName.trim() || scaled.name[L];
     const copy: Recipe = { ...$state.snapshot(scaled), id: 'mine-' + Date.now(), name: { pl: name, en: name } };
-    void addMine(copy).then(ok => { saved = ok; });
+    // Confirmed by the store: save; a failed write: reject; temporary mode (nothing stored): quiet.
+    void addMine(copy).then(ok => { saved = ok; if (ok) feedback('save'); else if (!storageStatus.temporary) feedback('reject'); });
   }
   function share() {
     if (!scaled) return;
@@ -100,10 +114,11 @@
   const back = () => (history.length > 1 ? history.back() : goto(resolve('/')));
   // Ring budget: the viewport minus everything above the dial, the summary through Time and the bottom action,
   // so Water…Time stay visible above Start. Measured, not guessed; the layout viewport ignores the keyboard.
-  let vh = $state(844), ctaH = $state(88), sumH = $state(0), headH = $state(0), top = $state(0);
+  // The catalog description does not count: it scrolls away and the dial keeps its size.
+  let vh = $state(844), ctaH = $state(88), sumH = $state(0), headH = $state(0), top = $state(0), descH = $state(0);
   let dialBox = $state<HTMLElement>();
   $effect(() => { void headH; void vh; top = dialBox?.offsetTop ?? 0; });
-  const budget = $derived(vh - ctaH - top - sumH - 24);
+  const budget = $derived(vh - ctaH - top - sumH - 24 + (desc ? descH + 8 : 0));
   const fav = $derived(id ? isFavorite(id) : false);
 </script>
 
@@ -120,16 +135,20 @@
 
   <h1 class="t-recipe">{base.name[L]}</h1>
   {#if base.source.author}<p class="t-body muted author">{base.source.author}</p>{/if}
+  {#if desc}<div class="desc" bind:offsetHeight={descH}>
+    <p id="recipe-desc" class="t-body muted" class:clamped={!descOpen} class:fade={!descOpen && descLong} bind:this={descEl} bind:clientWidth={descW}>{desc}</p>
+    {#if descLong}<button class="more" aria-expanded={descOpen} aria-controls="recipe-desc" onclick={() => (descOpen = !descOpen)}>{tr(L, descOpen ? 'less' : 'more')}</button>{/if}
+  </div>{/if}
   {#if !base.verified}<p class="t-caption muted note"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
 
   <fieldset disabled={!!active} class="controls">
     {#if base.id === 'v60-kasuya-46'}
       <p class="label">{L === 'pl' ? 'Smak (pierwsze 40%)' : 'Taste (first 40%)'}</p>
-      <div class="seg"><button aria-pressed={balance === 70} onclick={() => balance = 70}>{L === 'pl' ? 'Kwaskowa' : 'Bright'}</button><button aria-pressed={balance === 60} onclick={() => balance = 60}>{L === 'pl' ? 'Balans' : 'Balanced'}</button><button aria-pressed={balance === 50} onclick={() => balance = 50}>{L === 'pl' ? 'Słodka' : 'Sweet'}</button></div>
+      <div class="seg"><button aria-pressed={balance === 70} onclick={() => pick(balance, 70, x => (balance = x))}>{L === 'pl' ? 'Kwaskowa' : 'Bright'}</button><button aria-pressed={balance === 60} onclick={() => pick(balance, 60, x => (balance = x))}>{L === 'pl' ? 'Balans' : 'Balanced'}</button><button aria-pressed={balance === 50} onclick={() => pick(balance, 50, x => (balance = x))}>{L === 'pl' ? 'Słodka' : 'Sweet'}</button></div>
       <p class="label">{L === 'pl' ? 'Moc (ostatnie 60%)' : 'Strength (last 60%)'}</p>
-      <div class="seg"><button aria-pressed={strength === 2} onclick={() => strength = 2}>{L === 'pl' ? 'Lekka' : 'Light'}</button><button aria-pressed={strength === 3} onclick={() => strength = 3}>{L === 'pl' ? 'Średnia' : 'Medium'}</button><button aria-pressed={strength === 4} onclick={() => strength = 4}>{L === 'pl' ? 'Mocna' : 'Strong'}</button></div>
+      <div class="seg"><button aria-pressed={strength === 2} onclick={() => pick(strength, 2, x => (strength = x))}>{L === 'pl' ? 'Lekka' : 'Light'}</button><button aria-pressed={strength === 3} onclick={() => pick(strength, 3, x => (strength = x))}>{L === 'pl' ? 'Średnia' : 'Medium'}</button><button aria-pressed={strength === 4} onclick={() => pick(strength, 4, x => (strength = x))}>{L === 'pl' ? 'Mocna' : 'Strong'}</button></div>
       <p class="label">{L === 'pl' ? 'Palenie' : 'Roast'}</p>
-      <div class="seg"><button aria-pressed={roast === 93} onclick={() => roast = 93}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button aria-pressed={roast === 88} onclick={() => roast = 88}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button aria-pressed={roast === 83} onclick={() => roast = 83}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
+      <div class="seg"><button aria-pressed={roast === 93} onclick={() => pick(roast, 93, x => (roast = x))}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button aria-pressed={roast === 88} onclick={() => pick(roast, 88, x => (roast = x))}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button aria-pressed={roast === 83} onclick={() => pick(roast, 83, x => (roast = x))}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
     {/if}
     <div class="seg mode" role="group" aria-label={tr(L, 'from')}>
       <button aria-pressed={mode === 'dose'} onclick={() => switchMode('dose')}>{tr(L, 'coffee')}</button>
@@ -219,6 +238,15 @@
   .top .on { color: var(--accent); }
   h1 { margin-top: 8px; }
   .author { margin-top: 4px; }
+  .desc { margin-top: 8px; }
+  .desc p { margin: 0; }
+  .desc .clamped { max-height: 3lh; overflow: hidden; } /* no ellipsis: the fade marks the cut */
+  /* The end of the third line fades: lines 1-2 stay solid, the last one goes transparent towards its end. */
+  .desc .fade {
+    -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat, linear-gradient(to right, #000 55%, transparent) bottom / 100% 1lh no-repeat;
+    mask: linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat, linear-gradient(to right, #000 55%, transparent) bottom / 100% 1lh no-repeat;
+  }
+  .more { border: 0; padding: 0; min-height: var(--hit); color: var(--fg); margin-left: 0; }
   .note { margin-top: 8px; display: flex; gap: 8px; align-items: baseline; }
   .note .badge { white-space: nowrap; }
   .controls { display: grid; gap: 8px; margin-top: 16px; }

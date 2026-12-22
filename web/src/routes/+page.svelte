@@ -88,7 +88,7 @@
   <a class="back" href={resolve('/')}><Icon name="back" /><span class="sr-only">{tr(L, 'back')}</span></a>
   <h1 class="title">{method.name[L]}</h1>
   <div class="rule"></div>
-  {#each listOf(method) as r (r.id)}<RecipeRow {r} />{/each}
+  {#each listOf(method) as r (r.id)}<RecipeRow {r} summary />{/each}
 {:else if all}
   <a class="back" href={resolve('/')}><Icon name="back" /><span class="sr-only">{tr(L, 'back')}</span></a>
   <h1 class="title">{tr(L, 'allMethods')}</h1>
@@ -111,7 +111,7 @@
   {/if}
   <h2 class="gear t-section">{tr(L, 'myGear')}</h2>
   {#if visible.length === 0}
-    <a class="row" href={resolve('/settings')}><span class="grow t-row">{tr(L, 'chooseGear')}</span><Icon name="chevron" /></a>
+    <a class="row" href={resolve('/settings') + '?s=methods'}><span class="grow t-row">{tr(L, 'chooseGear')}</span><Icon name="chevron" /></a>
   {:else if personal}
     {#each visible as m}{@render methodRow(m)}{/each}
   {:else}

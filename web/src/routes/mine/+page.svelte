@@ -2,23 +2,31 @@
   import { resolve } from '$app/paths';
   import { methodById, recipes } from '#lib/data.ts';
   import { ratioOf } from '#lib/brew.ts';
-  import { settings, mine, addMine, removeMine } from '#lib/settings.svelte.ts';
+  import { settings, mine, addMine, removeMine, storageStatus } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass } from '#lib/units.ts';
   import { FILE_VERSION, FileError, importRecipes } from '#lib/recipes.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
   import { swiss } from '#lib/swiss.svelte.ts';
   import RecipeRow from '#lib/RecipeRow.svelte';
+  import { feedback } from '#lib/sensory.ts';
   import Icon from '#lib/Icon.svelte';
   let message = $state('');
   async function loadFile(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    try { if (await addMine(...importRecipes(await file.text(), mine.list).slice(mine.list.length))) message = L === 'pl' ? 'Zaimportowano' : 'Imported'; }
+    // save only once the store confirms a complete import; a refused file rejects; duplicates only and temporary mode stay quiet.
+    try {
+      const added = importRecipes(await file.text(), mine.list).slice(mine.list.length);
+      const ok = await addMine(...added);
+      if (ok) message = L === 'pl' ? 'Zaimportowano' : 'Imported';
+      if (added.length) feedback(ok ? 'save' : 'reject', 'user', ok || !storageStatus.temporary);
+    }
     catch (e) {
       message = e instanceof FileError && e.reason === 'newer'
         ? (L === 'pl' ? `Plik z nowszej wersji Dial (format ${e.version}). Zaktualizuj aplikację. Nic nie zmieniono.` : `This file is from a newer Dial (format ${e.version}). Update the app. Nothing was changed.`)
         : (L === 'pl' ? 'Niepoprawny plik' : 'Invalid file');
+      feedback('reject');
     }
     (event.target as HTMLInputElement).value = '';
   }
