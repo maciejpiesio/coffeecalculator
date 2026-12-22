@@ -191,4 +191,7 @@
     <string name="fb_try_vibration">Wibracje</string>
     <string name="desc_more">Więcej</string>
     <string name="desc_less">Mniej</string>
+    <string name="list_yield">Uzysk</string>
+    <string name="recipe_list">Lista przepisów</string>
+    <string name="recipe_list_hint">Wartości przy każdym przepisie na liście. Dotyczą przepisu bazowego.</string>
 </resources>

@@ -3,10 +3,11 @@ import type { Units } from './units';
 import { validRecipe } from './recipes';
 import { addRecipe, deleteRecipe, listRecipes } from './db';
 import type { FeedbackPrefs } from './feedback';
+import { DEFAULT_LIST_FIELDS, LIST_FIELDS, type ListField } from './listline';
 export type Theme = 'system' | 'light' | 'dark';
 export const palettes = ['swiss', 'gruvbox', 'solarized', 'catppuccin', 'rosepine', 'nord'] as const;
 export type Palette = (typeof palettes)[number];
-type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; theme: Theme; palette: Palette } & FeedbackPrefs;
+type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; theme: Theme; palette: Palette; listFields: ListField[] } & FeedbackPrefs;
 /** Sound and vibration: independent switches; an old profile without them takes these defaults. */
 export const FEEDBACK_KEYS = ['touchHaptics', 'uiSounds', 'dialClicks', 'brewSounds', 'brewVibration'] as const;
 const KEY = 'cc.settings';
@@ -35,7 +36,7 @@ function backup(key: string, raw: string) {
   catch { blocked.add(key); }
 }
 const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [], community: false, theme: 'system', palette: 'swiss',
-  touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true };
+  touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true, listFields: [...DEFAULT_LIST_FIELDS] };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
@@ -49,7 +50,8 @@ const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   uiSounds: v => typeof v === 'boolean',
   dialClicks: v => typeof v === 'boolean',
   brewSounds: v => typeof v === 'boolean',
-  brewVibration: v => typeof v === 'boolean'
+  brewVibration: v => typeof v === 'boolean',
+  listFields: v => Array.isArray(v) && v.every(x => (LIST_FIELDS as readonly unknown[]).includes(x))
 };
 // Missing keys (older or newer formats) take defaults silently; only present-but-invalid values count as damage.
 export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {

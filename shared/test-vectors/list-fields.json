@@ -1,0 +1,211 @@
+{
+ "_doc": "Numbers a recipe row shows in a list (web/src/lib/listline.ts, android domain/ListLine.kt). Base catalog recipe; grinder by id (null: none); value compared within 1e-6. Masses are labeled only when more than one shows; the cup is skipped for yield-based recipes.",
+ "cases": [
+  {
+   "id": "v60-hoffmann-ultimate",
+   "fields": [
+    "dose",
+    "water",
+    "beverage",
+    "ratio",
+    "time",
+    "grind"
+   ],
+   "grinder": "c40",
+   "expect": [
+    {
+     "field": "dose",
+     "value": 30,
+     "labeled": true
+    },
+    {
+     "field": "water",
+     "value": 500,
+     "labeled": true
+    },
+    {
+     "field": "beverage",
+     "value": 440,
+     "labeled": true
+    },
+    {
+     "field": "ratio",
+     "value": 16.666667,
+     "labeled": false
+    },
+    {
+     "field": "time",
+     "value": 210,
+     "labeled": false
+    },
+    {
+     "field": "grind",
+     "value": 17,
+     "to": 23,
+     "labeled": false
+    }
+   ]
+  },
+  {
+   "id": "v60-hoffmann-ultimate",
+   "fields": [
+    "dose",
+    "water",
+    "ratio",
+    "time"
+   ],
+   "grinder": "c40",
+   "expect": [
+    {
+     "field": "dose",
+     "value": 30,
+     "labeled": true
+    },
+    {
+     "field": "water",
+     "value": 500,
+     "labeled": true
+    },
+    {
+     "field": "ratio",
+     "value": 16.666667,
+     "labeled": false
+    },
+    {
+     "field": "time",
+     "value": 210,
+     "labeled": false
+    }
+   ]
+  },
+  {
+   "id": "v60-hoffmann-ultimate",
+   "fields": [
+    "water"
+   ],
+   "grinder": "c40",
+   "expect": [
+    {
+     "field": "water",
+     "value": 500,
+     "labeled": false
+    }
+   ]
+  },
+  {
+   "id": "espresso-classic",
+   "fields": [
+    "dose",
+    "water",
+    "beverage",
+    "ratio"
+   ],
+   "grinder": "c40",
+   "expect": [
+    {
+     "field": "dose",
+     "value": 18,
+     "labeled": true
+    },
+    {
+     "field": "water",
+     "value": 36,
+     "labeled": true
+    },
+    {
+     "field": "ratio",
+     "value": 2,
+     "labeled": false
+    }
+   ]
+  },
+  {
+   "id": "iced-hoffmann",
+   "fields": [
+    "beverage",
+    "dose"
+   ],
+   "grinder": "c40",
+   "expect": [
+    {
+     "field": "dose",
+     "value": 32.5,
+     "labeled": true
+    },
+    {
+     "field": "beverage",
+     "value": 435,
+     "labeled": true
+    }
+   ]
+  },
+  {
+   "id": "aeropress-wac-2019",
+   "fields": [
+    "water",
+    "beverage",
+    "ratio"
+   ],
+   "grinder": "jultra",
+   "expect": [
+    {
+     "field": "water",
+     "value": 100,
+     "labeled": true
+    },
+    {
+     "field": "beverage",
+     "value": 180,
+     "labeled": true
+    },
+    {
+     "field": "ratio",
+     "value": 3.333333,
+     "labeled": false
+    }
+   ]
+  },
+  {
+   "id": "oxo-soup-hedrick",
+   "fields": [
+    "grind",
+    "time"
+   ],
+   "grinder": "c40",
+   "expect": [
+    {
+     "field": "time",
+     "value": 40,
+     "labeled": false
+    },
+    {
+     "field": "grind",
+     "value": 13,
+     "to": 17,
+     "labeled": false
+    }
+   ]
+  },
+  {
+   "id": "v60-hoffmann-ultimate",
+   "fields": [],
+   "grinder": "c40",
+   "expect": []
+  },
+  {
+   "id": "v60-kasuya-46",
+   "fields": [
+    "grind",
+    "dose"
+   ],
+   "grinder": null,
+   "expect": [
+    {
+     "field": "dose",
+     "value": 20,
+     "labeled": false
+    }
+   ]
+  }
+ ]
+}

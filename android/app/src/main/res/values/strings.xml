@@ -189,4 +189,7 @@
     <string name="fb_try_vibration">Vibration</string>
     <string name="desc_more">More</string>
     <string name="desc_less">Less</string>
+    <string name="list_yield">Yield</string>
+    <string name="recipe_list">Recipe list</string>
+    <string name="recipe_list_hint">Numbers shown with each recipe in a list. They are the base recipe’s.</string>
 </resources>
