@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.runtime.getValue
@@ -88,18 +89,26 @@ class WatchService : WearableListenerService() {
         private const val CHANNEL = "brew"
         private const val ID = 1
 
-        /** One buzz per new step, a longer one at the end. The last key survives process death in prefs. */
+        /** Watch-only switch (Settings on the idle screen); the protocol carries no phone preference. */
+        fun vibrates(ctx: Context) = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE).getBoolean("vibrate", true)
+        fun setVibrates(ctx: Context, on: Boolean) = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE).edit().putBoolean("vibrate", on).apply()
+
+        /**
+         * One buzz per new step, a two-pulse rhythm at the end (shared/feedback/feedback.json timerPatterns.wear).
+         * The last key survives process death in prefs, so a reconnect, an app start or a repeated DataItem stays quiet.
+         */
         fun signal(ctx: Context, f: Frame) {
             val prefs = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE)
             val key = when { f.active -> "s:${f.title}|${f.step}"; f.status == "done" -> "d:${f.title}"; else -> "" }
             val last = prefs.getString("last", "")
             prefs.edit().putString("last", key).apply()
-            if (key.isEmpty() || key == last) return // pause/resume keep the key: no buzz
+            if (key.isEmpty() || key == last || !vibrates(ctx)) return // pause/resume keep the key: no buzz
             val v = ctx.getSystemService(Vibrator::class.java) ?: return
             runCatching {
                 v.vibrate(
-                    if (f.status == "done") VibrationEffect.createWaveform(longArrayOf(0, 200, 100, 200, 100, 400), -1)
-                    else VibrationEffect.createWaveform(longArrayOf(0, 120, 80, 120), -1),
+                    if (f.status == "done") VibrationEffect.createWaveform(longArrayOf(0, 38, 105, 52), -1)
+                    else VibrationEffect.createWaveform(longArrayOf(0, 32), -1),
+                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION),
                 )
             }
         }

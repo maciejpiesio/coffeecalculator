@@ -8,4 +8,5 @@
     <string name="channel">Parzenie</string>
     <string name="update_channel">Aktualizacje</string>
     <string name="update_ready">Dotknij, aby zainstalować aktualizację Dial</string>
+    <string name="brew_vibration">Wibracje parzenia</string>
 </resources>

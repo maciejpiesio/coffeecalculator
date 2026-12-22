@@ -413,6 +413,34 @@ describe('A05 two tabs', () => {
     expect(signals).toBe(0);
   });
 
+  it('an old profile keeps its settings and takes the sound defaults; a bad value is backed up once', async () => {
+    setup();
+    mem.set('cc.settings', JSON.stringify({ lang: 'pl', units: 'imperial', uiSounds: 'yes' }));
+    vi.resetModules();
+    const st = (await import('./settings.svelte.ts')) as Settings;
+    expect(st.settings.lang).toBe('pl');
+    expect(st.settings.units).toBe('imperial');
+    expect([st.settings.touchHaptics, st.settings.uiSounds, st.settings.dialClicks, st.settings.brewSounds, st.settings.brewVibration])
+      .toEqual([true, false, false, true, true]);
+    expect([...mem.keys()].filter(k => k.startsWith('cc.settings.damaged.')).length).toBe(1);
+  });
+
+  it('a sound switch changed in another tab applies here without any effect', async () => {
+    setup();
+    const a = await tab();
+    const st = (await import('./settings.svelte.ts')) as Settings;
+    patterns = [];
+    const raw = JSON.stringify({ ...st.settings, brewVibration: false, uiSounds: true });
+    (globalThis.window as EventTarget).dispatchEvent(Object.assign(new Event('storage'), { key: 'cc.settings', newValue: raw }));
+    expect(st.settings.brewVibration).toBe(false);
+    expect(st.settings.uiSounds).toBe(true);
+    expect(patterns).toEqual([]);
+    await a.startBrew(structuredClone(recipe), last);
+    patterns = [];
+    await run(46_000);
+    expect(patterns, 'the running session follows the new switch').toEqual([]);
+  });
+
   it('pause in A, resume in B: A follows B and a later tap in A cannot rewind B', async () => {
     setup();
     const a = await tab();

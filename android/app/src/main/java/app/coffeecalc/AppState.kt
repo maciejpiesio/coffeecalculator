@@ -1,5 +1,7 @@
 package app.coffeecalc
 
+import app.coffeecalc.domain.FeedbackPrefs
+
 import app.coffeecalc.domain.orderGear
 
 import android.content.Context
@@ -145,6 +147,23 @@ class AppState(private val context: Context) {
     }
     fun addMine(r: Recipe) = replaceMine(mine.toList() + r)
     fun removeMine(r: Recipe) = replaceMine(mine.toList() - r)
+
+    /** Sound & vibration: five independent switches (prefs fb.*); a profile without them takes the phone defaults. */
+    var feedback by mutableStateOf(setting("fb", FeedbackPrefs()) {
+        val d = FeedbackPrefs()
+        FeedbackPrefs(prefs.getBoolean("fb.touchHaptics", d.touchHaptics), prefs.getBoolean("fb.uiSounds", d.uiSounds),
+            prefs.getBoolean("fb.dialClicks", d.dialClicks), prefs.getBoolean("fb.brewSounds", d.brewSounds), prefs.getBoolean("fb.brewVibration", d.brewVibration))
+    })
+        private set
+    /** Stored first; the next signal (also in a running session) uses the new value. */
+    fun updateFeedback(v: FeedbackPrefs): Boolean {
+        val ok = !blocked && runCatching {
+            prefs.edit().putBoolean("fb.touchHaptics", v.touchHaptics).putBoolean("fb.uiSounds", v.uiSounds).putBoolean("fb.dialClicks", v.dialClicks)
+                .putBoolean("fb.brewSounds", v.brewSounds).putBoolean("fb.brewVibration", v.brewVibration).commit()
+        }.getOrDefault(false)
+        if (ok) feedback = v else storageError = true
+        return ok
+    }
 
     // Community recipes: opt-in. The last good download is cached in filesDir and refreshed at most once a day.
     var communityEnabled by mutableStateOf(setting("community", false) { prefs.getBoolean("community", false) })

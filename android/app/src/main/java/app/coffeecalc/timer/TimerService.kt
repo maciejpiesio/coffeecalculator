@@ -37,6 +37,7 @@ class TimerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         AppState.get(this) // restores the session if the process was started by the notification
+        app.coffeecalc.feedback.Sensory.attach(this) // brew signals also without an activity
         if (intent?.action == ACTION_PAUSE) { TimerState.pause(); return START_NOT_STICKY }
         val s = TimerState.session
         channel(this)
@@ -69,7 +70,9 @@ class TimerService : Service() {
         const val EXTRA_OPEN_SESSION = "open_session"
 
         private fun channel(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
-            NotificationChannel(CHANNEL, ctx.getString(R.string.timer_channel), NotificationManager.IMPORTANCE_HIGH),
+            // Dial gives its own brew signals: a new channel has no sound or vibration of its own. An existing channel
+            // keeps the user's settings (Android ignores these on update); every post is silent anyway.
+            NotificationChannel(CHANNEL, ctx.getString(R.string.timer_channel), NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false) },
             NotificationChannel(CHANNEL_PAUSED, ctx.getString(R.string.paused), NotificationManager.IMPORTANCE_LOW),
         ))
 
@@ -104,6 +107,8 @@ class TimerService : Service() {
                 .setContentTitle(s.recipe.name.of(l))
                 .setContentText(if (running) text else "${ctx.getString(R.string.paused)} · $text")
                 .setOnlyAlertOnce(true)
+                // Silent like NotificationCompat.setSilent: a group child that never alerts, so no second sound or buzz.
+                .setGroup("dial-timer").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
                 .setContentIntent(open)
             if (!running) return b.setOngoing(false).setChannelId(CHANNEL_PAUSED).build()
             val ends = boundaries(s.recipe).map { it / 1000 } + s.recipe.timeSec.toLong()

@@ -59,10 +59,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import app.coffeecalc.domain.FeedbackEvent
+import app.coffeecalc.feedback.rememberFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -131,7 +131,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val l = lang()
     val u = state.units
     val ctx = LocalContext.current
-    val haptic = LocalHapticFeedback.current
+    val fb = rememberFeedback()
     fun instruction(step: app.coffeecalc.domain.Step) = buildList {
         step.valve?.let { add(if (l != "pl") it else if (it == "open") "Otwarty" else "Zamknięty") }
         step.tempC?.let { add(fmtTemp(it, u)) }
@@ -174,13 +174,15 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled)) state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
-            if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
+        if (TimerState.start(scaled)) {
+            fb(FeedbackEvent.START) // a session was really created: one start
+            state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
+                if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
+        }
     }
     fun start() {
         if (active) { TimerState.visible = true; return }
         if (!canStart) return
-        haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
         notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
@@ -189,10 +191,12 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     var savedNote by remember { mutableStateOf(false) }
     fun save(open: Boolean) {
         saveMenu = false
-        if (canStart && state.addMine(scaled.copy(id = "mine-${System.currentTimeMillis()}", name = Txt(name, name)))) {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        if (!canStart) return
+        // save once the preferences commit confirmed it; a failed write rejects.
+        if (state.addMine(scaled.copy(id = "mine-${System.currentTimeMillis()}", name = Txt(name, name)))) {
+            fb(FeedbackEvent.SAVE)
             if (open) onSaved() else savedNote = true
-        }
+        } else fb(FeedbackEvent.REJECT)
     }
 
     // Predictive back: the screen shrinks and drifts with the back gesture, and pops when it completes.
@@ -216,7 +220,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
         Row(Modifier.fillMaxWidth().height(Swiss.bar).padding(horizontal = edge() - 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(shapes = IconButtonDefaults.shapes(), onClick = onBack) { Icon(painterResource(R.drawable.ic_sp_back), stringResource(R.string.back)) }
             Text(method.name.of(l), Modifier.weight(1f).padding(start = 4.dp), style = Swiss.row, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(shapes = IconButtonDefaults.shapes(), onClick = { haptic.performHapticFeedback(HapticFeedbackType.ToggleOn); state.toggleFavorite(id) }) {
+            IconButton(shapes = IconButtonDefaults.shapes(), onClick = { state.toggleFavorite(id); fb(if (state.isFavorite(id)) FeedbackEvent.ON else FeedbackEvent.OFF) }) {
                 Icon(painterResource(if (fav) R.drawable.ic_star_filled else R.drawable.ic_sp_star),
                     stringResource(if (fav) R.string.remove_favorite else R.string.add_favorite), tint = if (fav) c.accent else c.ink)
             }
@@ -242,11 +246,11 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (base.id == "v60-kasuya-46") {
                     Label(if (l == "pl") "Smak (pierwsze 40%)" else "Taste (first 40%)", color = c.secondary)
-                    Choice(listOf(70 to (if (l == "pl") "Kwaskowa" else "Bright"), 60 to (if (l == "pl") "Balans" else "Balanced"), 50 to (if (l == "pl") "Słodka" else "Sweet")), balance, { balance = it }, enabled = !active)
+                    Choice(listOf(70 to (if (l == "pl") "Kwaskowa" else "Bright"), 60 to (if (l == "pl") "Balans" else "Balanced"), 50 to (if (l == "pl") "Słodka" else "Sweet")), balance, { if (it != balance) { balance = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                     Label(if (l == "pl") "Moc (ostatnie 60%)" else "Strength (last 60%)", color = c.secondary)
-                    Choice(listOf(2 to (if (l == "pl") "Lekka" else "Light"), 3 to (if (l == "pl") "Średnia" else "Medium"), 4 to (if (l == "pl") "Mocna" else "Strong")), strength, { strength = it }, enabled = !active)
+                    Choice(listOf(2 to (if (l == "pl") "Lekka" else "Light"), 3 to (if (l == "pl") "Średnia" else "Medium"), 4 to (if (l == "pl") "Mocna" else "Strong")), strength, { if (it != strength) { strength = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                     Label(if (l == "pl") "Palenie" else "Roast", color = c.secondary)
-                    Choice(listOf(93 to (if (l == "pl") "Jasne" else "Light roast"), 88 to (if (l == "pl") "Średnie" else "Medium roast"), 83 to (if (l == "pl") "Ciemne" else "Dark roast")), roast, { roast = it }, enabled = !active)
+                    Choice(listOf(93 to (if (l == "pl") "Jasne" else "Light roast"), 88 to (if (l == "pl") "Średnie" else "Medium roast"), 83 to (if (l == "pl") "Ciemne" else "Dark roast")), roast, { if (it != roast) { roast = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                 }
                 val options = buildList {
                     add(Mode.DOSE to stringResource(R.string.coffee))
@@ -254,7 +258,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     if (!yieldBased) add(Mode.BEVERAGE to stringResource(R.string.beverage))
                 }
                 Segmented(options, mode, { m ->
-                    mode = showField(entry, m).shown
+                    if (m != mode) { mode = showField(entry, m).shown; fb(FeedbackEvent.SELECT) }
                 }, enabled = !active)
             }
             }

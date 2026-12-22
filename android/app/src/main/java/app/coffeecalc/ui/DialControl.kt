@@ -27,7 +27,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,11 +38,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import app.coffeecalc.domain.dialEvent
+import app.coffeecalc.domain.dialIndex
+import app.coffeecalc.feedback.rememberFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -85,17 +85,19 @@ fun DialControl(
     maxDiameter: Dp = 300.dp,
 ) {
     val c = LocalSwiss.current
-    val haptic = LocalHapticFeedback.current
+    val fb = rememberFeedback()
     val decimals = maxOf(0, Math.round(-log10(step)).toInt())
     var frozen by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     val range = frozen ?: dialRange(base, value)
     val current by rememberUpdatedState(value)
-    var lastBuzz by remember { mutableLongStateOf(0L) }
+    val currentBase by rememberUpdatedState(base)
+    // Drag, +/- and the TalkBack slider share this path; typing stays quiet (half-typed numbers are not positions).
+    // The event comes from the quantised value's index, never from pixels or the angle; Feedback rate-limits it.
     fun emit(v: Double) {
         if (v == current) return // no events without a change
+        val e = dialEvent(dialIndex(current, step), dialIndex(v, step), dialIndex(currentBase, step))
         onValue(v)
-        val now = System.currentTimeMillis()
-        if (now - lastBuzz > 80) { lastBuzz = now; haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
+        e?.let(fb)
     }
     val emitNow by rememberUpdatedState(::emit)
     val shown = num(value, decimals)

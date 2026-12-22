@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
         holdSplash()
         enableEdgeToEdge()
         val state = AppState.get(this)
+        app.coffeecalc.feedback.Sensory.attach(this) // preloads switched-on sounds
         Launch.handle(intent)
         // A session restored after process death keeps its foreground service and Live Update.
         TimerService.sync(this)

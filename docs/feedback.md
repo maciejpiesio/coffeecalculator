@@ -1,0 +1,86 @@
+# Sound and haptics (Dial-Feedback)
+
+Source package: `Dial-Feedback.zip` (prompt `Dial-Prompt.md`, `feedback.json`, 12 WAV, `render.py`, preview MP3).
+
+## Files
+
+- `shared/feedback/audio/dial_*.wav`: the 12 original samples, PCM 16-bit mono 48 kHz, unchanged. The only copy in the repo.
+- `shared/feedback/feedback.json`: event → file, group, length, Android haptic, web vibration; timer waveforms for phone and watch.
+- `shared/feedback/render.py`: the generator, kept as a source for later changes. The build never runs it.
+- The preview MP3 (+7 dB) is not in the repo or in any app.
+- Android: Gradle task `copyFeedbackAudio` copies the WAV into generated `res/raw` before resources merge (`app/build.gradle.kts`). The watch APK carries no WAV.
+- Web: static `?url` imports in `web/src/lib/sensory.ts`. Vite gives hashed file names, so a new sample is a new URL and a new precache entry. `dial_tick.wav` (2.5 kB) is under Vite's 4 kB inline limit and lands in the JS chunk as a data URL; the other 11 are precached files (`generateSW` globPatterns include `wav`).
+
+## One decision
+
+`decide()` in `web/src/lib/feedback.ts` and `android/.../domain/Feedback.kt` (same vectors: `shared/test-vectors/feedback.json`). Input: event, origin (`user`, `timer`, `remote`, `restore`), success, monotonic time, preferences, capabilities, boundary key. Output: at most one sound and one haptic.
+
+- Nothing for a failed action, a command from the watch, another tab, or a restore.
+- `step` / `finish` carry the key `sessionId:signaled` or `sessionId:done`; a key sounds once, so a manual Next and the clock on the same target give one signal. The session's `signaled` index already prevents a backlog; the key is the second guard.
+- `tick` / `mark` are quiet while a timer sample plays (its `durationMs`), at most one pulse per 80 ms and one click per 100 ms; skipped positions are never replayed. `mark` replaces `tick`: reaching the recipe value, or passing a multiple of 10 positions of the quantised index (`round(value / step)`; 0.1 g, 1 g or 0.01 oz). The visible 60-tick face is decoration, not a value scale, so the tenth position is the accent.
+- Adapters are called after the decision; their errors are swallowed, so audio or vibration never stops a brew or a save.
+
+Who calls it:
+
+| Event | Web | Android |
+|---|---|---|
+| tick / mark | `DialControl.svelte` `emit` (drag, +/−) | `DialControl.kt` `emit` (drag, +/−, TalkBack slider) |
+| select | Coffee/Water/Cup and 4:6 options, only on a change | same (`Segmented`, `Choice`) |
+| on / off | `toggleFavorite`; Sound & vibration switches | favourite stars; Sound & vibration switches |
+| save / reject | save copy, import (after the store confirms; nothing in temporary mode or for duplicates only) | save copy, import |
+| start | `startBrew` when a session was created | `RecipeScreen` when `TimerState.start` returned true |
+| pause / resume | `pauseBrew` / `resumeBrew` when the stored session changed | `SessionScreen` when `TimerState.pause/resume` returned true |
+| step / finish | clock tab's `tick`; Next and Finish in the tab that sent them | `TimerState.tick` (service or screen), Next, Finish |
+
+Typing a value in the dial field is silent. Opening a running timer, cancelling, dismissing the finish dialog, hitting the end of the dial range, changing the language, `initStorage`, attach after process death and recovery give nothing. Ending a session early gives no finish.
+
+## Settings and defaults
+
+| Setting | Web key (`cc.settings`) | Android pref (`cc`) | Web | Android |
+|---|---|---|---|---|
+| Touch feedback / Haptyka interfejsu | `touchHaptics` | `fb.touchHaptics` | on | on |
+| Interface sounds / Dźwięki interfejsu (incl. start, pause, resume) | `uiSounds` | `fb.uiSounds` | off | off |
+| Dial clicks / Dźwięk pokrętła (needs interface sounds) | `dialClicks` | `fb.dialClicks` | off | off |
+| Brew sounds / Dźwięki parzenia (step, finish) | `brewSounds` | `fb.brewSounds` | on | **off** |
+| Brew vibration / Wibracje parzenia | `brewVibration` | `fb.brewVibration` | on | on |
+
+Android brew sounds are off so an update does not start playing sound for phone users who never had it (the PWA always beeped). Missing keys in an old profile take these defaults; only a present, invalid value is backed up as damage. A change applies to the next signal, also in a running session. The web takes switch changes from other tabs (`storage` event), never their effects. The watch has its own switch (idle screen, prefs `watch`/`vibrate`, default on); the protocol is unchanged.
+
+Preview (test) plays one sample of a category regardless of its switch. Opening Settings plays nothing; switching a category off is silent.
+
+## Platform differences
+
+- **Android UI haptics** use Compose `LocalHapticFeedback` (`SegmentFrequentTick`, `SegmentTick`, `ToggleOn/Off`, `Confirm`, `Reject`); the system touch-feedback setting applies. Switch rows are `toggleable` rows with `Switch(onCheckedChange = null)`, so the component adds no second effect.
+- **Android timer** waveforms: `VibratorManager`, `USAGE_NOTIFICATION`, default amplitude: step `[0, 42]`, finish `[0, 48, 95, 72]`.
+- **Android sound**: two `SoundPool`s on the application context, loaded asynchronously only for switched-on categories. Interface: `USAGE_ASSISTANCE_SONIFICATION`, 2 streams, only with the system touch sounds on. Brew: `USAGE_NOTIFICATION_EVENT`, 1 stream. Neither plays in silent or vibrate mode or under Do Not Disturb (any filter above "all"), takes audio focus, changes a volume, or asks for a DND exception. Haptics stay when sound is blocked.
+- **Notification**: the `timer` channel was `IMPORTANCE_HIGH` with the default sound, so the first Live Update could alert next to Dial's own signal. Every post is now a group child with `GROUP_ALERT_SUMMARY` (what `NotificationCompat.setSilent` does); a new install also creates the channel without sound and vibration. An existing channel keeps the user's settings.
+- **Watch**: haptic only, waveforms step `[0, 32]`, finish `[0, 38, 105, 52]`, deduplicated by the last key in prefs (`s:title|step`, `d:title`), so a reconnect, app start or repeated DataItem does not buzz again. The key uses the recipe title and step text, because the frame has no session id; every session ends with an inactive or done frame, which replaces the key, so a new session buzzes again. Watch Pause/Resume reach the phone as messages that never trigger phone UI feedback.
+- **PWA audio**: one lazy `AudioContext`, unlocked in the capture phase of `pointerdown`/`pointerup`/`click`/`keydown` (a touch `pointerdown` is not user activation in Chrome); samples fetched and decoded off the hot path; a new `AudioBufferSourceNode` per play into one `GainNode` at 1.0. A sample that is not decoded yet is skipped. The context is never closed by ending a brew.
+- **PWA vibration**: `navigator.vibrate` with `webVibrationMs` only when it exists; an empty pattern is no call (never a cancel), so tick and mark never vibrate in the PWA. iOS Safari and most desktop browsers have no vibration: the switches show as unavailable. A browser cannot see the phone's silent mode; Dial does not try.
+- **PWA background**: only the tab holding the clock lease plays automatic signals; a tab that slept catches up silently. In a background tab signals are best effort.
+
+## Size
+
+- Phone release APK: 7 111 724 B unsigned (v1.6.0 signed: 6 844 256 B), about +267 kB; the WAV are 229 296 B stored. Watch APK: no WAV.
+- Web build: 11 WAV files, 226 756 B, precached; `dial_tick.wav` inlined in JS (≈3.4 kB as base64).
+
+## Device test (not done in CI)
+
+Phone (CPH2581 or any Android 16), release APK:
+
+1. Settings → Sound & vibration: defaults as in the table; opening plays nothing.
+2. Preview each category; with the phone in silent mode, previews of sound play nothing, vibration still works.
+3. Turn Interface sounds and Dial clicks on. Drag the dose dial slowly: a light tick per position, a stronger mark every 10 positions and at the recipe value. Fling fast: no buzz storm, no queued clicks after the finger stops.
+4. Start a brew: one Confirm and (sounds on) one start sound, no step on top. Pause / resume: one each. Next: one step. Finish: two pulses and the finish sound once.
+5. Let a step boundary pass with the screen off and the app in the background: one step signal, no notification sound next to it.
+6. Do Not Disturb on: no sound, vibration stays. Music playing over Bluetooth: Dial never pauses it.
+7. System touch sounds off: interface sounds silent, brew sounds still play.
+8. Watch: one buzz per step, a distinct two-pulse end; reconnecting or reopening the watch app does not buzz; Pause on the watch gives no phone haptic. The watch switch turns its buzzing off.
+
+PWA on a phone (Chrome, installed and in a tab): steps 1–4 with the web defaults; a second tab open on the brew screen: one signal per boundary.
+
+Do not judge vibration strength on an emulator.
+
+## Roll back
+
+Revert the PR. Settings keys stay in old profiles and are ignored by an older version (web merges known keys; Android reads only the prefs it knows).
