@@ -39,4 +39,15 @@ class WearFrameTest {
         val s = Session.begin(recipe, 0, "x").finish(1_000)
         assertEquals("done", wearFrame(s, 1_000, wall, "en", Units.METRIC).status)
     }
+
+    /** 1.7.1 fix 4: the stable identity the watch keys its buzz on; the language never changes it. */
+    @Test fun sessionAndBoundaryAreStableAcrossLanguages() {
+        val s = Session.begin(recipe, 0, "uuid-1")
+        val pl = wearFrame(s, 0, wall, "pl", Units.METRIC)
+        val en = wearFrame(s, 0, wall, "en", Units.METRIC)
+        assertEquals("uuid-1", pl.session)
+        assertEquals(pl.session to pl.boundary, en.session to en.boundary)
+        assertEquals(1, en.boundary)
+        assertEquals("uuid-1", wearFrame(s.finish(5), 5, wall, "en", Units.METRIC).session)
+    }
 }

@@ -32,7 +32,11 @@ object Paths {
 }
 
 /** The phone's session as rendered by the phone (see app/.../wear/WearFrame.kt). */
-data class Frame(val status: String, val title: String, val step: String, val target: String, val stepEnd: Long, val stepLeft: Long, val stepLen: Long) {
+data class Frame(
+    val status: String, val title: String, val step: String, val target: String, val stepEnd: Long, val stepLeft: Long, val stepLen: Long,
+    /** The phone's session UUID and the logical boundary index shown (1.7.1+); empty / -1 from an older phone. */
+    val session: String = "", val boundary: Int = -1,
+) {
     val active get() = status == "running" || status == "paused"
     /** Remaining step time at wall clock [now]. */
     fun left(now: Long) = if (status == "running") maxOf(0L, stepEnd - now) else stepLeft
@@ -41,6 +45,7 @@ data class Frame(val status: String, val title: String, val step: String, val ta
         fun of(m: DataMap) = Frame(
             m.getString("status") ?: "none", m.getString("title") ?: "", m.getString("step") ?: "", m.getString("target") ?: "",
             m.getLong("stepEnd"), m.getLong("stepLeft"), m.getLong("stepLen"),
+            m.getString("session") ?: "", m.getInt("boundary", -1),
         )
     }
 }
@@ -99,10 +104,9 @@ class WatchService : WearableListenerService() {
          */
         fun signal(ctx: Context, f: Frame) {
             val prefs = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE)
-            val key = when { f.active -> "s:${f.title}|${f.step}"; f.status == "done" -> "d:${f.title}"; else -> "" }
-            val last = prefs.getString("last", "")
+            val (key, buzz) = decideBuzz(f, prefs.getString("last", "") ?: "")
             prefs.edit().putString("last", key).apply()
-            if (key.isEmpty() || key == last || !vibrates(ctx)) return // pause/resume keep the key: no buzz
+            if (buzz == Buzz.NONE || !vibrates(ctx)) return // pause/resume keep the key: no buzz
             val v = ctx.getSystemService(Vibrator::class.java) ?: return
             runCatching {
                 v.vibrate(
