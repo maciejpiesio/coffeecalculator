@@ -1,6 +1,7 @@
 package app.coffeecalc
 
 import app.coffeecalc.domain.FeedbackPrefs
+import app.coffeecalc.domain.Descriptions
 
 import app.coffeecalc.domain.orderGear
 
@@ -40,6 +41,7 @@ class AppState(private val context: Context) {
 
     val catalog = Catalog(asset("methods.json"), asset("grinders.json"), asset("water.json"))
     val water = WaterCalc(catalog.water.molarMass)
+    val descriptions = Descriptions(runCatching { asset("recipe-descriptions.json") }.getOrNull(), catalog.brew.recipes.map { it.id }.toSet())
 
     var storageError by mutableStateOf(false)
         private set

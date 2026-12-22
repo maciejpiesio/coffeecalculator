@@ -238,6 +238,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Column(Modifier.onSizeChanged { headPx = it.height }) {
             Text(base.name.of(l), Modifier.padding(top = 8.dp), style = Swiss.recipe, color = c.ink)
             if (base.source.author.isNotEmpty()) Text(base.source.author, Modifier.padding(top = 4.dp), style = Swiss.body, color = c.secondary)
+            // The base recipe's catalog description, in full; none for own or community recipes.
+            state.descriptions.of(original.id, l)?.let { Text(it, Modifier.padding(top = 8.dp), style = Swiss.body, color = c.secondary) }
             if (!base.verified) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Badge(stringResource(R.string.unverified))
                 Text(stringResource(R.string.unverified_long), style = Swiss.caption, color = c.secondary)

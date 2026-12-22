@@ -1,6 +1,7 @@
 import methodsJson from '../../../shared/data/methods.json';
 import grindersJson from '../../../shared/data/grinders.json';
 import waterJson from '../../../shared/data/water.json';
+import descriptionsJson from '../../../shared/data/recipe-descriptions.json';
 
 export type Lang = 'pl' | 'en';
 export type Text = Record<Lang, string>;
@@ -37,6 +38,16 @@ export type WaterRecipe = {
 export const groups: { id: string; name: Text }[] = methodsJson.groups;
 export const methods: Method[] = methodsJson.methods;
 export const recipes: Recipe[] = methodsJson.recipes;
+// Catalog descriptions (shared/data/recipe-descriptions.json, id → {pl, en}): metadata of the official catalog only,
+// never part of Recipe, exports, Last, the session or Community. Own and community recipes have none.
+const descriptions = descriptionsJson as Record<string, Partial<Text>>;
+const catalogIds = new Set(recipes.map(r => r.id));
+/** The base recipe's description in the app language, else English, else null (no section at all). */
+export function description(id: string, lang: Lang): string | null {
+  if (!catalogIds.has(id)) return null;
+  const d = descriptions[id];
+  return d?.[lang]?.trim() || d?.en?.trim() || null;
+}
 export const grinders: Grinder[] = grindersJson.grinders;
 export const grindDescriptors: { maxUm: number; text: Text }[] = grindersJson.descriptors;
 export const water = waterJson;
