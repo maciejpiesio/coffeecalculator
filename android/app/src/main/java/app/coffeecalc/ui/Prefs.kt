@@ -214,3 +214,21 @@ private fun ReorderList(state: AppState, list: List<app.coffeecalc.domain.Method
 
 @Composable
 fun Hint(text: String) = Text(text, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+fun ModuleChoices(state: AppState) {
+    SegmentedListItem(
+        checked = state.journalEnabled,
+        onCheckedChange = state::updateJournalEnabled,
+        shapes = ListItemDefaults.segmentedShapes(0, 2),
+        modifier = Modifier.padding(bottom = 2.dp),
+        trailingContent = { Switch(state.journalEnabled, onCheckedChange = null) },
+    ) { Text(stringResource(R.string.module_journal), style = MaterialTheme.typography.titleMedium) }
+    SegmentedListItem(
+        checked = state.waterEnabled,
+        onCheckedChange = state::updateWaterEnabled,
+        shapes = ListItemDefaults.segmentedShapes(1, 2),
+        modifier = Modifier.padding(bottom = 2.dp),
+        trailingContent = { Switch(state.waterEnabled, onCheckedChange = null) },
+    ) { Text(stringResource(R.string.module_water), style = MaterialTheme.typography.titleMedium) }
+}

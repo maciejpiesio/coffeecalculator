@@ -217,4 +217,8 @@
     <string name="journal_manual">Wpis ręczny</string>
     <string name="journal_delete_q">Usunąć ten wpis z dziennika?</string>
     <string name="journal_imported">Zaimportowano. Dodane wpisy dziennika: %1$d; pominięte nieprawidłowe: %2$d.</string>
+    <string name="modules">Moduły</string>
+    <string name="module_journal">Dziennik zaparzeń</string>
+    <string name="module_water">Kalkulator wody</string>
+    <string name="ob_features">Funkcje</string>
 </resources>

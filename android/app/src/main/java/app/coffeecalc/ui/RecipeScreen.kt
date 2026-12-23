@@ -331,11 +331,11 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 note = state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
                     (g?.let { " · ${it.name}: ${grindSetting(base.grindUm[0], it.umPerStep)}–${grindSetting(base.grindUm[1], it.umPerStep)} ${it.unit.of(l)}" } ?: ""))
 
-            OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
+            if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
                 onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis())) }) {
                 Text(stringResource(R.string.journal_add))
             }
-            journalDraft?.let { raw ->
+            if (state.journalEnabled) journalDraft?.let { raw ->
                 JournalForm(state, json.decodeFromString<JournalEntry>(raw)) { journalDraft = null }
             }
 

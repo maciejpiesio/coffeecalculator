@@ -215,4 +215,8 @@
     <string name="journal_manual">Manual entry</string>
     <string name="journal_delete_q">Delete this journal entry?</string>
     <string name="journal_imported">Imported. Journal entries added: %1$d; skipped as invalid: %2$d.</string>
+    <string name="modules">Modules</string>
+    <string name="module_journal">Brew journal</string>
+    <string name="module_water">Water calculator</string>
+    <string name="ob_features">Features</string>
 </resources>
