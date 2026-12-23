@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.8.0",
+    "date": "2026-12-23",
+    "items": [
+      { "en": "Brew journal: after a brew, save it with a rating from 1 to 5, the coffee you used and a note. You can also add an entry from a recipe without the timer.", "pl": "Dziennik zaparzeń: po zaparzeniu zapisz je z oceną od 1 do 5, nazwą kawy i notatką. Wpis możesz też dodać z ekranu przepisu bez minutnika." },
+      { "en": "The journal is in the Mine tab, newest first. Open an entry to see the brew's parameters, change its rating, coffee or note, or delete it.", "pl": "Dziennik jest w zakładce Moje, od najnowszych. Otwórz wpis, by zobaczyć parametry zaparzenia, zmienić ocenę, kawę lub notatkę albo go usunąć." },
+      { "en": "Export and import JSON now include the journal. A file from a newer version of Dial is refused by name and nothing changes.", "pl": "Eksport i import JSON obejmują teraz dziennik. Plik z nowszej wersji Dial zostaje odrzucony z nazwy i nic się nie zmienia." }
+    ]
+  },
+  {
     "version": "1.7.3",
     "date": "2026-12-22",
     "items": [
