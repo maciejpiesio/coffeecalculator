@@ -198,6 +198,7 @@
     <string name="on">Włączone</string>
     <string name="off">Wyłączone</string>
     <string name="shown_count">Widoczne: %1$d</string>
+    <string name="watch_play">Zainstaluj lub zaktualizuj Dial z Google Play na zegarku.</string>
     <string name="watch_summary">Instalacja i aktualizacje</string>
     <string name="timer_channel_open">Timer parzenia przy otwartym Dial</string>
     <string name="journal">Dziennik</string>

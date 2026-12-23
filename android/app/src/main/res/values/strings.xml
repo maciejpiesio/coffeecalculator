@@ -196,6 +196,7 @@
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="shown_count">Shown: %1$d</string>
+    <string name="watch_play">Install or update Dial from Google Play on the watch.</string>
     <string name="watch_summary">Install and updates</string>
     <string name="timer_channel_open">Brew timer while Dial is open</string>
     <string name="journal">Journal</string>

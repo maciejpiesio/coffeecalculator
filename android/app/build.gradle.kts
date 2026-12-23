@@ -36,6 +36,14 @@ android {
 
     androidResources { generateLocaleConfig = true }
 
+    // github: GitHub Releases / Obtainium, carries the watch APK and installs it itself.
+    // play: Google Play, which installs and updates the watch app; no ADB client, no bundled APK.
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") { dimension = "store"; buildConfigField("boolean", "SIDELOAD", "true") }
+        create("play") { dimension = "store"; buildConfigField("boolean", "SIDELOAD", "false") }
+    }
+
     buildTypes {
         debug {
             // Debug installs next to the release build.
@@ -53,7 +61,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     // Kadb's BouncyCastle and coroutines jars each carry the same licence files.
     packaging { resources { excludes += setOf("META-INF/LICENSE.md", "META-INF/LICENSE-notice.md", "META-INF/versions/9/OSGI-INF/MANIFEST.MF") } }
 }
@@ -86,10 +94,11 @@ androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(copyFeedbackAudio, CopyFeedbackAudio::out)
         val type = variant.buildType ?: return@onVariants
+        if (variant.flavorName != "github") return@onVariants
         val cap = type.replaceFirstChar(Char::uppercase)
         val task = tasks.register<EmbedWearApk>("embedWearApk$cap") {
-            dependsOn(":wear:assemble$cap")
-            apks.from(project(":wear").layout.buildDirectory.dir("outputs/apk/$type"))
+            dependsOn(":wear:assembleGithub$cap")
+            apks.from(project(":wear").layout.buildDirectory.dir("outputs/apk/github/$type"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(task, EmbedWearApk::out)
     }
@@ -109,7 +118,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
-    implementation("com.flyfishxu:kadb:2.1.5")
+    "githubImplementation"("com.flyfishxu:kadb:2.1.5")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }

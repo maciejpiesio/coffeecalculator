@@ -28,6 +28,13 @@ android {
         }
     }
 
+    // Same flavors as :app. play leaves out the installer (Google Play updates the watch app).
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") { dimension = "store" }
+        create("play") { dimension = "store" }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"

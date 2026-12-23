@@ -196,10 +196,11 @@ Other conventions:
   ```
   cd android
   export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
-  ./gradlew testDebugUnitTest assembleDebug      # APK: app/build/outputs/apk/debug/app-debug.apk
+  ./gradlew testGithubDebugUnitTest assembleGithubDebug   # APK: app/build/outputs/apk/github/debug/app-github-debug.apk
   ```
   `local.properties` (gitignored) sets `sdk.dir=/opt/homebrew/share/android-commandlinetools`.
-  Use `testDebugUnitTest`, not `test`: `test` also compiles the release variant (R8), which is slow.
+  Use `test<Flavor>DebugUnitTest`, not `test`: `test` also compiles the release variants (R8), which is slow.
+- Store flavors (dimension `store`, both `:app` and `:wear`): `github` (GitHub Releases / Obtainium: bundled watch APK, Kadb, `REQUEST_INSTALL_PACKAGES` on the watch) and `play` (Google Play: none of these; Play installs and updates the watch app). Flavor code lives in `src/github`, `src/play` (`WatchInstall`, wear `Installer`); `BuildConfig.SIDELOAD` gates the watch auto-update. Never add sideloading to `play`.
 - `Notification.Builder.setRequestPromotedOngoing` does not exist in SDK 36/37.1 stubs. The timer sets the extra `android.requestPromotedOngoing` instead, which is what `NotificationCompat` does.
 - The app compiles and the unit tests pass (21). It runs on the user's CPH2581 (Android 16) over wireless ADB; see the verification notes below.
 
@@ -297,7 +298,8 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 - To release:
   1. Bump `dialVersionCode` and `dialVersionName` in `android/gradle.properties` (shared by `:app` and `:wear`), and add the version's entry at the top of `shared/data/changelog.json` (`items` as `{en, pl}`, user-facing wording, not commit subjects). `ChangelogTest` fails without it.
   2. Commit and push.
-  3. Run `scripts/release.sh`. It tests, builds, verifies the signature of the phone APK and of the bundled watch APK, and runs `gh release create v<version>` with `dial-<version>.apk`.
+  3. Run `scripts/release.sh`. It tests, builds the `github` flavor, verifies the signature of the phone APK and of the bundled watch APK, and runs `gh release create v<version>` with `dial-<version>.apk`.
+  4. Google Play: `scripts/play-bundle.sh` builds the signed `play` bundles (`dist/play/dial-<v>.aab`, `dial-wear-<v>.aab`); upload both in Play Console. Play App Signing uses the same `dial-release.jks` key (uploaded with PEPK), so GitHub and Play installs update each other. Listing copy: `docs/play/listing.md`; policy answers: `docs/play/console-answers.md`; privacy policy: `landing/privacy/` (https://dial.piesio.cloud/privacy/).
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
 
@@ -363,7 +365,7 @@ Things that are not built or not verified yet:
 - Lance Hedrick YouTube transcripts were not pulled. Use the `youtube-transcriber` skill to confirm the soup timings.
 - The Android session is restored after process death (same boot) and offered for recovery after a reboot. TalkBack and the system document picker were not exercised on hardware.
 - No Bluetooth scale (out of scope for v1).
-- Google Play needs: a developer account (user-side), release signing config, store listing and the `specialUse` declaration.
+- Google Play: personal developer account exists (2026-12-23); closed test with 12 testers for 14 days is needed before production.
 - Local Git object format is SHA-1 (GitHub Actions checkout fails on SHA-256 repos).
 - `shared/design-tokens.json` from the plan was not created. Colours are duplicated in `web/src/app.css` and `ui/Theme.kt`; keep them in sync by hand.
 - JSON Schema files from the plan were replaced by the data-integrity vitest.

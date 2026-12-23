@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
         TimerService.sync(this)
         setContent { CoffeeTheme(dynamic = state.dynamicColor, palette = state.palette) { Root(state) } }
         // A watch with an older Dial gets this version over the Data Layer (once per version).
-        if (savedInstanceState == null) lifecycleScope.launch { WearUpdate.autoSync(applicationContext) }
+        if (savedInstanceState == null && BuildConfig.SIDELOAD) lifecycleScope.launch { WearUpdate.autoSync(applicationContext) }
     }
 
     override fun onNewIntent(intent: Intent) {

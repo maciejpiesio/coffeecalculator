@@ -19,9 +19,9 @@ if gh release view "$tag" >/dev/null 2>&1; then echo "$tag already released; bum
 
 echo "1/3 test + build $tag (versionCode $code)"
 (cd web && npm test --silent)
-(cd android && ./gradlew -q testDebugUnitTest assembleRelease)
-apk="android/app/build/outputs/apk/release/dial-$version.apk"
-cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+(cd android && ./gradlew -q testGithubDebugUnitTest assembleGithubRelease)
+apk="android/app/build/outputs/apk/github/release/dial-$version.apk"
+cp android/app/build/outputs/apk/github/release/app-github-release.apk "$apk"
 
 echo "2/3 verify signature"
 bt=$(ls -d /opt/homebrew/share/android-commandlinetools/build-tools/* | sort -V | tail -1)
