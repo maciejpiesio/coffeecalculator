@@ -10,7 +10,6 @@
   import Icon from './Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
   import { journal } from '#lib/swiss.svelte.ts';
-  let journalOpen = $state(false), journalSaved = $state(false);
 
   const L = $derived(settings.lang);
   const U = $derived(settings.units);
@@ -111,16 +110,14 @@
       <p class="t-label muted">{tr(L, 'totalTime')}</p>
       <p class="t-clock">{fmtClock(activeMs(s, brew.now))}</p>
       {#if settings.journal && journalEntry}
-        <button onclick={() => journalOpen = true}>{tr(L, 'saveJournal')}</button>
-        {#if journalOpen}
-          {#key journalEntry.id}<JournalForm entry={journalEntry} onclose={() => journalOpen = false} onsaved={() => { journalOpen = false; journalSaved = true; }} />{/key}
-        {/if}
-        {#if journalSaved}<p role="status" class="accent">{tr(L, 'journalSaved')}</p>{/if}
+        {#key journalEntry.id}<JournalForm entry={journalEntry} finish onclose={done} onsaved={done} />{/key}
       {/if}
     </div>
     <div class="actions">
       <button class="outline" onclick={repeat}>{tr(L, 'repeat')}</button>
-      <button class="primary" onclick={done}><Icon name="check" />{tr(L, 'done')}</button>
+      {#if !settings.journal || !journalEntry}
+        <button class="primary" onclick={done}><Icon name="check" />{tr(L, 'done')}</button>
+      {/if}
     </div>
   {:else}
     <div class="body" class:wide bind:clientWidth={contentW}>

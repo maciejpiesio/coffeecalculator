@@ -1,12 +1,15 @@
 <script lang="ts">
   import { journal, removeJournalEntry } from '#lib/swiss.svelte.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
-  import { methodById } from '#lib/data.ts';
+  import { methodById, grinders } from '#lib/data.ts';
+  import { pickGrinder } from '#lib/gear.ts';
+  import { grindSetting } from '#lib/brew.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime } from '#lib/units.ts';
   import JournalForm from '#lib/JournalForm.svelte';
   const L = $derived(settings.lang), U = $derived(settings.units);
   let selected = $state<string | null>(null), deleting = $state(false), message = $state('');
+  const grinder = $derived(grinders.find(g => g.id === pickGrinder(settings.grinders, settings.grinderDefault, settings.grinder))!);
   const entry = $derived(journal.list.find(e => e.id === selected));
   const date = (at: number) => new Date(at).toLocaleString(L === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
   function close() { selected = null; deleting = false; message = ''; }
@@ -28,7 +31,7 @@
       <dt>{tr(L, 'waterIn')}</dt><dd>{fmtMass(entry.water, U)}</dd>
       <dt>{tr(L, 'beverage')}</dt><dd>{entry.cup == null ? '—' : fmtMass(entry.cup, U)}</dd>
       <dt>{tr(L, 'ratio')}</dt><dd>1:{fmt(entry.ratio, 3)}</dd>
-      <dt>{tr(L, 'grind')}</dt><dd>{entry.grindUm ? `${entry.grindUm[0]}–${entry.grindUm[1]} µm` : '—'}</dd>
+      <dt>{tr(L, 'grind')}</dt><dd>{entry.grindUm ? `${entry.grindUm[0]}–${entry.grindUm[1]} µm` : '—'}{#if entry.grindUm}<small class="muted"> · {grinder.name}: {grindSetting(entry.grindUm[0], grinder.umPerStep)}–{grindSetting(entry.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}</small>{/if}</dd>
       <dt>{tr(L, 'temp')}</dt><dd>{entry.tempC == null ? '—' : fmtTemp(entry.tempC, U)}</dd>
       <dt>{tr(L, 'time')}</dt><dd>{entry.timeSec == null ? '—' : fmtTime(entry.timeSec)}</dd>
     </dl>

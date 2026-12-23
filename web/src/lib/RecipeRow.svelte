@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import type { Recipe } from './data';
   import { methodById, description, grinders } from './data';
+  import { pickGrinder } from './gear';
   import { listParts, type ListPart } from './listline';
   import { fmtMass } from './units';
   import { settings } from './settings.svelte';
@@ -12,7 +13,7 @@
   let { r, showMethod = false, outside = false, summary = false }: { r: Recipe; showMethod?: boolean; outside?: boolean; summary?: boolean } = $props();
   const desc = $derived(summary ? description(r.id, settings.lang) : null);
   const method = $derived(methodById(r.method));
-  const grinder = $derived(grinders.find(g => g.id === settings.grinder));
+  const grinder = $derived(grinders.find(g => g.id === pickGrinder(settings.grinders, settings.grinderDefault, settings.grinder)));
   const parts = $derived(listParts(r, settings.listFields, method?.absorption ?? 2, !!method?.yieldBased, grinder?.umPerStep ?? null));
   const label = (p: ListPart) => tr(L, p.field === 'dose' ? 'coffee' : p.field === 'water' ? (method?.yieldBased ? 'yieldShort' : 'water') : 'beverage');
   function show(p: ListPart) {

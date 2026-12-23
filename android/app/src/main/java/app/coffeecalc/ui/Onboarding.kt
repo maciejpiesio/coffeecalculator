@@ -113,7 +113,7 @@ fun Onboarding(state: AppState, onDone: () -> Unit) {
                     2 -> {
                         Big(stringResource(R.string.ob_grinder))
                         Hint(stringResource(R.string.ob_grinder_body))
-                        Section { GrinderRadioList(state) }
+                        Section { GrinderList(state) }
                     }
                     3 -> {
                         Big(stringResource(R.string.ob_methods))

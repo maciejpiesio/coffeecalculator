@@ -121,7 +121,6 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
     val plan = s.planMs(now)
     val f = frame(s.recipe, plan)
     val paused = s.status == Status.PAUSED
-    var journalOpen by rememberSaveable(s.id) { mutableStateOf(false) }
     // shortcut: pre-journal sessions have no wall-clock start; estimate only for those legacy records.
     val legacyStart = rememberSaveable(s.id) { System.currentTimeMillis() - s.activeMs(TimerState.clock()) }
     var ask by remember { mutableStateOf<String?>(null) } // "end" or "finish"
@@ -153,15 +152,12 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
                     Rule(Modifier.padding(top = 12.dp))
                     Label(stringResource(R.string.total_time), color = c.secondary)
                     Text(fmtClock(s.activeMs(now)), style = Swiss.clock, color = c.ink)
-                    if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { journalOpen = !journalOpen }) {
-                        Text(stringResource(R.string.journal_save_session))
-                    }
-                    if (state.journalEnabled && journalOpen) {
+                    if (state.journalEnabled) {
                         val entryId = "journal-${s.id}"
                         val entry = state.journal.firstOrNull { it.id == entryId } ?: journalSnapshot(
                             s.recipe, brewCup(s.recipe, Mode.DOSE, s.recipe.dose, s.recipe.ratio, method.absorption).beverage,
                             s.brewRatio ?: s.recipe.ratio, "session", s.brewedAt ?: legacyStart, entryId)
-                        JournalForm(state, entry) { journalOpen = false }
+                        JournalForm(state, entry, sessionEnd = true) { TimerState.end(); onDone() }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -169,7 +165,7 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
                         modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight), border = androidx.compose.foundation.BorderStroke(2.dp, c.ink)) {
                         Text(stringResource(R.string.repeat), style = Swiss.row, color = c.ink)
                     }
-                    Button(onClick = { TimerState.end(); onDone() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight)) {
+                    if (!state.journalEnabled) Button(onClick = { TimerState.end(); onDone() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight)) {
                         Icon(painterResource(R.drawable.ic_sp_check), null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.done), style = Swiss.row)
                     }
                 }

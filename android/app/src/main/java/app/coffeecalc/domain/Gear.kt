@@ -16,3 +16,12 @@ fun moveGear(ids: List<String>, id: String, by: Int): List<String> {
     if (i < 0 || j < 0 || j >= ids.size) return ids
     return ids.toMutableList().also { it[i] = ids[j]; it[j] = ids[i] }
 }
+
+/** Known, unique owned ids in catalog order; an empty selection keeps the catalog default. */
+fun ownedGrinders(grinders: List<Grinder>, ids: List<String>): List<String> =
+    grinders.filter { it.id in ids }.map { it.id }.ifEmpty { listOf("c40") }
+
+fun pickGrinder(grinders: List<Grinder>, owned: List<String>, default: String?, last: String?): String {
+    val ids = ownedGrinders(grinders, owned)
+    return default?.takeIf { it in ids } ?: last?.takeIf { it in ids } ?: ids.first()
+}

@@ -30,7 +30,7 @@
   const paletteName: Record<string, string> = { gruvbox: 'Gruvbox', solarized: 'Solarized', catppuccin: 'Catppuccin', rosepine: 'Rosé Pine', nord: 'Nord' };
   import { tr } from '#lib/i18n.ts';
   import { gear, setGearOrder } from '#lib/swiss.svelte.ts';
-  import { orderGear, moveGear } from '#lib/gear.ts';
+  import { orderGear, moveGear, ownedGrinders, pickGrinder } from '#lib/gear.ts';
   import Icon from '#lib/Icon.svelte';
   const L = $derived(settings.lang);
   const list = $derived(orderGear(methods, gear.order));
@@ -60,7 +60,15 @@
   // Settings index and sub-pages (?s=…): the same controls, grouped; Back returns to the index.
   const SECTIONS = ['general', 'appearance', 'list', 'sound', 'methods', 'community', 'about'];
   const sec = $derived(SECTIONS.find((x) => x === page.url.searchParams.get('s')) ?? null); // unknown: the index
-  const gname = $derived(grinders.find((g) => g.id === settings.grinder)?.name ?? '');
+  const owned = $derived(ownedGrinders(settings.grinders));
+  const myGrinders = $derived(grinders.filter(g => owned.includes(g.id)));
+  const gname = $derived(myGrinders.length > 2 ? `${tr(L, 'grindersCount')} ${myGrinders.length}` : myGrinders.map(g => g.name).join(', '));
+  function toggleGrinder(id: string, checked: boolean) {
+    if (!checked && owned.length === 1) return;
+    settings.grinders = ownedGrinders(checked ? [...owned, id] : owned.filter(x => x !== id));
+    if (checked) settings.grinder = id;
+    if (settings.grinderDefault && !settings.grinders.includes(settings.grinderDefault)) settings.grinderDefault = null;
+  }
   const fieldNames = $derived(LIST_FIELDS.filter((f) => settings.listFields.includes(f)).map((f) => tr(L, f === 'dose' ? 'coffee' : f)).join(', '));
   const pages = $derived([
     { id: 'general', title: tr(L, 'general'), summary: [settings.lang === 'pl' ? 'Polski' : 'English', tr(L, settings.units), settings.hardness === 'dh' ? '°dH' : settings.hardness, gname, ...(['journal', 'water'] as const).filter(k => settings[k]).map(k => tr(L, k))].join(' · ') },
@@ -97,8 +105,20 @@
     <div class="seg"><button aria-pressed={settings.units === 'metric'} onclick={() => (settings.units = 'metric')}>{tr(L, 'metric')}</button><button aria-pressed={settings.units === 'imperial'} onclick={() => (settings.units = 'imperial')}>{tr(L, 'imperial')}</button></div></div>
   <div class="row hair"><span class="label">{tr(L, 'hardnessUnit')}</span>
     <div class="seg">{#each ['ppm', 'dh', 'gpg'] as const as h}<button aria-pressed={settings.hardness === h} onclick={() => (settings.hardness = h)}>{h === 'dh' ? '°dH' : h}</button>{/each}</div></div>
-  <div class="row hair"><span class="label">{tr(L, 'grinder')}</span>
-    <select bind:value={settings.grinder}>{#each grinders as g}<option value={g.id}>{g.name}</option>{/each}</select></div>
+  <h2>{tr(L, 'myGrinders')}</h2>
+  {#each grinders as g (g.id)}
+    <label class="m hair">
+      <span></span><span>{g.name}</span>
+      <input type="checkbox" checked={owned.includes(g.id)} disabled={owned.length === 1 && owned.includes(g.id)}
+        onchange={(e) => toggleGrinder(g.id, e.currentTarget.checked)} />
+    </label>
+  {/each}
+  <div class="row hair"><label class="label" for="grinder-default">{tr(L, 'grinderForRecipes')}</label>
+    <select id="grinder-default" value={settings.grinderDefault && owned.includes(settings.grinderDefault) ? settings.grinderDefault : ''}
+      onchange={(e) => { settings.grinderDefault = e.currentTarget.value || null; settings.grinder = pickGrinder(owned, settings.grinderDefault, settings.grinder); }}>
+      <option value="">{tr(L, 'lastUsed')}</option>
+      {#each myGrinders as g}<option value={g.id}>{g.name}</option>{/each}
+    </select></div>
 </section>
 <section class="rule">
   <h2>{tr(L, 'modules')}</h2>

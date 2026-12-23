@@ -121,3 +121,40 @@ describe('optional modules', () => {
     expect([...o.mem.keys()].some(k => k.startsWith(KEY + '.damaged.'))).toBe(true);
   });
 });
+
+describe('owned grinders settings', () => {
+  it('migrates the existing grinder without marking missing keys as damage', async () => {
+    const o = origin({ grinder: 'k6' });
+    const p = await o.page();
+    expect(p.st.settings).toMatchObject({ grinder: 'k6', grinders: ['k6'], grinderDefault: null });
+    expect([...o.mem.keys()].some(k => k.startsWith(KEY + '.damaged.'))).toBe(false);
+  });
+
+  it('normalizes owned ids and backs up invalid options independently', async () => {
+    const o = origin({ grinder: 'k6', grinders: ['k6', 'nope', 'c40', 'k6'], grinderDefault: 'nope' });
+    const p = await o.page();
+    expect(p.st.settings).toMatchObject({ grinder: 'k6', grinders: ['c40', 'k6'], grinderDefault: null });
+    expect([...o.mem.keys()].some(k => k.startsWith(KEY + '.damaged.'))).toBe(true);
+    expect(o.stored().grinders).toEqual(['c40', 'k6']);
+  });
+
+  it('falls back safely from malformed ownership and keeps valid fields', async () => {
+    const o = origin({ grinders: [7], grinder: 'k6', units: 'imperial' });
+    const p = await o.page();
+    expect(p.st.settings).toMatchObject({ grinders: ['c40'], grinder: 'k6', units: 'imperial' });
+    expect([...o.mem.keys()].some(k => k.startsWith(KEY + '.damaged.'))).toBe(true);
+  });
+
+  it('syncs ownership, default and last choice between pages without echo', async () => {
+    const o = origin();
+    const a = await o.page(), b = await o.page();
+    a.set('grinders', ['c40', 'k6']);
+    b.set('grinderDefault', 'c40');
+    a.set('grinder', 'k6');
+    const before = o.writes();
+    b.save();
+    expect(o.writes()).toBe(before);
+    const reloaded = await o.page();
+    for (const p of [a, b, reloaded]) expect(p.st.settings).toMatchObject({ grinders: ['c40', 'k6'], grinderDefault: 'c40', grinder: 'k6' });
+  });
+});
