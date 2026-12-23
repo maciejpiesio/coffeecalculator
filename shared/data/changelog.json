@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.9.0",
+    "date": "2026-12-23",
+    "items": [
+      { "en": "The brew journal has its own tab.", "pl": "Dziennik zaparzeń ma własną kartę." },
+      { "en": "Journal and Water are modules you can turn off in Settings → General, and already during setup. Both are on by default. Turning the journal off keeps your entries; they come back when you turn it on.", "pl": "Dziennik i Woda to moduły, które wyłączysz w Ustawienia → Ogólne, a także już podczas konfiguracji. Oba są domyślnie włączone. Wyłączenie dziennika zachowuje wpisy; wracają po ponownym włączeniu." }
+    ]
+  },
+  {
     "version": "1.8.0",
     "date": "2026-12-23",
     "items": [
