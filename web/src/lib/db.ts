@@ -3,9 +3,10 @@
 // Small preferences (settings, favourites, gear order) stay in localStorage.
 import type { Recipe } from './data';
 import type { Session } from './session';
+import { mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
 
 export const DB = 'dial';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 /** id + monotonic revision; a deleted recipe keeps a tombstone so a late write cannot bring it back. */
 export type RecipeRec = { id: string; rev: number; deleted: boolean; recipe: Recipe | null };
 export type SessionRec = { rev: number; s: Session | null };
@@ -21,6 +22,7 @@ export function openDb(onNewerVersion: () => void): Promise<IDBDatabase | null> 
     r.onupgradeneeded = () => {
       const db = r.result;
       if (!db.objectStoreNames.contains('recipes')) db.createObjectStore('recipes', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('journal')) db.createObjectStore('journal', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
     };
     r.onsuccess = () => {
@@ -28,7 +30,7 @@ export function openDb(onNewerVersion: () => void): Promise<IDBDatabase | null> 
       r.result.onversionchange = () => { r.result.close(); onNewerVersion(); };
       ok(r.result);
     };
-    r.onerror = () => ok(null);
+    r.onerror = () => { if (r.error?.name === 'VersionError') onNewerVersion(); ok(null); };
     r.onblocked = () => ok(null);
   });
 }
@@ -146,5 +148,44 @@ export function releaseClock(db: IDBDatabase, tab: string): Promise<void> {
     const kv = t.objectStore('kv');
     const cur = (await req(kv.get('clock'))) as Lease | undefined;
     if (cur?.tab === tab) await req(kv.delete('clock'));
+  });
+}
+
+export type JournalRec = { id: string; rev: number; deleted: boolean; entry: JournalEntry | null };
+export async function listJournal(db: IDBDatabase): Promise<JournalEntry[]> {
+  const all = await tx(db, ['journal'], 'readonly', t => req(t.objectStore('journal').getAll() as IDBRequest<JournalRec[]>));
+  return sortJournal(all.filter(r => !r.deleted && validEntry(r.entry)).map(r => r.entry!));
+}
+/** Only annotations can change; a stale form never changes the snapshot or revives a deleted entry. */
+export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: JournalNotes): Promise<boolean> {
+  return tx(db, ['journal'], 'readwrite', async t => {
+    const store = t.objectStore('journal');
+    const cur = await req(store.get(entry.id)) as JournalRec | undefined;
+    if (cur?.deleted) return false;
+    const next = { ...(cur?.entry ?? entry), bean: notes.bean, rating: notes.rating, note: notes.note };
+    if (!validEntry(next)) return false;
+    await req(store.put({ id: entry.id, rev: (cur?.rev ?? 0) + 1, deleted: false, entry: next } satisfies JournalRec));
+    return true;
+  });
+}
+export function deleteJournal(db: IDBDatabase, id: string): Promise<void> {
+  return tx(db, ['journal'], 'readwrite', async t => {
+    const store = t.objectStore('journal');
+    const cur = await req(store.get(id)) as JournalRec | undefined;
+    await req(store.put({ id, rev: (cur?.rev ?? 0) + 1, deleted: true, entry: null } satisfies JournalRec));
+  });
+}
+export function importJournal(db: IDBDatabase, imported: unknown[]): Promise<{ added: number; rejected: number }> {
+  return tx(db, ['journal'], 'readwrite', async t => {
+    const store = t.objectStore('journal');
+    const all = await req(store.getAll()) as JournalRec[];
+    const result = mergeJournal([], imported);
+    let added = 0;
+    for (const entry of result.entries) {
+      if (all.some(r => r.id === entry.id)) continue;
+      await req(store.put({ id: entry.id, rev: 1, deleted: false, entry } satisfies JournalRec));
+      added++;
+    }
+    return { added, rejected: result.rejected };
   });
 }

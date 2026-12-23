@@ -5,9 +5,10 @@
   import { settings, mine, addMine, removeMine, storageStatus } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass } from '#lib/units.ts';
-  import { FILE_VERSION, FileError, importRecipes } from '#lib/recipes.ts';
+  import { FileError, importRecipes, readRecipeFile, exportRecipes } from '#lib/recipes.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
-  import { swiss } from '#lib/swiss.svelte.ts';
+  import JournalList from '#lib/JournalList.svelte';
+  import { journal, importJournalEntries, swiss } from '#lib/swiss.svelte.ts';
   import RecipeRow from '#lib/RecipeRow.svelte';
   import { feedback } from '#lib/sensory.ts';
   import Icon from '#lib/Icon.svelte';
@@ -17,10 +18,14 @@
     if (!file) return;
     // save only once the store confirms a complete import; a refused file rejects; duplicates only and temporary mode stay quiet.
     try {
-      const added = importRecipes(await file.text(), mine.list).slice(mine.list.length);
+      const raw = await file.text();
+      const fileData = readRecipeFile(raw);
+      const added = importRecipes(raw, mine.list).slice(mine.list.length);
       const ok = await addMine(...added);
-      if (ok) message = L === 'pl' ? 'Zaimportowano' : 'Imported';
-      if (added.length) feedback(ok ? 'save' : 'reject', 'user', ok || !storageStatus.temporary);
+      const result = ok || storageStatus.temporary ? await importJournalEntries(fileData.journal ?? []) : null;
+      if (ok && result) message = `${L === 'pl' ? 'Zaimportowano' : 'Imported'} · ${tr(L, 'journalAdded')}: ${result.added} · ${tr(L, 'journalRejected')}: ${result.rejected}`;
+      else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
+      if (added.length || (result?.added ?? 0) > 0) feedback(ok && result ? 'save' : 'reject', 'user', !!(ok && result) || !storageStatus.temporary);
     }
     catch (e) {
       message = e instanceof FileError && e.reason === 'newer'
@@ -31,7 +36,7 @@
     (event.target as HTMLInputElement).value = '';
   }
   function download() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: FILE_VERSION, recipes: mine.list }, null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([exportRecipes($state.snapshot(mine.list), $state.snapshot(journal.list))], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'coffee-recipes.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -52,7 +57,7 @@
 <div class="rule gap"></div>
 <h2 class="head">{tr(L, 'ownRecipes')}</h2>
 <div class="io">
-  <button onclick={download} disabled={!mine.list.length}>{L === 'pl' ? 'Eksport JSON' : 'Export JSON'}</button>
+  <button onclick={download} disabled={!mine.list.length && !journal.list.length}>{L === 'pl' ? 'Eksport JSON' : 'Export JSON'}</button>
   <label class="file">Import JSON<input type="file" accept="application/json,.json" onchange={loadFile} /></label>
   <p role="status" class="t-caption muted">{message}</p>
 </div>
@@ -65,6 +70,10 @@
 {:else}
   <p class="empty">{tr(L, 'noMine')}</p>
 {/each}
+
+<div class="rule gap"></div>
+<h2 class="head">{tr(L, 'journal')}</h2>
+<JournalList />
 
 <style>
   .title { margin: 12px 0 16px; }

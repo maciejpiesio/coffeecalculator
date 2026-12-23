@@ -330,6 +330,40 @@ describe('A05 two tabs', () => {
   const last = { recipeId: recipe.id, mode: 'dose' as const, value: recipe.dose, ratio: null, kasuya: null };
   const ids = (t: { mine: { list: Recipe[] } }) => t.mine.list.map((r) => r.id).sort();
 
+  it('journal snapshot survives pauses and reloads, and saving from two tabs updates one entry', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last, { ratio: 16.666666666666668, cup: 221 });
+    const snapshot = structuredClone(a.brew.s!.journal!);
+    expect(snapshot.brewedAt).toBe(1_000_000);
+    expect(snapshot.ratio).toBe(16.666666666666668);
+    expect(snapshot.cup).toBe(221);
+    await run(5000); await a.pauseBrew(); await run(5000); await a.resumeBrew();
+    a.finishBrew(); await settle();
+    const b = await tab();
+    expect(b.brew.s!.journal).toEqual(snapshot);
+    expect(await a.saveJournalEntry(snapshot, { rating: 4, note: 'first' })).toBe(true);
+    expect(await b.saveJournalEntry(snapshot, { rating: 5, note: 'updated' })).toBe(true);
+    await settle();
+    expect(a.journal.list).toEqual([{ ...snapshot, rating: 5, note: 'updated' }]);
+    const reloaded = await tab();
+    expect(reloaded.journal.list).toEqual(a.journal.list);
+    expect(await b.removeJournalEntry(snapshot.id)).toBe(true);
+    await settle();
+    expect(a.journal.list).toEqual([]);
+    expect(await a.saveJournalEntry(snapshot, { note: 'late' })).toBe(false);
+  });
+  it('temporary journal saves stay in memory and make no success signal', async () => {
+    setup(undefined);
+    vi.stubGlobal('indexedDB', undefined);
+    const a = await tab();
+    await a.startBrew(structuredClone(recipe), last);
+    signals = 0;
+    expect(await a.saveJournalEntry(a.brew.s!.journal!, { rating: 4 })).toBe(false);
+    expect(a.journal.list).toHaveLength(1);
+    expect(signals).toBe(0);
+  });
+
   it('saving in two tabs keeps both recipes', async () => {
     setup();
     const a = await tab();

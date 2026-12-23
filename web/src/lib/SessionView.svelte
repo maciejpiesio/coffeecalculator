@@ -8,10 +8,14 @@
   import { brew, pauseBrew, resumeBrew, nextBrew, finishBrew, endBrew } from './swiss.svelte';
   import { frame, planMs, activeMs, stepTitle, stepTarget, targetText, stepCopy, nextNote } from './session';
   import Icon from './Icon.svelte';
+  import JournalForm from '#lib/JournalForm.svelte';
+  import { journal } from '#lib/swiss.svelte.ts';
+  let journalOpen = $state(false), journalSaved = $state(false);
 
   const L = $derived(settings.lang);
   const U = $derived(settings.units);
   const s = $derived(brew.s!);
+  const journalEntry = $derived(s.journal && (journal.list.find(e => e.id === s.journal!.id) ?? s.journal));
   const method = $derived(methodById(s.recipe.method));
   const yieldBased = $derived(!!method?.yieldBased);
   const plan = $derived(planMs(s, brew.now));
@@ -106,6 +110,13 @@
       <div class="hr"></div>
       <p class="t-label muted">{tr(L, 'totalTime')}</p>
       <p class="t-clock">{fmtClock(activeMs(s, brew.now))}</p>
+      {#if journalEntry}
+        <button onclick={() => journalOpen = true}>{tr(L, 'saveJournal')}</button>
+        {#if journalOpen}
+          {#key journalEntry.id}<JournalForm entry={journalEntry} onclose={() => journalOpen = false} onsaved={() => { journalOpen = false; journalSaved = true; }} />{/key}
+        {/if}
+        {#if journalSaved}<p role="status" class="accent">{tr(L, 'journalSaved')}</p>{/if}
+      {/if}
     </div>
     <div class="actions">
       <button class="outline" onclick={repeat}>{tr(L, 'repeat')}</button>

@@ -14,6 +14,8 @@
   import { swiss, brew, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
+  import JournalForm from '#lib/JournalForm.svelte';
+  import { journalSnapshot, type JournalEntry } from '#lib/journal.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
@@ -93,9 +95,16 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last());
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage });
   }
 
+  let journalDraft = $state<JournalEntry | null>(null);
+  let journalSaved = $state(false);
+  function addJournal() {
+    if (!canStart || !scaled) return;
+    journalDraft = journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now());
+    journalSaved = false;
+  }
   let saveName = $state('');
   let saved = $state(false);
   function saveMine() {
@@ -204,6 +213,11 @@
   <section class="section foot rule">
     <h2>{tr(L, 'source')}</h2>
     <p>{#if base.verification}<span class="badge">{VERIFICATION[base.verification]?.[L] ?? base.verification}</span> {/if}{base.source.author}{base.source.author ? ' — ' : ''}{#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
+    <button disabled={!canStart} onclick={addJournal}>{tr(L, 'addJournal')}</button>
+    {#if journalDraft}
+      {#key journalDraft.id}<JournalForm entry={journalDraft} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
+    {/if}
+    {#if journalSaved}<p role="status" class="accent">{tr(L, 'journalSaved')}</p>{/if}
     <div class="save"><input class="name" placeholder={tr(L, 'name')} aria-label={tr(L, 'name')} bind:value={saveName} oninput={() => (saved = false)} /><button disabled={!canStart} onclick={saveMine}>{tr(L, 'saveMine')}</button></div>
     {#if saved}<p role="status" class="accent"><a href={resolve('/mine')}>{L === 'pl' ? 'Zapisano w Moje' : 'Saved to Mine'} →</a></p>{/if}
     {#if 'share' in navigator}<button onclick={share}>{L === 'pl' ? 'Udostępnij' : 'Share'}</button>{/if}
