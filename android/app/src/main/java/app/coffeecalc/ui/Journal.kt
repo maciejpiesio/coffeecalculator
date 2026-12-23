@@ -81,7 +81,7 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     entry.cup?.let { Kv(stringResource(R.string.beverage), fmtMass(it, u)) }
     Kv(stringResource(R.string.ratio), "1:${num(entry.ratio, 3)}")
     entry.grindUm?.let { range ->
-        val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }
+        val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.recipeGrinder }
         Kv(stringResource(R.string.grind), "${num(range[0], 1)}–${num(range[1], 1)} µm",
             note = grinder?.let { "${it.name}: ${Math.round(range[0] / it.umPerStep)}–${Math.round(range[1] / it.umPerStep)} ${it.unit.of(l)}" })
     }

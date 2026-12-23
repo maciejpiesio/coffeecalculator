@@ -51,7 +51,7 @@
     <string name="ob_welcome_body">Proporcje ze znanych przepisów i woda DIY do kawy. Ustaw najważniejsze rzeczy w czterech krokach.</string>
     <string name="ob_basics">Język i jednostki</string>
     <string name="ob_grinder">Twój młynek</string>
-    <string name="ob_grinder_body">Przepisy pokażą ustawienie mielenia w klikach tego młynka.</string>
+    <string name="ob_grinder_body">Wybierz swoje młynki. Przepisy pokażą ich ustawienia mielenia w klikach lub stopniach.</string>
     <string name="ob_methods">W czym parzysz?</string>
     <string name="ob_methods_body">Wyłącz metody, których nie używasz. Zmienisz to później w Ustawieniach.</string>
     <string name="ob_done_title">Gotowe.</string>
@@ -221,4 +221,8 @@
     <string name="module_journal">Dziennik zaparzeń</string>
     <string name="module_water">Kalkulator wody</string>
     <string name="ob_features">Funkcje</string>
+    <string name="my_grinders">Moje młynki</string>
+    <string name="grinder_for_recipes">Młynek w przepisach</string>
+    <string name="grinder_last_used">Ostatnio używany</string>
+    <string name="grinders_count">Młynki: %1$d</string>
 </resources>

@@ -136,6 +136,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val original = state.recipe(id) ?: return
     val c = LocalSwiss.current
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
+    var selectedGrinder by rememberSaveable(id) { mutableStateOf(state.recipeGrinder) }
     val last = remember(id) { state.last?.takeIf { restore && it.recipeId == id } }
     var balance by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.balance ?: 60) }
     var strength by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.strength ?: 3) }
@@ -326,7 +327,19 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             SumRow(stringResource(R.string.temp), fmtTemp(base.tempC, u))
             SumRow(stringResource(R.string.time), fmtTime(base.timeSec))
             }
-            val g = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }
+            val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
+            if (state.grinders.size > 1) {
+                val owned = state.catalog.grind.grinders.filter { it.id in state.grinders }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.grinder), Modifier.weight(1f), style = Swiss.summaryKey)
+                    Box(Modifier.weight(2f)) {
+                        Dropdown(null, owned, owned.firstOrNull { it.id == selectedGrinder } ?: owned.first(), { it.name }, {
+                            state.updateGrinder(it.id)
+                            if (state.grinder == it.id) selectedGrinder = it.id
+                        })
+                    }
+                }
+            }
             SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
                 note = state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
                     (g?.let { " · ${it.name}: ${grindSetting(base.grindUm[0], it.umPerStep)}–${grindSetting(base.grindUm[1], it.umPerStep)} ${it.unit.of(l)}" } ?: ""))

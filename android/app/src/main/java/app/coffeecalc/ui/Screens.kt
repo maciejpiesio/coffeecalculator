@@ -448,7 +448,8 @@ private fun settingsPages(state: AppState, l: String): List<Triple<String, Strin
     val p = state.feedback
     val sound = listOfNotNull(stringResource(R.string.fb_touch).takeIf { p.touchHaptics }, stringResource(R.string.fb_ui_sounds).takeIf { p.uiSounds },
         stringResource(R.string.fb_brew_sounds).takeIf { p.brewSounds }, stringResource(R.string.fb_brew_vibration).takeIf { p.brewVibration })
-    val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }?.name.orEmpty()
+    val owned = state.catalog.grind.grinders.filter { it.id in state.grinders }
+    val grinder = if (owned.size > 2) stringResource(R.string.grinders_count, owned.size) else owned.joinToString(", ") { it.name }
     return listOf(
         Triple("general", stringResource(R.string.general), listOf(if (l == "pl") "Polski" else "English", stringResource(if (state.units == Units.METRIC) R.string.metric else R.string.imperial),
             if (state.hardness == Hardness.DH) "°dH" else state.hardness.name.lowercase(), grinder,
@@ -479,7 +480,7 @@ fun SettingsPage(state: AppState, id: String, list: LazyListState, onBack: () ->
                         Section(stringResource(R.string.language), rule = false) { LanguageChoice() }
                         Section(stringResource(R.string.units)) { UnitsChoice(state) }
                         Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
-                        Section(stringResource(R.string.grinder)) { GrinderList(state) }
+                        Section(stringResource(R.string.my_grinders)) { GrinderList(state); GrinderDefaultChoice(state) }
                         Section(stringResource(R.string.modules)) { ModuleChoices(state) }
                     }
                     "appearance" -> Section(rule = false) {
@@ -551,7 +552,7 @@ fun listFieldName(f: ListField) = when (f) {
 @Composable
 private fun listLine(r: Recipe, state: AppState, l: String): String {
     val m = state.catalog.method(r.method)
-    val g = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }
+    val g = state.catalog.grind.grinders.firstOrNull { it.id == state.recipeGrinder }
     val coffee = stringResource(R.string.coffee)
     val water = stringResource(if (m.yieldBased) R.string.list_yield else R.string.water)
     val cup = stringResource(R.string.beverage)
