@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.10.0",
+    "date": "2026-12-23",
+    "items": [
+      { "en": "Several grinders: pick the ones you own in Settings → General (and during setup), and choose the grinder recipes use, or the last one you used.", "pl": "Kilka młynków: wybierz te, które masz, w Ustawienia → Ogólne (i podczas konfiguracji) oraz młynek używany w przepisach albo ostatnio używany." },
+      { "en": "On a recipe, switch the grinder from a list next to the grind; the setting is recalculated at once.", "pl": "Na ekranie przepisu zmienisz młynek z listy przy mieleniu; ustawienie przelicza się od razu." },
+      { "en": "When a brew finishes, the journal fields are already there: Save and finish, or Skip.", "pl": "Po zakończeniu parzenia pola dziennika są od razu widoczne: Zapisz i zakończ albo Pomiń." }
+    ]
+  },
+  {
     "version": "1.9.0",
     "date": "2026-12-23",
     "items": [
