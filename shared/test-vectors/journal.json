@@ -1,0 +1,772 @@
+{
+ "$comment": "Journal vectors. valid: validEntry (schema rules plus finite numbers). sort: newest brewedAt first, equal brewedAt by id ascending. merge: import keeps the existing entry on an id clash, drops invalid entries (counted in rejected), result sorted.",
+ "valid": [
+  {
+   "name": "full entry",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": true
+  },
+  {
+   "name": "required fields only",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668
+   },
+   "valid": true
+  },
+  {
+   "name": "nulls for optional fields",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": null,
+    "ratio": 16.666666666666668,
+    "grindUm": null,
+    "tempC": null,
+    "timeSec": null,
+    "bean": null,
+    "rating": null,
+    "note": null
+   },
+   "valid": true
+  },
+  {
+   "name": "manual origin",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "manual",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": true
+  },
+  {
+   "name": "rating 1",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 1,
+    "note": "Słodka, czysta"
+   },
+   "valid": true
+  },
+  {
+   "name": "rating 5",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 5,
+    "note": "Słodka, czysta"
+   },
+   "valid": true
+  },
+  {
+   "name": "empty note and bean",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "",
+    "rating": 4,
+    "note": ""
+   },
+   "valid": true
+  },
+  {
+   "name": "unknown recipe id still valid",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "mine-deleted",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": true
+  },
+  {
+   "name": "rating 0",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 0,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "rating 6",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 6,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "rating 3.5",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 3.5,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "dose 0",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 0,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "water negative",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": -1,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "ratio 0",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 0,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "origin unknown",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "watch",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "missing id",
+   "entry": {
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "empty id",
+   "entry": {
+    "id": "",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "missing recipeName",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "recipeName without en",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "x"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "brewedAt fraction",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1.5,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "brewedAt negative",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": -1,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "grindUm one value",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "timeSec fraction",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 1.5,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  }
+ ],
+ "sort": {
+  "input": [
+   {
+    "id": "journal-b",
+    "brewedAt": 100,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668
+   },
+   {
+    "id": "journal-c",
+    "brewedAt": 300,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668
+   },
+   {
+    "id": "journal-a",
+    "brewedAt": 100,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668
+   },
+   {
+    "id": "journal-d",
+    "brewedAt": 200,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668
+   }
+  ],
+  "expected": [
+   "journal-c",
+   "journal-d",
+   "journal-a",
+   "journal-b"
+  ]
+ },
+ "merge": {
+  "existing": [
+   {
+    "id": "journal-x",
+    "brewedAt": 100,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "note": "mine"
+   },
+   {
+    "id": "journal-y",
+    "brewedAt": 50,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668
+   }
+  ],
+  "imported": [
+   {
+    "id": "journal-x",
+    "brewedAt": 100,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "note": "imported"
+   },
+   {
+    "id": "journal-z",
+    "brewedAt": 400,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668
+   },
+   {
+    "id": "journal-bad",
+    "brewedAt": 1
+   }
+  ],
+  "expected": [
+   "journal-z",
+   "journal-x",
+   "journal-y"
+  ],
+  "expectedNotes": {
+   "journal-x": "mine"
+  },
+  "rejected": 1
+ }
+}

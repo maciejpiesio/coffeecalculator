@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/journal.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Brew journal entry (web IndexedDB dial / journal, Android journal, export file journal[])",
+  "description": "One brew as it was made. The parameters are a snapshot: editing or deleting the recipe later never changes the entry. Only bean, rating and note are edited afterwards.",
+  "type": "object",
+  "properties": {
+    "id": { "description": "journal-<uuid>.", "$ref": "common.schema.json#/$defs/id" },
+    "brewedAt": { "description": "Unix time in milliseconds when the brew was made (session start, or the moment of a manual entry).", "type": "integer", "minimum": 0 },
+    "origin": { "description": "session: saved from the end of a brew session; manual: added from the recipe screen without the timer.", "enum": ["session", "manual"] },
+    "recipeId": { "description": "May name a recipe that no longer exists; the entry still shows from its own snapshot.", "$ref": "common.schema.json#/$defs/id" },
+    "recipeName": { "$ref": "common.schema.json#/$defs/text" },
+    "method": { "description": "Method id from methods.json at the time of the brew (icon and method name).", "$ref": "common.schema.json#/$defs/id" },
+    "dose": { "description": "Coffee in grams, rounded to 0.1 g as shown.", "type": "number", "exclusiveMinimum": 0 },
+    "water": { "description": "Brew water in grams, rounded to 1 g as shown (espresso: the yield).", "type": "number", "exclusiveMinimum": 0 },
+    "cup": { "description": "The cup in grams as brewCup gives it.", "$ref": "common.schema.json#/$defs/optionalGrams" },
+    "ratio": { "description": "water / dose as used, exact (not the 1-decimal text).", "type": "number", "exclusiveMinimum": 0 },
+    "grindUm": { "description": "The recipe's grind range in µm; the grinder setting is derived on screen.", "anyOf": [{ "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 }, { "type": "null" }] },
+    "tempC": { "anyOf": [{ "$ref": "common.schema.json#/$defs/celsius" }, { "type": "null" }] },
+    "timeSec": { "description": "Planned total time of the recipe.", "anyOf": [{ "$ref": "common.schema.json#/$defs/seconds" }, { "type": "null" }] },
+    "bean": { "description": "Name of the coffee, free text; null or absent means not given.", "type": ["string", "null"] },
+    "rating": { "description": "1 (worst) to 5 (best); null means not rated.", "anyOf": [{ "enum": [1, 2, 3, 4, 5] }, { "type": "null" }] },
+    "note": { "description": "Free text; null or absent means no note.", "type": ["string", "null"] }
+  },
+  "required": ["id", "brewedAt", "origin", "recipeId", "recipeName", "method", "dose", "water", "ratio"],
+  "additionalProperties": false
+}

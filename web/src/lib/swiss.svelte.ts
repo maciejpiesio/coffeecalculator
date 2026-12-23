@@ -1,9 +1,11 @@
 // Favourites, last started configuration and the brew session, kept above the routes.
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
 import { methods, type Recipe } from './data';
-import type { Mode } from './brew';
+import { brewCup, ratioOf, type Mode } from './brew';
+import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
+import { listJournal, saveJournal, deleteJournal, importRecipeFile } from './db';
 import { validRecipe } from './recipes';
-import { app, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
+import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
 import { claimClock, getSession, migrate, openDb, releaseClock, updateSession, type SessionRec } from './db';
 import { applyCommand, command, type Kind } from './commands';
 import { begin, next as nextStep, tick, validSession, type Session, type Signal } from './session';
@@ -69,7 +71,7 @@ export const brew = $state({
 });
 let db: IDBDatabase | null = null;
 let channel: BroadcastChannel | null = null;
-const notify = (kind: 'session' | 'recipes') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
+const notify = (kind: 'session' | 'recipes' | 'journal') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
 
 function show(rec: SessionRec) {
   if (rec.rev < brew.rev) return; // an older read finished late
@@ -105,8 +107,13 @@ function send(kind: Kind): Promise<boolean> {
 /** A boundary's identity for the signal: session id + target index, or done. */
 const boundary = (s: Session | null) => (s ? `${s.id}:${s.status === 'done' ? 'done' : s.signaled}` : '');
 
-export async function startBrew(recipe: Recipe, last: Last) {
-  const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : begin(recipe, Date.now(), crypto.randomUUID()))); // never two clocks
+export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number }) {
+  const now = Date.now(), id = crypto.randomUUID();
+  const ratio = snapshot?.ratio ?? last.ratio ?? ratioOf(recipe);
+  const cup = snapshot?.cup ?? brewCup(recipe, 'dose', recipe.dose, ratioOf(recipe), methods.find(m => m.id === recipe.method)?.absorption ?? 2).beverage;
+  const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : {
+    ...begin(recipe, now, id), journal: journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id)
+  })); // never two clocks
   brew.visible = true;
   if (!started) return false;
   swiss.last = last;
@@ -215,11 +222,11 @@ export async function initStorage() {
     try { if (!(await migrate(db, { recipes: legacyMine, session: legacySession }, Date.now()))) db = null; }
     catch { db = null; }
   }
-  if (!db) storageStatus.temporary = true;
+  if (!db && !storageStatus.reload) storageStatus.temporary = true;
   channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dial');
-  channel?.addEventListener('message', e => { if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); });
+  channel?.addEventListener('message', e => { if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
   useRecipeDb(db, () => notify('recipes'));
-  if (db) { await refreshMine(); await refreshSession(); }
+  if (db) { await refreshMine(); await refreshSession(); await refreshJournal(); }
   else {
     mine.list = [...legacyMine];
     show({ rev: 1, s: legacySession });
@@ -231,7 +238,7 @@ export async function initStorage() {
   if (typeof window !== 'undefined') {
     const wake = () => {
       if (document.visibilityState === 'visible' && !owner) void claim(true);
-      void refreshSession(); void refreshMine(); step(); void syncLock();
+      void refreshSession(); void refreshMine(); void refreshJournal(); step(); void syncLock();
     };
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);
@@ -250,4 +257,46 @@ export function closeTab() {
   channel?.close(); channel = null; if (timer) clearInterval(timer); timer = null;
   if (db && owner) void releaseClock(db, tabId); // a closing transaction still commits before close
   owner = false; db?.close();
+}
+
+// Journal shares the dial connection and notifications with recipes and the session.
+export const journal = $state({ list: [] as JournalEntry[] });
+async function refreshJournal() {
+  if (!db) return;
+  try { journal.list = await listJournal(db); } catch { storageStatus.failed = true; }
+}
+export async function saveJournalEntry(entry: JournalEntry, notes: JournalNotes): Promise<boolean> {
+  if (storageStatus.reload) return false;
+  if (!db) {
+    const current = journal.list.find(e => e.id === entry.id) ?? entry;
+    const next = { ...current, ...notes };
+    if (!validEntry(next)) return false;
+    journal.list = sortJournal([...journal.list.filter(e => e.id !== next.id), next]);
+    return false;
+  }
+  try {
+    const ok = await saveJournal(db, entry, notes);
+    if (ok) { await refreshJournal(); notify('journal'); feedback('save'); }
+    return ok;
+  } catch { storageStatus.failed = true; return false; }
+}
+export async function removeJournalEntry(id: string): Promise<boolean> {
+  if (storageStatus.reload) return false;
+  if (!db) { journal.list = journal.list.filter(e => e.id !== id); return false; }
+  try { await deleteJournal(db, id); await refreshJournal(); notify('journal'); return true; }
+  catch { storageStatus.failed = true; return false; }
+}
+export async function importRecipeEntries(recipes: Recipe[], imported: unknown[]): Promise<{ added: number; rejected: number } | null> {
+  if (storageStatus.reload) return null;
+  if (!db) {
+    await addMine(...recipes);
+    const result = mergeJournal(journal.list, imported); journal.list = result.entries;
+    return null;
+  }
+  try {
+    const result = await importRecipeFile(db, recipes, imported);
+    await refreshMine(); await refreshJournal();
+    notify('recipes'); notify('journal');
+    return result;
+  } catch { storageStatus.failed = true; return null; }
 }

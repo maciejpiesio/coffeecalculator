@@ -1,6 +1,9 @@
 package app.coffeecalc.domain
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -21,7 +24,7 @@ fun Recipe.valid(methods: List<Method>): Boolean = id.isNotBlank() && methods.an
     (source.url.isEmpty() || Regex("^https://\\S+$").matches(source.url))
 
 @Serializable
-data class RecipeFile(val version: Int, val recipes: List<Recipe>)
+data class RecipeFile(val version: Int, val recipes: List<Recipe>, val journal: List<JournalEntry> = emptyList())
 
 /** The recipe-file version this client reads and writes (shared/schema/recipe-file.schema.json). */
 const val FILE_VERSION = 1
@@ -34,7 +37,7 @@ class FileError(val reason: String, val version: Int? = null) :
 fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, catalog: List<Recipe> = emptyList()): List<Recipe> {
     val v = runCatching { json.parseToJsonElement(raw).jsonObject["version"]?.jsonPrimitive?.intOrNull }.getOrElse { throw FileError("invalid") }
     if (v != null && v > FILE_VERSION) throw FileError("newer", v)
-    val file = runCatching { json.decodeFromString<RecipeFile>(raw) }.getOrElse { throw FileError("invalid") }
+    val file = runCatching { json.decodeFromString<RecipeFile>(JsonObject(json.parseToJsonElement(raw).jsonObject - "journal").toString()) }.getOrElse { throw FileError("invalid") }
     if (file.version != FILE_VERSION || !file.recipes.all { it.valid(methods) }) throw FileError("invalid")
     val result = existing.toMutableList()
     for (r in file.recipes) {
@@ -60,4 +63,12 @@ fun planBrew(base: Recipe, mode: Mode, value: Double, ratio: Double, absorption:
     if (!validBrew(value, ratio, ret) || !(res.dose > 0 && res.water > 0 && extract > 0)) return BrewPlan(res, false, base)
     val recipe = scaleTo(base, res)
     return BrewPlan(res, recipe.valid(methods), recipe)
+}
+
+/** Called after recipe validation, before either store is changed. */
+fun importJournal(raw: String, existing: List<JournalEntry>): JournalMerge {
+    val root = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrElse { throw FileError("invalid") }
+    val entries = root["journal"]?.takeUnless { it is JsonNull } ?: return JournalMerge(sortJournal(existing), 0, 0)
+    if (entries !is JsonArray) throw FileError("invalid")
+    return mergeJournal(existing, entries)
 }

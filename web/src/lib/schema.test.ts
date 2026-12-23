@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { kasuya } from './brew';
 import { recipes } from './data';
-import { importRecipes } from './recipes';
+import { journalSnapshot } from './journal';
+import { exportRecipes, importRecipes } from './recipes';
 import { suggestUrl } from './community';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
 
@@ -133,6 +134,12 @@ describe('files the apps write match their schema', () => {
       return recipe;
     });
     expect(check('recipe-file.schema.json', { version: 1, recipes: sent })).toEqual([]);
+  });
+  it('journal snapshots and the export containing them', () => {
+    const journal = recipes.map(r => journalSnapshot(r, r.water / r.dose, 220, 'manual', 123));
+    for (const entry of journal) expect(check('journal.schema.json', entry)).toEqual([]);
+    expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], journal)))).toEqual([]);
+    expect(check('journal.schema.json', { ...journal[0], bean: null, note: null, rating: null })).toEqual([]);
   });
   it('favourites and last configuration', () => {
     expect(check('config.schema.json', { v: 1, favorites: ['a'], last: { recipeId: 'v60-hoffmann-ultimate', mode: 'dose', value: 15, ratio: null, kasuya: null } })).toEqual([]);

@@ -87,6 +87,9 @@ import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.fmtTime
 import app.coffeecalc.domain.FILE_VERSION
 import app.coffeecalc.domain.FileError
+import app.coffeecalc.domain.importJournal
+import app.coffeecalc.domain.sortJournal
+import androidx.compose.runtime.saveable.rememberSaveable
 import app.coffeecalc.domain.importRecipes
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.normalize
@@ -315,12 +318,13 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     val l = lang()
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var expandedJournal by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     // File IO runs off the main thread; the loading indicator shows while it works.
     val fb = rememberFeedback()
-    fun work(ok: String, fail: String, onFail: () -> Unit = {}, block: suspend () -> Unit) = scope.launch {
+    fun work(ok: String, fail: String, onFail: () -> Unit = {}, block: suspend () -> String?) = scope.launch {
         busy = true
-        message = runCatching { withContext(Dispatchers.IO) { block() }; ok }.getOrElse { e ->
+        message = runCatching { withContext(Dispatchers.IO) { block() } ?: ok }.getOrElse { e ->
             onFail()
             if (e is FileError && e.reason == "newer")
                 if (l == "pl") "Plik z nowszej wersji Dial (format ${e.version}). Zaktualizuj aplikację. Nic nie zmieniono."
@@ -331,17 +335,24 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) work(if (l == "pl") "Wyeksportowano" else "Exported", if (l == "pl") "Błąd eksportu" else "Export failed") {
-            val raw = json.encodeToString(RecipeFile(FILE_VERSION, state.mine.toList()))
+            val raw = json.encodeToString(RecipeFile(FILE_VERSION, state.mine.toList(), sortJournal(state.journal.toList())))
             requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(raw) }
+            null
         }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         // save once the store committed a complete import; a refused file or write rejects; only duplicates: quiet.
         if (uri != null) work(if (l == "pl") "Zaimportowano" else "Imported", if (l == "pl") "Błąd importu" else "Import failed", { fb(FeedbackEvent.REJECT) }) {
             val raw = requireNotNull(ctx.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
-            val before = state.mine.size
-            val merged = importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)
-            withContext(Dispatchers.Main) { check(state.replaceMine(merged)); if (merged.size > before) fb(FeedbackEvent.SAVE) }
+            // Merge against the latest state: an edit made while the file was read must survive.
+            withContext(Dispatchers.Main) {
+                val before = state.mine.size
+                val merged = importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)
+                val journal = importJournal(raw, state.journal.toList())
+                check(state.importData(merged, journal.entries))
+                if (merged.size > before || journal.added > 0) fb(FeedbackEvent.SAVE)
+                ctx.getString(R.string.journal_imported, journal.added, journal.rejected)
+            }
         }
     }
     // Favourites are ids; a deleted copy or a switched-off community recipe is skipped (no dead links).
@@ -363,8 +374,8 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
             item {
                 Label(stringResource(R.string.own_recipes), Modifier.padding(top = 24.dp, bottom = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = state.mine.isNotEmpty(), onClick = { export.launch("coffee-recipes.json") }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
-                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import JSON") }
+                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy && (state.mine.isNotEmpty() || state.journal.isNotEmpty()), onClick = { export.launch("coffee-recipes.json") }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
+                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy, onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import JSON") }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (busy) ContainedLoadingIndicator(Modifier.size(40.dp))
@@ -377,6 +388,16 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
                 RecipeRow(r, state, onOpen) {
                     TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { state.removeMine(r) }) { Text(stringResource(R.string.delete)) }
                 }
+            }
+            item {
+                Rule(Modifier.padding(top = 24.dp))
+                Label(stringResource(R.string.journal), Modifier.padding(top = 12.dp, bottom = 8.dp))
+            }
+            if (state.journal.isEmpty()) item { Text(stringResource(R.string.journal_empty), style = Swiss.body, color = c.secondary) }
+            items(state.journal.toList(), key = { "journal-${it.id}" }) { entry ->
+                JournalRow(state, entry, expandedJournal == entry.id,
+                    onToggle = { expandedJournal = if (expandedJournal == entry.id) null else entry.id },
+                    onClose = { expandedJournal = null })
             }
             item { Spacer(Modifier.height(24.dp)) }
         }

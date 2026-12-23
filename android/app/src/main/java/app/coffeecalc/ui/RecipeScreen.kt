@@ -94,6 +94,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.clickable
 import app.coffeecalc.AppState
 import app.coffeecalc.R
+import app.coffeecalc.domain.JournalEntry
+import app.coffeecalc.domain.journalSnapshot
+import app.coffeecalc.domain.json
 import app.coffeecalc.domain.Kasuya
 import app.coffeecalc.domain.Last
 import app.coffeecalc.domain.Mode
@@ -185,7 +188,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled)) {
+        if (TimerState.start(scaled, r)) {
             fb(FeedbackEvent.START) // a session was really created: one start
             state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
                 if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
@@ -198,6 +201,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     }
 
     var name by rememberSaveable(id) { mutableStateOf(base.name.of(l)) }
+    var journalDraft by rememberSaveable(id) { mutableStateOf<String?>(null) }
     var saveMenu by remember { mutableStateOf(false) }
     var savedNote by remember { mutableStateOf(false) }
     fun save(open: Boolean) {
@@ -326,6 +330,14 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
                 note = state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
                     (g?.let { " · ${it.name}: ${grindSetting(base.grindUm[0], it.umPerStep)}–${grindSetting(base.grindUm[1], it.umPerStep)} ${it.unit.of(l)}" } ?: ""))
+
+            OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
+                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis())) }) {
+                Text(stringResource(R.string.journal_add))
+            }
+            journalDraft?.let { raw ->
+                JournalForm(state, json.decodeFromString<JournalEntry>(raw)) { journalDraft = null }
+            }
 
             Section(stringResource(R.string.steps)) {
                 // Columns grow with the system font size, so times and masses never wrap at 200 %.

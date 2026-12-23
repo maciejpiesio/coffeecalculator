@@ -1,0 +1,124 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+package app.coffeecalc.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import app.coffeecalc.AppState
+import app.coffeecalc.R
+import app.coffeecalc.domain.*
+import app.coffeecalc.feedback.rememberFeedback
+import java.text.DateFormat
+import java.util.Date
+
+@Composable
+private fun journalDate(at: Long): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale).format(Date(at))
+}
+
+/** Used by session, manual creation and editing; only these three fields can change. */
+@Composable
+fun JournalForm(state: AppState, entry: JournalEntry, onClose: () -> Unit) {
+    val c = LocalSwiss.current
+    val fb = rememberFeedback()
+    var bean by rememberSaveable(entry.id) { mutableStateOf(entry.bean.orEmpty()) }
+    var rating by rememberSaveable(entry.id) { mutableStateOf(entry.rating) }
+    var note by rememberSaveable(entry.id) { mutableStateOf(entry.note.orEmpty()) }
+    var failed by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Label(stringResource(R.string.journal_rating))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (value in 1..5) {
+                val checked = rating == value
+                val description = stringResource(R.string.journal_rating_value, value)
+                OutlinedButton(
+                    onClick = { rating = if (checked) null else value },
+                    shapes = ButtonDefaults.shapes(), contentPadding = PaddingValues(0.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = if (checked) c.accent else Color.Transparent,
+                        contentColor = if (checked) c.onButton else c.ink),
+                    border = BorderStroke(2.dp, if (checked) c.accent else c.ink),
+                    modifier = Modifier.size(48.dp).semantics { selected = checked; contentDescription = description },
+                ) { Text("$value", style = Swiss.row) }
+            }
+        }
+        OutlinedTextField(bean, { bean = it }, label = { Text(stringResource(R.string.journal_bean)) },
+            singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
+        OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.journal_note)) },
+            minLines = 3, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
+        if (failed) Text(stringResource(R.string.journal_write_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.accent)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(shapes = ButtonDefaults.shapes(), onClick = {
+                if (state.saveJournal(entry.copy(bean = bean, rating = rating, note = note))) {
+                    fb(FeedbackEvent.SAVE)
+                    onClose()
+                } else failed = true
+            }) { Text(stringResource(R.string.journal_save)) }
+            TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = onClose) { Text(stringResource(R.string.close)) }
+        }
+    }
+}
+
+@Composable
+private fun JournalParameters(state: AppState, entry: JournalEntry) {
+    val l = lang()
+    val u = state.units
+    val method = state.catalog.brew.methods.firstOrNull { it.id == entry.method }
+    Kv(stringResource(R.string.journal_brewed_at), journalDate(entry.brewedAt))
+    Kv(stringResource(R.string.journal_origin), stringResource(if (entry.origin == "session") R.string.journal_session else R.string.journal_manual))
+    Kv(stringResource(R.string.journal_method), method?.name?.of(l) ?: entry.method)
+    Kv(stringResource(R.string.coffee), fmtMass(entry.dose, u))
+    Kv(stringResource(if (method?.yieldBased == true) R.string.yield_out else R.string.water_in), fmtMass(entry.water, u))
+    entry.cup?.let { Kv(stringResource(R.string.beverage), fmtMass(it, u)) }
+    Kv(stringResource(R.string.ratio), "1:${num(entry.ratio, 3)}")
+    entry.grindUm?.let { range ->
+        val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }
+        Kv(stringResource(R.string.grind), "${num(range[0], 1)}–${num(range[1], 1)} µm",
+            note = grinder?.let { "${it.name}: ${Math.round(range[0] / it.umPerStep)}–${Math.round(range[1] / it.umPerStep)} ${it.unit.of(l)}" })
+    }
+    entry.tempC?.let { Kv(stringResource(R.string.temp), fmtTemp(it, u)) }
+    entry.timeSec?.let { Kv(stringResource(R.string.time), fmtTime(it)) }
+}
+
+@Composable
+fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle: () -> Unit, onClose: () -> Unit) {
+    val c = LocalSwiss.current
+    val l = lang()
+    var deleting by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).clickable(role = Role.Button, onClick = onToggle).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(journalDate(entry.brewedAt), style = Swiss.meta, color = c.secondary)
+            Text(entry.recipeName.of(l), style = Swiss.row, color = c.ink)
+            entry.bean?.takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.body, color = c.ink) }
+            entry.rating?.let { Text("$it/5", style = Swiss.meta, color = c.accent) }
+            Text("${fmtMass(entry.dose, state.units)} → ${fmtMass(entry.water, state.units)}", style = Swiss.meta, color = c.secondary)
+            entry.note?.lineSequence()?.firstOrNull()?.takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.body, color = c.secondary) }
+        }
+        if (expanded) {
+            JournalParameters(state, entry)
+            JournalForm(state, entry, onClose)
+            if (deleting) {
+                Text(stringResource(R.string.journal_delete_q), style = Swiss.body, color = c.ink)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
+                        if (state.deleteJournal(entry.id)) onClose() else failed = true
+                    }) { Text(stringResource(R.string.delete)) }
+                    TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { deleting = false }) { Text(stringResource(R.string.close)) }
+                }
+            } else TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { deleting = true }) { Text(stringResource(R.string.delete)) }
+            if (failed) Text(stringResource(R.string.journal_write_failed), color = c.accent)
+        }
+        Hair()
+    }
+}

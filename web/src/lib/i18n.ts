@@ -1,6 +1,23 @@
 import type { Lang } from './data';
 
 const dict = {
+  journal: { pl: 'Dziennik', en: 'Journal' },
+  saveJournal: { pl: 'Zapisz w dzienniku', en: 'Save to journal' },
+  addJournal: { pl: 'Dodaj do dziennika', en: 'Add to journal' },
+  noJournal: { pl: 'Brak wpisów w dzienniku.', en: 'No journal entries yet.' },
+  bean: { pl: 'Nazwa kawy', en: 'Coffee name' },
+  rating: { pl: 'Ocena', en: 'Rating' },
+  journalNote: { pl: 'Notatka', en: 'Note' },
+  journalSaved: { pl: 'Zapisano w dzienniku.', en: 'Saved to journal.' },
+  journalFailed: { pl: 'Nie udało się zapisać wpisu.', en: 'Could not save the entry.' },
+  journalTemporary: { pl: 'Wpis jest tylko w tej karcie. Wyeksportuj go przed zamknięciem.', en: 'This entry is only in this tab. Export it before closing.' },
+  deleteJournalQ: { pl: 'Usunąć wpis z dziennika?', en: 'Delete this journal entry?' },
+  journalAdded: { pl: 'Dodane wpisy w dzienniku', en: 'Journal entries added' },
+  journalRejected: { pl: 'Pominięte niepoprawne wpisy', en: 'Invalid entries skipped' },
+  brewedAt: { pl: 'Data parzenia', en: 'Brewed at' },
+  journalOrigin: { pl: 'Pochodzenie', en: 'Origin' },
+  journalSession: { pl: 'Sesja', en: 'Session' },
+  journalManual: { pl: 'Ręczny wpis', en: 'Manual entry' },
   brew: { pl: 'Parzenie', en: 'Brew' },
   water: { pl: 'Woda', en: 'Water' },
   mine: { pl: 'Moje', en: 'Mine' },

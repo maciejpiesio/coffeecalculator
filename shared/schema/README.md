@@ -15,9 +15,10 @@ JSON Schema 2020-12 descriptions of every file Dial ships, reads or writes. Both
 | `water.schema.json` | `shared/data/water.json` |
 | `recipe-file.schema.json` | Export / import file and `shared/community/recipes.json` |
 | `config.schema.json` | Favourites and the last configuration (`cc.swiss.v1`, Android `swiss.v1`) |
+| `journal.schema.json` | One brew journal entry (stored, and `journal` in the export file) |
 | `wear.schema.json` | Wear OS Data Layer items (`/dial/session`, `/dial/watch`) |
 
-Structures that come with later features (full backup, journal entries) get their final schema in the same change as the feature, not before.
+Structures that come with later features (full backup) get their final schema in the same change as the feature, not before.
 
 ## Supported subset
 
