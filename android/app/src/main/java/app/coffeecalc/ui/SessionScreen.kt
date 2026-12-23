@@ -39,6 +39,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +73,10 @@ import app.coffeecalc.domain.stepCopy
 import app.coffeecalc.domain.nextNote
 import app.coffeecalc.AppState
 import app.coffeecalc.R
+import app.coffeecalc.domain.journalSnapshot
+import app.coffeecalc.domain.brewCup
+import app.coffeecalc.domain.Mode
+import app.coffeecalc.domain.ratio
 import app.coffeecalc.domain.Frame
 import app.coffeecalc.domain.Status
 import app.coffeecalc.domain.Step
@@ -116,6 +121,9 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
     val plan = s.planMs(now)
     val f = frame(s.recipe, plan)
     val paused = s.status == Status.PAUSED
+    var journalOpen by rememberSaveable(s.id) { mutableStateOf(false) }
+    // shortcut: pre-journal sessions have no wall-clock start; estimate only for those legacy records.
+    val legacyStart = rememberSaveable(s.id) { System.currentTimeMillis() - s.activeMs(TimerState.clock()) }
     var ask by remember { mutableStateOf<String?>(null) } // "end" or "finish"
 
     fun details(x: Step, duration: Boolean = true) = listOfNotNull(
@@ -145,6 +153,16 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
                     Rule(Modifier.padding(top = 12.dp))
                     Label(stringResource(R.string.total_time), color = c.secondary)
                     Text(fmtClock(s.activeMs(now)), style = Swiss.clock, color = c.ink)
+                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { journalOpen = !journalOpen }) {
+                        Text(stringResource(R.string.journal_save_session))
+                    }
+                    if (journalOpen) {
+                        val entryId = "journal-${s.id}"
+                        val entry = state.journal.firstOrNull { it.id == entryId } ?: journalSnapshot(
+                            s.recipe, brewCup(s.recipe, Mode.DOSE, s.recipe.dose, s.recipe.ratio, method.absorption).beverage,
+                            s.brewRatio ?: s.recipe.ratio, "session", s.brewedAt ?: legacyStart, entryId)
+                        JournalForm(state, entry) { journalOpen = false }
+                    }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     OutlinedButton(colors = inkOutlined(), onClick = { val id = s.recipe.id; TimerState.end(); onRepeat(id) }, shapes = ButtonDefaults.shapes(),
