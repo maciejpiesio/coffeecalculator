@@ -450,10 +450,12 @@ private fun settingsPages(state: AppState, l: String): List<Triple<String, Strin
         stringResource(R.string.fb_brew_sounds).takeIf { p.brewSounds }, stringResource(R.string.fb_brew_vibration).takeIf { p.brewVibration })
     val owned = state.catalog.grind.grinders.filter { it.id in state.grinders }
     val grinder = if (owned.size > 2) stringResource(R.string.grinders_count, owned.size) else owned.joinToString(", ") { it.name }
+    val recipeGrinder = owned.firstOrNull { it.id == state.grinderDefault }?.name ?: stringResource(R.string.grinder_last_used)
     return listOf(
         Triple("general", stringResource(R.string.general), listOf(if (l == "pl") "Polski" else "English", stringResource(if (state.units == Units.METRIC) R.string.metric else R.string.imperial),
-            if (state.hardness == Hardness.DH) "°dH" else state.hardness.name.lowercase(), grinder,
+            if (state.hardness == Hardness.DH) "°dH" else state.hardness.name.lowercase(),
             listOfNotNull(stringResource(R.string.journal).takeIf { state.journalEnabled }, stringResource(R.string.water).takeIf { state.waterEnabled }).joinToString(", ").ifEmpty { off }).joinToString(" · ")),
+        Triple("grinders", stringResource(R.string.grinders), "$grinder · ${stringResource(R.string.grinder_for_recipes)}: $recipeGrinder"),
         Triple("appearance", stringResource(R.string.appearance), "$theme · $palette"),
         Triple("list", stringResource(R.string.recipe_list), fields.joinToString(", ").ifEmpty { "—" }),
         Triple("sound", stringResource(R.string.sound_vibration), sound.joinToString(" · ").ifEmpty { off }),
@@ -480,9 +482,9 @@ fun SettingsPage(state: AppState, id: String, list: LazyListState, onBack: () ->
                         Section(stringResource(R.string.language), rule = false) { LanguageChoice() }
                         Section(stringResource(R.string.units)) { UnitsChoice(state) }
                         Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
-                        Section(stringResource(R.string.my_grinders)) { GrinderList(state); GrinderDefaultChoice(state) }
                         Section(stringResource(R.string.modules)) { ModuleChoices(state) }
                     }
+                    "grinders" -> Section(stringResource(R.string.my_grinders), rule = false) { GrinderList(state); GrinderDefaultChoice(state) }
                     "appearance" -> Section(rule = false) {
                         ThemeChoice(state)
                         Column(Modifier.padding(top = 16.dp)) { PaletteChoice(state) }
