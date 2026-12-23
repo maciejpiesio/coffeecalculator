@@ -6,6 +6,7 @@
   import { brewCup, kasuya, ratioOf, grindSetting, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
   import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
+  import { ownedGrinders, pickGrinder } from '#lib/gear.ts';
   import { feedback } from '#lib/sensory.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
@@ -71,7 +72,10 @@
     adapted: { pl: 'adaptacja', en: 'adaptation' }, generic: { pl: 'punkt startowy', en: 'starting point' },
     unverified: { pl: 'niesprawdzone', en: 'unverified' }
   };
-  const grinder = $derived(grinders.find((g) => g.id === settings.grinder));
+  const owned = $derived(ownedGrinders(settings.grinders));
+  let chosenGrinder = $state<string | null>(null);
+  const grinderId = $derived(pickGrinder(owned, chosenGrinder ?? settings.grinderDefault, settings.grinder));
+  const grinder = $derived(grinders.find(g => g.id === grinderId));
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
   function instruction(s: Step, lang: 'pl' | 'en') {
@@ -199,7 +203,13 @@
   </section>
   </div>
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm ≈
-    <small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindSetting(base.grindUm[0], grinder.umPerStep)}–{grindSetting(base.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}{/if}</small></span></div>
+    <small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindSetting(base.grindUm[0], grinder.umPerStep)}–{grindSetting(base.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}{/if}</small>
+    {#if owned.length > 1}
+      <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId}
+        onchange={(e) => { chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>
+        {#each grinders.filter(g => owned.includes(g.id)) as g}<option value={g.id}>{g.name}</option>{/each}
+      </select>
+    {/if}</span></div>
 
   <section class="section">
     <h2>{tr(L, 'steps')}</h2>
@@ -283,6 +293,7 @@
   .seg.mode button { min-height: var(--hit); border: 0; border-radius: 8px; color: var(--seg-inactive); font-weight: 700; }
   .seg.mode button[aria-pressed='true'] { background: var(--seg-selection); color: var(--seg-active); }
   .seg.mode button:focus-visible { outline-offset: -2px; }
+  .grinder-picker { max-width: 100%; min-height: var(--hit); font-size: 0.875rem; }
   .grind small { font-size: 0.875rem; font-weight: 600; }
   .section { margin-top: 24px; }
   .section h2 { padding: 12px 0; }

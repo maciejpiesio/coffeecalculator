@@ -1,4 +1,5 @@
 import { grinders, methods, type Lang, type Recipe } from './data';
+import { ownedGrinders } from './gear';
 import type { Units } from './units';
 import { validRecipe } from './recipes';
 import { addRecipe, deleteRecipe, listRecipes } from './db';
@@ -7,7 +8,7 @@ import { DEFAULT_LIST_FIELDS, LIST_FIELDS, type ListField } from './listline';
 export type Theme = 'system' | 'light' | 'dark';
 export const palettes = ['swiss', 'gruvbox', 'solarized', 'catppuccin', 'rosepine', 'nord'] as const;
 export type Palette = (typeof palettes)[number];
-type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; journal: boolean; water: boolean; theme: Theme; palette: Palette; listFields: ListField[] } & FeedbackPrefs;
+type Settings = { lang: Lang; units: Units; grinder: string; grinders: string[]; grinderDefault: string | null; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; journal: boolean; water: boolean; theme: Theme; palette: Palette; listFields: ListField[] } & FeedbackPrefs;
 /** Sound and vibration: independent switches; an old profile without them takes these defaults. */
 export const FEEDBACK_KEYS = ['touchHaptics', 'uiSounds', 'dialClicks', 'brewSounds', 'brewVibration'] as const;
 const KEY = 'cc.settings';
@@ -35,12 +36,14 @@ function backup(key: string, raw: string) {
   try { localStorage.setItem(key + '.damaged.' + Date.now(), raw); }
   catch { blocked.add(key); }
 }
-const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [], community: false, journal: true, water: true, theme: 'system', palette: 'swiss',
+const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', grinders: ['c40'], grinderDefault: null, hardness: 'ppm', hidden: [], community: false, journal: true, water: true, theme: 'system', palette: 'swiss',
   touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true, listFields: [...DEFAULT_LIST_FIELDS] };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
   grinder: v => grinders.some(g => g.id === v),
+  grinders: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
+  grinderDefault: v => v === null || grinders.some(g => g.id === v),
   hardness: v => v === 'ppm' || v === 'dh' || v === 'gpg',
   hidden: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   community: v => typeof v === 'boolean',
@@ -66,6 +69,7 @@ export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
     // Drop ids of methods that no longer exist; that is not damage.
     if (k === 'hidden' && allowed[k](v[k])) out.hidden = v[k].filter((id: string) => methods.some(m => m.id === id));
   }
+  out.grinders = ownedGrinders('grinders' in v ? out.grinders : [out.grinder]);
   if (damaged) backup(KEY, raw); // the settings effect then overwrites the bad value, so this happens once
   return out;
 }));
@@ -157,7 +161,7 @@ if (typeof window !== 'undefined') window.addEventListener('storage', e => {
   if (!v || typeof v !== 'object') return;
   for (const k of KEYS) {
     if (!(k in v) || !allowed[k](v[k])) continue;
-    const val = k === 'hidden' ? (v[k] as string[]).filter(id => methods.some(m => m.id === id)) : v[k];
+    const val = k === 'grinders' ? ownedGrinders(v[k]) : k === 'hidden' ? (v[k] as string[]).filter(id => methods.some(m => m.id === id)) : v[k];
     if (enc(val) === stored[k]) continue; // the other page did not change it: keep a local edit not yet saved
     stored[k] = enc(val);
     if (enc(settings[k]) !== stored[k]) (settings as any)[k] = val; // it did: its write is the later one
