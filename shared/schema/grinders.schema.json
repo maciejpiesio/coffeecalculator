@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/grinders.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Grinders (shared/data/grinders.json)",
+  "type": "object",
+  "properties": {
+    "_note": { "type": "string" },
+    "grinders": { "type": "array", "items": { "$ref": "#/$defs/grinder" } },
+    "descriptors": { "type": "array", "items": { "$ref": "#/$defs/descriptor" } }
+  },
+  "required": ["grinders", "descriptors"],
+  "additionalProperties": false,
+  "$defs": {
+    "grinder": {
+      "description": "A linear model: setting = round(µm / umPerStep). Valid for hand grinders only.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "name": { "type": "string" },
+        "umPerStep": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "$ref": "common.schema.json#/$defs/text" },
+        "verified": { "type": "boolean" },
+        "source": { "description": "Where umPerStep comes from. The apps do not read it.", "type": "string" }
+      },
+      "required": ["id", "name", "umPerStep", "unit", "verified"],
+      "additionalProperties": false
+    },
+    "descriptor": {
+      "type": "object",
+      "properties": { "maxUm": { "type": "integer", "exclusiveMinimum": 0 }, "text": { "$ref": "common.schema.json#/$defs/text" } },
+      "required": ["maxUm", "text"],
+      "additionalProperties": false
+    }
+  }
+}

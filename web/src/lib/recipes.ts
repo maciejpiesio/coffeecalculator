@@ -1,5 +1,6 @@
 import { methods, recipes as catalog, type Recipe } from './data';
 import { brewCup, retention, scaleTo, validBrew, type BrewResult, type Mode } from './brew';
+import recipeSchema from '../../../shared/schema/recipe.schema.json';
 const text = (x: any) => x && typeof x.pl === 'string' && typeof x.en === 'string';
 const finite = (x: any) => typeof x === 'number' && Number.isFinite(x);
 export function validRecipe(r: any): r is Recipe {
@@ -22,12 +23,44 @@ export function validRecipe(r: any): r is Recipe {
     // Source links become clickable; only https (or none) is allowed, never javascript:/data:/intent: etc.
     (r.source.url === '' || /^https:\/\/[^\s]+$/.test(r.source.url));
 }
+/** The recipe-file version this client reads and writes (shared/schema/recipe-file.schema.json). */
+export const FILE_VERSION = 1;
+/** A refused file. newer: written by a newer Dial (version says which), so update the app; invalid: damaged or not a recipe file. */
+export class FileError extends Error {
+  constructor(readonly reason: 'invalid' | 'newer', readonly version?: number) {
+    super(reason === 'newer' ? `Recipe file version ${version} is newer than ${FILE_VERSION}` : 'Invalid recipe file');
+  }
+}
+// Field names come from shared/schema/recipe.schema.json, the one definition both clients follow.
+const RECIPE_KEYS = Object.keys(recipeSchema.properties);
+const STEP_KEYS = Object.keys(recipeSchema.$defs.step.properties);
+const SOURCE_KEYS = Object.keys(recipeSchema.$defs.source.properties);
+const pick = (o: any, keys: string[]) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(keys.filter(k => o[k] != null).map(k => [k, o[k]])) : o);
+const textOf = (t: any) => pick(t, ['pl', 'en']);
+/**
+ * A recipe read from outside (a file, the community list) in the schema's shape: unknown fields are dropped and null means
+ * absent, as the Android export (encodeDefaults) writes it. Without this a step with "to": null scaled to 0 g.
+ */
+export function normalizeRecipe(r: any): unknown {
+  const o = pick(r, RECIPE_KEYS);
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return o;
+  if ('name' in o) o.name = textOf(o.name);
+  if ('source' in o) o.source = pick(o.source, SOURCE_KEYS);
+  if (Array.isArray(o.steps)) o.steps = o.steps.map((s: any) => { const x = pick(s, STEP_KEYS); if (x && 'text' in x) x.text = textOf(x.text); return x; });
+  return o;
+}
+/** Reads a recipe file: version 1 only; a newer version is refused by name. Never changes `existing`. */
 export function importRecipes(raw: string, existing: Recipe[]): Recipe[] {
-  const file = JSON.parse(raw);
-  if (file?.version !== 1 || !Array.isArray(file.recipes) || !file.recipes.every(validRecipe)) throw Error('Invalid recipes');
+  let file: any;
+  try { file = JSON.parse(raw); } catch { throw new FileError('invalid'); }
+  const v = file?.version;
+  if (Number.isInteger(v) && v > FILE_VERSION) throw new FileError('newer', v);
+  if (v !== FILE_VERSION || !Array.isArray(file.recipes)) throw new FileError('invalid');
+  const list = file.recipes.map(normalizeRecipe);
+  if (!list.every(validRecipe)) throw new FileError('invalid');
   const result = [...existing];
   const content = (r: Recipe) => JSON.stringify([r.method, r.verified, r.name.pl, r.name.en, r.dose, r.water, r.ice ?? null, r.bypass, r.targetYield, r.maxWater, r.minDose, r.maxDose, r.verification, r.tempC, r.grindUm, r.timeSec, r.steps.map(s => [s.at, s.to ?? null, s.text.pl, s.text.en, s.tempC, s.valve, s.durationSec]), r.source.author, r.source.title, r.source.url]);
-  for (const recipe of file.recipes as Recipe[]) {
+  for (const recipe of list as Recipe[]) {
     if (result.some(r => content(r) === content(recipe))) continue;
     // A catalog id would be shadowed by the built-in recipe on open, so it counts as a conflict too.
     result.push(result.some(r => r.id === recipe.id) || catalog.some(r => r.id === recipe.id) ? { ...recipe, id: 'mine-' + crypto.randomUUID() } : recipe);

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/config.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Favourites and last configuration (web cc.swiss.v1, Android swiss.v1)",
+  "type": "object",
+  "properties": {
+    "v": { "const": 1 },
+    "favorites": { "description": "Recipe ids; unknown ids are skipped.", "type": "array", "items": { "type": "string" } },
+    "last": { "anyOf": [{ "$ref": "#/$defs/last" }, { "type": "null" }] }
+  },
+  "required": ["v", "favorites"],
+  "additionalProperties": false,
+  "$defs": {
+    "last": {
+      "description": "The last started configuration: the field the user set and its exact grams, never a rounded display value.",
+      "type": "object",
+      "properties": {
+        "recipeId": { "$ref": "common.schema.json#/$defs/id" },
+        "mode": { "description": "dose: coffee → water; water: water → coffee; beverage: cup → coffee.", "type": "string", "enum": ["dose", "water", "beverage"] },
+        "value": { "description": "Grams of the mode's field, exact.", "type": "number", "exclusiveMinimum": 0 },
+        "ratio": { "description": "Water per gram of coffee as typed; null means the recipe's own exact ratio.", "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "kasuya": { "anyOf": [{ "$ref": "#/$defs/kasuya" }, { "type": "null" }] }
+      },
+      "required": ["recipeId", "mode", "value"],
+      "additionalProperties": false
+    },
+    "kasuya": {
+      "type": "object",
+      "properties": {
+        "balance": { "enum": [50, 60, 70] },
+        "strength": { "enum": [2, 3, 4] },
+        "roast": { "enum": [83, 88, 93] }
+      },
+      "required": ["balance", "strength", "roast"],
+      "additionalProperties": false
+    }
+  }
+}

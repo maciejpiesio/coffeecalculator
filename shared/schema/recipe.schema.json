@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/recipe.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Recipe",
+  "description": "A brew recipe: catalog, own, exported or community. Masses in grams, times in whole seconds. Rules a schema cannot state (validRecipe / Recipe.valid): step at values never decrease and stay within timeSec; cumulative to values never decrease and the last one equals water; targetYield is at most water; grindUm[0] <= grindUm[1]; source.url is empty or https.",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "method": { "description": "A method id from methods.json.", "$ref": "common.schema.json#/$defs/id" },
+    "verified": { "description": "The numbers come from a source that was read. Always false for community recipes.", "type": "boolean" },
+    "verification": { "type": ["string", "null"], "enum": ["primary", "secondary", "adapted", "generic", "unverified", null] },
+    "name": { "$ref": "common.schema.json#/$defs/text" },
+    "dose": { "description": "Coffee in grams, above 0.", "type": "number", "exclusiveMinimum": 0 },
+    "water": { "description": "Brew water in grams, above 0: the extraction input, equal to the last pour. For yieldBased methods the yield in the cup.", "type": "number", "exclusiveMinimum": 0 },
+    "ice": { "description": "Ice in the cup, grams. Enters the cup only.", "$ref": "common.schema.json#/$defs/optionalGrams" },
+    "bypass": { "description": "Water added after brewing, grams. Enters the cup only.", "$ref": "common.schema.json#/$defs/optionalGrams" },
+    "targetYield": { "description": "Concentrate expected from the brew, grams, above 0 and at most water. Fixes the retention per gram: (water - targetYield) / dose.", "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "minDose": { "description": "Warns below this dose; never blocks.", "$ref": "common.schema.json#/$defs/optionalGrams" },
+    "maxDose": { "description": "Warns above this dose; never blocks.", "$ref": "common.schema.json#/$defs/optionalGrams" },
+    "maxWater": { "description": "Warns above this water (vessel capacity); never blocks.", "$ref": "common.schema.json#/$defs/optionalGrams" },
+    "tempC": { "$ref": "common.schema.json#/$defs/celsius" },
+    "grindUm": { "description": "Grind range [min, max] in µm.", "type": "array", "items": { "type": "integer", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2 },
+    "timeSec": { "description": "Total brew time in whole seconds, above 0. A step at timeSec is the end marker: it is shown when the timer ends and starts no segment.", "type": "integer", "exclusiveMinimum": 0 },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 1 },
+    "source": { "$ref": "#/$defs/source" },
+    "submittedBy": { "description": "Community only: who sent the issue. The recipe's own author stays in source.author.", "type": ["string", "null"] }
+  },
+  "required": ["id", "method", "verified", "name", "dose", "water", "tempC", "grindUm", "timeSec", "steps", "source"],
+  "additionalProperties": false,
+  "$defs": {
+    "step": {
+      "description": "One event on the timeline. Steps with the same at form one segment and show together; a segment runs until the next at.",
+      "type": "object",
+      "properties": {
+        "at": { "$ref": "common.schema.json#/$defs/seconds" },
+        "to": { "description": "Cumulative water on the scale after this step, grams (not the amount of this pour).", "$ref": "common.schema.json#/$defs/optionalGrams" },
+        "tempC": { "type": ["number", "null"] },
+        "valve": { "description": "Switch / Clever valve state.", "type": ["string", "null"], "enum": ["open", "closed", null] },
+        "durationSec": { "description": "How long the pour takes, whole seconds above 0.", "type": ["integer", "null"], "exclusiveMinimum": 0 },
+        "text": { "$ref": "common.schema.json#/$defs/text" }
+      },
+      "required": ["at", "text"],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "author": { "description": "Empty when unknown.", "type": "string" },
+        "title": { "type": "string" },
+        "url": { "description": "Empty or an https link.", "type": "string" }
+      },
+      "required": ["author", "title", "url"],
+      "additionalProperties": false
+    }
+  }
+}

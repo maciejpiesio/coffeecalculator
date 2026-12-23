@@ -1,0 +1,79 @@
+# shared/schema: data contracts
+
+JSON Schema 2020-12 descriptions of every file Dial ships, reads or writes. Both clients follow them:
+
+- `web/src/lib/schema.test.ts` validates every shipped file and every file the apps write.
+- `web/src/lib/recipes.ts` reads its import field names from `recipe.schema.json`.
+- `android/.../ContractsTest.kt` requires each Kotlin model's fields to equal the schema's properties.
+
+| Schema | Describes |
+|---|---|
+| `common.schema.json` | Shared definitions: `text` {pl, en}, grams, seconds, °C |
+| `recipe.schema.json` | One recipe (catalog, own, exported, community) |
+| `methods.schema.json` | `shared/data/methods.json` (groups, methods, recipes) |
+| `grinders.schema.json` | `shared/data/grinders.json` |
+| `water.schema.json` | `shared/data/water.json` |
+| `recipe-file.schema.json` | Export / import file and `shared/community/recipes.json` |
+| `config.schema.json` | Favourites and the last configuration (`cc.swiss.v1`, Android `swiss.v1`) |
+| `wear.schema.json` | Wear OS Data Layer items (`/dial/session`, `/dial/watch`) |
+
+Structures that come with later features (full backup, journal entries) get their final schema in the same change as the feature, not before.
+
+## Supported subset
+
+The validator in `schema.test.ts` implements only these keywords and fails on any other, so no schema relies on a rule nothing checks:
+
+`$schema`, `$id`, `$comment`, `$defs`, `$ref`, `title`, `description`, `type` (one or a list), `properties`, `required`, `additionalProperties` (only `false`), `items`, `enum`, `const`, `anyOf`, `minimum`, `exclusiveMinimum`, `minItems`, `maxItems`, `minLength`, `pattern`.
+
+`$ref` is a file name in this folder, a `#/$defs/...` pointer, or both. `integer` is a number with no fraction. Rules no schema can state stay in the validators, which check them on import, save and start:
+
+- `at` values never decrease;
+- `to` values never decrease and the last one equals `water`;
+- `targetYield` ≤ `water`;
+- `grindUm[0]` ≤ `grindUm[1]`;
+- the `source.url` scheme.
+
+The validators are `validRecipe` (`recipes.ts`) and `Recipe.valid` (`Recipes.kt`).
+
+## Semantics
+
+- **Units.** Mass in grams, where 1 g of water = 1 ml. Temperature in °C. Time in whole seconds from the brew start. Water hardness in ppm as CaCO3. Imperial units exist only on screen.
+- **Steps.**
+  - `to` is the cumulative scale reading after the step, not the size of the pour. The last `to` equals `water`.
+  - Steps are ordered by `at`. Steps that share an `at` form one segment and show together, and a segment runs until the next `at`.
+  - A step at `timeSec` is the end marker: it starts no segment and shows when the timer ends. Every catalog recipe ends with one.
+- **Cup.** `water` is the extraction input. `ice` and `bypass` enter only the cup. `targetYield` fixes the retention per gram as `(water − targetYield) / dose`; without it the method's `absorption` applies. Espresso (`yieldBased`) treats `water` as the yield.
+- **Missing values.** An optional field may be absent or `null`, and both mean "no value". The web leaves such fields out; the Android export writes `null` (`encodeDefaults`). Readers treat the two alike. Before this was settled, a web import turned a step `"to": null` into 0 g, and the recipe could not be brewed.
+- **Unknown fields.** Writers produce only the fields in the schema (`additionalProperties: false`). Readers drop fields they do not know, in the recipe, its steps, `name` and `source`. They do not refuse the file over them and do not keep them, so a newer client's extra data is lost when an older client re-exports the file.
+- **No number.** A malformed ratio, a zero denominator (cup mode at a ratio equal to the retention, water mode at ratio 0), or any non-finite input gives `NaN` for dose, water and cup on both clients, never Infinity or 0 g. A ratio below the retention gives finite numbers that `planBrew` refuses. In both cases the screen shows "—" and Start and Save stay disabled.
+
+## Versions
+
+Three separate numbers:
+
+| Version | Where | Changes when |
+|---|---|---|
+| Document version | `version` in a recipe file (`FILE_VERSION` = 1), `v` in config | The file shape changes so that an older client must refuse it |
+| Schema revision | `$comment` "Schema revision N." in each schema | The description changes but the document version stays (docs, a compatible optional field) |
+| Engine version | `ENGINE` in `brew.ts` / `Brew.kt` = 1, `engine` in `shared/test-vectors/properties.json` | The same input gives a different shown result. Regenerate the property vectors |
+
+Readers accept document version 1. A newer version is refused by name ("This file is from a newer Dial (format 2). Update the app. Nothing was changed."), and existing data stays untouched. A damaged file is refused as invalid. An import never rewrites stored data after an error.
+
+## Property vectors
+
+`shared/test-vectors/properties.json` holds 1200 configurations drawn with mulberry32 from seed 20261221. They cycle through every catalog recipe and cover:
+
+- small doses, halves and large batches;
+- all three modes;
+- the recipe's own ratio, typed ratios, ratio text with a comma or a dot, malformed text, and ratios at the retention edge;
+- 4:6 variants.
+
+Both clients read the set and check the following:
+
+- Shown values are identical: dose, water, cup, pours, `targetYield`, bypass and ice.
+- Raw retention may differ by at most 1e-9.
+- The dose is quantised to 0.1 g, and water and the cup to 1 g.
+- Showing another field never re-plans.
+- Every accepted configuration survives a JSON round trip and reopens to the same cup, the same step times and a last pour equal to the water.
+
+`nonFinite` keeps the edge cases the run found as fixed regressions. Regenerate the set with `UPDATE_VECTORS=1 npx vitest run src/lib/properties.test.ts` in `web/`, and only after an intended change of the brew math together with an `ENGINE` bump.

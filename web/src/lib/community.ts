@@ -1,5 +1,5 @@
 import { recipes as catalog, type Recipe } from './data';
-import { validRecipe } from './recipes';
+import { normalizeRecipe, validRecipe } from './recipes';
 
 export const REPO = 'https://github.com/maciejpiesio/coffeecalculator';
 /** The reviewed community list on main. Fetched only when the user turns community recipes on. */
@@ -10,7 +10,7 @@ export function parseCommunity(file: unknown): Recipe[] {
   const f = file as { version?: number; recipes?: unknown[] };
   if (!f || f.version !== 1 || !Array.isArray(f.recipes)) throw Error('Invalid community file');
   const seen = new Set(catalog.map((r) => r.id));
-  return f.recipes.filter((r): r is Recipe => {
+  return f.recipes.map(normalizeRecipe).filter((r): r is Recipe => {
     if (!validRecipe(r) || !r.id.startsWith('community-') || seen.has(r.id)) return false;
     seen.add(r.id);
     return true;

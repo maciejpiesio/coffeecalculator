@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/common.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Shared definitions",
+  "$defs": {
+    "text": {
+      "description": "One string per app language. Both are required and may differ freely; calculations never read them.",
+      "type": "object",
+      "properties": { "pl": { "type": "string" }, "en": { "type": "string" } },
+      "required": ["pl", "en"],
+      "additionalProperties": false
+    },
+    "id": { "type": "string", "minLength": 1 },
+    "grams": { "description": "Mass in grams (1 g of water = 1 ml).", "type": "number", "minimum": 0 },
+    "optionalGrams": { "description": "Mass in grams; null or absent means no value.", "type": ["number", "null"], "minimum": 0 },
+    "seconds": { "description": "Whole seconds from the start of the brew.", "type": "integer", "minimum": 0 },
+    "celsius": { "description": "Temperature in °C.", "type": "number" }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/recipe-file.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Recipe file (export / import, shared/community/recipes.json)",
+  "description": "version is the document version. A reader refuses a newer version by name and changes nothing.",
+  "type": "object",
+  "properties": {
+    "version": { "const": 1 },
+    "recipes": { "type": "array", "items": { "$ref": "recipe.schema.json" } }
+  },
+  "required": ["version", "recipes"],
+  "additionalProperties": false
+}
