@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ModuleOff from '#lib/ModuleOff.svelte';
   import { waterRecipes, water } from '#lib/data.ts';
   import { concentrate, direct, validWater, ppmToDh, ppmToGpg, saltPerLitre } from '#lib/water.ts';
   import { settings } from '#lib/settings.svelte.ts';
@@ -31,6 +32,9 @@
 
 <h1 class="title">{tr(L, 'water')}</h1>
 
+{#if !settings.water}
+  <ModuleOff />
+{:else}
 <section class="rule">
   <h2>{tr(L, 'recipe')}</h2>
   <div class="recipes">
@@ -76,6 +80,8 @@
   <p><strong>{water.concentrates.buffer.name[L]}:</strong> {fmt(saltPerLitre.nahco3, 2)} g NaHCO3 {tr(L, 'perLitre')}</p>
   <p class="muted">{tr(L, 'ppmNote')}</p>
 </section>
+
+{/if}
 
 <style>
   .title { margin: 12px 0 16px; }

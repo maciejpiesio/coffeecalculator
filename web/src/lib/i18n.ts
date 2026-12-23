@@ -1,6 +1,10 @@
 import type { Lang } from './data';
 
 const dict = {
+  modules: { pl: 'Moduły', en: 'Modules' },
+  journalModule: { pl: 'Dziennik zaparzeń', en: 'Brew journal' },
+  waterModule: { pl: 'Kalkulator wody', en: 'Water calculator' },
+  moduleOff: { pl: 'Ten moduł jest wyłączony.', en: 'This module is off.' },
   journal: { pl: 'Dziennik', en: 'Journal' },
   saveJournal: { pl: 'Zapisz w dzienniku', en: 'Save to journal' },
   addJournal: { pl: 'Dodaj do dziennika', en: 'Add to journal' },

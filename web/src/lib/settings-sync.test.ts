@@ -91,3 +91,33 @@ describe('settings across two pages', () => {
     expect(a.st.settings.units).toBe('imperial');
   });
 });
+
+
+describe('optional modules', () => {
+  it('new and old profiles default both modules on', async () => {
+    for (const profile of [undefined, { lang: 'pl', units: 'imperial' }]) {
+      const o = origin(profile);
+      const p = await o.page();
+      expect(p.st.settings).toMatchObject({ journal: true, water: true });
+      expect(o.stored()).toMatchObject({ journal: true, water: true });
+    }
+  });
+
+  it('keeps explicit false values and merges module changes across pages', async () => {
+    const o = origin({ journal: false, water: false, lang: 'pl' });
+    const a = await o.page(), b = await o.page();
+    expect(a.st.settings).toMatchObject({ journal: false, water: false, lang: 'pl' });
+    a.set('journal', true);
+    b.set('water', true);
+    a.set('journal', false);
+    const reloaded = await o.page();
+    for (const p of [a, b, reloaded]) expect(p.st.settings).toMatchObject({ journal: false, water: true, lang: 'pl' });
+  });
+
+  it('defaults invalid module values independently and preserves valid options', async () => {
+    const o = origin({ journal: 'false', water: false, units: 'imperial' });
+    const p = await o.page();
+    expect(p.st.settings).toMatchObject({ journal: true, water: false, units: 'imperial' });
+    expect([...o.mem.keys()].some(k => k.startsWith(KEY + '.damaged.'))).toBe(true);
+  });
+});
