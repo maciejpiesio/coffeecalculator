@@ -41,6 +41,8 @@ The domain logic has a TypeScript copy and a Kotlin copy. They must stay identic
 | Sound/haptics policy (`decide`, `dialEvent`) | `web/src/lib/feedback.ts` (adapters `sensory.ts`) | `.../domain/Feedback.kt` (adapters `feedback/Sensory.kt`) |
 | Feedback vectors, manifest, samples | `web/src/lib/feedback.test.ts` | `FeedbackTest.kt` |
 | Session, search, dial, QA vectors | `web/src/lib/session.test.ts` | `android/app/src/test/java/app/coffeecalc/SessionTest.kt` |
+| Journal (`validEntry`, `sortJournal`, `mergeJournal`, snapshot) | `web/src/lib/journal.ts` | `.../domain/Journal.kt` |
+| Journal vectors | `web/src/lib/journal.test.ts` | `JournalTest.kt` |
 | Schemas, file versions, property vectors | `web/src/lib/schema.test.ts`, `contracts.test.ts`, `properties.test.ts` | `ContractsTest.kt`, `PropertiesTest.kt` |
 
 To change a formula:
@@ -96,6 +98,11 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
   1. Add the molar mass and concentrate to `water.json`.
   2. Add the math on both sides.
   3. Add vectors.
+
+### Journal
+- A journal entry (`shared/schema/journal.schema.json`, vectors `shared/test-vectors/journal.json`) is a snapshot of one brew: recipe id and name, method, dose, water, cup, exact ratio, grind range, temperature, time. Only `bean`, `rating` (1–5 or none) and `note` change afterwards; editing or deleting the recipe never changes an entry.
+- It is saved from the end of a brew session (origin `session`, id `journal-<session id>`, so saving twice updates one entry; brewedAt = session start) or from the recipe screen (origin `manual`, the current valid `planBrew`). The list is a section in the Mine tab, newest first.
+- Storage: web IndexedDB `dial` store `journal` (DB version 2, records with revision and tombstone); Android `filesDir/journal.json` (temp file + rename). The export file carries an optional `journal` array (recipe-file schema revision 2, document version 1); import keeps the existing entry on an id clash and skips invalid entries.
 
 ## Data content policy (important)
 
