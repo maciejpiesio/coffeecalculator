@@ -1,0 +1,112 @@
+{
+ "$comment": "Owned grinders. ownedGrinders(ids): known ids only, in grinders.json order, no repeats; none left gives [\"c40\"] (the catalog default). pickGrinder(owned, default, last): the grinder a recipe opens with: default when set (non-null) and owned, else last used when owned, else the first owned (after ownedGrinders).",
+ "owned": [
+  {
+   "input": [
+    "k6",
+    "c40"
+   ],
+   "expected": [
+    "c40",
+    "k6"
+   ]
+  },
+  {
+   "input": [],
+   "expected": [
+    "c40"
+   ]
+  },
+  {
+   "input": [
+    "nope"
+   ],
+   "expected": [
+    "c40"
+   ]
+  },
+  {
+   "input": [
+    "c40",
+    "c40",
+    "jmax"
+   ],
+   "expected": [
+    "c40",
+    "jmax"
+   ]
+  },
+  {
+   "input": [
+    "s3",
+    "nope",
+    "kultra"
+   ],
+   "expected": [
+    "kultra",
+    "s3"
+   ]
+  }
+ ],
+ "pick": [
+  {
+   "owned": [
+    "c40",
+    "k6"
+   ],
+   "default": null,
+   "last": "k6",
+   "expected": "k6"
+  },
+  {
+   "owned": [
+    "c40",
+    "k6"
+   ],
+   "default": "c40",
+   "last": "k6",
+   "expected": "c40"
+  },
+  {
+   "owned": [
+    "c40",
+    "k6"
+   ],
+   "default": "jmax",
+   "last": "k6",
+   "expected": "k6"
+  },
+  {
+   "owned": [
+    "c40",
+    "k6"
+   ],
+   "default": null,
+   "last": "jmax",
+   "expected": "c40"
+  },
+  {
+   "owned": [
+    "k6",
+    "c40"
+   ],
+   "default": null,
+   "last": null,
+   "expected": "c40"
+  },
+  {
+   "owned": [],
+   "default": null,
+   "last": "k6",
+   "expected": "c40"
+  },
+  {
+   "owned": [
+    "jmax"
+   ],
+   "default": "jmax",
+   "last": null,
+   "expected": "jmax"
+  }
+ ]
+}
