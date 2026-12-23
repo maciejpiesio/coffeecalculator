@@ -349,7 +349,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->
-                JournalForm(state, json.decodeFromString<JournalEntry>(raw)) { journalDraft = null }
+                JournalForm(state, json.decodeFromString<JournalEntry>(raw), grinderId = selectedGrinder) { journalDraft = null }
             }
 
             Section(stringResource(R.string.steps)) {

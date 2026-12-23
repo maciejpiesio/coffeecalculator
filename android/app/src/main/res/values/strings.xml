@@ -219,6 +219,7 @@
     <string name="module_journal">Brew journal</string>
     <string name="module_water">Water calculator</string>
     <string name="ob_features">Features</string>
+    <string name="grinders">Grinders</string>
     <string name="my_grinders">My grinders</string>
     <string name="grinder_for_recipes">Grinder for recipes</string>
     <string name="grinder_last_used">Last used</string>

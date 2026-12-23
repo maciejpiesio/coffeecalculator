@@ -19,6 +19,27 @@ class JournalTest {
                 validEntry(c.getValue("entry")))
         }
     }
+    @Test fun grindSuggestionVectors() {
+        val cases = json.parseToJsonElement(File("../../shared/test-vectors/journal-grind.json").readText()).jsonObject.getValue("cases").jsonArray
+        for (raw in cases) {
+            val c = raw.jsonObject
+            val values = grindSuggestions(c.getValue("grindUm").jsonArray.map { it.jsonPrimitive.double }, c.getValue("umPerStep").jsonPrimitive.double)
+            assertEquals(c.getValue("expected").jsonArray.map { it.jsonPrimitive.long }, values)
+            for (language in listOf("pl", "en")) {
+                val unit = c.getValue("unit").jsonObject.getValue(language).jsonPrimitive.content
+                assertEquals(c.getValue("text").jsonObject.getValue(language).jsonArray.map { it.jsonPrimitive.content }, values.map { "$it $unit" })
+            }
+        }
+    }
+    @Test fun grindRoundTripAndLegacyReader() {
+        val entry = sample.copy(grind = "medium / 23 clicks")
+        val exported = json.encodeToString(RecipeFile(1, emptyList(), listOf(entry)))
+        assertEquals(listOf(entry), importJournal(exported, emptyList()).entries)
+        val raw = json.encodeToJsonElement(entry).jsonObject
+        assertNull(readJournalEntry(JsonObject(raw - "grind"))!!.grind)
+        assertNull(readJournalEntry(JsonObject(raw + ("grind" to JsonNull)))!!.grind)
+        assertEquals(listOf(entry.copy(grind = null)), upsertJournal(listOf(entry), entry.copy(grind = null)))
+    }
     @Test fun sortingVectors() {
         val c = vectors.getValue("sort").jsonObject
         assertEquals(c.getValue("expected").jsonArray.map { it.jsonPrimitive.content }, sortJournal(entries(c.getValue("input"))).map { it.id })
@@ -36,15 +57,15 @@ class JournalTest {
         assertFalse(validEntry(sample.copy(cup = Double.POSITIVE_INFINITY)))
         assertFalse(validEntry(sample.copy(grindUm = listOf(1.0, Double.NaN))))
         val raw = json.encodeToJsonElement(sample).jsonObject
-        for ((key, value) in listOf("dose" to JsonPrimitive("15"), "bean" to JsonPrimitive(123), "rating" to JsonPrimitive(3.5))) {
+        for ((key, value) in listOf("dose" to JsonPrimitive("15"), "bean" to JsonPrimitive(123), "grind" to JsonPrimitive(123), "rating" to JsonPrimitive(3.5))) {
             assertFalse(key, validEntry(JsonObject(raw + (key to value))))
         }
     }
     @Test fun savingASessionAgainUpdatesDetailsAndKeepsItsSnapshot() {
         val first = sample.copy(id = "journal-session", note = "first")
-        val changed = first.copy(dose = 99.0, brewedAt = 999, recipeName = Txt("changed", "changed"), bean = "Kenya", rating = 5, note = "second")
+        val changed = first.copy(dose = 99.0, brewedAt = 999, recipeName = Txt("changed", "changed"), bean = "Kenya", rating = 5, note = "second", grind = "23 clicks")
         val saved = upsertJournal(upsertJournal(emptyList(), first), changed)
-        assertEquals(listOf(first.copy(bean = "Kenya", rating = 5, note = "second")), saved)
+        assertEquals(listOf(first.copy(bean = "Kenya", rating = 5, note = "second", grind = "23 clicks")), saved)
     }
     @Test fun integralJsonNumbersMayHaveDecimalOrExponentNotation() {
         val raw = json.encodeToJsonElement(sample).jsonObject
