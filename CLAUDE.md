@@ -81,6 +81,7 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 - Grind: recipes store `grindUm: [min, max]`. Grinder setting is `round(µm / umPerStep)`.
   - The model is linear and only valid for hand grinders. Stepped electric grinders (Ode, Encore, Niche, DF64) need a table model before they can be added.
   - The default grinder is the Comandante C40 at 30 µm/click.
+  - Several grinders: the user picks the ones they own (web `settings.grinders`, Android pref `grinders`; Settings → General and the Android onboarding grinder page) and a grinder for recipes (`settings.grinderDefault` / pref `grinder.default`, null or empty = last used). `grinder` keeps the last grinder chosen; the recipe screen has a dropdown of the owned grinders when there is more than one. `ownedGrinders` and `pickGrinder` (`gear.ts` / `Gear.kt`, vectors `shared/test-vectors/grinders-owned.json`) pick the grinder that recipes, lists and the journal show.
   - `grinders.json` holds 17 hand grinders. Each has a `source` URL, which the apps ignore.
     - The 1Zpresso values come from the manufacturer's table (https://1zpresso.coffee/grind-setting/) and are `verified: true`.
     - Comandante, KINGrinder K6 and Timemore S3 come from retailers or reviews and are `verified: false`.
@@ -102,6 +103,7 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 ### Journal
 - Journal and Water are optional modules, both on by default: web `settings.journal` / `settings.water`, Android prefs `module.journal` / `module.water` (Settings → General, Android onboarding page Features). Off hides the tab (web `/water` and `/journal` show a one-line notice) and, for the journal, the save actions; stored entries stay and export/import still carries them.
 - A journal entry (`shared/schema/journal.schema.json`, vectors `shared/test-vectors/journal.json`) is a snapshot of one brew: recipe id and name, method, dose, water, cup, exact ratio, grind range, temperature, time. Only `bean`, `rating` (1–5 or none) and `note` change afterwards; editing or deleting the recipe never changes an entry.
+- At the end of a brew session (journal module on) the form is already open: Save and finish writes the entry and ends the session, Skip ends it without an entry.
 - It is saved from the end of a brew session (origin `session`, id `journal-<session id>`, so saving twice updates one entry; brewedAt = session start) or from the recipe screen (origin `manual`, the current valid `planBrew`). The list is its own Journal tab (web `/journal`), newest first.
 - Storage: web IndexedDB `dial` store `journal` (DB version 2, records with revision and tombstone); Android `filesDir/journal.json` (temp file + rename). The export file carries an optional `journal` array (recipe-file schema revision 2, document version 1); import keeps the existing entry on an id clash and skips invalid entries.
 
