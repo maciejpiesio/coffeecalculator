@@ -47,7 +47,7 @@ enum class Signal { STEP, END }
 data class Session(
     val v: Int = 1, val id: String, val recipe: Recipe, val status: Status,
     val active: Long, val skip: Long, val anchor: Long?, val signaled: Int,
-    val brewedAt: Long? = null, val brewRatio: Double? = null,
+    val brewedAt: Long? = null, val brewRatio: Double? = null, val brewGrinder: String? = null,
 ) {
     val end get() = recipe.timeSec * 1000L
     fun activeMs(now: Long) = if (status == Status.RUNNING && anchor != null) active + maxOf(0L, now - anchor) else active

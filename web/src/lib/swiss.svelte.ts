@@ -107,12 +107,12 @@ function send(kind: Kind): Promise<boolean> {
 /** A boundary's identity for the signal: session id + target index, or done. */
 const boundary = (s: Session | null) => (s ? `${s.id}:${s.status === 'done' ? 'done' : s.signaled}` : '');
 
-export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number }) {
+export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string }) {
   const now = Date.now(), id = crypto.randomUUID();
   const ratio = snapshot?.ratio ?? last.ratio ?? ratioOf(recipe);
   const cup = snapshot?.cup ?? brewCup(recipe, 'dose', recipe.dose, ratioOf(recipe), methods.find(m => m.id === recipe.method)?.absorption ?? 2).beverage;
   const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : {
-    ...begin(recipe, now, id), journal: journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id)
+    ...begin(recipe, now, id), grinder: snapshot?.grinder, journal: journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id)
   })); // never two clocks
   brew.visible = true;
   if (!started) return false;

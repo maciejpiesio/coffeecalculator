@@ -157,7 +157,7 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
                         val entry = state.journal.firstOrNull { it.id == entryId } ?: journalSnapshot(
                             s.recipe, brewCup(s.recipe, Mode.DOSE, s.recipe.dose, s.recipe.ratio, method.absorption).beverage,
                             s.brewRatio ?: s.recipe.ratio, "session", s.brewedAt ?: legacyStart, entryId)
-                        JournalForm(state, entry, sessionEnd = true) { TimerState.end(); onDone() }
+                        JournalForm(state, entry, sessionEnd = true, grinderId = s.brewGrinder ?: state.recipeGrinder) { TimerState.end(); onDone() }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

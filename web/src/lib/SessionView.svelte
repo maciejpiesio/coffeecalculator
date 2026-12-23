@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { methodById, type Step } from './data';
+  import { grinders, methodById, type Step } from './data';
   import { settings } from './settings.svelte';
   import { tr } from './i18n';
   import { fmtClock, fmtMass, fmtTemp } from './units';
@@ -110,7 +110,7 @@
       <p class="t-label muted">{tr(L, 'totalTime')}</p>
       <p class="t-clock">{fmtClock(activeMs(s, brew.now))}</p>
       {#if settings.journal && journalEntry}
-        {#key journalEntry.id}<JournalForm entry={journalEntry} finish onclose={done} onsaved={done} />{/key}
+        {#key journalEntry.id}<JournalForm entry={journalEntry} grinder={grinders.find(g => g.id === s.grinder)} finish onclose={done} onsaved={done} />{/key}
       {/if}
     </div>
     <div class="actions">
