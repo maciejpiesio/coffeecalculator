@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.11.0",
+    "date": "2026-12-23",
+    "items": [
+      { "en": "Journal entries record the grind you used: type it, or tap one of the suggested settings from the recipe's range for your grinder.", "pl": "Wpisy w dzienniku zapisują użyte mielenie: wpisz je albo wybierz jedno z podpowiadanych ustawień z zakresu przepisu dla Twojego młynka." },
+      { "en": "Grinders have their own page in Settings.", "pl": "Młynki mają własną stronę w Ustawieniach." }
+    ]
+  },
+  {
     "version": "1.10.0",
     "date": "2026-12-23",
     "items": [
