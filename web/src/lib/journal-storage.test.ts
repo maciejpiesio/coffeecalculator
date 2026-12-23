@@ -36,8 +36,8 @@ describe('journal storage', () => {
     const a = await open(), b = await open(), e = entry();
     await Promise.all([saveJournal(a, e, { note: 'first' }), saveJournal(b, e, { note: 'second' })]);
     expect(await listJournal(a)).toEqual([{ ...e, note: 'second' }]);
-    await saveJournal(b, { ...e, dose: 99, recipeName: { pl: 'Changed', en: 'Changed' } }, { rating: 5 });
-    expect((await listJournal(a))[0]).toEqual({ ...e, rating: 5 });
+    await saveJournal(b, { ...e, dose: 99, recipeName: { pl: 'Changed', en: 'Changed' } }, { rating: 5, grind: '23 clicks' });
+    expect((await listJournal(a))[0]).toEqual({ ...e, rating: 5, grind: '23 clicks' });
     await deleteJournal(a, e.id);
     expect(await saveJournal(b, e, { note: 'stale' })).toBe(false);
     expect(await importJournal(b, [e])).toEqual({ added: 0, rejected: 0 });

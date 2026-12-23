@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import grindVectors from '../../../shared/test-vectors/journal-grind.json';
 import vectors from '../../../shared/test-vectors/journal.json';
-import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry } from './journal';
+import { grindSuggestions, journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry } from './journal';
 import { recipes } from './data';
 
 describe('shared journal vectors', () => {
@@ -33,5 +34,20 @@ describe('shared journal vectors', () => {
     expect(e.ratio).toBe(16.666666666666668);
     expect(e.recipeName.en).not.toBe('Changed');
     expect(e.grindUm?.[0]).not.toBe(0);
+  });
+});
+
+describe('shared grind suggestion vectors', () => {
+  it.each(grindVectors.cases)('suggests $expected for $grindUm', v => {
+    const values = grindSuggestions(v.grindUm as [number, number], v.umPerStep);
+    expect(values).toEqual(v.expected);
+    for (const lang of ['pl', 'en'] as const) expect(values.map(n => `${n} ${v.unit[lang]}`)).toEqual(v.text[lang]);
+  });
+  it('accepts optional grind text and preserves it on import', () => {
+    const entry = { ...vectors.valid[0].entry, grind: '23 clicks' };
+    expect(validEntry(entry)).toBe(true);
+    expect(validEntry({ ...entry, grind: null })).toBe(true);
+    expect(validEntry({ ...entry, grind: 23 })).toBe(false);
+    expect(mergeJournal([], [entry]).entries).toEqual([entry]);
   });
 });

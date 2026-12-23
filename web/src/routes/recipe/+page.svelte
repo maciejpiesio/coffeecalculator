@@ -99,7 +99,7 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage });
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);
@@ -226,7 +226,7 @@
     {#if settings.journal}
     <button disabled={!canStart} onclick={addJournal}>{tr(L, 'addJournal')}</button>
     {#if journalDraft}
-      {#key journalDraft.id}<JournalForm entry={journalDraft} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
+      {#key journalDraft.id}<JournalForm entry={journalDraft} {grinder} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
     {/if}
     {#if journalSaved}<p role="status" class="accent">{tr(L, 'journalSaved')}</p>{/if}
     {/if}

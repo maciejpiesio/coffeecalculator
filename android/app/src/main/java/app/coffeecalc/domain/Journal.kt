@@ -24,6 +24,7 @@ data class JournalEntry(
     val bean: String? = null,
     val rating: Int? = null,
     val note: String? = null,
+    val grind: String? = null,
 )
 
 fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 &&
@@ -44,7 +45,7 @@ fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
     val name = o.getValue("recipeName").jsonObject
     require(listOf("pl", "en").all { (name[it] as? JsonPrimitive)?.isString == true })
     for (k in listOf("cup", "tempC", "timeSec", "rating")) if (o[k] != null && o[k] != JsonNull) require(number(k))
-    for (k in listOf("bean", "note")) if (o[k] != null && o[k] != JsonNull) require(text(k))
+    for (k in listOf("bean", "note", "grind")) if (o[k] != null && o[k] != JsonNull) require(text(k))
     o["grindUm"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
         require(it is JsonPrimitive && !it.isString && it.doubleOrNull?.isFinite() == true)
     }
@@ -68,8 +69,16 @@ fun sortJournal(entries: List<JournalEntry>) = entries.sortedWith(compareByDesce
 fun upsertJournal(entries: List<JournalEntry>, entry: JournalEntry): List<JournalEntry> {
     require(validEntry(entry))
     val previous = entries.firstOrNull { it.id == entry.id }
-    val saved = previous?.copy(bean = entry.bean, rating = entry.rating, note = entry.note) ?: entry
+    val saved = previous?.copy(bean = entry.bean, rating = entry.rating, note = entry.note, grind = entry.grind) ?: entry
     return sortJournal(entries.filterNot { it.id == saved.id } + saved)
+}
+
+/** Same half-up rounding as grindSetting; at most five settings across the range. */
+fun grindSuggestions(grindUm: List<Double>, umPerStep: Double): List<Long> {
+    val lo = Math.round(grindUm[0] / umPerStep)
+    val hi = Math.round(grindUm[1] / umPerStep)
+    return if (hi - lo + 1 <= 5) (lo..hi).toList()
+    else (0..4).map { lo + Math.round(it * (hi - lo) / 4.0) }.distinct()
 }
 
 data class JournalMerge(val entries: List<JournalEntry>, val added: Int, val rejected: Int)

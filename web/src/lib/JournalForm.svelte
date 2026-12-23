@@ -1,12 +1,17 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { grinders, type Grinder } from '#lib/data.ts';
+  import { pickGrinder } from '#lib/gear.ts';
+  import { grindSuggestions } from '#lib/journal.ts';
   import type { JournalEntry } from '#lib/journal.ts';
   import { saveJournalEntry } from '#lib/swiss.svelte.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
-  let { entry, onclose, onsaved = () => {}, finish = false }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void; finish?: boolean } = $props();
+  let { entry, onclose, onsaved = () => {}, finish = false, grinder = grinders.find(g => g.id === pickGrinder(settings.grinders, settings.grinderDefault, settings.grinder)) }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void; finish?: boolean; grinder?: Grinder } = $props();
   const L = $derived(settings.lang);
   let bean = $state(untrack(() => entry.bean ?? ''));
+  let grind = $state(untrack(() => entry.grind ?? ''));
+  const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder.umPerStep).map(n => `${n} ${grinder.unit[L]}`) : []);
   let note = $state(untrack(() => entry.note ?? ''));
   let rating = $state<number | null>(untrack(() => entry.rating ?? null));
   let busy = $state(false), message = $state('');
@@ -14,7 +19,7 @@
     event.preventDefault();
     if (busy) return;
     busy = true;
-    const ok = await saveJournalEntry($state.snapshot(entry), { bean, rating, note });
+    const ok = await saveJournalEntry($state.snapshot(entry), { bean, grind: grind || null, rating, note });
     busy = false;
     if (ok) onsaved();
     else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
@@ -30,6 +35,12 @@
       {/each}
     </div>
     <label>{tr(L, 'bean')}<input bind:value={bean} /></label>
+    <label>{tr(L, 'grind')}<input bind:value={grind} /></label>
+    {#if suggestions.length}
+      <div class="suggestions">
+        {#each suggestions as text}<button type="button" onclick={() => grind = text}>{text}</button>{/each}
+      </div>
+    {/if}
     <label>{tr(L, 'journalNote')}<textarea rows="3" bind:value={note}></textarea></label>
     <div class="buttons">
       <button type="button" onclick={onclose}>{tr(L, finish ? 'skip' : 'close')}</button>
@@ -47,5 +58,7 @@
   .ratings .chosen { background: var(--button); color: var(--on-button); border-color: var(--button); }
   label { display: grid; gap: 8px; margin: 16px 0; font-weight: 600; }
   input, textarea { width: 100%; color: var(--fg); background: var(--bg); border: 1px solid var(--hair); border-radius: 0; padding: 12px; font: inherit; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .suggestions button { min-height: 48px; padding: 8px 12px; color: var(--fg); border: 1px solid var(--fg); border-radius: 0; }
   .buttons { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 </style>

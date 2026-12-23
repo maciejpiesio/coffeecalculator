@@ -34,7 +34,7 @@ export const boundaries = (r: Timed) => [...new Set([0, ...r.steps.map(s => s.at
 
 export type Status = 'running' | 'paused' | 'done';
 /** active = real running time before `anchor`; skip = plan time jumped over by "next" (never counted as brewing time). */
-export type Session = { journal?: JournalEntry; v: 1; id: string; recipe: Recipe; status: Status; active: number; skip: number; anchor: number | null; signaled: number };
+export type Session = { journal?: JournalEntry; grinder?: string; v: 1; id: string; recipe: Recipe; status: Status; active: number; skip: number; anchor: number | null; signaled: number };
 export type Signal = 'step' | 'end' | null;
 
 export const activeMs = (s: Session, now: number) =>

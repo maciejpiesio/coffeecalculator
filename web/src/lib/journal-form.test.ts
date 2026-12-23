@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import JournalForm from './JournalForm.svelte';
 import { settings } from './settings.svelte';
-import { recipes } from './data';
+import { grinders, recipes } from './data';
 import { journalSnapshot } from './journal';
 
-vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en' }, storageStatus: {} }));
+vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, storageStatus: {} }));
 vi.mock('#lib/swiss.svelte.ts', () => ({ saveJournalEntry: vi.fn() }));
 
 const entry = journalSnapshot(recipes[0], 16, 220, 'session', 123, 'journal-session');
@@ -28,4 +28,11 @@ describe('journal form actions', () => {
     expect(finished).not.toContain('autofocus');
     expect(finished.indexOf('class="ratings"')).toBeLessThan(finished.indexOf('<input'));
   });
+});
+
+it('shows the selected grinder suggestions and existing grind after the bean', () => {
+  const body = render(JournalForm, { props: { entry: { ...entry, grindUm: [600, 750], grind: 'custom grind' }, grinder: { ...grinders[0], umPerStep: 30, unit: { en: 'clicks', pl: 'klików' } }, onclose() {} } }).body;
+  expect(body).toContain('custom grind');
+  expect(body).toContain(settings.lang === 'en' ? '23 clicks' : '23 klików');
+  expect(body.indexOf('custom grind')).toBeGreaterThan(body.indexOf('<input'));
 });

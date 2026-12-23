@@ -1,13 +1,14 @@
 import type { Recipe, Text } from './data';
+import { grindSetting } from './brew';
 import schema from '../../../shared/schema/journal.schema.json';
 
 export type JournalEntry = {
   id: string; brewedAt: number; origin: 'session' | 'manual'; recipeId: string; recipeName: Text;
   method: string; dose: number; water: number; ratio: number;
   cup?: number | null; grindUm?: [number, number] | null; tempC?: number | null; timeSec?: number | null;
-  bean?: string | null; rating?: number | null; note?: string | null;
+  bean?: string | null; grind?: string | null; rating?: number | null; note?: string | null;
 };
-export type JournalNotes = Pick<JournalEntry, 'bean' | 'rating' | 'note'>;
+export type JournalNotes = Pick<JournalEntry, 'bean' | 'grind' | 'rating' | 'note'>;
 const keys = Object.keys(schema.properties);
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const id = (v: unknown) => typeof v === 'string' && v.length > 0;
@@ -21,7 +22,7 @@ export function validEntry(e: any): e is JournalEntry {
     (e.timeSec == null || Number.isInteger(e.timeSec) && e.timeSec >= 0) &&
     (e.grindUm == null || Array.isArray(e.grindUm) && e.grindUm.length === 2 && e.grindUm.every((n: unknown) => finite(n) && n >= 0)) &&
     (e.rating == null || [1, 2, 3, 4, 5].includes(e.rating)) &&
-    [e.bean, e.note].every(v => v == null || typeof v === 'string');
+    [e.bean, e.grind, e.note].every(v => v == null || typeof v === 'string');
 }
 /** Readers drop unknown fields, like recipe imports; writers keep the contract's shape. */
 export function normalizeEntry(value: unknown): unknown {
@@ -46,4 +47,10 @@ export function mergeJournal(existing: JournalEntry[], imported: unknown[]): { e
 export function journalSnapshot(recipe: Recipe, ratio: number, cup: number, origin: JournalEntry['origin'], brewedAt: number, id = 'journal-' + crypto.randomUUID()): JournalEntry {
   return { id, brewedAt, origin, recipeId: recipe.id, recipeName: { ...recipe.name }, method: recipe.method,
     dose: recipe.dose, water: recipe.water, cup, ratio, grindUm: [recipe.grindUm[0], recipe.grindUm[1]], tempC: recipe.tempC, timeSec: recipe.timeSec };
+}
+
+export function grindSuggestions(grindUm: [number, number], umPerStep: number): number[] {
+  const lo = grindSetting(grindUm[0], umPerStep), hi = grindSetting(grindUm[1], umPerStep);
+  const count = Math.min(5, hi - lo + 1);
+  return [...new Set(Array.from({ length: count }, (_, i) => lo + Math.round(i * (hi - lo) / Math.max(1, count - 1))))];
 }

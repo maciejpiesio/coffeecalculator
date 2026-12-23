@@ -1,0 +1,188 @@
+{
+ "$comment": "Grind suggestions for a journal entry. lo = round(grindUm[0] / umPerStep), hi = round(grindUm[1] / umPerStep), half-up (grindSetting). If hi - lo + 1 <= 5: every setting lo..hi. Else 5 values lo + round(i * (hi - lo) / 4), i = 0..4, repeats dropped. Button text = \"<n> <grinder unit in the UI language>\"; tapping a button replaces the grind field with that text.",
+ "cases": [
+  {
+   "grindUm": [
+    600,
+    750
+   ],
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "expected": [
+    20,
+    21,
+    23,
+    24,
+    25
+   ],
+   "text": {
+    "pl": [
+     "20 klików",
+     "21 klików",
+     "23 klików",
+     "24 klików",
+     "25 klików"
+    ],
+    "en": [
+     "20 clicks",
+     "21 clicks",
+     "23 clicks",
+     "24 clicks",
+     "25 clicks"
+    ]
+   }
+  },
+  {
+   "grindUm": [
+    500,
+    800
+   ],
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "expected": [
+    17,
+    20,
+    22,
+    25,
+    27
+   ],
+   "text": {
+    "pl": [
+     "17 klików",
+     "20 klików",
+     "22 klików",
+     "25 klików",
+     "27 klików"
+    ],
+    "en": [
+     "17 clicks",
+     "20 clicks",
+     "22 clicks",
+     "25 clicks",
+     "27 clicks"
+    ]
+   }
+  },
+  {
+   "grindUm": [
+    250,
+    350
+   ],
+   "umPerStep": 12.5,
+   "unit": {
+    "pl": "kroków",
+    "en": "steps"
+   },
+   "expected": [
+    20,
+    22,
+    24,
+    26,
+    28
+   ],
+   "text": {
+    "pl": [
+     "20 kroków",
+     "22 kroków",
+     "24 kroków",
+     "26 kroków",
+     "28 kroków"
+    ],
+    "en": [
+     "20 steps",
+     "22 steps",
+     "24 steps",
+     "26 steps",
+     "28 steps"
+    ]
+   }
+  },
+  {
+   "grindUm": [
+    700,
+    700
+   ],
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "expected": [
+    23
+   ],
+   "text": {
+    "pl": [
+     "23 klików"
+    ],
+    "en": [
+     "23 clicks"
+    ]
+   }
+  },
+  {
+   "grindUm": [
+    400,
+    1000
+   ],
+   "umPerStep": 20,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "expected": [
+    20,
+    28,
+    35,
+    43,
+    50
+   ],
+   "text": {
+    "pl": [
+     "20 klików",
+     "28 klików",
+     "35 klików",
+     "43 klików",
+     "50 klików"
+    ],
+    "en": [
+     "20 clicks",
+     "28 clicks",
+     "35 clicks",
+     "43 clicks",
+     "50 clicks"
+    ]
+   }
+  },
+  {
+   "grindUm": [
+    45,
+    75
+   ],
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "expected": [
+    2,
+    3
+   ],
+   "text": {
+    "pl": [
+     "2 klików",
+     "3 klików"
+    ],
+    "en": [
+     "2 clicks",
+     "3 clicks"
+    ]
+   }
+  }
+ ]
+}
