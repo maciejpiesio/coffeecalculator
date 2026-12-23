@@ -3,6 +3,7 @@ package app.coffeecalc.domain
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -67,7 +68,7 @@ fun planBrew(base: Recipe, mode: Mode, value: Double, ratio: Double, absorption:
 /** Called after recipe validation, before either store is changed. */
 fun importJournal(raw: String, existing: List<JournalEntry>): JournalMerge {
     val root = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrElse { throw FileError("invalid") }
-    val entries = root["journal"] ?: return JournalMerge(sortJournal(existing), 0, 0)
+    val entries = root["journal"]?.takeUnless { it is JsonNull } ?: return JournalMerge(sortJournal(existing), 0, 0)
     if (entries !is JsonArray) throw FileError("invalid")
     return mergeJournal(existing, entries)
 }

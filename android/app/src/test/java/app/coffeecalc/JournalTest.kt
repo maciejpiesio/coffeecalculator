@@ -56,6 +56,7 @@ class JournalTest {
         assertEquals(listOf(sample), importJournal(raw, emptyList()).entries)
         assertEquals(emptyList<Recipe>(), importRecipes(raw, emptyList(), emptyList()))
         assertEquals(listOf(sample), importJournal("""{"version":1,"recipes":[]}""", listOf(sample)).entries)
+        assertEquals(listOf(sample), importJournal("""{"version":1,"recipes":[],"journal":null}""", listOf(sample)).entries)
         val bad = """{"version":1,"recipes":[],"journal":[{},${json.encodeToString(sample)}]}"""
         assertEquals(1, importJournal(bad, emptyList()).rejected)
         assertEquals(listOf(sample), importJournal(bad, emptyList()).entries)
