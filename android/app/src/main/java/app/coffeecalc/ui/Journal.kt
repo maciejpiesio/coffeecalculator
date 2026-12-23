@@ -28,7 +28,7 @@ private fun journalDate(at: Long): String {
 
 /** Used by session, manual creation and editing; only these three fields can change. */
 @Composable
-fun JournalForm(state: AppState, entry: JournalEntry, onClose: () -> Unit) {
+fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = false, onClose: () -> Unit) {
     val c = LocalSwiss.current
     val fb = rememberFeedback()
     var bean by rememberSaveable(entry.id) { mutableStateOf(entry.bean.orEmpty()) }
@@ -62,8 +62,8 @@ fun JournalForm(state: AppState, entry: JournalEntry, onClose: () -> Unit) {
                     fb(FeedbackEvent.SAVE)
                     onClose()
                 } else failed = true
-            }) { Text(stringResource(R.string.journal_save)) }
-            TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = onClose) { Text(stringResource(R.string.close)) }
+            }) { Text(stringResource(if (sessionEnd) R.string.journal_save_finish else R.string.journal_save)) }
+            TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = onClose) { Text(stringResource(if (sessionEnd) R.string.skip else R.string.close)) }
         }
     }
 }
@@ -107,7 +107,7 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
         }
         if (expanded) {
             JournalParameters(state, entry)
-            JournalForm(state, entry, onClose)
+            JournalForm(state, entry, onClose = onClose)
             if (deleting) {
                 Text(stringResource(R.string.journal_delete_q), style = Swiss.body, color = c.ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

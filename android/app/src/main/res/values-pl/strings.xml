@@ -225,4 +225,5 @@
     <string name="grinder_for_recipes">Młynek w przepisach</string>
     <string name="grinder_last_used">Ostatnio używany</string>
     <string name="grinders_count">Młynki: %1$d</string>
+    <string name="journal_save_finish">Zapisz i zakończ</string>
 </resources>
