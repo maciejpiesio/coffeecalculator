@@ -162,7 +162,7 @@ export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: Journal
     const store = t.objectStore('journal');
     const cur = await req(store.get(entry.id)) as JournalRec | undefined;
     if (cur?.deleted) return false;
-    const next = { ...(cur?.entry ?? entry), bean: notes.bean, rating: notes.rating, note: notes.note };
+    const next = { ...(cur?.entry ?? entry), bean: notes.bean, grind: notes.grind, rating: notes.rating, note: notes.note };
     if (!validEntry(next)) return false;
     await req(store.put({ id: entry.id, rev: (cur?.rev ?? 0) + 1, deleted: false, entry: next } satisfies JournalRec));
     return true;

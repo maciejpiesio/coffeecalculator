@@ -226,7 +226,7 @@
     {#if settings.journal}
     <button disabled={!canStart} onclick={addJournal}>{tr(L, 'addJournal')}</button>
     {#if journalDraft}
-      {#key journalDraft.id}<JournalForm entry={journalDraft} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
+      {#key journalDraft.id}<JournalForm entry={journalDraft} {grinder} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
     {/if}
     {#if journalSaved}<p role="status" class="accent">{tr(L, 'journalSaved')}</p>{/if}
     {/if}

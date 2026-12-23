@@ -31,7 +31,7 @@
       <dt>{tr(L, 'waterIn')}</dt><dd>{fmtMass(entry.water, U)}</dd>
       <dt>{tr(L, 'beverage')}</dt><dd>{entry.cup == null ? '—' : fmtMass(entry.cup, U)}</dd>
       <dt>{tr(L, 'ratio')}</dt><dd>1:{fmt(entry.ratio, 3)}</dd>
-      <dt>{tr(L, 'grind')}</dt><dd>{entry.grindUm ? `${entry.grindUm[0]}–${entry.grindUm[1]} µm` : '—'}{#if entry.grindUm}<small class="muted"> · {grinder.name}: {grindSetting(entry.grindUm[0], grinder.umPerStep)}–{grindSetting(entry.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}</small>{/if}</dd>
+      <dt>{tr(L, 'grind')}</dt><dd>{#if entry.grind}<span>{entry.grind} · </span>{/if}{entry.grindUm ? `${entry.grindUm[0]}–${entry.grindUm[1]} µm` : '—'}{#if entry.grindUm}<small class="muted"> · {grinder.name}: {grindSetting(entry.grindUm[0], grinder.umPerStep)}–{grindSetting(entry.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}</small>{/if}</dd>
       <dt>{tr(L, 'temp')}</dt><dd>{entry.tempC == null ? '—' : fmtTemp(entry.tempC, U)}</dd>
       <dt>{tr(L, 'time')}</dt><dd>{entry.timeSec == null ? '—' : fmtTime(entry.timeSec)}</dd>
     </dl>
@@ -48,6 +48,7 @@
       <span class="t-caption muted">{date(e.brewedAt)}</span>
       <span class="t-row">{e.recipeName[L]}</span>
       {#if e.bean}<span>{e.bean}</span>{/if}
+      {#if e.grind}<span>{e.grind}</span>{/if}
       {#if e.rating != null}<span>{e.rating}/5</span>{/if}
       <span class="t-caption muted">{fmtMass(e.dose, U)} → {fmtMass(e.water, U)}</span>
       {#if e.note}<span class="note">{e.note.split(/\r?\n/)[0]}</span>{/if}
