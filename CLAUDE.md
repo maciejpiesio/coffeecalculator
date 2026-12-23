@@ -100,8 +100,9 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
   3. Add vectors.
 
 ### Journal
+- Journal and Water are optional modules, both on by default: web `settings.journal` / `settings.water`, Android prefs `module.journal` / `module.water` (Settings → General, Android onboarding page Features). Off hides the tab (web `/water` and `/journal` show a one-line notice) and, for the journal, the save actions; stored entries stay and export/import still carries them.
 - A journal entry (`shared/schema/journal.schema.json`, vectors `shared/test-vectors/journal.json`) is a snapshot of one brew: recipe id and name, method, dose, water, cup, exact ratio, grind range, temperature, time. Only `bean`, `rating` (1–5 or none) and `note` change afterwards; editing or deleting the recipe never changes an entry.
-- It is saved from the end of a brew session (origin `session`, id `journal-<session id>`, so saving twice updates one entry; brewedAt = session start) or from the recipe screen (origin `manual`, the current valid `planBrew`). The list is a section in the Mine tab, newest first.
+- It is saved from the end of a brew session (origin `session`, id `journal-<session id>`, so saving twice updates one entry; brewedAt = session start) or from the recipe screen (origin `manual`, the current valid `planBrew`). The list is its own Journal tab (web `/journal`), newest first.
 - Storage: web IndexedDB `dial` store `journal` (DB version 2, records with revision and tombstone); Android `filesDir/journal.json` (temp file + rename). The export file carries an optional `journal` array (recipe-file schema revision 2, document version 1); import keeps the existing entry on an id clash and skips invalid entries.
 
 ## Data content policy (important)
@@ -195,7 +196,7 @@ Other conventions:
 - The app compiles and the unit tests pass (21). It runs on the user's CPH2581 (Android 16) over wireless ADB; see the verification notes below.
 
 Structure (`app/src/main/java/app/coffeecalc/`):
-- `MainActivity.kt` holds `Dest` (sealed navigation keys: tabs, Search, AllMethods, Method, Recipe) and a saveable back stack (survives rotation). This follows the Navigation 3 model without the dependency. `ShortNavigationBar` has 4 tabs: Brew, Water, Mine, Settings; it hides on Recipe and while the session covers the app. `Launch` handles the widget (`recipe_id`) and notification (`open_session`) intents.
+- `MainActivity.kt` holds `Dest` (sealed navigation keys: tabs, Search, AllMethods, Method, Recipe) and a saveable back stack (survives rotation). This follows the Navigation 3 model without the dependency. `ShortNavigationBar` has up to 5 tabs: Brew, Water, Journal, Mine, Settings (Water and Journal only while their module is on); it hides on Recipe and while the session covers the app. A back stack that holds a turned-off module falls back to Brew. `Launch` handles the widget (`recipe_id`) and notification (`open_session`) intents.
 - `AppState.kt` is a singleton (`AppState.get(ctx)`):
   - It holds the catalog, settings and custom recipes, in SharedPreferences `cc`, exposed as Compose state.
   - `lastRecipeId` feeds the widget.
@@ -210,7 +211,7 @@ Structure (`app/src/main/java/app/coffeecalc/`):
   - `timer/TimerService.kt` is a foreground service of type `specialUse`, running only while the session runs. It posts an Android 16 **Live Update**: `Notification.ProgressStyle` with one segment per step, `setRequestPromotedOngoing(true)` and `setShortCriticalText`, plus a Pause action. Pausing stops the service and leaves a quiet notification (channel `timer_paused`); `onDestroy` never changes the session. Channels (1.7.3, `timer/TimerChannels.kt`): `timer_live` (LOW) while Dial is on screen and `timer_bg` (DEFAULT, silent) otherwise, picked per post by `timer/AppVisibility.kt`; the old HIGH `timer` channel is migrated (blocked stays blocked, lock-screen visibility kept) and deleted. Never post the running brew on a HIGH channel.
   - `ui/SessionScreen.kt` is the full-screen brew view on black (`CoffeeTheme(brew = true)`); keep-screen-on only while it is visible and running.
   - The Play Store needs a written justification for `specialUse`. The manifest property already contains one.
-- `ui/Onboarding.kt` is the first-run setup: a 5-page `HorizontalPager` (welcome, language + units + hardness, grinder, methods, done).
+- `ui/Onboarding.kt` is the first-run setup: a 6-page `HorizontalPager` (welcome, language + units + hardness, grinder, methods, features (Journal and Water modules), done).
   - It shows while the pref `onboarded` is false. The Settings button "Show introduction" opens it again.
   - `Root` in `MainActivity` keeps the flag in `rememberSaveable`, because a language change recreates the activity.
   - Its controls come from `ui/Prefs.kt`, which Settings uses too. Change a preference control there once.
@@ -238,7 +239,7 @@ Swiss Precision (design package `Dial-Swiss-Precision.zip`, decisions in `docs/s
 - Icons: method glyphs are `icon` paths in `methods.json` (stroke 1.6, round caps, M/L/H/V/Z only); UI icons are `res/drawable/ic_sp_*.xml` (Android) and `web/src/lib/Icon.svelte` (web), from the package's `assets/paths.json`. Filled star/brew are `ic_star_filled`, `ic_brew_filled`.
 - The dose dial and the timer dial are drawn (SVG / Canvas), never images. The dose dial takes only gestures that start on the ring, freezes its range while dragging, quantises from the gesture base and clamps at the ends; with a content width below 224 dp/px or very large text it becomes a linear editor (never because of screen height).
 
-Settings structure (both platforms): an index of pages, one 64 dp row each with the current values and a chevron; the controls are the same as before, grouped. Pages: General (language, units, hardness unit, grinder), Appearance (theme, palette, dynamic colour), Recipe list (`listFields` / pref `list.fields`: coffee, water, cup, ratio, time, grind; default coffee, water, ratio, time), Sound & vibration, Brew methods, Community recipes, Watch (Android), About (version, links, what's new, licences; web: Dial for Android). Web: `/settings?s=<id>` (unknown id: the index); Android: `Dest.SettingsPage(id)` in the saveable back stack. Add a new option to a page, not to the index.
+Settings structure (both platforms): an index of pages, one 64 dp row each with the current values and a chevron; the controls are the same as before, grouped. Pages: General (language, units, hardness unit, grinder, modules), Appearance (theme, palette, dynamic colour), Recipe list (`listFields` / pref `list.fields`: coffee, water, cup, ratio, time, grind; default coffee, water, ratio, time), Sound & vibration, Brew methods, Community recipes, Watch (Android), About (version, links, what's new, licences; web: Dial for Android). Web: `/settings?s=<id>` (unknown id: the index); Android: `Dest.SettingsPage(id)` in the saveable back stack. Add a new option to a page, not to the index.
 
 Appearance (Settings → Appearance, both platforms):
 - Theme: System / Light / Dark. Web stores `settings.theme` and sets `data-theme` on `<html>`, which pins `color-scheme`; every colour token in `app.css` is a `light-dark()` pair. Android stores pref `theme` (`ThemeMode`) and calls `UiModeManager.setApplicationNightMode`, so the splash, system bars and `isSystemInDarkTheme()` follow; the activity is recreated.

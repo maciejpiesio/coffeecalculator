@@ -7,7 +7,7 @@ import { DEFAULT_LIST_FIELDS, LIST_FIELDS, type ListField } from './listline';
 export type Theme = 'system' | 'light' | 'dark';
 export const palettes = ['swiss', 'gruvbox', 'solarized', 'catppuccin', 'rosepine', 'nord'] as const;
 export type Palette = (typeof palettes)[number];
-type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; theme: Theme; palette: Palette; listFields: ListField[] } & FeedbackPrefs;
+type Settings = { lang: Lang; units: Units; grinder: string; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; journal: boolean; water: boolean; theme: Theme; palette: Palette; listFields: ListField[] } & FeedbackPrefs;
 /** Sound and vibration: independent switches; an old profile without them takes these defaults. */
 export const FEEDBACK_KEYS = ['touchHaptics', 'uiSounds', 'dialClicks', 'brewSounds', 'brewVibration'] as const;
 const KEY = 'cc.settings';
@@ -35,7 +35,7 @@ function backup(key: string, raw: string) {
   try { localStorage.setItem(key + '.damaged.' + Date.now(), raw); }
   catch { blocked.add(key); }
 }
-const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [], community: false, theme: 'system', palette: 'swiss',
+const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', hardness: 'ppm', hidden: [], community: false, journal: true, water: true, theme: 'system', palette: 'swiss',
   touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true, listFields: [...DEFAULT_LIST_FIELDS] };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
@@ -44,6 +44,8 @@ const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   hardness: v => v === 'ppm' || v === 'dh' || v === 'gpg',
   hidden: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   community: v => typeof v === 'boolean',
+  journal: v => typeof v === 'boolean',
+  water: v => typeof v === 'boolean',
   theme: v => v === 'system' || v === 'light' || v === 'dark',
   palette: v => (palettes as readonly unknown[]).includes(v),
   touchHaptics: v => typeof v === 'boolean',

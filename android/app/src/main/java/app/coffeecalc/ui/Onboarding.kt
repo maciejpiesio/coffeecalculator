@@ -56,9 +56,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 
-private const val PAGES = 5
+private const val PAGES = 6
 
-/** First-run setup: welcome, language + units, grinder, methods, done. Also reachable from Settings. */
+/** First-run setup: welcome, language + units, grinder, methods, features, done. Also reachable from Settings. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Onboarding(state: AppState, onDone: () -> Unit) {
@@ -119,6 +119,10 @@ fun Onboarding(state: AppState, onDone: () -> Unit) {
                         Big(stringResource(R.string.ob_methods))
                         Hint(stringResource(R.string.ob_methods_body))
                         Section { MethodList(state) }
+                    }
+                    4 -> {
+                        Big(stringResource(R.string.ob_features))
+                        Section { ModuleChoices(state) }
                     }
                     else -> {
                         Big(stringResource(R.string.ob_done_title))

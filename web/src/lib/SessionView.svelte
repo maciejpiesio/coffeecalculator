@@ -110,7 +110,7 @@
       <div class="hr"></div>
       <p class="t-label muted">{tr(L, 'totalTime')}</p>
       <p class="t-clock">{fmtClock(activeMs(s, brew.now))}</p>
-      {#if journalEntry}
+      {#if settings.journal && journalEntry}
         <button onclick={() => journalOpen = true}>{tr(L, 'saveJournal')}</button>
         {#if journalOpen}
           {#key journalEntry.id}<JournalForm entry={journalEntry} onclose={() => journalOpen = false} onsaved={() => { journalOpen = false; journalSaved = true; }} />{/key}

@@ -213,11 +213,13 @@
   <section class="section foot rule">
     <h2>{tr(L, 'source')}</h2>
     <p>{#if base.verification}<span class="badge">{VERIFICATION[base.verification]?.[L] ?? base.verification}</span> {/if}{base.source.author}{base.source.author ? ' — ' : ''}{#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
+    {#if settings.journal}
     <button disabled={!canStart} onclick={addJournal}>{tr(L, 'addJournal')}</button>
     {#if journalDraft}
       {#key journalDraft.id}<JournalForm entry={journalDraft} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
     {/if}
     {#if journalSaved}<p role="status" class="accent">{tr(L, 'journalSaved')}</p>{/if}
+    {/if}
     <div class="save"><input class="name" placeholder={tr(L, 'name')} aria-label={tr(L, 'name')} bind:value={saveName} oninput={() => (saved = false)} /><button disabled={!canStart} onclick={saveMine}>{tr(L, 'saveMine')}</button></div>
     {#if saved}<p role="status" class="accent"><a href={resolve('/mine')}>{L === 'pl' ? 'Zapisano w Moje' : 'Saved to Mine'} →</a></p>{/if}
     {#if 'share' in navigator}<button onclick={share}>{L === 'pl' ? 'Udostępnij' : 'Share'}</button>{/if}

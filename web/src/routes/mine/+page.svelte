@@ -7,7 +7,6 @@
   import { fmt, fmtMass } from '#lib/units.ts';
   import { FileError, importRecipes, readRecipeFile, exportRecipes } from '#lib/recipes.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
-  import JournalList from '#lib/JournalList.svelte';
   import { journal, importRecipeEntries, swiss } from '#lib/swiss.svelte.ts';
   import RecipeRow from '#lib/RecipeRow.svelte';
   import { feedback } from '#lib/sensory.ts';
@@ -71,9 +70,6 @@
   <p class="empty">{tr(L, 'noMine')}</p>
 {/each}
 
-<div class="rule gap"></div>
-<h2 class="head">{tr(L, 'journal')}</h2>
-<JournalList />
 
 <style>
   .title { margin: 12px 0 16px; }

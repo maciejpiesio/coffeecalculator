@@ -22,7 +22,7 @@
   $effect(() => { void refreshCommunity(); });
 
   let { children } = $props();
-  const nav: [string, Key, IconName][] = [['/', 'brew', 'brew'], ['/water', 'water', 'water'], ['/mine', 'mine', 'mine'], ['/settings', 'settings', 'settings']];
+  const nav: [string, Key, IconName][] = [['/', 'brew', 'brew'], ['/water', 'water', 'water'], ['/journal', 'journal', 'journal'], ['/mine', 'mine', 'mine'], ['/settings', 'settings', 'settings']];
   $effect(() => { document.documentElement.lang = settings.lang; });
   // Appearance: data-theme pins color-scheme (light-dark() tokens in app.css), data-palette picks a base16 palette.
   $effect(() => {
@@ -56,7 +56,7 @@
     <header class="bar wrap">
       <a class="logo" href={resolve('/')}><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="26 26 56 56"><path d="M74.785,66.0 A24,24 0 1,1 54.0,30.0" fill="none" stroke="currentColor" stroke-width="8"/><path d="M54.0,30.0 A24,24 0 0,1 74.785,66.0" fill="none" stroke="var(--accent)" stroke-width="8"/><path d="M50,54 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0z" fill="currentColor"/></svg><span>Dial</span></a>
       <nav class="tabs" aria-label="Dial">
-        {#each nav as [href, key, icon]}
+        {#each nav.filter(([href]) => (href !== '/water' || settings.water) && (href !== '/journal' || settings.journal)) as [href, key, icon]}
           <a href={resolve(href as '/')} aria-current={current(href) ? 'page' : undefined}><Icon name={icon} filled={current(href) && icon === 'brew'} /><span>{tr(L, key)}</span></a>
         {/each}
       </nav>
@@ -90,7 +90,7 @@
   main.recipe { padding-bottom: 24px; }
   .alert { margin: 8px 0; color: var(--accent); font-weight: 600; }
   /* Phone: fixed bottom tabs, at least 72 px plus the bottom inset. */
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr);
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
     min-height: calc(var(--nav) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 2px solid var(--line); }
   .tabs a { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: var(--hit); font-size: 0.75rem; line-height: 1rem; font-weight: 700; }
   .tabs a[aria-current='page'] { color: var(--accent); }
