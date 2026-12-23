@@ -58,7 +58,7 @@
   const toggle = (id: string, shown: boolean) =>
     (settings.hidden = shown ? settings.hidden.filter((x) => x !== id) : [...settings.hidden, id]);
   // Settings index and sub-pages (?s=…): the same controls, grouped; Back returns to the index.
-  const SECTIONS = ['general', 'appearance', 'list', 'sound', 'methods', 'community', 'about'];
+  const SECTIONS = ['general', 'grinders', 'appearance', 'list', 'sound', 'methods', 'community', 'about'];
   const sec = $derived(SECTIONS.find((x) => x === page.url.searchParams.get('s')) ?? null); // unknown: the index
   const owned = $derived(ownedGrinders(settings.grinders));
   const myGrinders = $derived(grinders.filter(g => owned.includes(g.id)));
@@ -71,7 +71,8 @@
   }
   const fieldNames = $derived(LIST_FIELDS.filter((f) => settings.listFields.includes(f)).map((f) => tr(L, f === 'dose' ? 'coffee' : f)).join(', '));
   const pages = $derived([
-    { id: 'general', title: tr(L, 'general'), summary: [settings.lang === 'pl' ? 'Polski' : 'English', tr(L, settings.units), settings.hardness === 'dh' ? '°dH' : settings.hardness, gname, ...(['journal', 'water'] as const).filter(k => settings[k]).map(k => tr(L, k))].join(' · ') },
+    { id: 'general', title: tr(L, 'general'), summary: [settings.lang === 'pl' ? 'Polski' : 'English', tr(L, settings.units), settings.hardness === 'dh' ? '°dH' : settings.hardness, ...(['journal', 'water'] as const).filter(k => settings[k]).map(k => tr(L, k))].join(' · ') },
+    { id: 'grinders', title: tr(L, 'grinders'), summary: [gname, myGrinders.find(g => g.id === settings.grinderDefault)?.name ?? tr(L, 'lastUsed')].join(' · ') },
     { id: 'appearance', title: tr(L, 'appearance'), summary: [tr(L, settings.theme === 'system' ? 'themeSystem' : settings.theme === 'light' ? 'themeLight' : 'themeDark'), paletteName[settings.palette] ?? tr(L, 'paletteSwiss')].join(' · ') },
     { id: 'list', title: tr(L, 'recipeList'), summary: fieldNames || '—' },
     { id: 'sound', title: L === 'pl' ? 'Dźwięk i wibracje' : 'Sound & vibration', summary: feedbackRows.filter((r) => settings[r.key]).map((r) => r.label[L]).join(' · ') || tr(L, 'off') },
@@ -105,6 +106,18 @@
     <div class="seg"><button aria-pressed={settings.units === 'metric'} onclick={() => (settings.units = 'metric')}>{tr(L, 'metric')}</button><button aria-pressed={settings.units === 'imperial'} onclick={() => (settings.units = 'imperial')}>{tr(L, 'imperial')}</button></div></div>
   <div class="row hair"><span class="label">{tr(L, 'hardnessUnit')}</span>
     <div class="seg">{#each ['ppm', 'dh', 'gpg'] as const as h}<button aria-pressed={settings.hardness === h} onclick={() => (settings.hardness = h)}>{h === 'dh' ? '°dH' : h}</button>{/each}</div></div>
+</section>
+<section class="rule">
+  <h2>{tr(L, 'modules')}</h2>
+  {#each ['journal', 'water'] as const as module}
+    <label class="m hair">
+      <span></span><span>{tr(L, module === 'journal' ? 'journalModule' : 'waterModule')}</span>
+      <input type="checkbox" bind:checked={settings[module]} />
+    </label>
+  {/each}
+</section>
+{:else if sec === 'grinders'}
+<section class="rule">
   <h2>{tr(L, 'myGrinders')}</h2>
   {#each grinders as g (g.id)}
     <label class="m hair">
@@ -119,15 +132,6 @@
       <option value="">{tr(L, 'lastUsed')}</option>
       {#each myGrinders as g}<option value={g.id}>{g.name}</option>{/each}
     </select></div>
-</section>
-<section class="rule">
-  <h2>{tr(L, 'modules')}</h2>
-  {#each ['journal', 'water'] as const as module}
-    <label class="m hair">
-      <span></span><span>{tr(L, module === 'journal' ? 'journalModule' : 'waterModule')}</span>
-      <input type="checkbox" bind:checked={settings[module]} />
-    </label>
-  {/each}
 </section>
 {:else if sec === 'appearance'}
 <section class="rule">

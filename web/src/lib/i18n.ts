@@ -59,6 +59,7 @@ const dict = {
   myGrinders: { pl: 'Moje młynki', en: 'My grinders' },
   grinderForRecipes: { pl: 'Młynek w przepisach', en: 'Grinder for recipes' },
   lastUsed: { pl: 'Ostatnio używany', en: 'Last used' },
+  grinders: { pl: 'Młynki', en: 'Grinders' },
   grindersCount: { pl: 'Młynki:', en: 'Grinders:' },
   grinder: { pl: 'Młynek', en: 'Grinder' },
   theme: { pl: 'Motyw', en: 'Theme' },
