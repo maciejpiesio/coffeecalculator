@@ -1,0 +1,111 @@
+package app.coffeecalc
+
+import app.coffeecalc.domain.*
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class JournalTest {
+    private val vectors = json.parseToJsonElement(File("../../shared/test-vectors/journal.json").readText()).jsonObject
+    private fun entries(raw: JsonElement) = raw.jsonArray.map { requireNotNull(readJournalEntry(it)) }
+    private val sample get() = entries(vectors.getValue("sort").jsonObject.getValue("input")).first()
+
+    @Test fun validationVectors() {
+        for (case in vectors.getValue("valid").jsonArray) {
+            val c = case.jsonObject
+            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("valid").jsonPrimitive.boolean,
+                validEntry(c.getValue("entry")))
+        }
+    }
+    @Test fun sortingVectors() {
+        val c = vectors.getValue("sort").jsonObject
+        assertEquals(c.getValue("expected").jsonArray.map { it.jsonPrimitive.content }, sortJournal(entries(c.getValue("input"))).map { it.id })
+    }
+    @Test fun mergeVectors() {
+        val c = vectors.getValue("merge").jsonObject
+        val result = mergeJournal(entries(c.getValue("existing")), c.getValue("imported").jsonArray)
+        assertEquals(c.getValue("expected").jsonArray.map { it.jsonPrimitive.content }, result.entries.map { it.id })
+        assertEquals(c.getValue("rejected").jsonPrimitive.int, result.rejected)
+        assertEquals(1, result.added)
+        c.getValue("expectedNotes").jsonObject.forEach { (id, note) -> assertEquals(note.jsonPrimitive.content, result.entries.first { it.id == id }.note) }
+    }
+    @Test fun numbersAreFiniteAndJsonTypesAreStrict() {
+        assertFalse(validEntry(sample.copy(dose = Double.NaN)))
+        assertFalse(validEntry(sample.copy(cup = Double.POSITIVE_INFINITY)))
+        assertFalse(validEntry(sample.copy(grindUm = listOf(1.0, Double.NaN))))
+        val raw = json.encodeToJsonElement(sample).jsonObject
+        for ((key, value) in listOf("dose" to JsonPrimitive("15"), "bean" to JsonPrimitive(123), "rating" to JsonPrimitive(3.5))) {
+            assertFalse(key, validEntry(JsonObject(raw + (key to value))))
+        }
+    }
+    @Test fun savingASessionAgainUpdatesDetailsAndKeepsItsSnapshot() {
+        val first = sample.copy(id = "journal-session", note = "first")
+        val changed = first.copy(dose = 99.0, brewedAt = 999, recipeName = Txt("changed", "changed"), bean = "Kenya", rating = 5, note = "second")
+        val saved = upsertJournal(upsertJournal(emptyList(), first), changed)
+        assertEquals(listOf(first.copy(bean = "Kenya", rating = 5, note = "second")), saved)
+    }
+    @Test fun integralJsonNumbersMayHaveDecimalOrExponentNotation() {
+        val raw = json.encodeToJsonElement(sample).jsonObject
+        val decimal = JsonObject(raw + mapOf("brewedAt" to JsonPrimitive(100.0), "rating" to JsonPrimitive(4.0), "timeSec" to JsonPrimitive(210.0)))
+        assertTrue(validEntry(decimal))
+    }
+    @Test fun exportRoundTripAndLegacyImport() {
+        val raw = json.encodeToString(RecipeFile(1, emptyList(), listOf(sample)))
+        assertEquals(listOf(sample), importJournal(raw, emptyList()).entries)
+        assertEquals(emptyList<Recipe>(), importRecipes(raw, emptyList(), emptyList()))
+        assertEquals(listOf(sample), importJournal("""{"version":1,"recipes":[]}""", listOf(sample)).entries)
+        val bad = """{"version":1,"recipes":[],"journal":[{},${json.encodeToString(sample)}]}"""
+        assertEquals(1, importJournal(bad, emptyList()).rejected)
+        assertEquals(listOf(sample), importJournal(bad, emptyList()).entries)
+    }
+    @Test fun snapshotKeepsPlanPrecisionAndSessionMetadataSurvivesRecovery() {
+        val catalog = Catalog(File("../../shared/data/methods.json").readText(), File("../../shared/data/grinders.json").readText(), File("../../shared/data/water.json").readText())
+        val recipe = catalog.brew.recipes.first()
+        val ratio = 16.666666666666668
+        val plan = planBrew(recipe, Mode.DOSE, 15.15, ratio, catalog.method(recipe.method).absorption, catalog.brew.methods)
+        assertTrue(plan.ok)
+        val snapshot = journalSnapshot(plan.recipe, plan.res.beverage, ratio, "manual", 123)
+        assertEquals(plan.res.dose, snapshot.dose, 0.0)
+        assertEquals(plan.res.water, snapshot.water, 0.0)
+        assertEquals(ratio, snapshot.ratio, 0.0)
+        val session = Session.begin(plan.recipe, 100, "session").copy(brewedAt = 123, brewRatio = ratio).pause(200).resume(300).finish(400)
+        val restored = json.decodeFromString<Session>(json.encodeToString(session))
+        assertEquals(123L, restored.brewedAt)
+        assertEquals(ratio, restored.brewRatio!!, 0.0)
+    }
+    @Test fun failedRenameKeepsTheDestinationAndCleansTheTemp() {
+        val dir = Files.createTempDirectory("journal-failure").toFile()
+        try {
+            val destination = File(dir, "journal.json").apply { mkdir() }
+            File(destination, "keep").writeText("original")
+            assertTrue(runCatching { JournalStore(destination).write(listOf(sample)) }.isFailure)
+            assertEquals("original", File(destination, "keep").readText())
+            assertFalse(File(dir, "journal.json.tmp").exists())
+        } finally { dir.deleteRecursively() }
+    }
+    @Test fun storageRepairsDamageOnceAndRejectsBadWrites() {
+        val dir = Files.createTempDirectory("journal-test").toFile()
+        try {
+            val file = File(dir, "journal.json")
+            val store = JournalStore(file)
+            store.write(listOf(sample))
+            val original = file.readText()
+            assertEquals(listOf(sample) to false, store.load())
+            assertTrue(runCatching { store.write(listOf(sample.copy(rating = 0))) }.isFailure)
+            assertEquals(original, file.readText())
+            file.writeText("""[${json.encodeToString(sample)},{}]""")
+            assertEquals(listOf(sample) to true, store.load())
+            val backup = dir.listFiles()!!.single { it.name.startsWith("journal.json.damaged.") }
+            val originalDamage = backup.readText()
+            assertEquals(listOf(sample) to false, store.load())
+            assertEquals(1, dir.listFiles()!!.count { it.name.startsWith("journal.json.damaged.") })
+            file.writeText("broken")
+            assertEquals(emptyList<JournalEntry>() to true, store.load())
+            assertEquals(originalDamage, backup.readText())
+            assertEquals(2, dir.listFiles()!!.count { it.name.startsWith("journal.json.damaged.") })
+            assertFalse(File(dir, "journal.json.tmp").exists())
+        } finally { dir.deleteRecursively() }
+    }
+}

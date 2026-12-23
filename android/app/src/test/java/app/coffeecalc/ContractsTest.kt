@@ -1,5 +1,6 @@
 package app.coffeecalc
 
+import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.Catalog
 import app.coffeecalc.domain.Concentrate
 import app.coffeecalc.domain.Descriptor
@@ -60,6 +61,7 @@ class ContractsTest {
         same("WaterRecipe", props(w.at("\$defs", "recipe")), fields(WaterRecipe.serializer()))
         same("WaterSource", props(w.at("\$defs", "recipe", "properties", "source")), fields(WaterSource.serializer()))
         same("Concentrate", props(w.at("\$defs", "concentrate")), fields(Concentrate.serializer()))
+        same("JournalEntry", props(schema("journal.schema.json")), fields(JournalEntry.serializer()))
         same("RecipeFile", props(schema("recipe-file.schema.json")), fields(RecipeFile.serializer()))
         val c = schema("config.schema.json")
         same("SwissPrefs", props(c), fields(SwissPrefs.serializer()))

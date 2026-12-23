@@ -57,9 +57,10 @@ object TimerState {
     }
 
     /** Validated, already scaled recipe. Returns false when another session is still active (never two clocks). */
-    fun start(recipe: Recipe): Boolean {
+    fun start(recipe: Recipe, ratio: Double = recipe.water / recipe.dose): Boolean {
+        if (!ratio.isFinite() || ratio <= 0) return false
         if (session?.status.let { it == Status.RUNNING || it == Status.PAUSED }) return false
-        set(Session.begin(recipe, clock(), UUID.randomUUID().toString()))
+        set(Session.begin(recipe, clock(), UUID.randomUUID().toString()).copy(brewedAt = System.currentTimeMillis(), brewRatio = ratio))
         recovered = false
         visible = true
         return true // the screen gives the one start signal; the first step needs none

@@ -198,4 +198,21 @@
     <string name="shown_count">Shown: %1$d</string>
     <string name="watch_summary">Install and updates</string>
     <string name="timer_channel_open">Brew timer while Dial is open</string>
+    <string name="journal">Journal</string>
+    <string name="journal_empty">No brews saved yet.</string>
+    <string name="journal_add">Add to journal</string>
+    <string name="journal_save_session">Save to journal</string>
+    <string name="journal_rating">Rating (optional)</string>
+    <string name="journal_rating_value">Rating %1$d of 5</string>
+    <string name="journal_bean">Coffee name (optional)</string>
+    <string name="journal_note">Note (optional)</string>
+    <string name="journal_save">Save entry</string>
+    <string name="journal_write_failed">Could not save changes. Try again.</string>
+    <string name="journal_brewed_at">Brewed at</string>
+    <string name="journal_method">Method</string>
+    <string name="journal_origin">Entry type</string>
+    <string name="journal_session">Brew session</string>
+    <string name="journal_manual">Manual entry</string>
+    <string name="journal_delete_q">Delete this journal entry?</string>
+    <string name="journal_imported">Imported. Journal entries added: %1$d; skipped as invalid: %2$d.</string>
 </resources>

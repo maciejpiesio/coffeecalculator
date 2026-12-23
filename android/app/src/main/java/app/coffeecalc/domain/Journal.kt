@@ -1,0 +1,124 @@
+package app.coffeecalc.domain
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.*
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+
+@Serializable
+data class JournalEntry(
+    val id: String,
+    val brewedAt: Long,
+    val origin: String,
+    val recipeId: String,
+    val recipeName: Txt,
+    val method: String,
+    val dose: Double,
+    val water: Double,
+    val ratio: Double,
+    val cup: Double? = null,
+    val grindUm: List<Double>? = null,
+    val tempC: Double? = null,
+    val timeSec: Int? = null,
+    val bean: String? = null,
+    val rating: Int? = null,
+    val note: String? = null,
+)
+
+fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 &&
+    e.origin in listOf("session", "manual") && e.recipeId.isNotEmpty() && e.method.isNotEmpty() &&
+    listOf(e.dose, e.water, e.ratio).all { it.isFinite() && it > 0 } &&
+    (e.cup == null || e.cup.isFinite() && e.cup >= 0) &&
+    (e.grindUm == null || e.grindUm.size == 2 && e.grindUm.all { it.isFinite() && it >= 0 }) &&
+    (e.tempC == null || e.tempC.isFinite()) && (e.timeSec == null || e.timeSec >= 0) &&
+    (e.rating == null || e.rating in 1..5)
+
+/** Check JSON types too: serialization otherwise accepts quoted numbers and numbers as strings. */
+fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
+    val o = raw.jsonObject
+    fun text(k: String) = (o[k] as? JsonPrimitive)?.isString == true
+    fun number(k: String) = (o[k] as? JsonPrimitive)?.let { !it.isString && it.doubleOrNull?.isFinite() == true } == true
+    require(listOf("id", "origin", "recipeId", "method").all(::text))
+    require(listOf("brewedAt", "dose", "water", "ratio").all(::number))
+    val name = o.getValue("recipeName").jsonObject
+    require(listOf("pl", "en").all { (name[it] as? JsonPrimitive)?.isString == true })
+    for (k in listOf("cup", "tempC", "timeSec", "rating")) if (o[k] != null && o[k] != JsonNull) require(number(k))
+    for (k in listOf("bean", "note")) if (o[k] != null && o[k] != JsonNull) require(text(k))
+    o["grindUm"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
+        require(it is JsonPrimitive && !it.isString && it.doubleOrNull?.isFinite() == true)
+    }
+    val normalized = o.toMutableMap()
+    for (key in listOf("brewedAt", "timeSec", "rating")) {
+        o[key]?.takeUnless { it == JsonNull }?.jsonPrimitive?.let { value ->
+            val integer = value.longOrNull ?: value.double.let { n ->
+                require(n % 1.0 == 0.0 && n >= 0 && n < Long.MAX_VALUE.toDouble())
+                n.toLong()
+            }
+            normalized[key] = JsonPrimitive(integer)
+        }
+    }
+    json.decodeFromJsonElement<JournalEntry>(JsonObject(normalized)).also { require(validEntry(it)) }
+}.getOrNull()
+
+fun validEntry(raw: JsonElement) = readJournalEntry(raw) != null
+fun sortJournal(entries: List<JournalEntry>) = entries.sortedWith(compareByDescending<JournalEntry> { it.brewedAt }.thenBy { it.id })
+
+/** Saving again edits only the tasting fields, never the brew snapshot. */
+fun upsertJournal(entries: List<JournalEntry>, entry: JournalEntry): List<JournalEntry> {
+    require(validEntry(entry))
+    val previous = entries.firstOrNull { it.id == entry.id }
+    val saved = previous?.copy(bean = entry.bean, rating = entry.rating, note = entry.note) ?: entry
+    return sortJournal(entries.filterNot { it.id == saved.id } + saved)
+}
+
+data class JournalMerge(val entries: List<JournalEntry>, val added: Int, val rejected: Int)
+
+fun mergeJournal(existing: List<JournalEntry>, imported: List<JsonElement>): JournalMerge {
+    val entries = existing.associateByTo(linkedMapOf()) { it.id }
+    var added = 0
+    var rejected = 0
+    for (raw in imported) {
+        val entry = readJournalEntry(raw)
+        if (entry == null) rejected++
+        else if (entry.id !in entries) { entries[entry.id] = entry; added++ }
+    }
+    return JournalMerge(sortJournal(entries.values.toList()), added, rejected)
+}
+
+fun journalSnapshot(recipe: Recipe, cup: Double, ratio: Double, origin: String, brewedAt: Long,
+    id: String = "journal-${UUID.randomUUID()}") = JournalEntry(
+    id, brewedAt, origin, recipe.id, recipe.name, recipe.method, recipe.dose, recipe.water, ratio,
+    cup, recipe.grindUm.map { it.toDouble() }, recipe.tempC, recipe.timeSec,
+)
+
+/** Temp file and rename keep the previous journal intact if a write fails. */
+class JournalStore(private val file: File) {
+    private val temp get() = File(file.parentFile, "${file.name}.tmp")
+    fun write(entries: List<JournalEntry>) {
+        require(entries.all(::validEntry))
+        try {
+            FileOutputStream(temp).use { out ->
+                out.write(json.encodeToString(sortJournal(entries)).toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+            check(temp.renameTo(file)) { "Journal rename failed" }
+        } finally { temp.delete() }
+    }
+
+    /** The cleaned file replaces damage only after its original bytes have been backed up. */
+    fun load(): Pair<List<JournalEntry>, Boolean> {
+        if (!file.exists()) return emptyList<JournalEntry>() to false
+        val raw = file.readText()
+        val parsed = runCatching { json.parseToJsonElement(raw).jsonArray }.getOrNull()
+        val merged = parsed?.let { mergeJournal(emptyList(), it) }
+        val clean = merged?.entries ?: emptyList()
+        val damaged = parsed == null || merged!!.rejected > 0 || clean.size != parsed.size
+        if (damaged) {
+            val backup = File.createTempFile("${file.name}.damaged.", ".json", file.parentFile)
+            file.copyTo(backup, overwrite = true)
+            write(clean)
+        }
+        return clean to damaged
+    }
+}

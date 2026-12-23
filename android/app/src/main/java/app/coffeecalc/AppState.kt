@@ -13,6 +13,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import app.coffeecalc.domain.Catalog
+import app.coffeecalc.domain.JournalEntry
+import app.coffeecalc.domain.JournalStore
+import app.coffeecalc.domain.sortJournal
+import app.coffeecalc.domain.upsertJournal
+import app.coffeecalc.domain.validEntry
 import app.coffeecalc.domain.Recipe
 import app.coffeecalc.domain.Units
 import app.coffeecalc.domain.WaterCalc
@@ -115,6 +120,44 @@ class AppState(private val context: Context) {
                 addAll(list)
             } catch (_: Exception) { backup(raw, null) }
         }
+    }
+
+    private val journalStore = JournalStore(java.io.File(context.filesDir, "journal.json"))
+    private var journalBlocked = false
+    val journal = mutableStateListOf<JournalEntry>().apply {
+        try {
+            val (entries, damaged) = journalStore.load()
+            addAll(entries)
+            if (damaged) storageError = true
+        } catch (_: Exception) { storageError = true; journalBlocked = true }
+    }
+    fun replaceJournal(entries: List<JournalEntry>): Boolean {
+        val ok = !journalBlocked && runCatching { journalStore.write(entries) }.isSuccess
+        if (ok) { journal.clear(); journal.addAll(sortJournal(entries)) } else storageError = true
+        return ok
+    }
+    fun saveJournal(entry: JournalEntry): Boolean {
+        if (!validEntry(entry)) return false
+        return replaceJournal(upsertJournal(journal.toList(), entry))
+    }
+    fun deleteJournal(id: String) = replaceJournal(journal.filterNot { it.id == id })
+
+    /** Roll back the journal if the recipe preferences cannot commit; publish state only after both writes. */
+    fun importData(recipes: List<Recipe>, entries: List<JournalEntry>): Boolean {
+        if (entries == journal.toList()) return replaceMine(recipes)
+        if (recipes == mine.toList()) return replaceJournal(entries)
+        if (blocked || journalBlocked) { storageError = true; return false }
+        val before = journal.toList()
+        if (!runCatching { journalStore.write(entries) }.isSuccess) { storageError = true; return false }
+        val ok = runCatching { prefs.edit().putString("mine", json.encodeToString(recipes)).commit() }.getOrDefault(false)
+        if (!ok) {
+            if (runCatching { journalStore.write(before) }.isFailure) journalBlocked = true
+            storageError = true
+            return false
+        }
+        mine.clear(); mine.addAll(recipes)
+        journal.clear(); journal.addAll(sortJournal(entries))
+        return true
     }
 
     fun updateUnits(v: Units) { if (saveSetting("units", v.name)) units = v }

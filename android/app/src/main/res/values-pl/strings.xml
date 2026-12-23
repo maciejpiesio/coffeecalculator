@@ -200,4 +200,21 @@
     <string name="shown_count">Widoczne: %1$d</string>
     <string name="watch_summary">Instalacja i aktualizacje</string>
     <string name="timer_channel_open">Timer parzenia przy otwartym Dial</string>
+    <string name="journal">Dziennik</string>
+    <string name="journal_empty">Brak zapisanych zaparzeń.</string>
+    <string name="journal_add">Dodaj do dziennika</string>
+    <string name="journal_save_session">Zapisz w dzienniku</string>
+    <string name="journal_rating">Ocena (opcjonalna)</string>
+    <string name="journal_rating_value">Ocena %1$d z 5</string>
+    <string name="journal_bean">Nazwa kawy (opcjonalna)</string>
+    <string name="journal_note">Notatka (opcjonalna)</string>
+    <string name="journal_save">Zapisz wpis</string>
+    <string name="journal_write_failed">Nie udało się zapisać zmian. Spróbuj ponownie.</string>
+    <string name="journal_brewed_at">Data zaparzenia</string>
+    <string name="journal_method">Metoda</string>
+    <string name="journal_origin">Rodzaj wpisu</string>
+    <string name="journal_session">Sesja parzenia</string>
+    <string name="journal_manual">Wpis ręczny</string>
+    <string name="journal_delete_q">Usunąć ten wpis z dziennika?</string>
+    <string name="journal_imported">Zaimportowano. Dodane wpisy dziennika: %1$d; pominięte nieprawidłowe: %2$d.</string>
 </resources>
