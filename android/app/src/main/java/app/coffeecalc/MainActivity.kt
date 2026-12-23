@@ -70,6 +70,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.coffeecalc.ui.BrewScreen
 import app.coffeecalc.ui.CoffeeTheme
+import app.coffeecalc.ui.JournalScreen
 import app.coffeecalc.ui.MineScreen
 import app.coffeecalc.ui.Onboarding
 import app.coffeecalc.ui.WhatsNewDialog
@@ -81,6 +82,7 @@ import app.coffeecalc.ui.WaterScreen
 /** Navigation keys. The back stack is a plain list (same model as Navigation 3). */
 sealed interface Dest {
     data object Brew : Dest
+    data object Journal : Dest
     data object Water : Dest
     data object Mine : Dest
     data object Settings : Dest
@@ -169,7 +171,11 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
     WhatsNewDialog(state)
     // Saveable: rotation and other configuration changes keep the screen the user is on.
     val stack = rememberSaveable(saver = DestSaver) { mutableStateListOf<Dest>(Dest.Brew) }
-    val top = stack.last()
+    val disabledModule = stack.any { !it.enabled(state.journalEnabled, state.waterEnabled) }
+    val top = if (disabledModule) Dest.Brew else stack.last()
+    LaunchedEffect(disabledModule) {
+        if (disabledModule) { stack.clear(); stack.add(Dest.Brew) }
+    }
     BackHandler(stack.size > 1) { stack.removeAt(stack.lastIndex) }
     fun open(d: Dest) = stack.add(d)
     fun tab(d: Dest) { stack.clear(); stack.add(d) }
@@ -185,9 +191,10 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
     val tabs = listOf(
         Triple(Dest.Brew, R.string.brew, R.drawable.ic_sp_brew),
         Triple(Dest.Water, R.string.water, R.drawable.ic_sp_water),
+        Triple(Dest.Journal, R.string.journal, R.drawable.ic_sp_journal),
         Triple(Dest.Mine, R.string.mine, R.drawable.ic_sp_mine),
         Triple(Dest.Settings, R.string.settings, R.drawable.ic_sp_settings),
-    )
+    ).filter { it.first.enabled(state.journalEnabled, state.waterEnabled) }
     val session = TimerState.visible && TimerState.session != null
     val c = LocalSwiss.current
     CompositionLocalProvider(LocalOpenSearch provides { if (stack.last() != Dest.Search) { if (stack.first() != Dest.Brew) tab(Dest.Brew); open(Dest.Search) } }) {
@@ -242,6 +249,7 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
                 Dest.Brew -> BrewScreen(state, home, onOpen = { id, restore -> open(Dest.Recipe(id, restore)) }, onMethod = { open(Dest.Method(it.id)) },
                     onAll = { open(Dest.AllMethods) }, onSettings = { tab(Dest.Settings) })
                 Dest.Water -> WaterScreen(state)
+                Dest.Journal -> JournalScreen(state)
                 Dest.Mine -> MineScreen(state, openRecipe) { tab(Dest.Brew); open(Dest.Search) }
                 Dest.Settings -> SettingsScreen(state, onOnboarding) { open(Dest.SettingsPage(it)) }
                 is Dest.SettingsPage -> SettingsPage(state, d.id, settingsLists.getOrPut(d.id) { LazyListState() }) { stack.removeAt(stack.lastIndex) }
@@ -272,11 +280,17 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
 
 private val DestSaver = listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Dest>, String>(
     save = { list -> list.map { d -> when (d) {
-        Dest.Brew -> "brew"; Dest.Water -> "water"; Dest.Mine -> "mine"; Dest.Settings -> "settings"; Dest.Search -> "search"; Dest.AllMethods -> "all"
+        Dest.Brew -> "brew"; Dest.Water -> "water"; Dest.Journal -> "journal"; Dest.Mine -> "mine"; Dest.Settings -> "settings"; Dest.Search -> "search"; Dest.AllMethods -> "all"
         is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Recipe -> "r:${if (d.restore) 1 else 0}:${d.id}"
     } } },
     restore = { saved -> mutableStateListOf<Dest>().apply { saved.forEach { k -> add(when {
-        k == "water" -> Dest.Water; k == "mine" -> Dest.Mine; k == "settings" -> Dest.Settings; k == "search" -> Dest.Search; k == "all" -> Dest.AllMethods
+        k == "water" -> Dest.Water; k == "journal" -> Dest.Journal; k == "mine" -> Dest.Mine; k == "settings" -> Dest.Settings; k == "search" -> Dest.Search; k == "all" -> Dest.AllMethods
         k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("s:") -> Dest.SettingsPage(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew
     }) } } },
 )
+
+internal fun Dest.enabled(journal: Boolean, water: Boolean): Boolean = when (this) {
+    Dest.Journal -> journal
+    Dest.Water -> water
+    else -> true
+}

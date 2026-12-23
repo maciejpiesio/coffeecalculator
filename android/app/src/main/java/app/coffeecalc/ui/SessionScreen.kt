@@ -153,10 +153,10 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
                     Rule(Modifier.padding(top = 12.dp))
                     Label(stringResource(R.string.total_time), color = c.secondary)
                     Text(fmtClock(s.activeMs(now)), style = Swiss.clock, color = c.ink)
-                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { journalOpen = !journalOpen }) {
+                    if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { journalOpen = !journalOpen }) {
                         Text(stringResource(R.string.journal_save_session))
                     }
-                    if (journalOpen) {
+                    if (state.journalEnabled && journalOpen) {
                         val entryId = "journal-${s.id}"
                         val entry = state.journal.firstOrNull { it.id == entryId } ?: journalSnapshot(
                             s.recipe, brewCup(s.recipe, Mode.DOSE, s.recipe.dose, s.recipe.ratio, method.absorption).beverage,

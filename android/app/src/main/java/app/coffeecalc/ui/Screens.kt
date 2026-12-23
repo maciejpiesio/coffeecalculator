@@ -318,7 +318,6 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     val l = lang()
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var expandedJournal by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     // File IO runs off the main thread; the loading indicator shows while it works.
     val fb = rememberFeedback()
@@ -389,10 +388,19 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
                     TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { state.removeMine(r) }) { Text(stringResource(R.string.delete)) }
                 }
             }
-            item {
-                Rule(Modifier.padding(top = 24.dp))
-                Label(stringResource(R.string.journal), Modifier.padding(top = 12.dp, bottom = 8.dp))
-            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+}
+
+@Composable
+fun JournalScreen(state: AppState) {
+    val c = LocalSwiss.current
+    var expandedJournal by rememberSaveable { mutableStateOf<String?>(null) }
+    TabScaffold { mod ->
+        LazyColumn(mod) {
+            item { ResumeRow() }
+            item { ScreenTitle(stringResource(R.string.journal)) }
             if (state.journal.isEmpty()) item { Text(stringResource(R.string.journal_empty), style = Swiss.body, color = c.secondary) }
             items(state.journal.toList(), key = { "journal-${it.id}" }) { entry ->
                 JournalRow(state, entry, expandedJournal == entry.id,
@@ -443,7 +451,8 @@ private fun settingsPages(state: AppState, l: String): List<Triple<String, Strin
     val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }?.name.orEmpty()
     return listOf(
         Triple("general", stringResource(R.string.general), listOf(if (l == "pl") "Polski" else "English", stringResource(if (state.units == Units.METRIC) R.string.metric else R.string.imperial),
-            if (state.hardness == Hardness.DH) "°dH" else state.hardness.name.lowercase(), grinder).joinToString(" · ")),
+            if (state.hardness == Hardness.DH) "°dH" else state.hardness.name.lowercase(), grinder,
+            listOfNotNull(stringResource(R.string.journal).takeIf { state.journalEnabled }, stringResource(R.string.water).takeIf { state.waterEnabled }).joinToString(", ").ifEmpty { off }).joinToString(" · ")),
         Triple("appearance", stringResource(R.string.appearance), "$theme · $palette"),
         Triple("list", stringResource(R.string.recipe_list), fields.joinToString(", ").ifEmpty { "—" }),
         Triple("sound", stringResource(R.string.sound_vibration), sound.joinToString(" · ").ifEmpty { off }),
@@ -471,6 +480,7 @@ fun SettingsPage(state: AppState, id: String, list: LazyListState, onBack: () ->
                         Section(stringResource(R.string.units)) { UnitsChoice(state) }
                         Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
                         Section(stringResource(R.string.grinder)) { GrinderList(state) }
+                        Section(stringResource(R.string.modules)) { ModuleChoices(state) }
                     }
                     "appearance" -> Section(rule = false) {
                         ThemeChoice(state)

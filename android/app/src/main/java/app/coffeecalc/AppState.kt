@@ -77,6 +77,17 @@ class AppState(private val context: Context) {
     /** Colour palette id from [app.coffeecalc.ui.Palettes]; "swiss" is the default. */
     var palette by mutableStateOf(setting("palette", "swiss") { prefs.getString("palette", "swiss")!!.also { require(it in app.coffeecalc.ui.Palettes) } })
         private set
+    var journalEnabled by mutableStateOf(setting("module.journal", true) { prefs.getBoolean("module.journal", true) })
+        private set
+    var waterEnabled by mutableStateOf(setting("module.water", true) { prefs.getBoolean("module.water", true) })
+        private set
+    fun updateJournalEnabled(v: Boolean) {
+        if (!blocked && runCatching { prefs.edit().putBoolean("module.journal", v).commit() }.getOrDefault(false)) journalEnabled = v else storageError = true
+    }
+    fun updateWaterEnabled(v: Boolean) {
+        if (!blocked && runCatching { prefs.edit().putBoolean("module.water", v).commit() }.getOrDefault(false)) waterEnabled = v else storageError = true
+    }
+
     var dynamicColor by mutableStateOf(setting("dynamic", false) { prefs.getBoolean("dynamic", false) })
         private set
     /** Method ids the user hid from the Brew list. Unknown ids (removed methods) are dropped. */
