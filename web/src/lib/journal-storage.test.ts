@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { IDBFactory } from 'fake-indexeddb';
-import { DB, DB_VERSION, deleteJournal, getSession, importJournal, listJournal, listRecipes, migrate, openDb, saveJournal } from './db';
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
+import { DB, DB_VERSION, addRecipe, deleteRecipe, deleteJournal, getSession, importRecipeFile, importJournal, listJournal, listRecipes, migrate, openDb, saveJournal } from './db';
 import { recipes } from './data';
 import { begin } from './session';
 import { journalSnapshot } from './journal';
@@ -54,6 +54,45 @@ describe('journal storage', () => {
     expect((await listJournal(b)).find(x => x.id === e.id)?.note).toBe('mine');
     expect(await saveJournal(a, entry('journal-invalid'), { rating: 0 })).toBe(false);
     expect((await listJournal(a)).length).toBe(2);
+  });
+  it('rolls back both sections when a journal write fails', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = await open();
+    const put = IDBObjectStore.prototype.put;
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+      if (this.name === 'journal') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      return put.apply(this, args);
+    });
+    try {
+      await expect(importRecipeFile(db, [recipes[0]], [entry()])).rejects.toThrow('Quota exceeded');
+    } finally { spy.mockRestore(); }
+    expect(await listRecipes(db)).toEqual([]);
+    expect(await listJournal(db)).toEqual([]);
+  });
+  it('commits both sections, counts invalid entries and preserves tombstones', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = await open();
+    await deleteJournal(db, 'deleted');
+    expect(await importRecipeFile(db, [recipes[0]], [entry(), entry('deleted'), {}])).toEqual({ added: 1, rejected: 1 });
+    expect(await listRecipes(db)).toEqual([recipes[0]]);
+    expect(await listJournal(db)).toEqual([entry()]);
+    expect(await importRecipeFile(db, [recipes[0]], [entry()])).toEqual({ added: 0, rejected: 0 });
+  });
+  it('keeps recipe tombstones and copies conflicts under fresh ids', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = await open();
+    const deleted = { ...recipes[0], id: 'mine-deleted' };
+    await deleteRecipe(db, deleted.id);
+    await addRecipe(db, recipes[0]);
+    const conflict = { ...recipes[0], dose: recipes[0].dose + 1 };
+    await importRecipeFile(db, [deleted, conflict], []);
+    const stored = await listRecipes(db);
+    expect(stored).toHaveLength(3);
+    expect(stored).toContainEqual(recipes[0]);
+    expect(stored.some(r => r.id === deleted.id)).toBe(false);
+    expect(stored.filter(r => r.id !== recipes[0].id).every(r => r.id.startsWith('mine-'))).toBe(true);
+    expect(stored.find(r => r.id !== recipes[0].id && r.dose === conflict.dose)).toBeDefined();
+    expect(await addRecipe(db, deleted)).toBe('deleted');
   });
   it('asks a client that encounters a newer schema to reload', async () => {
     const factory = new IDBFactory(); vi.stubGlobal('indexedDB', factory);

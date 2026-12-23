@@ -2,13 +2,13 @@
   import { resolve } from '$app/paths';
   import { methodById, recipes } from '#lib/data.ts';
   import { ratioOf } from '#lib/brew.ts';
-  import { settings, mine, addMine, removeMine, storageStatus } from '#lib/settings.svelte.ts';
+  import { settings, mine, removeMine, storageStatus } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass } from '#lib/units.ts';
   import { FileError, importRecipes, readRecipeFile, exportRecipes } from '#lib/recipes.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
   import JournalList from '#lib/JournalList.svelte';
-  import { journal, importJournalEntries, swiss } from '#lib/swiss.svelte.ts';
+  import { journal, importRecipeEntries, swiss } from '#lib/swiss.svelte.ts';
   import RecipeRow from '#lib/RecipeRow.svelte';
   import { feedback } from '#lib/sensory.ts';
   import Icon from '#lib/Icon.svelte';
@@ -21,8 +21,8 @@
       const raw = await file.text();
       const fileData = readRecipeFile(raw);
       const added = importRecipes(raw, mine.list).slice(mine.list.length);
-      const ok = await addMine(...added);
-      const result = ok || storageStatus.temporary ? await importJournalEntries(fileData.journal ?? []) : null;
+      const result = await importRecipeEntries(added, fileData.journal ?? []);
+      const ok = result !== null;
       if (ok && result) message = `${L === 'pl' ? 'Zaimportowano' : 'Imported'} · ${tr(L, 'journalAdded')}: ${result.added} · ${tr(L, 'journalRejected')}: ${result.rejected}`;
       else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
       if (added.length || (result?.added ?? 0) > 0) feedback(ok && result ? 'save' : 'reject', 'user', !!(ok && result) || !storageStatus.temporary);

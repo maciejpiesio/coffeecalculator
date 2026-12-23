@@ -3,9 +3,9 @@
 import { methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
 import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
-import { listJournal, saveJournal, deleteJournal, importJournal } from './db';
+import { listJournal, saveJournal, deleteJournal, importRecipeFile } from './db';
 import { validRecipe } from './recipes';
-import { app, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
+import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
 import { claimClock, getSession, migrate, openDb, releaseClock, updateSession, type SessionRec } from './db';
 import { applyCommand, command, type Kind } from './commands';
 import { begin, next as nextStep, tick, validSession, type Session, type Signal } from './session';
@@ -286,15 +286,17 @@ export async function removeJournalEntry(id: string): Promise<boolean> {
   try { await deleteJournal(db, id); await refreshJournal(); notify('journal'); return true; }
   catch { storageStatus.failed = true; return false; }
 }
-export async function importJournalEntries(imported: unknown[]): Promise<{ added: number; rejected: number } | null> {
+export async function importRecipeEntries(recipes: Recipe[], imported: unknown[]): Promise<{ added: number; rejected: number } | null> {
   if (storageStatus.reload) return null;
   if (!db) {
+    await addMine(...recipes);
     const result = mergeJournal(journal.list, imported); journal.list = result.entries;
     return null;
   }
   try {
-    const result = await importJournal(db, imported);
-    await refreshJournal(); notify('journal');
+    const result = await importRecipeFile(db, recipes, imported);
+    await refreshMine(); await refreshJournal();
+    notify('recipes'); notify('journal');
     return result;
   } catch { storageStatus.failed = true; return null; }
 }

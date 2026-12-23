@@ -88,14 +88,14 @@ export type Write = 'added' | 'same' | 'deleted' | 'conflict';
  * different content under an existing id is a conflict and changes nothing (the caller keeps both under a new id).
  */
 export function addRecipe(db: IDBDatabase, r: Recipe): Promise<Write> {
-  return tx(db, ['recipes'], 'readwrite', async (t) => {
-    const store = t.objectStore('recipes');
-    const cur = (await req(store.get(r.id))) as RecipeRec | undefined;
-    if (cur?.deleted) return 'deleted';
-    if (cur) return JSON.stringify(cur.recipe) === JSON.stringify(r) ? 'same' : 'conflict';
-    await req(store.put({ id: r.id, rev: 1, deleted: false, recipe: r } satisfies RecipeRec));
-    return 'added';
-  });
+  return tx(db, ['recipes'], 'readwrite', t => addRecipeIn(t.objectStore('recipes'), r));
+}
+async function addRecipeIn(store: IDBObjectStore, r: Recipe): Promise<Write> {
+  const cur = (await req(store.get(r.id))) as RecipeRec | undefined;
+  if (cur?.deleted) return 'deleted';
+  if (cur) return JSON.stringify(cur.recipe) === JSON.stringify(r) ? 'same' : 'conflict';
+  await req(store.put({ id: r.id, rev: 1, deleted: false, recipe: r } satisfies RecipeRec));
+  return 'added';
 }
 
 export function deleteRecipe(db: IDBDatabase, id: string): Promise<void> {
@@ -176,16 +176,27 @@ export function deleteJournal(db: IDBDatabase, id: string): Promise<void> {
   });
 }
 export function importJournal(db: IDBDatabase, imported: unknown[]): Promise<{ added: number; rejected: number }> {
-  return tx(db, ['journal'], 'readwrite', async t => {
-    const store = t.objectStore('journal');
-    const all = await req(store.getAll()) as JournalRec[];
-    const result = mergeJournal([], imported);
-    let added = 0;
-    for (const entry of result.entries) {
-      if (all.some(r => r.id === entry.id)) continue;
-      await req(store.put({ id: entry.id, rev: 1, deleted: false, entry } satisfies JournalRec));
-      added++;
+  return tx(db, ['journal'], 'readwrite', t => importJournalIn(t.objectStore('journal'), imported));
+}
+async function importJournalIn(store: IDBObjectStore, imported: unknown[]): Promise<{ added: number; rejected: number }> {
+  const all = await req(store.getAll()) as JournalRec[];
+  const result = mergeJournal([], imported);
+  let added = 0;
+  for (const entry of result.entries) {
+    if (all.some(r => r.id === entry.id)) continue;
+    await req(store.put({ id: entry.id, rev: 1, deleted: false, entry } satisfies JournalRec));
+    added++;
+  }
+  return { added, rejected: result.rejected };
+}
+/** Both file sections commit together; a failed write leaves neither section changed. */
+export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[]): Promise<{ added: number; rejected: number }> {
+  return tx(db, ['recipes', 'journal'], 'readwrite', async t => {
+    const store = t.objectStore('recipes');
+    for (const r of recipes) {
+      const w = await addRecipeIn(store, r);
+      if (w === 'conflict' || w === 'deleted') await addRecipeIn(store, { ...r, id: 'mine-' + crypto.randomUUID() });
     }
-    return { added, rejected: result.rejected };
+    return importJournalIn(t.objectStore('journal'), imported);
   });
 }
