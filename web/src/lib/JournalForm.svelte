@@ -4,7 +4,7 @@
   import { saveJournalEntry } from '#lib/swiss.svelte.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
-  let { entry, onclose, onsaved = () => {} }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void } = $props();
+  let { entry, onclose, onsaved = () => {}, finish = false }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void; finish?: boolean } = $props();
   const L = $derived(settings.lang);
   let bean = $state(untrack(() => entry.bean ?? ''));
   let note = $state(untrack(() => entry.note ?? ''));
@@ -32,8 +32,8 @@
     <label>{tr(L, 'bean')}<input bind:value={bean} /></label>
     <label>{tr(L, 'journalNote')}<textarea rows="3" bind:value={note}></textarea></label>
     <div class="buttons">
-      <button type="button" onclick={onclose}>{tr(L, 'close')}</button>
-      <button type="submit" class="primary">{tr(L, 'saveJournal')}</button>
+      <button type="button" onclick={onclose}>{tr(L, finish ? 'skip' : 'close')}</button>
+      <button type="submit" class="primary">{tr(L, finish ? 'saveAndFinish' : 'saveJournal')}</button>
     </div>
   </fieldset>
   {#if message}<p role="status">{message}</p>{/if}

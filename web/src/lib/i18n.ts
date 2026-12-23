@@ -6,6 +6,8 @@ const dict = {
   waterModule: { pl: 'Kalkulator wody', en: 'Water calculator' },
   moduleOff: { pl: 'Ten moduł jest wyłączony.', en: 'This module is off.' },
   journal: { pl: 'Dziennik', en: 'Journal' },
+  saveAndFinish: { pl: 'Zapisz i zakończ', en: 'Save and finish' },
+  skip: { pl: 'Pomiń', en: 'Skip' },
   saveJournal: { pl: 'Zapisz w dzienniku', en: 'Save to journal' },
   addJournal: { pl: 'Dodaj do dziennika', en: 'Add to journal' },
   noJournal: { pl: 'Brak wpisów w dzienniku.', en: 'No journal entries yet.' },
