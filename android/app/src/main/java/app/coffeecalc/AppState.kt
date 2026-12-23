@@ -186,7 +186,10 @@ class AppState(private val context: Context) {
     fun updateGrinder(v: String) { if (v in grinders && saveSetting("grinder", v)) grinder = v }
     fun updateGrinders(ids: List<String>) {
         val clean = ownedGrinders(catalog.grind.grinders, ids)
-        if (saveSetting("grinders", clean.joinToString(","))) grinders = clean
+        if (!saveSetting("grinders", clean.joinToString(","))) return
+        grinders = clean
+        // A removed default falls back to Last used for good, so re-adding the grinder never revives it.
+        if (grinderDefault != null && grinderDefault !in clean && saveSetting("grinder.default", "")) grinderDefault = null
     }
     fun updateGrinderDefault(v: String?) {
         if ((v == null || v in grinders) && saveSetting("grinder.default", v.orEmpty())) {
