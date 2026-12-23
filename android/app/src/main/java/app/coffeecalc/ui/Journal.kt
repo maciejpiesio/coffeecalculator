@@ -26,12 +26,15 @@ private fun journalDate(at: Long): String {
     return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale).format(Date(at))
 }
 
-/** Used by session, manual creation and editing; only these three fields can change. */
+/** Used by session, manual creation and editing; only annotations can change. */
 @Composable
-fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = false, onClose: () -> Unit) {
+fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = false, grinderId: String = state.recipeGrinder, onClose: () -> Unit) {
     val c = LocalSwiss.current
     val fb = rememberFeedback()
     var bean by rememberSaveable(entry.id) { mutableStateOf(entry.bean.orEmpty()) }
+    var grind by rememberSaveable(entry.id) { mutableStateOf(entry.grind.orEmpty()) }
+    val grinder = state.catalog.grind.grinders.firstOrNull { it.id == grinderId }
+    val l = lang()
     var rating by rememberSaveable(entry.id) { mutableStateOf(entry.rating) }
     var note by rememberSaveable(entry.id) { mutableStateOf(entry.note.orEmpty()) }
     var failed by remember { mutableStateOf(false) }
@@ -53,12 +56,26 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         }
         OutlinedTextField(bean, { bean = it }, label = { Text(stringResource(R.string.journal_bean)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
+        OutlinedTextField(grind, { grind = it }, label = { Text(stringResource(R.string.grind)) },
+            singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
+        if (entry.grindUm != null && grinder != null) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (value in grindSuggestions(entry.grindUm, grinder.umPerStep)) {
+                    val text = "$value ${grinder.unit.of(l)}"
+                    OutlinedButton(onClick = { grind = text }, shapes = ButtonDefaults.shapes(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
+                        border = BorderStroke(1.dp, c.ink),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)) { Text(text) }
+                }
+            }
+        }
         OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.journal_note)) },
             minLines = 3, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
         if (failed) Text(stringResource(R.string.journal_write_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.accent)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(shapes = ButtonDefaults.shapes(), onClick = {
-                if (state.saveJournal(entry.copy(bean = bean, rating = rating, note = note))) {
+                if (state.saveJournal(entry.copy(bean = bean, rating = rating, note = note, grind = grind.takeIf { it.isNotEmpty() }))) {
                     fb(FeedbackEvent.SAVE)
                     onClose()
                 } else failed = true
@@ -85,6 +102,7 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
         Kv(stringResource(R.string.grind), "${num(range[0], 1)}–${num(range[1], 1)} µm",
             note = grinder?.let { "${it.name}: ${Math.round(range[0] / it.umPerStep)}–${Math.round(range[1] / it.umPerStep)} ${it.unit.of(l)}" })
     }
+    entry.grind?.takeIf { it.isNotEmpty() }?.let { Kv(stringResource(R.string.grind), it) }
     entry.tempC?.let { Kv(stringResource(R.string.temp), fmtTemp(it, u)) }
     entry.timeSec?.let { Kv(stringResource(R.string.time), fmtTime(it)) }
 }
