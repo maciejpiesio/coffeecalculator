@@ -51,7 +51,7 @@
     <string name="ob_welcome_body">Brew ratios from well-known recipes and DIY water for your coffee. Set up the essentials in four steps.</string>
     <string name="ob_basics">Language and units</string>
     <string name="ob_grinder">Your grinder</string>
-    <string name="ob_grinder_body">Recipes show grind settings in clicks for this grinder.</string>
+    <string name="ob_grinder_body">Choose the grinders you own. Recipes show their grind settings in clicks or steps.</string>
     <string name="ob_methods">What do you brew with?</string>
     <string name="ob_methods_body">Turn off the methods you don\'t use. You can change this later in Settings.</string>
     <string name="ob_done_title">Ready.</string>
@@ -219,4 +219,9 @@
     <string name="module_journal">Brew journal</string>
     <string name="module_water">Water calculator</string>
     <string name="ob_features">Features</string>
+    <string name="my_grinders">My grinders</string>
+    <string name="grinder_for_recipes">Grinder for recipes</string>
+    <string name="grinder_last_used">Last used</string>
+    <string name="grinders_count">%1$d grinders</string>
+    <string name="journal_save_finish">Save and finish</string>
 </resources>

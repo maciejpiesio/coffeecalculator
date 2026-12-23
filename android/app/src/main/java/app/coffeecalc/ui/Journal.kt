@@ -28,7 +28,7 @@ private fun journalDate(at: Long): String {
 
 /** Used by session, manual creation and editing; only these three fields can change. */
 @Composable
-fun JournalForm(state: AppState, entry: JournalEntry, onClose: () -> Unit) {
+fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = false, onClose: () -> Unit) {
     val c = LocalSwiss.current
     val fb = rememberFeedback()
     var bean by rememberSaveable(entry.id) { mutableStateOf(entry.bean.orEmpty()) }
@@ -62,8 +62,8 @@ fun JournalForm(state: AppState, entry: JournalEntry, onClose: () -> Unit) {
                     fb(FeedbackEvent.SAVE)
                     onClose()
                 } else failed = true
-            }) { Text(stringResource(R.string.journal_save)) }
-            TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = onClose) { Text(stringResource(R.string.close)) }
+            }) { Text(stringResource(if (sessionEnd) R.string.journal_save_finish else R.string.journal_save)) }
+            TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = onClose) { Text(stringResource(if (sessionEnd) R.string.skip else R.string.close)) }
         }
     }
 }
@@ -81,7 +81,7 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     entry.cup?.let { Kv(stringResource(R.string.beverage), fmtMass(it, u)) }
     Kv(stringResource(R.string.ratio), "1:${num(entry.ratio, 3)}")
     entry.grindUm?.let { range ->
-        val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.grinder }
+        val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.recipeGrinder }
         Kv(stringResource(R.string.grind), "${num(range[0], 1)}–${num(range[1], 1)} µm",
             note = grinder?.let { "${it.name}: ${Math.round(range[0] / it.umPerStep)}–${Math.round(range[1] / it.umPerStep)} ${it.unit.of(l)}" })
     }
@@ -107,7 +107,7 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
         }
         if (expanded) {
             JournalParameters(state, entry)
-            JournalForm(state, entry, onClose)
+            JournalForm(state, entry, onClose = onClose)
             if (deleting) {
                 Text(stringResource(R.string.journal_delete_q), style = Swiss.body, color = c.ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

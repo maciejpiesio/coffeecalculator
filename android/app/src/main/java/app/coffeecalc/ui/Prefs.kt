@@ -80,32 +80,37 @@ fun UnitsChoice(state: AppState) =
 fun HardnessChoice(state: AppState) =
     Choice(listOf(Hardness.PPM to "ppm", Hardness.DH to "°dH", Hardness.GPG to "gpg"), state.hardness, state::updateHardness)
 
-/** Segmented radio list: full model names do not fit a connected button group, and the list grows. */
+/** Owned grinder control shared by Settings and onboarding. */
 @Composable
 fun GrinderList(state: AppState) {
     val l = lang()
     val list = state.catalog.grind.grinders
-    Dropdown(null, list, list.first { it.id == state.grinder }, { it.name }, { state.updateGrinder(it.id) },
-        detail = { g -> "${num(g.umPerStep, 1)} µm / ${g.unit.of(l)}" })
-}
-
-/** Onboarding: the whole grinder list at once, one radio row per grinder (Settings uses [GrinderList]). */
-@Composable
-fun GrinderRadioList(state: AppState) {
-    val l = lang()
-    val list = state.catalog.grind.grinders
-    Column(Modifier.selectableGroup()) {
+    Column {
         list.forEachIndexed { i, g ->
+            val checked = g.id in state.grinders
+            val enabled = !checked || state.grinders.size > 1
             SegmentedListItem(
-                selected = g.id == state.grinder,
-                onClick = { state.updateGrinder(g.id) },
+                checked = checked,
+                onCheckedChange = { on ->
+                    if (enabled) state.updateGrinders(if (on) state.grinders + g.id else state.grinders - g.id)
+                },
+                enabled = enabled,
                 shapes = ListItemDefaults.segmentedShapes(i, list.size),
                 modifier = Modifier.padding(bottom = 2.dp),
                 supportingContent = { Text("${num(g.umPerStep, 1)} µm / ${g.unit.of(l)}") },
-                trailingContent = { RadioButton(selected = g.id == state.grinder, onClick = null) },
+                trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
             ) { Text(g.name, style = MaterialTheme.typography.titleMedium) }
         }
     }
+}
+
+@Composable
+fun GrinderDefaultChoice(state: AppState) {
+    val last = stringResource(R.string.grinder_last_used)
+    val list = state.catalog.grind.grinders.filter { it.id in state.grinders }
+    Dropdown(stringResource(R.string.grinder_for_recipes), listOf<String?>(null) + list.map { it.id },
+        state.grinderDefault?.takeIf { it in state.grinders },
+        { id -> list.firstOrNull { it.id == id }?.name ?: last }, state::updateGrinderDefault)
 }
 
 @Composable

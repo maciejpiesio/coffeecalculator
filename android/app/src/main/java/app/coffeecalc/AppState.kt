@@ -4,6 +4,8 @@ import app.coffeecalc.domain.FeedbackPrefs
 import app.coffeecalc.domain.Descriptions
 import app.coffeecalc.domain.ListField
 
+import app.coffeecalc.domain.ownedGrinders
+import app.coffeecalc.domain.pickGrinder
 import app.coffeecalc.domain.orderGear
 
 import android.content.Context
@@ -70,6 +72,15 @@ class AppState(private val context: Context) {
         private set
     var grinder by mutableStateOf(setting("grinder", "c40") { prefs.getString("grinder", "c40")!!.also { id -> require(catalog.grind.grinders.any { it.id == id }) } })
         private set
+    var grinders by mutableStateOf(setting("grinders", listOf(grinder)) {
+        ownedGrinders(catalog.grind.grinders, prefs.getString("grinders", grinder)!!.split(","))
+    })
+        private set
+    var grinderDefault by mutableStateOf(setting<String?>("grinder.default", null) {
+        prefs.getString("grinder.default", "")?.takeIf { it in grinders }
+    })
+        private set
+    val recipeGrinder: String get() = pickGrinder(catalog.grind.grinders, grinders, grinderDefault, grinder)
     var hardness by mutableStateOf(setting("hardness", Hardness.PPM) { Hardness.valueOf(prefs.getString("hardness", "PPM")!!) })
         private set
     var themeMode by mutableStateOf(setting("theme", ThemeMode.SYSTEM) { ThemeMode.valueOf(prefs.getString("theme", "SYSTEM")!!) })
@@ -172,7 +183,17 @@ class AppState(private val context: Context) {
     }
 
     fun updateUnits(v: Units) { if (saveSetting("units", v.name)) units = v }
-    fun updateGrinder(v: String) { if (saveSetting("grinder", v)) grinder = v }
+    fun updateGrinder(v: String) { if (v in grinders && saveSetting("grinder", v)) grinder = v }
+    fun updateGrinders(ids: List<String>) {
+        val clean = ownedGrinders(catalog.grind.grinders, ids)
+        if (saveSetting("grinders", clean.joinToString(","))) grinders = clean
+    }
+    fun updateGrinderDefault(v: String?) {
+        if ((v == null || v in grinders) && saveSetting("grinder.default", v.orEmpty())) {
+            grinderDefault = v
+            if (v != null) updateGrinder(v)
+        }
+    }
     fun updateHardness(v: Hardness) { if (saveSetting("hardness", v.name)) hardness = v }
     fun updatePalette(v: String) { if (saveSetting("palette", v)) palette = v }
     /** The system recreates the activity when the app night mode changes. */
