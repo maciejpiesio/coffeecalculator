@@ -64,7 +64,8 @@
 <style>
   .entry { display: grid; grid-template-columns: 1fr auto; align-items: start; width: 100%; column-gap: 16px; padding: 16px 0; text-align: left; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .entry-copy, .entry-values { display: grid; gap: 8px; min-width: 0; }
-  .entry-values { text-align: right; white-space: nowrap; }
+  .entry-values { text-align: right; white-space: nowrap; max-width: 50vw; }
+  .entry-values > span { overflow: hidden; text-overflow: ellipsis; }
   .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .detail { padding: 16px 0; font-variant-numeric: tabular-nums; }
   dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
