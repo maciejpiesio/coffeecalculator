@@ -126,13 +126,13 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
                     Text(it, style = Swiss.body, color = c.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.widthIn(max = 180.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 entry.rating?.let { Text("$it/5", style = Swiss.row, color = c.accent, maxLines = 1, softWrap = false) }
                 Text("${fmtMass(entry.dose, state.units)} → ${fmtMass(entry.water, state.units)}",
                     style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
                 Text("1:${num(entry.ratio, 3)}", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
                 entry.grind?.takeIf { it.isNotEmpty() }?.let {
-                    Text("${stringResource(R.string.grind)} $it", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
+                    Text("${stringResource(R.string.grind)} $it", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
