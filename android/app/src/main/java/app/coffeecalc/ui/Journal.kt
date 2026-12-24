@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.coffeecalc.AppState
 import app.coffeecalc.R
@@ -114,14 +116,25 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
     var deleting by rememberSaveable(entry.id) { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).clickable(role = Role.Button, onClick = onToggle).padding(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(journalDate(entry.brewedAt), style = Swiss.meta, color = c.secondary)
-            Text(entry.recipeName.of(l), style = Swiss.row, color = c.ink)
-            entry.bean?.takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.body, color = c.ink) }
-            entry.rating?.let { Text("$it/5", style = Swiss.meta, color = c.accent) }
-            Text("${fmtMass(entry.dose, state.units)} → ${fmtMass(entry.water, state.units)}", style = Swiss.meta, color = c.secondary)
-            entry.note?.lineSequence()?.firstOrNull()?.takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.body, color = c.secondary) }
+        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).clickable(role = Role.Button, onClick = onToggle).padding(vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(journalDate(entry.brewedAt), style = Swiss.meta, color = c.secondary)
+                Text(entry.recipeName.of(l), style = Swiss.row, color = c.ink)
+                entry.bean?.takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.body, color = c.ink) }
+                entry.note?.lineSequence()?.firstOrNull()?.takeIf { it.isNotEmpty() }?.let {
+                    Text(it, style = Swiss.body, color = c.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                entry.rating?.let { Text("$it/5", style = Swiss.row, color = c.accent, maxLines = 1, softWrap = false) }
+                Text("${fmtMass(entry.dose, state.units)} → ${fmtMass(entry.water, state.units)}",
+                    style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
+                Text("1:${num(entry.ratio, 3)}", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
+                entry.grind?.takeIf { it.isNotEmpty() }?.let {
+                    Text("${stringResource(R.string.grind)} $it", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
+                }
+            }
         }
         if (expanded) {
             JournalParameters(state, entry)
