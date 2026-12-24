@@ -44,20 +44,27 @@
   </div>
 {:else}
   {#each journal.list as e (e.id)}
-    <button class="entry" onclick={() => { selected = e.id; deleting = false; }}>
-      <span class="t-caption muted">{date(e.brewedAt)}</span>
-      <span class="t-row">{e.recipeName[L]}</span>
-      {#if e.bean}<span>{e.bean}</span>{/if}
-      {#if e.grind}<span>{e.grind}</span>{/if}
-      {#if e.rating != null}<span>{e.rating}/5</span>{/if}
-      <span class="t-caption muted">{fmtMass(e.dose, U)} → {fmtMass(e.water, U)}</span>
-      {#if e.note}<span class="note">{e.note.split(/\r?\n/)[0]}</span>{/if}
+    <button class="entry" aria-label={[date(e.brewedAt), e.recipeName[L], e.rating != null ? `${e.rating}/5` : null, e.grind ? `${tr(L, 'grind')} ${e.grind}` : null].filter(Boolean).join(', ')} onclick={() => { selected = e.id; deleting = false; }}>
+      <span class="entry-copy">
+        <span class="t-caption muted">{date(e.brewedAt)}</span>
+        <span class="t-row">{e.recipeName[L]}</span>
+        {#if e.bean}<span>{e.bean}</span>{/if}
+        {#if e.note}<span class="note muted">{e.note.split(/\r?\n/)[0]}</span>{/if}
+      </span>
+      <span class="entry-values">
+        {#if e.rating != null}<span class="t-row accent">{e.rating}/5</span>{/if}
+        <span>{fmtMass(e.dose, U)} → {fmtMass(e.water, U)}</span>
+        <span>1:{fmt(e.ratio, 3)}</span>
+        {#if e.grind}<span class="t-caption muted">{tr(L, 'grind')} {e.grind}</span>{/if}
+      </span>
     </button>
   {:else}<p class="empty">{tr(L, 'noJournal')}</p>{/each}
 {/if}
 
 <style>
-  .entry { display: grid; width: 100%; gap: 4px; padding: 16px 0; text-align: left; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .entry { display: grid; grid-template-columns: 1fr auto; align-items: start; width: 100%; column-gap: 16px; padding: 16px 0; text-align: left; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .entry-copy, .entry-values { display: grid; gap: 8px; min-width: 0; }
+  .entry-values { text-align: right; white-space: nowrap; }
   .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .detail { padding: 16px 0; font-variant-numeric: tabular-nums; }
   dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
