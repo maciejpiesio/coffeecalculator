@@ -94,9 +94,11 @@
   main.recipe { padding-bottom: 24px; }
   .alert { margin: 8px 0; color: var(--accent); font-weight: 600; }
   /* Phone: fixed bottom tabs, at least 72 px plus the bottom inset. */
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     min-height: calc(var(--nav) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 2px solid var(--line); }
   .tabs a { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: var(--hit); font-size: 0.75rem; line-height: 1rem; font-weight: 700; }
+  /* Large text: a long label is cut inside its column instead of widening the page. */
+  .tabs a span { max-width: 100%; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabs a[aria-current='page'] { color: var(--accent); }
   .tabs a[aria-current='page'] :global(svg) { stroke-width: 2.2; }
   /* The fixed bar never covers the on-screen keyboard. */
