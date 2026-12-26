@@ -43,7 +43,7 @@ private const val EPS = 1e-9
 /** Rule 10: every value the apply path would produce stays within limits; nothing is clamped afterwards. */
 private fun valid(entry: JournalEntry, change: NextChange, recipe: Recipe?, grinders: List<Grinder>): Boolean = when (change.kind) {
     "temp" -> entry.tempC != null && entry.tempC >= 50 && (entry.tempC + change.delta).let { t ->
-        t in 70.0 - EPS..100.0 + EPS && (recipe == null || recipe.steps.all { s -> s.tempC == null || s.tempC + t - recipe.tempC <= 100 + EPS })
+        t in 70.0 - EPS..100.0 + EPS && (recipe == null || recipe.steps.all { s -> s.tempC == null || s.tempC + t - recipe.tempC in 0.0 - EPS..100.0 + EPS })
     }
     "grind" -> {
         val grinder = entry.entryGrinder(grinders)
