@@ -1239,13 +1239,14 @@
     {
       "id": "oxo-zuppa-lunga",
       "method": "oxo",
-      "verified": true,
+      "verified": false,
       "name": {
         "pl": "Zuppa lunga",
         "en": "Zuppa lunga (long soup)"
       },
       "dose": 22,
       "water": 220,
+      "maxWater": 160,
       "tempC": 95,
       "grindUm": [
         500,
@@ -1257,8 +1258,8 @@
           "at": 0,
           "to": 220,
           "text": {
-            "pl": "Grubiej niż SOUP; lej powoli (ponad linię)",
-            "en": "Coarser than SOUP; pour slowly (past the fill line)"
+            "pl": "Grubiej niż SOUP. Źródło podaje łącznie 220 g wody; napełniaj tylko do oznaczonej linii komory. Sposób podania całych 220 g zgodnie z tą linią nie został zweryfikowany.",
+            "en": "Coarser than SOUP. The source gives 220 g total water; fill only to the chamber's marked line. A procedure for delivering all 220 g while observing that line has not been verified."
           }
         },
         {
@@ -1281,7 +1282,7 @@
         "title": "Zuppa Lunga",
         "url": "https://www.youtube.com/watch?v=xrKsjy7nh8Y"
       },
-      "verification": "secondary"
+      "verification": "adapted"
     },
     {
       "id": "oxo-soup-hoffmann",
@@ -1334,7 +1335,7 @@
     {
       "id": "oxo-hot-concentrate",
       "method": "oxo",
-      "verified": true,
+      "verified": false,
       "name": {
         "pl": "Gorący koncentrat (instrukcja)",
         "en": "Hot concentrate (manual)"
@@ -1347,7 +1348,7 @@
         600
       ],
       "timeSec": 170,
-      "verification": "secondary",
+      "verification": "adapted",
       "maxWater": 160,
       "steps": [
         {
@@ -1382,7 +1383,7 @@
     {
       "id": "oxo-cold-concentrate",
       "method": "oxo",
-      "verified": true,
+      "verified": false,
       "name": {
         "pl": "Zimny koncentrat (instrukcja)",
         "en": "Cold concentrate (manual)"
@@ -1395,7 +1396,7 @@
         600
       ],
       "timeSec": 330,
-      "verification": "secondary",
+      "verification": "adapted",
       "maxWater": 160,
       "steps": [
         {

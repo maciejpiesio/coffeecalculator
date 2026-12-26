@@ -263,6 +263,26 @@ class SessionTest {
     }
 
     /** Brew-screen copy, shared with web/src/lib/session.test.ts (PL/EN formatter). */
+    @Test fun capacityVectors() {
+        val cap = vectors("test-vectors/capacity.json")
+        fun num(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.doubleOrNull
+        for (c in cap.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val f = c.getValue("recipeFields").jsonObject
+            val r = catalog.brew.recipes[0].copy(method = f.getValue("method").jsonPrimitive.content,
+                maxWater = num(f, "maxWater"), bypass = num(f, "bypass"), ice = num(f, "ice"))
+            val id = c.getValue("id").jsonPrimitive.content
+            assertEquals(id, num(c, "limit"), app.coffeecalc.domain.capacityLimit(r))
+            assertEquals(id, c.getValue("warning").jsonPrimitive.content.toBoolean(), app.coffeecalc.domain.exceedsCapacity(r, c.getValue("water").jsonPrimitive.double))
+        }
+        for (c in cap.getValue("catalog").jsonArray.map { it.jsonObject }) {
+            val r = catalog.brew.recipes.first { it.id == c.getValue("recipe").jsonPrimitive.content }
+            assertEquals(c.getValue("id").jsonPrimitive.content, c.getValue("warning").jsonPrimitive.content.toBoolean(), app.coffeecalc.domain.exceedsCapacity(r, c.getValue("water").jsonPrimitive.double))
+        }
+        val z = catalog.brew.recipes.first { it.id == "oxo-zuppa-lunga" }
+        val s = app.coffeecalc.domain.scaleTo(z, app.coffeecalc.domain.brewCup(z, app.coffeecalc.domain.Mode.DOSE, 44.0, z.ratio, 1.5))
+        assertEquals(160.0, app.coffeecalc.domain.capacityLimit(s))
+    }
+
     @Test fun brewScreenCopy() {
         val c = vectors("test-vectors/session-copy.json")
         fun txt(o: JsonObject) = Txt(o.getValue("pl").jsonPrimitive.content, o.getValue("en").jsonPrimitive.content)

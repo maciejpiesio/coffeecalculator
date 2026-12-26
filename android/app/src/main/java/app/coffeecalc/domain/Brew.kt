@@ -85,8 +85,13 @@ fun grindLabel(step: Int, grinder: Grinder): String = grinder.subLabels?.let {
     "${1 + step / it.size}${it[step % it.size]}"
 } ?: step.toString()
 
-/** Water above maxWater (e.g. OXO 160 ml standard server) only warns: a bigger vessel or topping up mid-brew is fine. Never blocks. */
-fun exceedsCapacity(r: Recipe, water: Double) = r.maxWater != null && water > r.maxWater
+/** OXO's ~160 ml chamber fill line is a nominal 160 g warning a recipe may lower but never raise; other methods use maxWater. Not a server capacity or a safety bound. */
+const val OXO_LIMIT = 160.0
+fun capacityLimit(r: Recipe): Double? =
+    if (r.method == "oxo") minOf(r.maxWater ?: OXO_LIMIT, OXO_LIMIT) else r.maxWater
+
+/** Planned extraction water (not bypass, ice or cup) above capacityLimit only warns. Never blocks Start or Save. */
+fun exceedsCapacity(r: Recipe, water: Double) = capacityLimit(r)?.let { water > it } ?: false
 
 /** A typed decimal with a comma or a dot; empty or malformed text is null (never 0). */
 fun parseDecimal(text: String): Double? = text.trim().replace(',', '.').takeIf { Regex("-?(\\d+\\.?\\d*|\\.\\d+)").matches(it) }?.toDouble()

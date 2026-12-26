@@ -1,0 +1,25 @@
+{
+  "$comment": "capacityLimit / exceedsCapacity (brew.ts, Brew.kt). recipeFields override a catalog recipe clone; water is the planned, rounded extraction water. OXO: min(maxWater ?? 160, 160); other methods: maxWater or no limit. Bypass, ice and beverage never count. A warning never blocks Start or Save.",
+  "cases": [
+    {"id": "oxo absent below", "recipeFields": {"method": "oxo"}, "water": 159, "limit": 160, "warning": false},
+    {"id": "oxo absent at", "recipeFields": {"method": "oxo"}, "water": 160, "limit": 160, "warning": false},
+    {"id": "oxo absent above", "recipeFields": {"method": "oxo"}, "water": 161, "limit": 160, "warning": true},
+    {"id": "oxo explicit null", "recipeFields": {"method": "oxo", "maxWater": null}, "water": 220, "limit": 160, "warning": true},
+    {"id": "oxo cannot raise chamber advisory", "recipeFields": {"method": "oxo", "maxWater": 999}, "water": 220, "limit": 160, "warning": true},
+    {"id": "oxo lower threshold boundary", "recipeFields": {"method": "oxo", "maxWater": 100}, "water": 100, "limit": 100, "warning": false},
+    {"id": "oxo lower threshold above", "recipeFields": {"method": "oxo", "maxWater": 100}, "water": 101, "limit": 100, "warning": true},
+    {"id": "oxo zero threshold retained", "recipeFields": {"method": "oxo", "maxWater": 0}, "water": 80, "limit": 0, "warning": true},
+    {"id": "oxo cup additions excluded", "recipeFields": {"method": "oxo", "maxWater": 160, "bypass": 125, "ice": 100}, "water": 80, "beverage": 272, "limit": 160, "warning": false},
+    {"id": "nonoxo absent unchanged", "recipeFields": {"method": "v60"}, "water": 700, "limit": null, "warning": false},
+    {"id": "nonoxo explicit at unchanged", "recipeFields": {"method": "v60", "maxWater": 600}, "water": 600, "limit": 600, "warning": false},
+    {"id": "nonoxo explicit above unchanged", "recipeFields": {"method": "v60", "maxWater": 600}, "water": 601, "limit": 600, "warning": true},
+    {"id": "other pressure method unchanged", "recipeFields": {"method": "aeropress"}, "water": 220, "limit": null, "warning": false}
+  ],
+  "catalog": [
+    {"id": "Zuppa 220 g warns", "recipe": "oxo-zuppa-lunga", "water": 220, "warning": true},
+    {"id": "Zuppa at nominal line", "recipe": "oxo-zuppa-lunga", "water": 160, "warning": false},
+    {"id": "Zuppa above nominal line", "recipe": "oxo-zuppa-lunga", "water": 161, "warning": true},
+    {"id": "Soupacano bypass is not chamber input", "recipe": "oxo-soupacano", "water": 80, "warning": false},
+    {"id": "cold concentrate at line", "recipe": "oxo-cold-concentrate", "water": 160, "warning": false}
+  ]
+}

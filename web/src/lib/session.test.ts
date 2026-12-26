@@ -117,6 +117,22 @@ describe('acceptance B01-B10 (QA.md)', () => {
   });
 });
 
+import CAP from '../../../shared/test-vectors/capacity.json';
+import { capacityLimit } from './brew';
+describe('capacity warning (OXO chamber line)', () => {
+  it.each(CAP.cases as any[])('$id', c => {
+    const r = { ...recipes[0], maxWater: undefined, bypass: undefined, ice: undefined, ...c.recipeFields } as Recipe;
+    expect(capacityLimit(r)).toBe(c.limit);
+    expect(exceedsCapacity(r, c.water)).toBe(c.warning);
+  });
+  it.each(CAP.catalog)('$id', c => expect(exceedsCapacity(recipes.find(r => r.id === c.recipe)!, c.water)).toBe(c.warning));
+  it('the limit does not scale with dose', () => {
+    const z = recipes.find(r => r.id === 'oxo-zuppa-lunga')!;
+    const s = scaleTo(z, brewCup(z, 'dose', 44, ratioOf(z), 1.5));
+    expect(capacityLimit(s)).toBe(160);
+  });
+});
+
 import C from '../../../shared/test-vectors/session-copy.json';
 import { stepCopy, nextNote } from './session';
 import { fmtClock } from './units';
