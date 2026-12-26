@@ -49,6 +49,8 @@ data class Session(
     val active: Long, val skip: Long, val anchor: Long?, val signaled: Int,
     val brewedAt: Long? = null, val brewRatio: Double? = null, val brewGrinder: String? = null, val brewGrinderName: String? = null,
     val brewBeanId: String? = null, val brewBean: String? = null,
+    /** Grind a journal repeat prefilled ("Brew again"); null = none, as for any other brew. */
+    val brewGrind: String? = null,
 ) {
     val end get() = recipe.timeSec * 1000L
     fun activeMs(now: Long) = if (status == Status.RUNNING && anchor != null) active + maxOf(0L, now - anchor) else active

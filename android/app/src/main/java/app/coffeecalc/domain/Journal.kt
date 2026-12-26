@@ -154,4 +154,4 @@ fun JournalEntry.restoreGrinder(grinders: List<Grinder>, fallback: String) = ent
 fun Session.journalSnapshot(cup: Double, legacyStart: Long) = journalSnapshot(
     recipe, cup, brewRatio ?: recipe.ratio, "session", brewedAt ?: legacyStart, "journal-$id",
     brewGrinder, brewGrinderName, Math.round(active / 1000.0).toInt(),
-).copy(beanId = brewBeanId, bean = brewBean)
+).copy(beanId = brewBeanId, bean = brewBean, grind = brewGrind)

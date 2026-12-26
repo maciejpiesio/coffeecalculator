@@ -69,3 +69,21 @@ fun Recipe.forJournalRepeat(entry: JournalEntry, change: NextChange? = null): Re
     return copy(tempC = temperature,
         steps = steps.map { step -> step.copy(tempC = step.tempC?.plus(temperature - tempC)) })
 }
+
+/** The grind a repeat carries into the recipe screen, its journal form and the session: only for the entry's own
+ *  grinder, and none once the user picked a bean (that bean's best brew replaces the repeated one). */
+fun JournalEntry.repeatGrindFor(grinders: List<Grinder>, selected: String, change: NextChange?, l: String, beanPicked: Boolean): String? =
+    if (beanPicked || entryGrinder(grinders)?.id != selected) null
+    else repeatGrind(grinders.firstOrNull { it.id == selected }, change, l)
+
+/** Unknown free text stays intact; numeric settings move by the grinder's actual step. */
+fun JournalEntry.repeatGrind(grinder: Grinder?, change: NextChange? = null, l: String): String? {
+    if (change?.kind != "grind" || change.delta == 0 || grinder == null) return grind
+    val label = grind?.trim()?.split(Regex("\\s+"), limit = 2)?.first() ?: return null
+    val maxStep = if (grinder.firstUm != null) (grinder.numbers!! - 1) * grinder.subLabels!!.size else null
+    val step = if (maxStep != null) (0..maxStep).firstOrNull { grindLabel(it, grinder) == label }
+        else label.toIntOrNull()?.takeIf { it >= 0 }
+    step ?: return grind
+    val target = (step + change.delta).coerceIn(0, maxStep ?: Int.MAX_VALUE)
+    return "${grindLabel(target, grinder)} ${grinder.unit.of(l)}"
+}

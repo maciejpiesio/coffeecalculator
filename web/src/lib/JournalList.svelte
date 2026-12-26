@@ -54,7 +54,7 @@
       <span class="entry-values">
         {#if e.rating != null}<span class="t-row accent">{e.rating}/5</span>{/if}
         <span>{fmtMass(e.dose, U)} → {methodById(e.method)?.yieldBased ? tr(L, 'yield') + ' ' + fmtMass(e.water, U) : fmtMass(e.water, U)}</span>
-        <span>1:{fmt(e.ratio, 3)}</span>
+        <span>1:{fmt(e.ratio, 1)}</span>
         {#if e.grind}<span class="t-caption muted">{tr(L, 'grind')} {e.grind}</span>{/if}
       </span>
     </button>

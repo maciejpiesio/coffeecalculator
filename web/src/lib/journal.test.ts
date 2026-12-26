@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import repeatVectors from '../../../shared/test-vectors/repeat-grind.json';
 import grindVectors from '../../../shared/test-vectors/journal-grind.json';
 import vectors from '../../../shared/test-vectors/journal.json';
 import { grindSuggestions, journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry } from './journal';
@@ -51,5 +52,30 @@ describe('shared grind suggestion vectors', () => {
     expect(validEntry({ ...entry, grind: null })).toBe(true);
     expect(validEntry({ ...entry, grind: 23 })).toBe(false);
     expect(mergeJournal([], [entry]).entries).toEqual([entry]);
+  });
+});
+
+it('repeats recorded settings and adjusts hand and dial grinders by one step', async () => {
+  const { repeatGrind } = await import('./journal');
+  const { grinders } = await import('./data');
+  const { grindLabel } = await import('./brew');
+  const entry = { ...journalSnapshot(recipes[0], 16, 220, 'manual', 1), grinderId: 'c40', grind: '20 clicks' };
+  expect(repeatGrind(entry)).toBe('20 clicks');
+  expect(repeatGrind(entry, -1)).toBe('19 clicks');
+  expect(repeatGrind({ ...entry, grind: '20 klików' }, 1, 'pl')).toBe('21 klików');
+  expect(repeatGrind({ ...entry, grind: '0' }, -1)).toBe('0 clicks');
+  for (const grinder of grinders.filter(g => g.firstUm != null)) {
+    expect(repeatGrind({ ...entry, grinderId: grinder.id, grind: grindLabel(5, grinder) }, -1)).toBe(`${grindLabel(4, grinder)} ${grinder.unit.en}`);
+    expect(repeatGrind({ ...entry, grinderId: grinder.id, grind: grindLabel(0, grinder) }, -1)).toBe(`${grindLabel(0, grinder)} ${grinder.unit.en}`);
+  }
+  for (const grind of ['', 'medium', '19–21', '20.5 clicks']) expect(repeatGrind({ ...entry, grind }, -1)).toBe(grind);
+  expect(repeatGrind({ ...entry, grinderId: 'missing' }, -1)).toBe(entry.grind);
+});
+
+describe('shared repeat grind vectors', () => {
+  it.each(repeatVectors.cases)('$grinderId: $grind + $delta ($lang)', async v => {
+    const { repeatGrind } = await import('./journal');
+    const entry = { ...journalSnapshot(recipes[0], 16, 220, 'manual', 1), grinderId: v.grinderId, grind: v.grind };
+    expect(repeatGrind(entry, v.delta, v.lang as 'pl' | 'en')).toBe(v.expect);
   });
 });

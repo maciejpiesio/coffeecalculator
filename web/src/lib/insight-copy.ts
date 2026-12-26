@@ -30,7 +30,7 @@ export function suggestionText(entry: JournalEntry, change: Change, lang: Lang, 
   const reason = reasons[change.reason];
   return reason ? `${reason[pl ? 0 : 1]}: ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
 }
-export const fieldLabel = (field: DiffField, lang: Lang) => tr(lang, ({ bean: 'bean', grinder: 'grinder', grind: 'grind', dose: 'coffee', water: 'waterIn', ratio: 'ratio', tempC: 'temp', actualSec: 'time', rating: 'rating', taste: 'taste' } as const)[field]);
+export const fieldLabel = (field: DiffField, lang: Lang) => tr(lang, ({ bean: 'coffee', grinder: 'grinder', grind: 'grind', dose: 'coffee', water: 'waterIn', ratio: 'ratio', tempC: 'temp', actualSec: 'time', rating: 'rating', taste: 'taste' } as const)[field]);
 export function diffValue(field: DiffField, value: string | number | string[] | null, entry: JournalEntry, lang: Lang, units: Units): string {
   if (value == null) return '—';
   if (field === 'bean') return entry.bean || String(value);

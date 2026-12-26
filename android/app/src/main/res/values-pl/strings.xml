@@ -264,4 +264,7 @@
     <string name="journal_compare">Porównaj</string>
     <string name="journal_cancel_compare">Anuluj</string>
     <string name="journal_select_two">Wybierz dwa wpisy (%1$d/2)</string>
+    <string name="journal_rating_short">Ocena</string>
+    <string name="journal_taste_short">Smak</string>
+    <string name="grinder_per_step">%1$s µm na krok</string>
 </resources>

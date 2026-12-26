@@ -43,4 +43,90 @@ class InsightTextTest {
             assertEquals("7 bez zmian", comparisonSummary(3, true, "pl"))
         } finally { Locale.setDefault(old) }
     }
+
+    @Test fun repeatRatioTextRoundsWithoutChangingThePlan() {
+        fun read(name: String) = File("../../shared/data/$name.json").readText()
+        val recipe = Catalog(read("methods"), read("grinders"), read("water")).brew.recipes.first()
+        val e = sample.copy(dose = 22.0, water = 80.0, ratio = 80.0 / 22)
+        val restored = e.restoreBrew().ratio
+        assertEquals(e.ratio, ratioShown(recipe, restored), 0.0)
+        val old = Locale.getDefault()
+        try {
+            for ((locale, text) in listOf(Locale.US to "3.6", Locale.forLanguageTag("pl") to "3,6")) {
+                Locale.setDefault(locale)
+                val shown = num(ratioShown(recipe, restored), 1)
+                assertEquals(text, shown)
+                assertEquals("1:$text", comparisonValue("ratio", e, emptyList(), Units.METRIC, locale.language))
+                assertEquals(e.ratio, ratioInUse(recipe, shown, false, restored), 0.0)
+                assertEquals(restored, ratioToKeep(shown, false, restored))
+                assertEquals(3.6, ratioInUse(recipe, shown, true, restored), 0.0)
+            }
+        } finally { Locale.setDefault(old) }
+    }
+
+    @Test fun repeatGrindReachesTheTimedSessionJournalAndIsDroppedAfterABeanPick() {
+        fun read(name: String) = File("../../shared/data/$name.json").readText()
+        val catalog = Catalog(read("methods"), read("grinders"), read("water"))
+        val grinders = catalog.grind.grinders
+        val finer = NextChange("grind", -1, "sour")
+        val e = sample.copy(grind = "20 klików", grinderId = "c40", grinderName = "Comandante C40", beanId = "bean-a", bean = "A")
+        val target = e.repeatGrindFor(grinders, "c40", finer, "pl", beanPicked = false)
+        assertEquals("19 klików", target)
+        assertEquals("20 klików", e.repeatGrindFor(grinders, "c40", null, "pl", beanPicked = false))
+        // Another bean's best brew replaces the repeat: bean A's grind never reaches bean B.
+        assertNull(e.repeatGrindFor(grinders, "c40", finer, "pl", beanPicked = true))
+        assertNull(e.repeatGrindFor(grinders, grinders.first { it.id != "c40" }.id, finer, "pl", beanPicked = false))
+        // The timed session carries the same grind into its journal snapshot, also after process death.
+        val recipe = catalog.brew.recipes.first()
+        val session = Session.begin(recipe, 0, "repeat").copy(brewGrinder = "c40", brewGrind = target).finish(1000)
+        val recovered = json.decodeFromString<Session>(json.encodeToString(session))
+        assertEquals(target, recovered.journalSnapshot(200.0, 0).grind)
+        assertNull(Session.begin(recipe, 0, "plain").finish(1000).journalSnapshot(200.0, 0).grind)
+    }
+
+    @Test fun repeatGrindUsesLinearAndDialStepsAndPreservesUnknownText() {
+        fun read(name: String) = File("../../shared/data/$name.json").readText()
+        val grinders = Catalog(read("methods"), read("grinders"), read("water")).grind.grinders
+        val c40 = grinders.first { it.id == "c40" }
+        val finer = NextChange("grind", -1, "sour")
+        val e = sample.copy(grind = "20 klików")
+        assertEquals("20 klików", e.repeatGrind(c40, l = "pl"))
+        assertEquals("19 klików", e.repeatGrind(c40, finer, "pl"))
+        assertEquals("19 clicks", e.repeatGrind(c40, finer, "en"))
+        assertEquals("0 clicks", e.copy(grind = "0").repeatGrind(c40, finer, "en"))
+        assertEquals("fine", e.copy(grind = "fine").repeatGrind(c40, finer, "en"))
+        assertNull(e.copy(grind = null).repeatGrind(c40, finer, "en"))
+        assertEquals(e.grind, e.repeatGrind(null, finer, "en"))
+        for (dial in grinders.filter { it.firstUm != null }) {
+            val entry = e.copy(grind = "${grindLabel(5, dial)} ${dial.unit.en}")
+            assertEquals("${grindLabel(4, dial)} ${dial.unit.en}", entry.repeatGrind(dial, finer, "en"))
+        }
+    }
+
+    @Test fun repeatGrindMatchesEverySharedVector() {
+        fun read(name: String) = File("../../shared/data/$name.json").readText()
+        val grinders = Catalog(read("methods"), read("grinders"), read("water")).grind.grinders
+        val cases = Json.parseToJsonElement(File("../../shared/test-vectors/repeat-grind.json").readText())
+            .jsonObject.getValue("cases").jsonArray
+        for (case in cases) {
+            val c = case.jsonObject
+            val grinder = grinders.firstOrNull { it.id == c.getValue("grinderId").jsonPrimitive.content }
+            val entry = sample.copy(grind = c.getValue("grind").jsonPrimitive.contentOrNull)
+            val change = NextChange("grind", c.getValue("delta").jsonPrimitive.int, "sour")
+            assertEquals(case.toString(), c.getValue("expect").jsonPrimitive.contentOrNull,
+                entry.repeatGrind(grinder, change, c.getValue("lang").jsonPrimitive.content))
+        }
+        val c40 = grinders.first { it.id == "c40" }
+        assertEquals("19 clicks", sample.copy(grind = " 20\tclicks ")
+            .repeatGrind(c40, NextChange("grind", -1, "sour"), "en"))
+    }
+
+    @Test fun comparisonLabelsDoNotReuseOptionalFormHints() {
+        assertEquals(R.string.coffee, comparisonLabel("bean"))
+        assertEquals(R.string.grinder, comparisonLabel("grinder"))
+        assertEquals(R.string.grind, comparisonLabel("grind"))
+        assertEquals(R.string.time, comparisonLabel("actualSec"))
+        assertEquals(R.string.journal_rating_short, comparisonLabel("rating"))
+        assertEquals(R.string.journal_taste_short, comparisonLabel("taste"))
+    }
 }
