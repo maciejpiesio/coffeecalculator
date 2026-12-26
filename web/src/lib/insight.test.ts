@@ -1,9 +1,17 @@
 import { expect, it } from 'vitest';
 import next from '../../../shared/test-vectors/next-change.json';
 import compare from '../../../shared/test-vectors/journal-compare.json';
-import { nextChange, previousEntry, diffEntries } from './insight';
+import policy from '../../../shared/test-vectors/change-policy.json';
+import temps from '../../../shared/test-vectors/repeat-temp.json';
+import outcome from '../../../shared/test-vectors/suggestion-outcome.json';
+import { nextChange, previousEntry, diffEntries, ratioPolicy, repeatTemps, suggestionOutcome, type Change } from './insight';
 import type { JournalEntry } from './journal';
-for (const v of next.cases) it(v.name, () => expect(nextChange(v.entry as JournalEntry, v.history as JournalEntry[])).toEqual(v.expected));
+import type { Recipe } from './data';
+const recipeOf = (v: { recipe?: unknown }) => (v.recipe ?? null) as Recipe | null;
+for (const v of next.cases) it(v.name, () => expect(nextChange(v.entry as JournalEntry, v.history as JournalEntry[], recipeOf(v))).toEqual(v.expected));
+for (const v of policy.cases) it(`ratioPolicy: ${v.name}`, () => expect(ratioPolicy(v.method, v.ratio, recipeOf(v))).toEqual(v.expected));
+for (const v of temps.cases) it(`repeatTemps: ${v.name}`, () => expect(repeatTemps(v.entry as JournalEntry, v.recipe as Recipe, v.change as Change | null)).toEqual(v.expected));
+for (const v of outcome.cases) it(`suggestionOutcome: ${v.name}`, () => expect(suggestionOutcome(v.entry as JournalEntry, v.source as JournalEntry, v.shown as Change)).toEqual(v.expected));
 for (const v of compare.diff) it(v.name, () => expect(diffEntries(v.a as JournalEntry, v.b as JournalEntry)).toEqual(v.expected));
 for (const v of compare.previous) it(v.name, () => expect(previousEntry(v.entries as JournalEntry[], v.entries.find(e => e.id === v.entry) as JournalEntry)?.id ?? null).toBe(v.expected));
 it('best: copy and prefill name the best grind', async () => {
@@ -14,4 +22,21 @@ it('best: copy and prefill name the best grind', async () => {
   expect(repeatGrind(entry, change.delta, 'pl')).toBe('17 klików');
   expect(suggestionText(entry, change, 'pl', 'metric')).toBe('Wróć do 17 klików z najlepszego parzenia (5/5)');
   expect(suggestionText(entry, change, 'en', 'metric')).toBe('Go back to 17 clicks from your best brew (5/5)');
+});
+it('new reasons have their copy', async () => {
+  const { suggestionText } = await import('./insight-copy');
+  const entry = next.cases[0].entry as JournalEntry;
+  const text = (reason: string, kind: Change['kind'] = 'none', delta = 0) => suggestionText({ ...entry, grind: '20 klików', grinderId: 'c40' }, { kind, delta, reason }, 'pl', 'metric');
+  expect(text('atLimit')).toBe('Ta zmiana wyszłaby poza bezpieczny zakres; zostaw ustawienia albo zmień je ręcznie');
+  expect(text('notAdjustable')).toBe('W tej metodzie moc zmienia się dawką lub rozcieńczeniem, nie proporcją');
+  expect(text('grindLimit', 'temp', 2)).toBe('Młynek jest na skraju zakresu: zmień temperaturę o +2°C');
+  expect(text('bitterFastCool', 'grind', 1)).toBe('Gorzka i za szybko, temperatury nie da się obniżyć: zmiel o 1 klik grubiej niż „20 klików”');
+});
+it('suggestion field: valid shape only', async () => {
+  const { validEntry } = await import('./journal');
+  const entry = next.cases[0].entry as JournalEntry;
+  expect(validEntry({ ...entry, suggestion: { kind: 'grind', delta: -1, reason: 'sour', from: 'journal-a' } })).toBe(true);
+  expect(validEntry({ ...entry, suggestion: null })).toBe(true);
+  expect(validEntry({ ...entry, suggestion: { kind: 'keep', delta: 0, reason: 'balanced', from: 'journal-a' } })).toBe(false);
+  expect(validEntry({ ...entry, suggestion: { kind: 'temp', delta: 2, reason: 'sourSlow' } })).toBe(false);
 });

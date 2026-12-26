@@ -28,9 +28,10 @@
   <button onclick={() => { comparing = false; picked = []; }}>{tr(L, 'back')}</button>
   <JournalComparison a={pair[0]} b={pair[1]} manual />
 {:else if entry}
+  {@const recipe = [...recipes, ...mine.list, ...community.list].find(r => r.id === entry.recipeId) ?? null}
   <div class="detail">
     <h3 class="t-action">{entry.recipeName[L]}</h3>
-    <JournalDetails {entry} available={[...recipes, ...mine.list, ...community.list].some(r => r.id === entry.recipeId)} />
+    <JournalDetails {entry} available={!!recipe} {recipe} />
     {#key entry.id}<JournalForm {entry} onclose={close} onsaved={close} />{/key}
     {#if deleting}
       <p>{tr(L, 'deleteJournalQ')}</p>

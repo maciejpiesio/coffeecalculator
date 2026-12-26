@@ -16,7 +16,7 @@
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
-  import { nextChange } from '#lib/insight.ts';
+  import { nextChange, repeatTemps, type Suggestion } from '#lib/insight.ts';
   import { suggestionText } from '#lib/insight-copy.ts';
   import { bestFor, repeatGrind, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
 
@@ -24,16 +24,16 @@
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
   // "Recent" restores the last started configuration; a plain open starts from the recipe.
   const repeated = journal.list.find(e => e.id === page.url.searchParams.get('journal') && e.recipeId === id);
-  const change = repeated && page.url.searchParams.has('change') ? nextChange(repeated, journal.list) : null;
+  const change = repeated && page.url.searchParams.has('change') ? nextChange(repeated, journal.list, original ?? null) : null;
   const restore = repeated ? journalRestore(repeated) : page.url.searchParams.has('last') && swiss.last?.recipeId === id ? $state.snapshot(swiss.last) : null;
   let balance = $state(restore?.kasuya?.balance ?? 60), strength = $state(restore?.kasuya?.strength ?? 3), roast = $state(restore?.kasuya?.roast ?? 93);
   const base = $derived.by(() => {
     if (!original) return undefined;
     const recipe = kasuya(original, balance, strength, roast);
     if (!repeated) return recipe;
-    const tempC = (repeated.tempC ?? recipe.tempC) + (change?.kind === 'temp' ? change.delta : 0);
-    // Explicit step temperatures move by the same offset (Android forJournalRepeat).
-    return { ...recipe, tempC, steps: recipe.steps.map(st => st.tempC == null ? st : { ...st, tempC: st.tempC + tempC - recipe.tempC }) };
+    // Explicit step temperatures move by the same offset; never above 100 °C or below 0 °C.
+    const temps = repeatTemps(repeated, recipe, change);
+    return { ...recipe, tempC: temps.tempC, steps: recipe.steps.map((st, i) => temps.steps[i] == null ? st : { ...st, tempC: temps.steps[i]! }) };
   });
   const method = original && methodById(original.method);
   const absorption = method?.absorption ?? 2;
@@ -88,7 +88,10 @@
   let chosenGrinder = $state<string | null>(repeated ? journalRestore(repeated).grinderId : null);
   const grinderId = $derived(chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
   const grinder = $derived(grinders.find(g => g.id === grinderId));
-  let repeatGrindActive = $state(true);
+  let repeatGrindActive = $state(true), grinderPicked = $state(false);
+  // Stored with the brew only while the change is still applied: picking a bean or another grinder drops it.
+  const suggestion = $derived<Suggestion | null>(repeated && change && repeatGrindActive && !grinderPicked && (change.kind === 'grind' || change.kind === 'temp' || change.kind === 'ratio')
+    ? { kind: change.kind, delta: change.delta, reason: change.reason, from: repeated.id } : null);
   const repeatedGrind = $derived(repeatGrindActive && repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0, L) : null);
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
@@ -131,14 +134,14 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined });
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);
   let journalSaved = $state(false);
   function addJournal() {
     if (!canStart || !scaled) return;
-    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now(), undefined, grinder), beanId: chosenBean?.id, bean: chosenBean?.name, grind: repeatedGrind };
+    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now(), undefined, grinder), beanId: chosenBean?.id, bean: chosenBean?.name, grind: repeatedGrind, suggestion: suggestion ?? undefined };
     journalSaved = false;
   }
   let saveName = $state('');
@@ -242,7 +245,7 @@
     {:else}<small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>{/if}
     {#if owned.length > 1}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId}
-        onchange={(e) => { chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>
+        onchange={(e) => { grinderPicked = true; chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>
         {#each grinders.filter(g => owned.includes(g.id) || g.id === grinderId) as g}<option value={g.id}>{g.name}</option>{/each}
       </select>
     {/if}</span></div>

@@ -11,9 +11,11 @@
   import { suggestionText } from '#lib/insight-copy.ts';
   import JournalComparison from '#lib/JournalComparison.svelte';
   import type { JournalEntry } from '#lib/journal.ts';
-  let { entry, available }: { entry: JournalEntry; available: boolean } = $props();
+  import type { Recipe } from '#lib/data.ts';
+  // recipe: the current recipe for the suggestion's limits (null: gone, or not given).
+  let { entry, available, recipe = null }: { entry: JournalEntry; available: boolean; recipe?: Recipe | null } = $props();
   const L = $derived(settings.lang), U = $derived(settings.units);
-  const change = $derived(nextChange(entry, journal.list));
+  const change = $derived(nextChange(entry, journal.list, recipe));
   const previous = $derived(previousEntry(journal.list, entry));
   const grinder = $derived(grinders.find(g => g.id === entry.grinderId));
   const yieldBased = $derived(!!methodById(entry.method)?.yieldBased);
