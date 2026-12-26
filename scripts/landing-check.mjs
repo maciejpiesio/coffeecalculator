@@ -1,9 +1,11 @@
 // Self-check for landing/: every Polish text has an English twin, assets exist, anchors resolve, ids are unique.
 // Usage: node scripts/landing-check.mjs
+// Also runs scripts/catalog-counts.mjs --check: the numbers on the page and in README.md must match shared/data.
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'landing');
 const html = readFileSync(join(dir, 'index.html'), 'utf8');
@@ -26,5 +28,7 @@ for (const [, shot] of html.matchAll(/data-shot="(\w+)"/g))
 
 // Every screenshot has an English alt and a Polish one.
 for (const [img] of html.matchAll(/<img class="shot"[^>]+>/g)) assert.match(img, /alt="[^"]+".*data-alt-pl="[^"]+"/s, `alt missing: ${img.slice(0, 60)}`);
+
+try { execFileSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'catalog-counts.mjs'), '--check'], { stdio: 'inherit' }); } catch { process.exit(1); }
 
 console.log(`landing ok: ${langs.length / 2} pl/en pairs, ${ids.length} ids`);

@@ -37,6 +37,7 @@ Open PRs: none (`gh pr list --state open` → `[]`).
 - engine-spec: FIX-001, FIX-002, FIX-003, FIX-004.
 - oxo-audit: FIX-005.
 - repeat-audit: FIX-006.
+- FIX-008 (`director/docs-fix`): README and landing describe 1.12.x (journal, beans, Fellow dial grinders, Wear OS); `scripts/catalog-counts.mjs --check` (run by `landing-check.mjs`) checks the catalogue numbers.
 - Next waves: FIX-007 + FIX-008, then REL-1.12.2. See [backlog.md](backlog.md).
 
 ## Earlier roadmap
