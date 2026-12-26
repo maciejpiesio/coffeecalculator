@@ -190,7 +190,6 @@ const dict = {
   fontLicense: { pl: 'Inter (SIL Open Font License 1.1)', en: 'Inter (SIL Open Font License 1.1)' },
   beanSave: { pl: 'Zapisz kawę', en: 'Save bean' },
   beanEdit: { pl: 'Edytuj', en: 'Edit' },
-  cancel: { pl: 'Anuluj', en: 'Cancel' },
   beanPicker: { pl: 'Kawa', en: 'Bean' },
   beans: { pl: 'Kawy', en: 'Beans' },
   noBeans: { pl: 'Dodaj kawę, by zapamiętać jej najlepsze ustawienie.', en: 'Add a bean to remember its best settings.' },

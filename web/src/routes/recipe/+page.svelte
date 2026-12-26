@@ -54,8 +54,9 @@
   const mode = $derived(entry.shown);
   // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
-  let restoredRatio = $state(restore?.ratio == null ? null : restore.ratio + (change?.kind === 'ratio' ? change.delta : 0));
-  let ratioText = $state(fmt(original ? ratioShown(original, restoredRatio) : 16, 3).replace(/\s/g, ''));
+  const initialRatio = restore?.ratio == null ? null : restore.ratio + (change?.kind === 'ratio' ? change.delta : 0);
+  let restoredRatio = $state(initialRatio);
+  let ratioText = $state(fmt(original ? ratioShown(original, initialRatio) : 16, 3).replace(/\s/g, ''));
   let ratioTouched = $state(false);
   const r = $derived(base ? ratioInUse(base, ratioText, ratioTouched, restoredRatio) : NaN);
   let badText = $state(false);
