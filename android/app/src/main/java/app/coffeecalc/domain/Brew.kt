@@ -112,8 +112,8 @@ fun ratioInUse(base: Recipe, text: String, touched: Boolean, restored: Double?) 
     if (touched) parseDecimal(text) ?: Double.NaN else restored ?: base.ratio
 /** Last.ratio: the number in force, or null while it is still the recipe's own. Never re-read from the 1-decimal field. */
 fun ratioToKeep(text: String, touched: Boolean, restored: Double?) = if (touched) parseDecimal(text) else restored
-/** The number the untouched field shows: a restored ratio in full (16.25 stays 16.25), else the recipe's rounded to 1 decimal. */
-fun ratioShown(base: Recipe, restored: Double?) = restored ?: (Math.round(base.ratio * 10) / 10.0)
+/** The number the untouched field shows: the restored or recipe ratio rounded to 1 decimal. */
+fun ratioShown(base: Recipe, restored: Double?) = Math.round((restored ?: base.ratio) * 10) / 10.0
 
 fun kasuya(base: Recipe, balance: Int, strength: Int, temp: Int): Recipe {
     if (base.id != "v60-kasuya-46") return base

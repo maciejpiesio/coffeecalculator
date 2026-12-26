@@ -69,3 +69,15 @@ fun Recipe.forJournalRepeat(entry: JournalEntry, change: NextChange? = null): Re
     return copy(tempC = temperature,
         steps = steps.map { step -> step.copy(tempC = step.tempC?.plus(temperature - tempC)) })
 }
+
+/** Unknown free text stays intact; numeric settings move by the grinder's actual step. */
+fun JournalEntry.repeatGrind(grinder: Grinder?, change: NextChange? = null, l: String): String? {
+    if (change?.kind != "grind" || grinder == null) return grind
+    val label = grind?.trim()?.substringBefore(' ') ?: return null
+    val maxStep = grinder.subLabels?.let { (grinder.numbers!! - 1) * it.size }
+    val step = if (maxStep != null) (0..maxStep).firstOrNull { grindLabel(it, grinder) == label }
+        else label.toIntOrNull()?.takeIf { it >= 0 }
+    step ?: return grind
+    val target = (step + change.delta).coerceIn(0, maxStep ?: Int.MAX_VALUE)
+    return "${grindLabel(target, grinder)} ${grinder.unit.of(l)}"
+}

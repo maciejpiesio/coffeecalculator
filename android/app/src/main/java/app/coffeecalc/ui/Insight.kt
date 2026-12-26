@@ -88,12 +88,7 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
         }
     }
     for (change in changes) {
-        val label = stringResource(when (change.field) {
-            "bean" -> R.string.journal_bean; "grinder" -> R.string.grinder; "grind" -> R.string.grind
-            "dose" -> R.string.coffee; "water" -> R.string.water_in; "ratio" -> R.string.ratio
-            "tempC" -> R.string.temp; "actualSec" -> R.string.time; "rating" -> R.string.journal_rating
-            else -> R.string.journal_taste
-        })
+        val label = stringResource(comparisonLabel(change.field))
         val old = comparisonValue(change.field, a, state.catalog.grind.grinders, state.units, l)
         val new = comparisonValue(change.field, b, state.catalog.grind.grinders, state.units, l)
         if (manual) {
@@ -107,4 +102,11 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
     }
     val summary = comparisonSummary(changes.size, manual, l)
     if (summary.isNotEmpty()) Text(summary, style = Swiss.body)
+}
+
+internal fun comparisonLabel(field: String): Int = when (field) {
+    "bean" -> R.string.coffee; "grinder" -> R.string.grinder; "grind" -> R.string.grind
+    "dose" -> R.string.coffee; "water" -> R.string.water_in; "ratio" -> R.string.ratio
+    "tempC" -> R.string.temp; "actualSec" -> R.string.time; "rating" -> R.string.journal_rating_short
+    else -> R.string.journal_taste_short
 }

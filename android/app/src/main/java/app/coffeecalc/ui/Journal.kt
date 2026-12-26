@@ -107,7 +107,7 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     Kv(stringResource(R.string.coffee), fmtMass(entry.dose, u))
     Kv(stringResource(if (method?.yieldBased == true) R.string.yield_out else R.string.water_in), fmtMass(entry.water, u))
     if (entry.showCup(method?.yieldBased == true)) Kv(stringResource(R.string.beverage), fmtMass(entry.cup!!, u))
-    Kv(stringResource(R.string.ratio), "1:${num(entry.ratio, 3)}")
+    Kv(stringResource(R.string.ratio), "1:${num(entry.ratio, 1)}")
     Kv(stringResource(R.string.grinder), entry.entryGrinder(state.catalog.grind.grinders)?.name ?: entry.grinderName ?: stringResource(R.string.journal_unknown_grinder))
     entry.grindUm?.let { range ->
         val grinder = entry.entryGrinder(state.catalog.grind.grinders)
@@ -142,7 +142,7 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
                 entry.rating?.let { Text("$it/5", style = Swiss.row, color = c.accent, maxLines = 1, softWrap = false) }
                 Text("${fmtMass(entry.dose, state.units)} → ${if (state.catalog.brew.methods.firstOrNull { it.id == entry.method }?.yieldBased == true) stringResource(R.string.yield_out) + " " else ""}${fmtMass(entry.water, state.units)}",
                     style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
-                Text("1:${num(entry.ratio, 3)}", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
+                Text("1:${num(entry.ratio, 1)}", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
                 entry.grind?.takeIf { it.isNotEmpty() }?.let {
                     Text("${stringResource(R.string.grind)} $it", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
@@ -160,6 +160,7 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
                 ) { Text(stringResource(R.string.journal_repeat_change)) }
             }
             previousEntry(state.journal.toList(), entry)?.let { previous ->
+                Spacer(Modifier.height(16.dp))
                 Label(stringResource(R.string.journal_changes))
                 JournalComparison(state, previous, entry)
             }

@@ -106,6 +106,7 @@ import app.coffeecalc.domain.Kasuya
 import app.coffeecalc.domain.restoreGrinder
 import app.coffeecalc.domain.restoreBrew
 import app.coffeecalc.domain.nextChange
+import app.coffeecalc.domain.repeatGrind
 import app.coffeecalc.domain.forJournalRepeat
 import app.coffeecalc.domain.entryGrinder
 import app.coffeecalc.domain.Last
@@ -179,7 +180,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
     // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
     var restoredRatio by rememberSaveable(id) { mutableStateOf(last?.ratio) }
-    var ratioText by rememberSaveable(id) { mutableStateOf(num(ratioShown(original, restoredRatio), 3)) }
+    var ratioText by rememberSaveable(id) { mutableStateOf(num(ratioShown(original, restoredRatio), 1)) }
     var ratioTouched by rememberSaveable(id) { mutableStateOf(false) }
     val r = ratioInUse(base, ratioText, ratioTouched, restoredRatio)
     // Canonical grams of the controlled field; units change only the presentation.
@@ -362,7 +363,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                             selectedBeanId = bean.id
                             bestFor(state.journal.toList(), id, bean.id)?.let { best ->
                                 inputMode = Mode.DOSE; mode = Mode.DOSE; valueG = best.dose
-                                restoredRatio = best.ratio; ratioText = num(ratioShown(original, best.ratio), 3)
+                                restoredRatio = best.ratio; ratioText = num(ratioShown(original, best.ratio), 1)
                                 ratioTouched = false; badText = false
                                 selectedGrinder = best.restoreGrinder(state.catalog.grind.grinders, selectedGrinder)
                             }
@@ -378,6 +379,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 }
             }
             val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
+            val repeatGrind = journalEntry?.takeIf { it.entryGrinder(state.catalog.grind.grinders)?.id == selectedGrinder }
+                ?.repeatGrind(g, change, l)
             if (state.grinders.size > 1) {
                 val owned = state.catalog.grind.grinders.filter { it.id in state.grinders || it.id == selectedGrinder }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -393,11 +396,15 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             if (change?.kind == "grind") Text(
                 nextChangeText(journalEntry, change, journalEntry.entryGrinder(state.catalog.grind.grinders), u, l), style = Swiss.body)
             SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
-                note = state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
-                    (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: ""))
+                note = repeatGrind?.let { target ->
+                    if (change?.kind == "grind" && target != journalEntry?.grind)
+                        if (l == "pl") "Cel: $target · było ${journalEntry?.grind}" else "Target: $target · was ${journalEntry?.grind}"
+                    else target
+                } ?: (state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
+                    (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: "")))
 
             if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
-                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis(), grinderId = selectedGrinder, grinderName = g?.name).copy(beanId = selectedBean?.id, bean = selectedBean?.name)) }) {
+                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis(), grinderId = selectedGrinder, grinderName = g?.name).copy(beanId = selectedBean?.id, bean = selectedBean?.name, grind = repeatGrind)) }) {
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->
