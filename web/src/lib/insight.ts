@@ -26,7 +26,7 @@ export function ratioPolicy(method: string, ratio: number, recipe: Recipe | null
 function tempValid(entry: JournalEntry, delta: number, recipe: Recipe | null): boolean {
   if (entry.tempC == null || entry.tempC < 50) return false;
   const t = entry.tempC + delta;
-  if (t < 70 || t > 100) return false;
+  if (t < 70 - EPS || t > 100 + EPS) return false;
   return !recipe || recipe.steps.every(s => s.tempC == null || s.tempC + t - recipe.tempC <= 100);
 }
 function grindValid(entry: JournalEntry, delta: number): boolean {
@@ -35,7 +35,8 @@ function grindValid(entry: JournalEntry, delta: number): boolean {
   const g = grinders.find(x => x.id === entry.grinderId)!;
   return step + delta >= 0 && (g.firstUm == null || step + delta <= (g.numbers! - 1) * g.subLabels!.length);
 }
-const outside = (r: number, p: RatioPolicy) => Math.max(p.min - r, 0, r - p.max);
+const EPS = 1e-9; // float tolerance, same as Android (1.2 - 0.2 must reach 1)
+const outside = (r: number, p: RatioPolicy) => { const d = Math.max(p.min - r, 0, r - p.max); return d <= EPS ? 0 : d; };
 function ratioValid(entry: JournalEntry, delta: number, recipe: Recipe | null): boolean {
   const p = ratioPolicy(entry.method, entry.ratio, recipe)!;
   const r = entry.ratio + delta;

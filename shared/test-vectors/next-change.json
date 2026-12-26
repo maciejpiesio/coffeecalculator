@@ -4828,6 +4828,35 @@
     "delta": 0,
     "reason": "notAdjustable"
    }
+  },
+  {
+   "name": "ratio float edge: 1.2 - 0.2 reaches the espresso minimum 1",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "espresso-generic",
+    "recipeName": {
+     "pl": "Espresso",
+     "en": "Espresso"
+    },
+    "method": "espresso",
+    "dose": 18,
+    "water": 21.6,
+    "ratio": 1.2,
+    "tempC": 93,
+    "timeSec": 30,
+    "actualSec": 30,
+    "taste": [
+     "weak"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "ratio",
+    "delta": -0.2,
+    "reason": "weak"
+   }
   }
  ]
 }
