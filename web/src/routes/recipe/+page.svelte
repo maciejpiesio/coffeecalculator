@@ -376,7 +376,8 @@
     mask: linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat, linear-gradient(to right, #000 55%, transparent) bottom / 100% 1lh no-repeat;
   }
   .more { border: 0; padding: 0; min-height: var(--hit); color: var(--fg); margin-left: 0; }
-  .note { margin-top: 8px; display: flex; gap: 8px; align-items: baseline; }
+  /* Inline flow: the text wraps under the badge at large text instead of running off the screen. */
+  .note { margin-top: 8px; }
   .note .badge { white-space: nowrap; }
   .parameters { margin: 12px 0 0; font-variant-numeric: tabular-nums; }
   .controls { display: grid; gap: 8px; margin-top: 16px; }
