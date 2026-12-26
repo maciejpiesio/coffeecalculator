@@ -5,7 +5,7 @@
   import { community, refreshCommunity } from '#lib/community.svelte.ts';
   import { REPO } from '#lib/community.ts';
   const fmtDate = (t: number) => (t ? new Date(t).toLocaleString(settings.lang) : '—');
-  import { settings, palettes } from '#lib/settings.svelte.ts';
+  import { settings, palettes, toggleGrinder } from '#lib/settings.svelte.ts';
   import { canVibrate, feedback, preview, unlock } from '#lib/sensory.ts';
   import type { FeedbackPrefs } from '#lib/feedback.ts';
   import { LIST_FIELDS } from '#lib/listline.ts';
@@ -63,12 +63,6 @@
   const owned = $derived(ownedGrinders(settings.grinders));
   const myGrinders = $derived(grinders.filter(g => owned.includes(g.id)));
   const gname = $derived(myGrinders.length > 2 ? `${tr(L, 'grindersCount')} ${myGrinders.length}` : myGrinders.map(g => g.name).join(', '));
-  function toggleGrinder(id: string, checked: boolean) {
-    if (!checked && owned.length === 1) return;
-    settings.grinders = ownedGrinders(checked ? [...owned, id] : owned.filter(x => x !== id));
-    if (checked) settings.grinder = id;
-    if (settings.grinderDefault && !settings.grinders.includes(settings.grinderDefault)) settings.grinderDefault = null;
-  }
   const fieldNames = $derived(LIST_FIELDS.filter((f) => settings.listFields.includes(f)).map((f) => tr(L, f === 'dose' ? 'coffee' : f)).join(', '));
   const pages = $derived([
     { id: 'general', title: tr(L, 'general'), summary: [settings.lang === 'pl' ? 'Polski' : 'English', tr(L, settings.units), settings.hardness === 'dh' ? '°dH' : settings.hardness, ...(['journal', 'water'] as const).filter(k => settings[k]).map(k => tr(L, k))].join(' · ') },
@@ -93,6 +87,7 @@
     </a>
   {/each}
 </nav>
+<p><button class="intro" onclick={() => (settings.onboarded = false)}>{tr(L, 'showIntro')}</button></p>
 {:else}
 <header class="sub-head">
   <a class="icon-btn" href={resolve('/settings')} aria-label={tr(L, 'back')}><Icon name="back" /></a>
@@ -233,6 +228,7 @@
 
 <style>
   .idx { margin-top: 0; }
+  .intro { margin: 24px 0 48px; }
   .ir { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; color: var(--fg); text-decoration: none; }
   .ir .grow { flex: 1; display: grid; gap: 2px; min-width: 0; }
   .sub-head { margin: 4px 0 0 -12px; }

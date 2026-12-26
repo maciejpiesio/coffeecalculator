@@ -272,4 +272,10 @@
     <string name="grinder_per_step">%1$s µm per step</string>
     <string name="time_left">left</string>
     <string name="in_time">in</string>
+    <string name="ob_prefs">Modules and preferences</string>
+    <string name="ob_finish">Finish</string>
+    <string name="ob_open_app">Go to the app</string>
+    <string name="ob_starters">To start with</string>
+    <string name="ob_starters_body">One recommended recipe for each method you chose.</string>
+    <string name="ob_no_starters">No method chosen. Every recipe is in the Brew tab.</string>
 </resources>

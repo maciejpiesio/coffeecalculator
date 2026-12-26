@@ -162,7 +162,7 @@ fun Root(state: AppState) {
         (fadeIn(motion.slowEffectsSpec()) + scaleIn(motion.slowSpatialSpec(), 1.04f)) togetherWith
             (fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.slowSpatialSpec(), 0.96f))
     }) { show ->
-        if (show) Onboarding(state) { state.finishOnboarding(); onboarding = false }
+        if (show) Onboarding(state) { id -> state.finishOnboarding(); onboarding = false; if (id != null) Launch.recipe = id }
         else App(state) { onboarding = true }
     }
 }

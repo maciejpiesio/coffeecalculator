@@ -274,4 +274,10 @@
     <string name="grinder_per_step">%1$s µm na krok</string>
     <string name="time_left">pozostało</string>
     <string name="in_time">za</string>
+    <string name="ob_prefs">Moduły i preferencje</string>
+    <string name="ob_finish">Zakończ</string>
+    <string name="ob_open_app">Przejdź do aplikacji</string>
+    <string name="ob_starters">Na początek</string>
+    <string name="ob_starters_body">Jeden polecany przepis na każdą wybraną metodę.</string>
+    <string name="ob_no_starters">Nie wybrano żadnej metody. Wszystkie przepisy są w zakładce Parzenie.</string>
 </resources>

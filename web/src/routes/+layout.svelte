@@ -14,6 +14,7 @@
   import { fmtClock } from '#lib/units.ts';
   import Icon, { type IconName } from '#lib/Icon.svelte';
   import SessionView from '#lib/SessionView.svelte';
+  import Onboarding from '#lib/Onboarding.svelte';
   import { pwaInfo } from 'virtual:pwa-info';
   // Offline: manifest link and service worker registration (precache of every page, font and licence).
   const manifest = pwaInfo ? pwaInfo.webManifest.linkTag : '';
@@ -51,6 +52,8 @@
 
 <svelte:head>{@html manifest}</svelte:head>
 
+<!-- First-run setup covers the app, except a recipe opened by link (it shows again on the next screen). -->
+{#if !settings.onboarded && !recipe}<Onboarding />{:else}
 <div class="app" class:covered={brew.visible && brew.s} inert={brew.visible && !!brew.s ? true : undefined}>
   {#if !recipe}
     <header class="bar wrap">
@@ -78,6 +81,7 @@
     {#if app.ready}{@render children()}{/if}
   </main>
 </div>
+{/if}
 {#if brew.visible && brew.s}<SessionView />{/if}
 
 <style>
