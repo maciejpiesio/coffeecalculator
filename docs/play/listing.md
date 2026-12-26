@@ -10,7 +10,7 @@ Rules this copy follows:
 
 ## 1. App name (30)
 
-Pick one; the same choice in both languages.
+**Chosen (owner, 2026-12-27): A** — en-US "Dial: Coffee Brewing Timer", pl-PL "Dial: parzenie kawy i timer". B and C are kept below for reference.
 
 | # | en-US | pl-PL | Why |
 |---|---|---|---|
