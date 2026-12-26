@@ -16,6 +16,7 @@ JSON Schema 2020-12 descriptions of every file Dial ships, reads or writes. Both
 | `recipe-file.schema.json` | Export / import file and `shared/community/recipes.json` |
 | `config.schema.json` | Favourites and the last configuration (`cc.swiss.v1`, Android `swiss.v1`) |
 | `journal.schema.json` | One brew journal entry (stored, and `journal` in the export file) |
+| `brew-snapshot.schema.json` | Optional immutable journal start configuration; resolved Recipe plus exact input and calculation context |
 | `wear.schema.json` | Wear OS Data Layer items (`/dial/session`, `/dial/watch`) |
 
 Structures that come with later features (full backup) get their final schema in the same change as the feature, not before.
@@ -46,6 +47,7 @@ The validators are `validRecipe` (`recipes.ts`) and `Recipe.valid` (`Recipes.kt`
 - **Cup.** `water` is the extraction input. `ice` and `bypass` enter only the cup. `targetYield` fixes the retention per gram as `(water − targetYield) / dose`; without it the method's `absorption` applies. Espresso (`yieldBased`) treats `water` as the yield.
 - **Missing values.** An optional field may be absent or `null`, and both mean "no value". The web leaves such fields out; the Android export writes `null` (`encodeDefaults`). Readers treat the two alike. Before this was settled, a web import turned a step `"to": null` into 0 g, and the recipe could not be brewed.
 - **Journal suggestion (revision 5).** `suggestion` records the next-brew suggestion a brew was started with (kind, delta, reason, source entry id). It is a compatible optional field: the document version stays 1, older clients drop it on read. The engine counts a suggestion as made only after comparing the parameters (`suggestionOutcome`, `shared/test-vectors/suggestion-outcome.json`).
+- **Journal brew snapshot (revision 6).** Optional `brewSnapshot` version 1 freezes the resolved Recipe, exact ratio, input mode/value, cup, effective retention, method semantics, Kasuya options and start bean/grinder text at manual draft creation or session start. Unchanged Repeat uses these stored results directly, including after recipe deletion; it never calculates water from rounded dose. Session-completion Repeat uses the same snapshot as journal Repeat, even without saving a journal entry. Editable actual bean/grind observations remain outside it. Existing entries get no fabricated snapshot; legacy Repeat explicitly labels values reconstructed from today's recipe. See [the contract](../../docs/superpowers/specs/2026-12-26-brew-snapshot.md) and `shared/test-vectors/brew-snapshot.json` for lifecycle, semantic validation and acceptance cases. This contract precedes client implementation; current schema tests check the shape/subset, not the new behavioral vectors.
 - **Unknown fields.** Writers produce only the fields in the schema (`additionalProperties: false`). Readers drop fields they do not know, in the recipe, its steps, `name` and `source`. They do not refuse the file over them and do not keep them, so a newer client's extra data is lost when an older client re-exports the file.
 - **No number.** A malformed ratio, a zero denominator (cup mode at a ratio equal to the retention, water mode at ratio 0), or any non-finite input gives `NaN` for dose, water and cup on both clients, never Infinity or 0 g. A ratio below the retention gives finite numbers that `planBrew` refuses. In both cases the screen shows "—" and Start and Save stay disabled.
 
@@ -60,6 +62,8 @@ Three separate numbers:
 | Engine version | `ENGINE` in `brew.ts` / `Brew.kt` = 1, `engine` in `shared/test-vectors/properties.json` | The same input gives a different shown result. Regenerate the property vectors |
 
 Readers accept document version 1. A newer version is refused by name ("This file is from a newer Dial (format 2). Update the app. Nothing was changed."), and existing data stays untouched. A damaged file is refused as invalid. An import never rewrites stored data after an error.
+
+Adding `brewSnapshot` is optional and additive: **FILE_VERSION stays 1**. Snapshot `version` (currently 1) describes its nested shape, not the export file. Snapshot `engine` records provenance; unchanged Repeat does not rerun that engine or require it to match today's ENGINE. An older client drops `brewSnapshot` as unknown and **strips it on re-export**; importing that re-export yields a legacy entry. Revision 6 does not promise lossless downgrade through an older client. Snapshot-aware readers reject a journal entry with a malformed/unsupported supplied snapshot (count it as rejected on import), rather than quietly treating it as absent. Optional absent/null snapshots remain valid legacy entries.
 
 ## Property vectors
 

@@ -1,0 +1,2387 @@
+{
+  "$comment": "FIX-006 next-implementation contract. Not yet executed by existing client tests. See docs/superpowers/specs/2026-12-26-brew-snapshot.md for JSON Pointer patches, fixtures, semantic checks and test actions. No live catalog lookup for plain replay.",
+  "snapshots": {
+    "roundedWater": {
+      "version": 1,
+      "engine": 1,
+      "recipe": {
+        "id": "mine-water",
+        "method": "v60",
+        "verified": false,
+        "name": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "dose": 15.1,
+        "water": 251,
+        "tempC": 96,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 180,
+        "steps": [
+          {
+            "at": 0,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 50,
+            "durationSec": 15
+          },
+          {
+            "at": 45,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 251,
+            "durationSec": 30
+          },
+          {
+            "at": 180,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            }
+          }
+        ],
+        "source": {
+          "author": "",
+          "title": "Synthetic contract fixture",
+          "url": ""
+        },
+        "maxWater": 600
+      },
+      "ratio": 16.666666666666668,
+      "input": {
+        "mode": "water",
+        "value": 251
+      },
+      "method": {
+        "id": "v60",
+        "absorption": 2,
+        "yieldBased": false
+      },
+      "cup": 221,
+      "retention": 2,
+      "grinder": {
+        "id": "c40",
+        "name": "Comandante C40",
+        "settingText": "20 clicks"
+      },
+      "bean": {
+        "id": "bean-kenya",
+        "name": "Kenya at start"
+      }
+    },
+    "hybrid": {
+      "version": 1,
+      "engine": 1,
+      "recipe": {
+        "id": "mine-hybrid",
+        "method": "switch",
+        "verified": false,
+        "name": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "dose": 20,
+        "water": 280,
+        "tempC": 90,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 180,
+        "steps": [
+          {
+            "at": 0,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 120,
+            "tempC": 90,
+            "valve": "open",
+            "durationSec": 20
+          },
+          {
+            "at": 75,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 280,
+            "tempC": 70,
+            "valve": "closed",
+            "durationSec": 15
+          },
+          {
+            "at": 105,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "valve": "open"
+          },
+          {
+            "at": 180,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            }
+          }
+        ],
+        "source": {
+          "author": "",
+          "title": "Synthetic contract fixture",
+          "url": ""
+        },
+        "maxWater": 300
+      },
+      "ratio": 14,
+      "input": {
+        "mode": "dose",
+        "value": 20
+      },
+      "method": {
+        "id": "switch",
+        "absorption": 2,
+        "yieldBased": false
+      },
+      "cup": 240,
+      "retention": 2,
+      "grinder": {
+        "id": "removed-grinder",
+        "name": "Old grinder",
+        "settingText": "fine, one mark back"
+      },
+      "bean": {
+        "id": "bean-finished",
+        "name": "Finished coffee"
+      }
+    },
+    "concentrate": {
+      "version": 1,
+      "engine": 1,
+      "recipe": {
+        "id": "mine-concentrate",
+        "method": "aeropress",
+        "verified": false,
+        "name": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "dose": 30,
+        "water": 120,
+        "tempC": 85,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 120,
+        "steps": [
+          {
+            "at": 0,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 40
+          },
+          {
+            "at": 60,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 120
+          },
+          {
+            "at": 120,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            }
+          }
+        ],
+        "source": {
+          "author": "",
+          "title": "Synthetic contract fixture",
+          "url": ""
+        },
+        "targetYield": 80,
+        "bypass": 120,
+        "ice": 40,
+        "inverted": true,
+        "minDose": 15,
+        "maxDose": 35,
+        "maxWater": 200
+      },
+      "ratio": 4,
+      "input": {
+        "mode": "dose",
+        "value": 30
+      },
+      "method": {
+        "id": "aeropress",
+        "absorption": 2,
+        "yieldBased": false
+      },
+      "cup": 240,
+      "retention": 1.3333333333333333
+    },
+    "yieldBased": {
+      "version": 1,
+      "engine": 1,
+      "recipe": {
+        "id": "mine-yield",
+        "method": "espresso",
+        "verified": false,
+        "name": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "dose": 18,
+        "water": 36,
+        "tempC": 93,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 30,
+        "steps": [
+          {
+            "at": 0,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 36
+          },
+          {
+            "at": 30,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            }
+          }
+        ],
+        "source": {
+          "author": "",
+          "title": "Synthetic contract fixture",
+          "url": ""
+        }
+      },
+      "ratio": 2,
+      "input": {
+        "mode": "beverage",
+        "value": 36
+      },
+      "method": {
+        "id": "espresso",
+        "absorption": 0,
+        "yieldBased": true
+      },
+      "cup": 36,
+      "retention": 0
+    },
+    "kasuya": {
+      "version": 1,
+      "engine": 1,
+      "recipe": {
+        "id": "v60-kasuya-46",
+        "method": "v60",
+        "verified": false,
+        "name": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "dose": 20,
+        "water": 300,
+        "tempC": 83,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 255,
+        "steps": [
+          {
+            "at": 0,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 70
+          },
+          {
+            "at": 45,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 120
+          },
+          {
+            "at": 90,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 165
+          },
+          {
+            "at": 135,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 210
+          },
+          {
+            "at": 180,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 255
+          },
+          {
+            "at": 225,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 300
+          },
+          {
+            "at": 255,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            }
+          }
+        ],
+        "source": {
+          "author": "",
+          "title": "Synthetic contract fixture",
+          "url": ""
+        }
+      },
+      "ratio": 15,
+      "input": {
+        "mode": "dose",
+        "value": 20
+      },
+      "method": {
+        "id": "v60",
+        "absorption": 2,
+        "yieldBased": false
+      },
+      "cup": 260,
+      "retention": 2,
+      "kasuya": {
+        "balance": 70,
+        "strength": 4,
+        "roast": 83
+      }
+    }
+  },
+  "capture": [
+    {
+      "name": "roundedWater manual/session parity",
+      "snapshot": "roundedWater",
+      "origins": [
+        "manual",
+        "session"
+      ],
+      "expectedSummary": {
+        "recipeId": "mine-water",
+        "recipeName": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "method": "v60",
+        "dose": 15.1,
+        "water": 251,
+        "ratio": 16.666666666666668,
+        "cup": 221,
+        "tempC": 96,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 180
+      },
+      "expectedSnapshot": "roundedWater"
+    },
+    {
+      "name": "hybrid manual/session parity",
+      "snapshot": "hybrid",
+      "origins": [
+        "manual",
+        "session"
+      ],
+      "expectedSummary": {
+        "recipeId": "mine-hybrid",
+        "recipeName": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "method": "switch",
+        "dose": 20,
+        "water": 280,
+        "ratio": 14,
+        "cup": 240,
+        "tempC": 90,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 180
+      },
+      "expectedSnapshot": "hybrid"
+    },
+    {
+      "name": "concentrate manual/session parity",
+      "snapshot": "concentrate",
+      "origins": [
+        "manual",
+        "session"
+      ],
+      "expectedSummary": {
+        "recipeId": "mine-concentrate",
+        "recipeName": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "method": "aeropress",
+        "dose": 30,
+        "water": 120,
+        "ratio": 4,
+        "cup": 240,
+        "tempC": 85,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 120
+      },
+      "expectedSnapshot": "concentrate"
+    },
+    {
+      "name": "yieldBased manual/session parity",
+      "snapshot": "yieldBased",
+      "origins": [
+        "manual",
+        "session"
+      ],
+      "expectedSummary": {
+        "recipeId": "mine-yield",
+        "recipeName": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "method": "espresso",
+        "dose": 18,
+        "water": 36,
+        "ratio": 2,
+        "cup": 36,
+        "tempC": 93,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 30
+      },
+      "expectedSnapshot": "yieldBased"
+    },
+    {
+      "name": "kasuya manual/session parity",
+      "snapshot": "kasuya",
+      "origins": [
+        "manual",
+        "session"
+      ],
+      "expectedSummary": {
+        "recipeId": "v60-kasuya-46",
+        "recipeName": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "method": "v60",
+        "dose": 20,
+        "water": 300,
+        "ratio": 15,
+        "cup": 260,
+        "tempC": 83,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 255
+      },
+      "expectedSnapshot": "kasuya"
+    }
+  ],
+  "validation": [
+    {
+      "name": "valid roundedWater",
+      "snapshot": "roundedWater",
+      "valid": true
+    },
+    {
+      "name": "valid hybrid",
+      "snapshot": "hybrid",
+      "valid": true
+    },
+    {
+      "name": "valid concentrate",
+      "snapshot": "concentrate",
+      "valid": true
+    },
+    {
+      "name": "valid yieldBased",
+      "snapshot": "yieldBased",
+      "valid": true
+    },
+    {
+      "name": "valid kasuya",
+      "snapshot": "kasuya",
+      "valid": true
+    },
+    {
+      "name": "optional nulls",
+      "snapshot": "roundedWater",
+      "valid": true,
+      "set": {
+        "/kasuya": null,
+        "/bean": null,
+        "/grinder": null
+      }
+    },
+    {
+      "name": "unknown equipment with verbatim text",
+      "snapshot": "roundedWater",
+      "valid": true,
+      "set": {
+        "/grinder": {
+          "id": null,
+          "name": null,
+          "settingText": "somewhere near fine"
+        }
+      }
+    },
+    {
+      "name": "free-text coffee",
+      "snapshot": "roundedWater",
+      "valid": true,
+      "set": {
+        "/bean": {
+          "name": "Unlisted coffee"
+        }
+      }
+    },
+    {
+      "name": "engine provenance may differ",
+      "snapshot": "roundedWater",
+      "valid": true,
+      "set": {
+        "/engine": 99
+      }
+    },
+    {
+      "name": "historical method absent from catalog",
+      "snapshot": "roundedWater",
+      "valid": true,
+      "set": {
+        "/recipe/method": "removed-method",
+        "/method/id": "removed-method"
+      }
+    },
+    {
+      "name": "missing version",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "remove": [
+        "/version"
+      ]
+    },
+    {
+      "name": "missing engine",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "remove": [
+        "/engine"
+      ]
+    },
+    {
+      "name": "missing recipe",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "remove": [
+        "/recipe"
+      ]
+    },
+    {
+      "name": "missing ratio",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "remove": [
+        "/ratio"
+      ]
+    },
+    {
+      "name": "missing input",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "remove": [
+        "/input"
+      ]
+    },
+    {
+      "name": "missing method",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "remove": [
+        "/method"
+      ]
+    },
+    {
+      "name": "missing cup",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "remove": [
+        "/cup"
+      ]
+    },
+    {
+      "name": "missing retention",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "remove": [
+        "/retention"
+      ]
+    },
+    {
+      "name": "unsupported snapshot version",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/version": 2
+      }
+    },
+    {
+      "name": "null supplied recipe",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/recipe": null
+      }
+    },
+    {
+      "name": "string ratio",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/ratio": "16.7"
+      }
+    },
+    {
+      "name": "zero ratio",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/ratio": 0
+      }
+    },
+    {
+      "name": "zero input",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/input/value": 0
+      }
+    },
+    {
+      "name": "unknown input mode",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/input/mode": "cup"
+      }
+    },
+    {
+      "name": "negative retention",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/retention": -1
+      }
+    },
+    {
+      "name": "fractional engine",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/engine": 1.5
+      }
+    },
+    {
+      "name": "extra snapshot field",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/model": {}
+      }
+    },
+    {
+      "name": "invalid valve",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/recipe/steps/0/valve": "half"
+      }
+    },
+    {
+      "name": "fractional time",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/recipe/steps/0/at": 0.5
+      }
+    },
+    {
+      "name": "incomplete bean",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "schema",
+      "set": {
+        "/bean": {
+          "id": "bean-x"
+        }
+      }
+    },
+    {
+      "name": "method mismatch",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/method/id": "oxo"
+      }
+    },
+    {
+      "name": "unordered times",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/steps/0/at": 50,
+        "/recipe/steps/1/at": 45
+      }
+    },
+    {
+      "name": "step beyond end",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/steps/1/at": 181
+      }
+    },
+    {
+      "name": "last pour mismatch",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/steps/1/to": 252
+      }
+    },
+    {
+      "name": "decreasing targets",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/steps/0/to": 252
+      }
+    },
+    {
+      "name": "reversed grind range",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/grindUm": [
+          700,
+          500
+        ]
+      }
+    },
+    {
+      "name": "unsafe source URL",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/source/url": "javascript:alert(1)"
+      }
+    },
+    {
+      "name": "fractional water",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/water": 251.5,
+        "/recipe/steps/1/to": 251.5
+      }
+    },
+    {
+      "name": "unquantized dose",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/dose": 15.123
+      }
+    },
+    {
+      "name": "cup mismatch",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/cup": 222
+      }
+    },
+    {
+      "name": "retention mismatch without concentrate",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/retention": 1
+      }
+    },
+    {
+      "name": "ratio at retention",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/ratio": 2
+      }
+    },
+    {
+      "name": "zero extract",
+      "snapshot": "roundedWater",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/water": 30,
+        "/recipe/steps/0/to": 10,
+        "/recipe/steps/1/to": 30,
+        "/cup": 1
+      }
+    },
+    {
+      "name": "concentrate target mismatch",
+      "snapshot": "concentrate",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/targetYield": 81
+      }
+    },
+    {
+      "name": "target above water",
+      "snapshot": "concentrate",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/targetYield": 121
+      }
+    },
+    {
+      "name": "yield-based retention",
+      "snapshot": "yieldBased",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/method/absorption": 2,
+        "/retention": 2
+      }
+    },
+    {
+      "name": "yield-based concentrate",
+      "snapshot": "yieldBased",
+      "valid": false,
+      "layer": "semantic",
+      "set": {
+        "/recipe/targetYield": 36
+      }
+    }
+  ],
+  "nonFinitePaths": [
+    "/ratio",
+    "/input/value",
+    "/cup",
+    "/retention",
+    "/method/absorption",
+    "/engine",
+    "/recipe/dose",
+    "/recipe/water",
+    "/recipe/tempC",
+    "/recipe/steps/0/to",
+    "/recipe/steps/0/tempC",
+    "/recipe/steps/0/durationSec",
+    "/recipe/grindUm/0",
+    "/recipe/maxWater"
+  ],
+  "journalBase": {
+    "id": "journal-fixture",
+    "brewedAt": 1798282800000,
+    "origin": "session",
+    "recipeId": "mine-water",
+    "recipeName": {
+      "pl": "Plan testowy",
+      "en": "Contract fixture"
+    },
+    "method": "v60",
+    "dose": 15.1,
+    "water": 251,
+    "ratio": 16.666666666666668,
+    "cup": 221,
+    "tempC": 96,
+    "grindUm": [
+      500,
+      700
+    ],
+    "timeSec": 180,
+    "bean": "Kenya at start",
+    "beanId": "bean-kenya",
+    "grind": "20 clicks",
+    "grinderId": "c40",
+    "grinderName": "Comandante C40"
+  },
+  "journalValidation": [
+    {
+      "name": "snapshot with matching summary",
+      "snapshot": "roundedWater",
+      "valid": true
+    },
+    {
+      "name": "legacy absent",
+      "valid": true
+    },
+    {
+      "name": "legacy null",
+      "snapshot": null,
+      "valid": true
+    },
+    {
+      "name": "changed actual observations valid",
+      "snapshot": "roundedWater",
+      "set": {
+        "/bean": "Corrected",
+        "/beanId": "bean-other",
+        "/grind": "24 clicks",
+        "/actualSec": 220
+      },
+      "valid": true
+    },
+    {
+      "name": "missing optional summary valid",
+      "snapshot": "roundedWater",
+      "remove": [
+        "/cup",
+        "/tempC",
+        "/timeSec",
+        "/grindUm"
+      ],
+      "valid": true
+    },
+    {
+      "name": "summary mismatch water",
+      "snapshot": "roundedWater",
+      "set": {
+        "/water": 252
+      },
+      "valid": false
+    },
+    {
+      "name": "summary mismatch dose",
+      "snapshot": "roundedWater",
+      "set": {
+        "/dose": 15
+      },
+      "valid": false
+    },
+    {
+      "name": "summary mismatch ratio",
+      "snapshot": "roundedWater",
+      "set": {
+        "/ratio": 16.7
+      },
+      "valid": false
+    },
+    {
+      "name": "summary mismatch cup",
+      "snapshot": "roundedWater",
+      "set": {
+        "/cup": 222
+      },
+      "valid": false
+    },
+    {
+      "name": "summary mismatch tempC",
+      "snapshot": "roundedWater",
+      "set": {
+        "/tempC": 95
+      },
+      "valid": false
+    },
+    {
+      "name": "summary mismatch timeSec",
+      "snapshot": "roundedWater",
+      "set": {
+        "/timeSec": 181
+      },
+      "valid": false
+    },
+    {
+      "name": "summary mismatch grindUm",
+      "snapshot": "roundedWater",
+      "set": {
+        "/grindUm": [
+          600,
+          800
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "summary mismatch recipeId",
+      "snapshot": "roundedWater",
+      "set": {
+        "/recipeId": "different"
+      },
+      "valid": false
+    },
+    {
+      "name": "summary mismatch recipeName",
+      "snapshot": "roundedWater",
+      "set": {
+        "/recipeName": {
+          "pl": "Inna",
+          "en": "Different"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "summary mismatch method",
+      "snapshot": "roundedWater",
+      "set": {
+        "/method": "oxo"
+      },
+      "valid": false
+    },
+    {
+      "name": "bad supplied snapshot must not become legacy",
+      "snapshot": "roundedWater",
+      "snapshotSet": {
+        "/version": 2
+      },
+      "valid": false,
+      "expectedRejected": 1
+    }
+  ],
+  "repeat": [
+    {
+      "name": "exact water survives rounded dose",
+      "snapshot": "roundedWater",
+      "currentRecipe": null,
+      "sources": [
+        "journal",
+        "session-completion"
+      ],
+      "expectedSnapshot": "roundedWater"
+    },
+    {
+      "name": "current recipe changed every mass and timeline",
+      "snapshot": "roundedWater",
+      "currentRecipeSet": {
+        "/dose": 30,
+        "/water": 600,
+        "/tempC": 80,
+        "/timeSec": 300,
+        "/steps": [
+          {
+            "at": 0,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 600
+          },
+          {
+            "at": 300,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            }
+          }
+        ]
+      },
+      "sources": [
+        "journal",
+        "session-completion"
+      ],
+      "expectedSnapshot": "roundedWater"
+    },
+    {
+      "name": "current method absorption changed",
+      "snapshot": "roundedWater",
+      "currentMethod": {
+        "id": "v60",
+        "absorption": 3,
+        "yieldBased": false
+      },
+      "sources": [
+        "journal",
+        "session-completion"
+      ],
+      "expectedSnapshot": "roundedWater"
+    },
+    {
+      "name": "edited actual observations do not rewrite start",
+      "snapshot": "roundedWater",
+      "observations": {
+        "bean": "Corrected coffee",
+        "beanId": "bean-corrected",
+        "grind": "24 clicks"
+      },
+      "sources": [
+        "journal",
+        "session-completion"
+      ],
+      "expectedSnapshot": "roundedWater"
+    },
+    {
+      "name": "finished bean and missing grinder stay recorded",
+      "snapshot": "hybrid",
+      "currentRecipe": null,
+      "availableBeanIds": [],
+      "availableGrinderIds": [],
+      "preferredGrinderId": "c40",
+      "sources": [
+        "journal",
+        "session-completion"
+      ],
+      "expectedSnapshot": "hybrid"
+    },
+    {
+      "name": "dilution and concentrate are historical",
+      "snapshot": "concentrate",
+      "currentRecipe": null,
+      "sources": [
+        "journal",
+        "session-completion"
+      ],
+      "expectedSnapshot": "concentrate"
+    },
+    {
+      "name": "yield based method remains historical",
+      "snapshot": "yieldBased",
+      "currentMethod": {
+        "id": "espresso",
+        "absorption": 2,
+        "yieldBased": false
+      },
+      "sources": [
+        "journal",
+        "session-completion"
+      ],
+      "expectedSnapshot": "yieldBased"
+    },
+    {
+      "name": "Kasuya defaults must not regenerate steps",
+      "snapshot": "kasuya",
+      "currentKasuya": {
+        "balance": 60,
+        "strength": 3,
+        "roast": 93
+      },
+      "sources": [
+        "journal",
+        "session-completion"
+      ],
+      "expectedSnapshot": "kasuya"
+    },
+    {
+      "name": "completion without journal save ignores Recent",
+      "snapshot": "roundedWater",
+      "journalSaved": false,
+      "recent": {
+        "recipeId": "other",
+        "mode": "dose",
+        "value": 30
+      },
+      "sources": [
+        "session-completion"
+      ],
+      "expectedSnapshot": "roundedWater"
+    },
+    {
+      "name": "unit switch is formatting only",
+      "snapshot": "roundedWater",
+      "units": [
+        "metric",
+        "imperial"
+      ],
+      "sources": [
+        "journal",
+        "session-completion"
+      ],
+      "expectedSnapshot": "roundedWater"
+    }
+  ],
+  "changes": [
+    {
+      "name": "all explicit temperatures shift together",
+      "snapshot": "hybrid",
+      "change": {
+        "kind": "temp",
+        "delta": 2,
+        "reason": "sourSlow"
+      },
+      "applied": true,
+      "expectedSet": {
+        "/recipe/tempC": 92,
+        "/recipe/steps/0/tempC": 92,
+        "/recipe/steps/1/tempC": 72
+      }
+    },
+    {
+      "name": "main temperature ceiling drops whole change",
+      "snapshot": "hybrid",
+      "change": {
+        "kind": "temp",
+        "delta": 12,
+        "reason": "sourSlow"
+      },
+      "applied": false,
+      "expectedSet": {}
+    },
+    {
+      "name": "step temperature ceiling drops whole change",
+      "snapshot": "hybrid",
+      "set": {
+        "/recipe/steps/1/tempC": 99
+      },
+      "change": {
+        "kind": "temp",
+        "delta": 2,
+        "reason": "sourSlow"
+      },
+      "applied": false,
+      "expectedSet": {}
+    },
+    {
+      "name": "known hand grinder changes text only",
+      "snapshot": "roundedWater",
+      "availableGrinderIds": [
+        "c40"
+      ],
+      "lang": "en",
+      "change": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast"
+      },
+      "applied": true,
+      "expectedSet": {
+        "/grinder/settingText": "19 clicks"
+      }
+    },
+    {
+      "name": "missing grinder with nonnumeric text is unchanged",
+      "snapshot": "hybrid",
+      "availableGrinderIds": [],
+      "change": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast"
+      },
+      "applied": false,
+      "expectedSet": {}
+    },
+    {
+      "name": "present grinder with unparseable text is unchanged",
+      "snapshot": "roundedWater",
+      "set": {
+        "/grinder/settingText": "fine"
+      },
+      "availableGrinderIds": [
+        "c40"
+      ],
+      "change": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast"
+      },
+      "applied": false,
+      "expectedSet": {}
+    },
+    {
+      "name": "ratio edit keeps original water input fixed",
+      "snapshot": "roundedWater",
+      "change": {
+        "kind": "ratio",
+        "delta": 1,
+        "reason": "weak"
+      },
+      "applied": true,
+      "expectedSet": {
+        "/ratio": 17.666666666666668,
+        "/recipe/dose": 14.2,
+        "/cup": 223
+      }
+    },
+    {
+      "name": "ratio edit uses captured concentrate retention",
+      "snapshot": "concentrate",
+      "change": {
+        "kind": "ratio",
+        "delta": 0.1,
+        "reason": "weak"
+      },
+      "applied": true,
+      "expectedSet": {
+        "/ratio": 4.1,
+        "/recipe/water": 123,
+        "/recipe/targetYield": 83,
+        "/recipe/steps/0/to": 41,
+        "/recipe/steps/1/to": 123,
+        "/cup": 243
+      }
+    }
+  ],
+  "observationEdits": [
+    {
+      "name": "form/save edits preserve start",
+      "snapshot": "roundedWater",
+      "set": {
+        "/bean": "Corrected",
+        "/beanId": "bean-other",
+        "/grind": "24 clicks",
+        "/rating": 5,
+        "/taste": [
+          "balanced"
+        ],
+        "/note": "Edited later"
+      },
+      "attemptedSnapshot": "hybrid",
+      "expectedSnapshot": "roundedWater"
+    }
+  ],
+  "kasuya": [
+    {
+      "options": {
+        "balance": 50,
+        "strength": 2,
+        "roast": 83
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 83,
+        "targets": [
+          50,
+          120,
+          210,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          165
+        ],
+        "timeSec": 165
+      }
+    },
+    {
+      "options": {
+        "balance": 50,
+        "strength": 2,
+        "roast": 88
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 88,
+        "targets": [
+          50,
+          120,
+          210,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          165
+        ],
+        "timeSec": 165
+      }
+    },
+    {
+      "options": {
+        "balance": 50,
+        "strength": 2,
+        "roast": 93
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 93,
+        "targets": [
+          50,
+          120,
+          210,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          165
+        ],
+        "timeSec": 165
+      }
+    },
+    {
+      "options": {
+        "balance": 50,
+        "strength": 3,
+        "roast": 83
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 83,
+        "targets": [
+          50,
+          120,
+          180,
+          240,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          210
+        ],
+        "timeSec": 210
+      }
+    },
+    {
+      "options": {
+        "balance": 50,
+        "strength": 3,
+        "roast": 88
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 88,
+        "targets": [
+          50,
+          120,
+          180,
+          240,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          210
+        ],
+        "timeSec": 210
+      }
+    },
+    {
+      "options": {
+        "balance": 50,
+        "strength": 3,
+        "roast": 93
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 93,
+        "targets": [
+          50,
+          120,
+          180,
+          240,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          210
+        ],
+        "timeSec": 210
+      }
+    },
+    {
+      "options": {
+        "balance": 50,
+        "strength": 4,
+        "roast": 83
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 83,
+        "targets": [
+          50,
+          120,
+          165,
+          210,
+          255,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          225,
+          255
+        ],
+        "timeSec": 255
+      }
+    },
+    {
+      "options": {
+        "balance": 50,
+        "strength": 4,
+        "roast": 88
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 88,
+        "targets": [
+          50,
+          120,
+          165,
+          210,
+          255,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          225,
+          255
+        ],
+        "timeSec": 255
+      }
+    },
+    {
+      "options": {
+        "balance": 50,
+        "strength": 4,
+        "roast": 93
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 93,
+        "targets": [
+          50,
+          120,
+          165,
+          210,
+          255,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          225,
+          255
+        ],
+        "timeSec": 255
+      }
+    },
+    {
+      "options": {
+        "balance": 60,
+        "strength": 2,
+        "roast": 83
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 83,
+        "targets": [
+          60,
+          120,
+          210,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          165
+        ],
+        "timeSec": 165
+      }
+    },
+    {
+      "options": {
+        "balance": 60,
+        "strength": 2,
+        "roast": 88
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 88,
+        "targets": [
+          60,
+          120,
+          210,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          165
+        ],
+        "timeSec": 165
+      }
+    },
+    {
+      "options": {
+        "balance": 60,
+        "strength": 2,
+        "roast": 93
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 93,
+        "targets": [
+          60,
+          120,
+          210,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          165
+        ],
+        "timeSec": 165
+      }
+    },
+    {
+      "options": {
+        "balance": 60,
+        "strength": 3,
+        "roast": 83
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 83,
+        "targets": [
+          60,
+          120,
+          180,
+          240,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          210
+        ],
+        "timeSec": 210
+      }
+    },
+    {
+      "options": {
+        "balance": 60,
+        "strength": 3,
+        "roast": 88
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 88,
+        "targets": [
+          60,
+          120,
+          180,
+          240,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          210
+        ],
+        "timeSec": 210
+      }
+    },
+    {
+      "options": {
+        "balance": 60,
+        "strength": 3,
+        "roast": 93
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 93,
+        "targets": [
+          60,
+          120,
+          180,
+          240,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          210
+        ],
+        "timeSec": 210
+      }
+    },
+    {
+      "options": {
+        "balance": 60,
+        "strength": 4,
+        "roast": 83
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 83,
+        "targets": [
+          60,
+          120,
+          165,
+          210,
+          255,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          225,
+          255
+        ],
+        "timeSec": 255
+      }
+    },
+    {
+      "options": {
+        "balance": 60,
+        "strength": 4,
+        "roast": 88
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 88,
+        "targets": [
+          60,
+          120,
+          165,
+          210,
+          255,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          225,
+          255
+        ],
+        "timeSec": 255
+      }
+    },
+    {
+      "options": {
+        "balance": 60,
+        "strength": 4,
+        "roast": 93
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 93,
+        "targets": [
+          60,
+          120,
+          165,
+          210,
+          255,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          225,
+          255
+        ],
+        "timeSec": 255
+      }
+    },
+    {
+      "options": {
+        "balance": 70,
+        "strength": 2,
+        "roast": 83
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 83,
+        "targets": [
+          70,
+          120,
+          210,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          165
+        ],
+        "timeSec": 165
+      }
+    },
+    {
+      "options": {
+        "balance": 70,
+        "strength": 2,
+        "roast": 88
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 88,
+        "targets": [
+          70,
+          120,
+          210,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          165
+        ],
+        "timeSec": 165
+      }
+    },
+    {
+      "options": {
+        "balance": 70,
+        "strength": 2,
+        "roast": 93
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 93,
+        "targets": [
+          70,
+          120,
+          210,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          165
+        ],
+        "timeSec": 165
+      }
+    },
+    {
+      "options": {
+        "balance": 70,
+        "strength": 3,
+        "roast": 83
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 83,
+        "targets": [
+          70,
+          120,
+          180,
+          240,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          210
+        ],
+        "timeSec": 210
+      }
+    },
+    {
+      "options": {
+        "balance": 70,
+        "strength": 3,
+        "roast": 88
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 88,
+        "targets": [
+          70,
+          120,
+          180,
+          240,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          210
+        ],
+        "timeSec": 210
+      }
+    },
+    {
+      "options": {
+        "balance": 70,
+        "strength": 3,
+        "roast": 93
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 93,
+        "targets": [
+          70,
+          120,
+          180,
+          240,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          210
+        ],
+        "timeSec": 210
+      }
+    },
+    {
+      "options": {
+        "balance": 70,
+        "strength": 4,
+        "roast": 83
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 83,
+        "targets": [
+          70,
+          120,
+          165,
+          210,
+          255,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          225,
+          255
+        ],
+        "timeSec": 255
+      }
+    },
+    {
+      "options": {
+        "balance": 70,
+        "strength": 4,
+        "roast": 88
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 88,
+        "targets": [
+          70,
+          120,
+          165,
+          210,
+          255,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          225,
+          255
+        ],
+        "timeSec": 255
+      }
+    },
+    {
+      "options": {
+        "balance": 70,
+        "strength": 4,
+        "roast": 93
+      },
+      "expected": {
+        "dose": 20,
+        "water": 300,
+        "cup": 260,
+        "tempC": 93,
+        "targets": [
+          70,
+          120,
+          165,
+          210,
+          255,
+          300
+        ],
+        "at": [
+          0,
+          45,
+          90,
+          135,
+          180,
+          225,
+          255
+        ],
+        "timeSec": 255
+      }
+    }
+  ],
+  "legacy": [
+    {
+      "name": "old entry current recipe present",
+      "entry": {
+        "id": "journal-fixture",
+        "brewedAt": 1798282800000,
+        "origin": "session",
+        "recipeId": "mine-water",
+        "recipeName": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "method": "v60",
+        "dose": 15.1,
+        "water": 251,
+        "ratio": 16.666666666666668,
+        "cup": 221,
+        "tempC": 96,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 180,
+        "bean": "Kenya at start",
+        "beanId": "bean-kenya",
+        "grind": "20 clicks",
+        "grinderId": "c40",
+        "grinderName": "Comandante C40"
+      },
+      "snapshotAbsent": true,
+      "currentRecipe": {
+        "id": "mine-water",
+        "method": "v60",
+        "verified": false,
+        "name": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "dose": 15.1,
+        "water": 251,
+        "tempC": 96,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 180,
+        "steps": [
+          {
+            "at": 0,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 50,
+            "durationSec": 15
+          },
+          {
+            "at": 45,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            },
+            "to": 251,
+            "durationSec": 30
+          },
+          {
+            "at": 180,
+            "text": {
+              "pl": "Krok testowy",
+              "en": "Fixture step"
+            }
+          }
+        ],
+        "source": {
+          "author": "",
+          "title": "Synthetic contract fixture",
+          "url": ""
+        },
+        "maxWater": 600
+      },
+      "canReconstruct": true,
+      "requiresDisclosure": true,
+      "requiresExplicitContinue": true,
+      "expectedOldSnapshot": null,
+      "currentRecipeFields": [
+        "steps",
+        "timeSec",
+        "step temperatures",
+        "valves",
+        "ice",
+        "bypass",
+        "targetYield",
+        "source",
+        "name",
+        "warnings"
+      ],
+      "unavailable": [
+        "historical Kasuya options",
+        "historical method semantics"
+      ]
+    },
+    {
+      "name": "old entry recipe deleted",
+      "entry": {
+        "id": "journal-fixture",
+        "brewedAt": 1798282800000,
+        "origin": "session",
+        "recipeId": "mine-water",
+        "recipeName": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "method": "v60",
+        "dose": 15.1,
+        "water": 251,
+        "ratio": 16.666666666666668,
+        "cup": 221,
+        "tempC": 96,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 180,
+        "bean": "Kenya at start",
+        "beanId": "bean-kenya",
+        "grind": "20 clicks",
+        "grinderId": "c40",
+        "grinderName": "Comandante C40"
+      },
+      "snapshotAbsent": true,
+      "currentRecipe": null,
+      "canReconstruct": false,
+      "requiresDisclosure": true,
+      "expectedOldSnapshot": null
+    }
+  ],
+  "roundTrip": [
+    {
+      "name": "web to Android to web",
+      "snapshot": "concentrate",
+      "via": [
+        "web-export-v1",
+        "android-import",
+        "android-export-v1",
+        "web-import"
+      ],
+      "expectedSnapshot": "concentrate"
+    },
+    {
+      "name": "Android to web to Android with null optionals",
+      "snapshot": "roundedWater",
+      "set": {
+        "/kasuya": null,
+        "/bean": null,
+        "/grinder": null
+      },
+      "via": [
+        "android-export-v1",
+        "web-import",
+        "web-export-v1",
+        "android-import"
+      ],
+      "expectedSame": true
+    },
+    {
+      "name": "session persistence and recovery",
+      "snapshot": "kasuya",
+      "via": [
+        "persist-start",
+        "web-reload-or-android-process-death",
+        "finish",
+        "save-journal",
+        "repeat"
+      ],
+      "expectedSnapshot": "kasuya"
+    },
+    {
+      "name": "older client strips optional field",
+      "snapshot": "roundedWater",
+      "via": [
+        "export-v1",
+        "pre-snapshot-client-import",
+        "pre-snapshot-client-export-v1",
+        "snapshot-client-import"
+      ],
+      "expectedSnapshot": null,
+      "expectedLegacy": true
+    }
+  ]
+}

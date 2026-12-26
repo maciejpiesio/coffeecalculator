@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/brew-snapshot.schema.json",
+  "$comment": "Schema revision 1. Snapshot version 1; semantic invariants and vectors: docs/superpowers/specs/2026-12-26-brew-snapshot.md.",
+  "title": "Immutable brew start configuration",
+  "description": "Captured at manual draft creation or session start. The resolved recipe, exact ratio and cup are authoritative for unchanged Repeat; never re-plan from rounded dose or today's recipe. Optional null and absent values are equivalent. Semantic checks are required in addition to this schema.",
+  "type": "object",
+  "properties": {
+    "version": { "const": 1 },
+    "engine": { "description": "ENGINE that produced the plan; provenance, not an instruction to recompute it. A different engine does not invalidate a stored resolved plan.", "type": "integer", "minimum": 1 },
+    "recipe": { "description": "Deep copy of the complete resolved, scaled recipe, including steps, dilution, source and warnings. Its id need not exist in today's catalog.", "$ref": "recipe.schema.json" },
+    "ratio": { "description": "Exact ratio in force before rounding. Not necessarily recipe.water / recipe.dose.", "type": "number", "exclusiveMinimum": 0 },
+    "input": { "$ref": "#/$defs/input" },
+    "method": { "$ref": "#/$defs/method" },
+    "cup": { "description": "Resolved cup in whole grams, including ice and bypass. Never a measured beverage weight.", "type": "integer", "exclusiveMinimum": 0 },
+    "retention": { "description": "Effective extraction retention used by the planner before rounding, grams per gram of coffee. Excludes ice and bypass; for concentrates do not derive it again from rounded targetYield.", "type": "number", "minimum": 0 },
+    "kasuya": { "description": "Options at capture; retained for controls, never used to regenerate an unchanged timeline.", "anyOf": [{ "$ref": "config.schema.json#/$defs/kasuya" }, { "type": "null" }] },
+    "grinder": { "description": "Equipment and setting text at start, independent of editable journal observations. No calibration/model copy; unavailable equipment is never silently replaced.", "anyOf": [{ "$ref": "#/$defs/grinder" }, { "type": "null" }] },
+    "bean": { "description": "Coffee identity/name at start, independent of editable journal observations. Not an inventory record.", "anyOf": [{ "$ref": "#/$defs/bean" }, { "type": "null" }] }
+  },
+  "required": ["version", "engine", "recipe", "ratio", "input", "method", "cup", "retention"],
+  "additionalProperties": false,
+  "$defs": {
+    "input": {
+      "description": "The controlling field and its exact grams at capture. Showing another field does not change it. Used only on a deliberate planning edit, not unchanged Repeat.",
+      "type": "object",
+      "properties": {
+        "mode": { "enum": ["dose", "water", "beverage"] },
+        "value": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "required": ["mode", "value"],
+      "additionalProperties": false
+    },
+    "method": {
+      "description": "Historical calculation semantics. id equals recipe.method. No dependency on today's method absorption/yield flag.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "absorption": { "type": "number", "minimum": 0 },
+        "yieldBased": { "type": "boolean" }
+      },
+      "required": ["id", "absorption", "yieldBased"],
+      "additionalProperties": false
+    },
+    "grinder": {
+      "type": "object",
+      "properties": {
+        "id": { "anyOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "type": "null" }] },
+        "name": { "type": ["string", "null"] },
+        "settingText": { "description": "Verbatim start setting, even if not numeric or the grinder is unknown. A parsed step is not stored; explicit grind suggestions use the existing parser only when the recorded grinder is available.", "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "bean": {
+      "type": "object",
+      "properties": {
+        "id": { "anyOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "type": "null" }] },
+        "name": { "type": "string" }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    }
+  }
+}
