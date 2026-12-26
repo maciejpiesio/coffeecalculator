@@ -2114,6 +2114,7 @@
       "id": "aeropress-hedrick-different",
       "method": "aeropress",
       "verified": false,
+      "inverted": true,
       "name": {
         "pl": "A Different AeroPress",
         "en": "A Different AeroPress"
@@ -2287,6 +2288,7 @@
       "id": "aeropress-wac-2019",
       "method": "aeropress",
       "verified": false,
+      "inverted": true,
       "name": {
         "pl": "WAC 2019",
         "en": "WAC 2019"
@@ -2901,6 +2903,7 @@
       "id": "aeropress-hoffmann-espresso",
       "method": "aeropress",
       "verified": false,
+      "inverted": true,
       "name": {
         "pl": "Espresso-style",
         "en": "Espresso-style"
@@ -2956,6 +2959,7 @@
       "id": "aeropress-wac-2017",
       "method": "aeropress",
       "verified": false,
+      "inverted": true,
       "name": {
         "pl": "WAC 2017",
         "en": "WAC 2017"
