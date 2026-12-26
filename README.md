@@ -22,7 +22,7 @@ The app needs Android 16 (API 36) or newer. Release builds are signed with a sin
   - The step timer shows an Android 16 Live Update notification.
 - **Water:** concentrate or direct-salt recipes, using baking soda and Epsom salt. Targets include SCA, Barista Hustle #4, Melbourne, Rao/Perger, Holy Water or your own GH/KH, shown in ppm, °dH or gpg.
 - **Grind:** each recipe's µm range is converted to clicks for 17 hand grinders (Comandante, 1Zpresso, KINGrinder, Timemore).
-- **Sources:** every recipe names its author and links the source. Values that have not been checked against a primary source are marked *unverified*.
+- **Sources:** recipes name their author and link a source where available; generic Dial starting points and experiments may have no source link. Values that have not been checked against a primary source are marked *unverified*.
 - **Your recipes:** save tweaked copies and move them between devices as a JSON file.
 - **Languages and units:** Polish and English, metric and imperial.
 

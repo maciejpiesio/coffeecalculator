@@ -38,6 +38,15 @@ describe('water vectors', () => {
 });
 
 describe('data integrity', () => {
+  it('matches the default 4:6 light-roast temperature', () => {
+    const base = recipes.find(r => r.id === 'v60-kasuya-46')!;
+    expect(base.tempC).toBe(kasuya(base, 60, 3, 93).tempC);
+  });
+  it('gives every non-generic recipe a source URL', () => {
+    for (const recipe of recipes.filter(r => r.verification !== 'generic')) {
+      expect(recipe.source.url.trim(), recipe.id).not.toBe('');
+    }
+  });
   it('ids unique, methods exist, steps ordered, last pour = water', () => {
     expect(new Set(recipes.map((r) => r.id)).size).toBe(recipes.length);
     for (const r of recipes) {

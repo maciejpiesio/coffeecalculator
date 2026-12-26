@@ -372,7 +372,7 @@
       },
       "dose": 20,
       "water": 300,
-      "tempC": 92,
+      "tempC": 93,
       "grindUm": [
         800,
         1000
@@ -550,7 +550,7 @@
         }
       ],
       "source": {
-        "author": "Ogólny / generic",
+        "author": "Dial · Ogólny / generic",
         "title": "Pulse pour 1:16",
         "url": ""
       }
@@ -662,7 +662,7 @@
         }
       ],
       "source": {
-        "author": "Ogólny / generic",
+        "author": "Dial · Ogólny / generic",
         "title": "1:16.7",
         "url": ""
       }
@@ -710,7 +710,7 @@
         }
       ],
       "source": {
-        "author": "Ogólny / generic",
+        "author": "Dial · Ogólny / generic",
         "title": "1:16.7",
         "url": ""
       }
@@ -806,7 +806,7 @@
         }
       ],
       "source": {
-        "author": "Ogólny / generic",
+        "author": "Dial · Ogólny / generic",
         "title": "1:16",
         "url": ""
       }
@@ -1010,7 +1010,7 @@
         }
       ],
       "source": {
-        "author": "Ogólny / generic",
+        "author": "Dial · Ogólny / generic",
         "title": "1:16",
         "url": ""
       }
@@ -1128,7 +1128,7 @@
         }
       ],
       "source": {
-        "author": "Ogólny / generic",
+        "author": "Dial · Ogólny / generic",
         "title": "1:15",
         "url": ""
       }
@@ -1176,7 +1176,7 @@
         }
       ],
       "source": {
-        "author": "Ogólny / generic",
+        "author": "Dial · Ogólny / generic",
         "title": "Vietnamese phin 1:5",
         "url": ""
       }
@@ -1462,7 +1462,7 @@
         }
       ],
       "source": {
-        "author": "Standard",
+        "author": "Dial · Ogólny / generic",
         "title": "Normale 1:2",
         "url": ""
       }
@@ -1502,7 +1502,7 @@
         }
       ],
       "source": {
-        "author": "Standard",
+        "author": "Dial · Ogólny / generic",
         "title": "1:1.5",
         "url": ""
       }
@@ -1542,7 +1542,7 @@
         }
       ],
       "source": {
-        "author": "Standard",
+        "author": "Dial · Ogólny / generic",
         "title": "1:3",
         "url": ""
       }
@@ -1582,7 +1582,7 @@
         }
       ],
       "source": {
-        "author": "Cameron, Hendon, Gagné et al.",
+        "author": "Cameron et al. (2020)",
         "title": "Systematically Improving Espresso (Matter, 2020)",
         "url": "https://doi.org/10.1016/j.matt.2019.12.019"
       }
@@ -1713,7 +1713,7 @@
         }
       ],
       "source": {
-        "author": "Ogólny / generic",
+        "author": "Dial · Ogólny / generic",
         "title": "1:8, 12–18 h",
         "url": ""
       }
@@ -1753,7 +1753,7 @@
         }
       ],
       "source": {
-        "author": "Ogólny / generic",
+        "author": "Dial · Ogólny / generic",
         "title": "1:16.7, 12–18 h",
         "url": ""
       }
@@ -2252,8 +2252,8 @@
           "at": 0,
           "to": 260,
           "text": {
-            "pl": "Suchy filtr, zalej, mieszaj od dna w przód i w tył. Wsuń tłok, zdejmij z wagi i zakręć",
-            "en": "Use dry filter, pour, stir back and forth from the bottom. Insert plunger, remove from scale and swirl"
+            "pl": "Suchy filtr: wlej 130 g wody, wsyp kawę, dopełnij do 260 g. Mieszaj od dna w przód i w tył. Wsuń tłok, zdejmij z wagi i zakręć",
+            "en": "Use a dry filter: add 130 g water, then coffee, top up to 260 g. Stir back and forth from the bottom. Insert plunger, remove from scale and swirl"
           }
         },
         {
@@ -2662,8 +2662,8 @@
       "method": "v60",
       "verified": false,
       "name": {
-        "pl": "Osmotic Flow",
-        "en": "Osmotic Flow"
+        "pl": "Osmotic Flow · wariant Dial",
+        "en": "Osmotic Flow · Dial variant"
       },
       "dose": 20,
       "water": 300,
@@ -2719,8 +2719,8 @@
       "method": "v60",
       "verified": false,
       "name": {
-        "pl": "Five Pour",
-        "en": "Five Pour"
+        "pl": "Five Pour · wariant Dial",
+        "en": "Five Pour · Dial variant"
       },
       "dose": 20,
       "water": 300,
@@ -2849,8 +2849,8 @@
       "method": "aeropress",
       "verified": false,
       "name": {
-        "pl": "Alan Adler · Original style",
-        "en": "Alan Adler · Original style"
+        "pl": "Alan Adler · Original style · wariant Dial",
+        "en": "Alan Adler · Original style · Dial variant"
       },
       "dose": 15,
       "water": 90,
@@ -3249,7 +3249,7 @@
         600
       ],
       "timeSec": 65,
-      "verification": "adapted",
+      "verification": "generic",
       "steps": [
         {
           "at": 0,
@@ -3268,7 +3268,7 @@
         }
       ],
       "source": {
-        "author": "Community",
+        "author": "Dial · Ogólny / generic",
         "title": "Sprover · 1:12",
         "url": ""
       }
