@@ -70,7 +70,7 @@
 
   const VERIFICATION: Record<string, { pl: string; en: string }> = {
     primary: { pl: 'źródło pierwotne', en: 'primary source' }, secondary: { pl: 'źródło wtórne', en: 'secondary source' },
-    adapted: { pl: 'adaptacja', en: 'adaptation' }, generic: { pl: 'punkt startowy', en: 'starting point' },
+    adapted: { pl: 'adaptacja', en: 'adaptation' }, generic: { pl: 'Punkt startowy Dial', en: 'Dial starting point' },
     unverified: { pl: 'niesprawdzone', en: 'unverified' }
   };
   const owned = $derived(ownedGrinders(settings.grinders));
@@ -170,11 +170,12 @@
       {#if !yieldBased}<button aria-pressed={mode === 'beverage'} onclick={() => switchMode('beverage')}>{tr(L, 'beverage')}</button>{/if}
     </div>
   </fieldset>
+  <p class="parameters t-caption">{valid ? fmtMass(res.water, U) : '—'} {tr(L, yieldBased ? 'yieldAmount' : 'waterAmount')} · {fmtTemp(base.tempC, U)} · {fmtTime(base.timeSec)}</p>
   </div>
 
   <div bind:this={dialBox}>
   {#key mode + U}
-    <DialControl value={display(dialG)} base={display(defaultG)} {step} unit={U === 'metric' ? 'g' : 'oz'} label={fieldLabel(mode)}
+    <DialControl value={display(dialG)} base={display(defaultG)} {step} unit={U === 'metric' ? 'g' : 'oz'} label={fieldLabel(mode)} prefix={mode === 'beverage' ? '≈' : ''}
       minus={tr(L, 'decrease')} plus={tr(L, 'increase')} edit={tr(L, 'edit')} disabled={!!active} {budget}
       onvalue={(v) => (entry = setField(entry, toGrams(v, U)))} oninvalid={(b) => (badText = b)} />
   {/key}
@@ -184,6 +185,7 @@
     <div class="sum"><span class="t-summary-key">{k}</span><span class="t-summary-value">{#if pre}<span class="pre">{pre}</span>{/if}{v}</span></div>
   {/snippet}
   <div bind:offsetHeight={sumH}>
+  {#if base.inverted}<p role="status" class="warn">{tr(L, 'invertedWarning')}</p>{/if}
   {#if !valid}<p role="alert" class="err">{tr(L, 'invalid')}</p>
   {:else}
     {#if overCapacity}<p role="status" class="warn cap">{tr(L, 'capacity').replace('{max}', fmtMass(base.maxWater!, U))}</p>{/if}
@@ -276,6 +278,7 @@
   .more { border: 0; padding: 0; min-height: var(--hit); color: var(--fg); margin-left: 0; }
   .note { margin-top: 8px; display: flex; gap: 8px; align-items: baseline; }
   .note .badge { white-space: nowrap; }
+  .parameters { margin: 12px 0 0; font-variant-numeric: tabular-nums; }
   .controls { display: grid; gap: 8px; margin-top: 16px; }
   .controls .label { margin-top: 8px; color: var(--muted); }
   .err { color: var(--accent); font-weight: 700; margin: 0 0 16px; }
