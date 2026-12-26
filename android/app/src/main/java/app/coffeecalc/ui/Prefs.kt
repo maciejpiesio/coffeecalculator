@@ -97,7 +97,7 @@ fun GrinderList(state: AppState) {
                 enabled = enabled,
                 shapes = ListItemDefaults.segmentedShapes(i, list.size),
                 modifier = Modifier.padding(bottom = 2.dp),
-                supportingContent = { Text("${num(g.umPerStep, 1)} µm / ${g.unit.of(l)}") },
+                supportingContent = { Text(if (g.firstUm == null) "${num(g.umPerStep, 1)} µm / ${g.unit.of(l)}" else "1–${g.numbers} ${g.unit.of(l)}") },
                 trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
             ) { Text(g.name, style = MaterialTheme.typography.titleMedium) }
         }

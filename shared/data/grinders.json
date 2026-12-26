@@ -1,5 +1,5 @@
 {
-  "_note": "Linear model: setting = round(um / umPerStep). Approximate; burr wear and calibration shift it. shortcut: only linear hand grinders, add table-based models for stepped electrics (Ode, Encore, Niche, DF64) later. verified=true only for steps read on the manufacturer's page (source).",
+  "_note": "Linear model: setting = round(um / umPerStep), for hand grinders. Dial model (firstUm, numbers, subLabels) for stepped electric grinders with a numbered dial: see grinders.schema.json. Approximate; burr wear and calibration shift it. verified=true only for steps read on the manufacturer's page (source).",
   "grinders": [
     {
       "id": "c40",
@@ -187,6 +187,43 @@
       },
       "verified": false,
       "source": "https://www.corvuscoffee.com/products/timemore-hand-grinder"
+    },
+    {
+      "id": "fellow-ode2",
+      "name": "Fellow Ode Gen 2",
+      "umPerStep": 29.5,
+      "firstUm": 275,
+      "numbers": 11,
+      "subLabels": [
+        "",
+        ".1",
+        ".2"
+      ],
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/fellow-ode-brew-grinder-gen-2-grind-settings/"
+    },
+    {
+      "id": "fellow-opus",
+      "name": "Fellow Opus",
+      "umPerStep": 23.25,
+      "firstUm": 230,
+      "numbers": 11,
+      "subLabels": [
+        "",
+        ".25",
+        ".5",
+        ".75"
+      ],
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/fellow-opus-grind-settings"
     }
   ],
   "descriptors": [

@@ -62,8 +62,8 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
         if (entry.grindUm != null && grinder != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (value in grindSuggestions(entry.grindUm, grinder.umPerStep)) {
-                    val text = "$value ${grinder.unit.of(l)}"
+                for (value in grindSuggestions(entry.grindUm, grinder)) {
+                    val text = "${grindLabel(value, grinder)} ${grinder.unit.of(l)}"
                     OutlinedButton(onClick = { grind = text }, shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
                         border = BorderStroke(1.dp, c.ink),
@@ -102,7 +102,7 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     entry.grindUm?.let { range ->
         val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.recipeGrinder }
         Kv(stringResource(R.string.grind), "${num(range[0], 1)}–${num(range[1], 1)} µm",
-            note = grinder?.let { "${it.name}: ${Math.round(range[0] / it.umPerStep)}–${Math.round(range[1] / it.umPerStep)} ${it.unit.of(l)}" })
+            note = grinder?.let { "${it.name}: ${grindLabel(grindSetting(range[0], it), it)}–${grindLabel(grindSetting(range[1], it), it)} ${it.unit.of(l)}" })
     }
     entry.grind?.takeIf { it.isNotEmpty() }?.let { Kv(stringResource(R.string.grind), it) }
     entry.tempC?.let { Kv(stringResource(R.string.temp), fmtTemp(it, u)) }

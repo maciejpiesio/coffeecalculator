@@ -1,4 +1,4 @@
-import type { Recipe } from './data';
+import type { Grinder, Recipe } from './data';
 
 /**
  * Version of the brew math (calc, brewCup, scaleTo, planBrew). Bump it, here and in Brew.kt, when the same input gives another
@@ -52,8 +52,14 @@ export function scale(recipe: Recipe, dose: number): Recipe {
 
 export const ratioOf = (r: Recipe) => r.water / r.dose;
 
-export function grindSetting(um: number, umPerStep: number) {
-  return Math.round(um / umPerStep);
+export function grindSetting(um: number, grinder: Grinder) {
+  const step = Math.round((um - (grinder.firstUm ?? 0)) / grinder.umPerStep);
+  return grinder.firstUm == null ? step : Math.max(0, Math.min(step, (grinder.numbers! - 1) * grinder.subLabels!.length));
+}
+
+export function grindLabel(step: number, grinder: Grinder): string {
+  const labels = grinder.subLabels;
+  return grinder.firstUm == null ? String(step) : `${1 + Math.floor(step / labels!.length)}${labels![step % labels!.length]}`;
 }
 
 /** Water above maxWater (e.g. OXO 160 ml standard server) only warns: a bigger vessel or topping up mid-brew is fine. Never blocks. */

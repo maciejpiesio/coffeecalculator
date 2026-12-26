@@ -49,7 +49,8 @@ data class Group(val id: String, val name: Txt)
 data class MethodsFile(val groups: List<Group>, val methods: List<Method>, val recipes: List<Recipe>)
 
 @Serializable
-data class Grinder(val id: String, val name: String, val umPerStep: Double, val unit: Txt, val verified: Boolean)
+data class Grinder(val id: String, val name: String, val umPerStep: Double, val unit: Txt, val verified: Boolean,
+    val firstUm: Double? = null, val numbers: Int? = null, val subLabels: List<String>? = null)
 
 @Serializable
 data class Descriptor(val maxUm: Int, val text: Txt)

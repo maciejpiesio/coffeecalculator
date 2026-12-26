@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { recipes, methodById, description, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
-  import { brewCup, kasuya, ratioOf, grindSetting, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
+  import { brewCup, kasuya, ratioOf, grindSetting, grindLabel, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
   import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
   import { ownedGrinders, pickGrinder } from '#lib/gear.ts';
@@ -203,7 +203,7 @@
   </section>
   </div>
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm ≈
-    <small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindSetting(base.grindUm[0], grinder.umPerStep)}–{grindSetting(base.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}{/if}</small>
+    <small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>
     {#if owned.length > 1}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId}
         onchange={(e) => { chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>

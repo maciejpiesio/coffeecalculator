@@ -29,7 +29,7 @@ export type Recipe = {
   submittedBy?: string | null;
 };
 export type Method = { id: string; group: string; name: Text; icon: string; absorption: number; yieldBased?: boolean };
-export type Grinder = { id: string; name: string; umPerStep: number; unit: Text; verified: boolean };
+export type Grinder = { id: string; name: string; umPerStep: number; firstUm?: number; numbers?: number; subLabels?: string[]; unit: Text; verified: boolean };
 export type WaterRecipe = {
   id: string; name: string; gh: number; kh: number; verified: boolean; note: Text;
   source: { author: string; url: string };

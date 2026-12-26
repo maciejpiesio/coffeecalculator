@@ -74,11 +74,11 @@ fun upsertJournal(entries: List<JournalEntry>, entry: JournalEntry): List<Journa
 }
 
 /** Same half-up rounding as grindSetting; at most five settings across the range. */
-fun grindSuggestions(grindUm: List<Double>, umPerStep: Double): List<Long> {
-    val lo = Math.round(grindUm[0] / umPerStep)
-    val hi = Math.round(grindUm[1] / umPerStep)
+fun grindSuggestions(grindUm: List<Double>, grinder: Grinder): List<Int> {
+    val lo = grindSetting(grindUm[0], grinder)
+    val hi = grindSetting(grindUm[1], grinder)
     return if (hi - lo + 1 <= 5) (lo..hi).toList()
-    else (0..4).map { lo + Math.round(it * (hi - lo) / 4.0) }.distinct()
+    else (0..4).map { lo + Math.round(it * (hi - lo) / 4.0).toInt() }.distinct()
 }
 
 data class JournalMerge(val entries: List<JournalEntry>, val added: Int, val rejected: Int)

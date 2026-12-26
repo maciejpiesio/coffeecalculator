@@ -7,6 +7,7 @@ import app.coffeecalc.domain.Units
 
 import app.coffeecalc.domain.ListField
 import app.coffeecalc.domain.listParts
+import app.coffeecalc.domain.grindLabel
 
 import app.coffeecalc.domain.FeedbackEvent
 import app.coffeecalc.feedback.rememberFeedback
@@ -559,14 +560,18 @@ private fun listLine(r: Recipe, state: AppState, l: String): String {
     val water = stringResource(if (m.yieldBased) R.string.list_yield else R.string.water)
     val cup = stringResource(R.string.beverage)
     // A value never breaks inside (no-break space, word joiners round the dash); the line breaks between values.
-    return listParts(r, state.listFields, m.absorption, m.yieldBased, g?.umPerStep).joinToString(" · ") { p ->
+    return listParts(r, state.listFields, m.absorption, m.yieldBased, g).joinToString(" · ") { p ->
         when (p.field) {
             ListField.DOSE -> (if (p.labeled) "$coffee " else "") + fmtMass(p.value, state.units)
             ListField.WATER -> (if (p.labeled) "$water " else "") + fmtMass(p.value, state.units)
             ListField.BEVERAGE -> (if (p.labeled) "$cup " else "") + "≈ " + fmtMass(p.value, state.units)
             ListField.RATIO -> "1:${num(p.value, 1)}"
             ListField.TIME -> fmtTime(p.value.toInt())
-            ListField.GRIND -> (if (p.value.toInt() == p.to) "${p.to}" else "${p.value.toInt()}\u2060–\u2060${p.to}") + " " + (g?.unit?.of(l) ?: "")
+            ListField.GRIND -> {
+                val lo = grindLabel(p.value.toInt(), g!!)
+                val hi = grindLabel(p.to!!, g)
+                (if (lo == hi) lo else "$lo\u2060–\u2060$hi") + " " + g.unit.of(l)
+            }
         }.replace(' ', '\u00A0')
     }
 }

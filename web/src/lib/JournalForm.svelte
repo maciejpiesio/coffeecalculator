@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { grinders, type Grinder } from '#lib/data.ts';
   import { pickGrinder } from '#lib/gear.ts';
+  import { grindLabel } from '#lib/brew.ts';
   import { grindSuggestions } from '#lib/journal.ts';
   import type { JournalEntry } from '#lib/journal.ts';
   import { saveJournalEntry } from '#lib/swiss.svelte.ts';
@@ -11,7 +12,7 @@
   const L = $derived(settings.lang);
   let bean = $state(untrack(() => entry.bean ?? ''));
   let grind = $state(untrack(() => entry.grind ?? ''));
-  const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder.umPerStep).map(n => `${n} ${grinder.unit[L]}`) : []);
+  const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder).map(n => `${grindLabel(n, grinder)} ${grinder.unit[L]}`) : []);
   let note = $state(untrack(() => entry.note ?? ''));
   let rating = $state<number | null>(untrack(() => entry.rating ?? null));
   let busy = $state(false), message = $state('');

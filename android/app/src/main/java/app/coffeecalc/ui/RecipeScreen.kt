@@ -109,6 +109,7 @@ import app.coffeecalc.domain.fmtTemp
 import app.coffeecalc.domain.fmtTime
 import app.coffeecalc.domain.fromGrams
 import app.coffeecalc.domain.grindSetting
+import app.coffeecalc.domain.grindLabel
 import app.coffeecalc.domain.kasuya
 import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ratio
@@ -342,7 +343,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             }
             SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
                 note = state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
-                    (g?.let { " · ${it.name}: ${grindSetting(base.grindUm[0], it.umPerStep)}–${grindSetting(base.grindUm[1], it.umPerStep)} ${it.unit.of(l)}" } ?: ""))
+                    (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: ""))
 
             if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
                 onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis())) }) {

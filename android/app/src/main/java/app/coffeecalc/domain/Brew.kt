@@ -76,7 +76,14 @@ fun scaleTo(recipe: Recipe, res: BrewResult): Recipe {
 
 val Recipe.ratio get() = water / dose
 
-fun grindSetting(um: Int, umPerStep: Double) = Math.round(um / umPerStep).toInt()
+fun grindSetting(um: Double, grinder: Grinder): Int {
+    val step = Math.round((um - (grinder.firstUm ?: 0.0)) / grinder.umPerStep).toInt()
+    return if (grinder.firstUm == null) step else step.coerceIn(0, (grinder.numbers!! - 1) * grinder.subLabels!!.size)
+}
+
+fun grindLabel(step: Int, grinder: Grinder): String = grinder.subLabels?.let {
+    "${1 + step / it.size}${it[step % it.size]}"
+} ?: step.toString()
 
 /** Water above maxWater (e.g. OXO 160 ml standard server) only warns: a bigger vessel or topping up mid-brew is fine. Never blocks. */
 fun exceedsCapacity(r: Recipe, water: Double) = r.maxWater != null && water > r.maxWater
