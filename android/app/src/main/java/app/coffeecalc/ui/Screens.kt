@@ -8,6 +8,8 @@ import app.coffeecalc.domain.HomeBean
 import app.coffeecalc.domain.HomeEntry
 import app.coffeecalc.domain.HomeInput
 import app.coffeecalc.domain.homeSections
+import app.coffeecalc.domain.recentStart
+import app.coffeecalc.domain.entryStart
 import app.coffeecalc.domain.Units
 
 import app.coffeecalc.domain.ListField
@@ -230,8 +232,8 @@ fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -
     val recent = state.last?.let { state.available(it.recipeId) }
     // Returning user (UX-002): active brew (ResumeRow), last brew, best for the bean in use, favourites, gear, catalogue.
     val sections = homeSections(HomeInput(
-        active = TimerState.session != null, journal = state.journalEnabled, recent = recent?.id, personal = personal,
-        entries = state.journal.map { HomeEntry(it.id, it.recipeId, it.brewedAt, it.beanId, it.rating, it.brewSnapshot != null, state.available(it.recipeId) != null) },
+        active = TimerState.session != null, journal = state.journalEnabled, recent = recent?.id, recentStart = recent?.let { r -> state.last?.let { recentStart(it, r) } }, personal = personal,
+        entries = state.journal.map { HomeEntry(it.id, it.recipeId, it.brewedAt, it.beanId, it.rating, it.brewSnapshot != null, state.available(it.recipeId) != null, entryStart(it.brewSnapshot)) },
         beans = state.beans.map { HomeBean(it.id, it.finished) }, favorites = state.favorites.filter { state.available(it) != null },
     ))
     val lastSec = sections.firstOrNull { it.kind == "last" }

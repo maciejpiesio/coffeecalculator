@@ -1,4 +1,6 @@
 // What the Brew home shows, in order, empty sections left out (UX-002; Android domain/Home.kt, vectors home-sections.json).
+import type { Recipe } from './data';
+import { ratioInUse } from './brew';
 
 /** How a brew was started: the input field, its exact grams and the exact ratio in force. */
 export type HomeStart = { mode: 'dose' | 'water' | 'beverage'; value: number; ratio: number };
@@ -22,6 +24,13 @@ export type HomeSection =
   | { kind: 'favorites'; ids: string[] }
   | { kind: 'gear' }
   | { kind: 'catalog' };
+
+/** Recent's start: the stored input and value, and the stored ratio or, untouched (null), the recipe's exact one. */
+export const recentStart = (last: { mode: HomeStart['mode']; value: number; ratio: number | null }, recipe: Recipe): HomeStart =>
+  ({ mode: last.mode, value: last.value, ratio: ratioInUse(recipe, '', false, last.ratio) });
+/** An entry's start: its brew snapshot's input and exact ratio; none without a snapshot. */
+export const entryStart = (s: { input: { mode: HomeStart['mode']; value: number }; ratio: number } | null | undefined): HomeStart | null =>
+  s ? { mode: s.input.mode, value: s.input.value, ratio: s.ratio } : null;
 
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9;
 const sameStart = (a: HomeStart | null | undefined, b: HomeStart | null | undefined) =>

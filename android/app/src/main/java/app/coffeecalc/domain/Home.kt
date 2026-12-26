@@ -23,6 +23,11 @@ data class HomeInput(val active: Boolean, val journal: Boolean, val entries: Lis
 @Serializable
 data class HomeSection(val kind: String, val recipe: String? = null, val entry: String? = null, val bean: String? = null, val ids: List<String>? = null)
 
+/** Recent's start: the stored input and value, and the stored ratio or, untouched (null), the recipe's exact one. */
+fun recentStart(last: Last, recipe: Recipe) = HomeStart(last.mode, last.value, ratioInUse(recipe, "", false, last.ratio))
+/** An entry's start: its brew snapshot's input and exact ratio; none without a snapshot. */
+fun entryStart(s: BrewSnapshot?) = s?.let { HomeStart(it.input.mode, it.input.value, it.ratio) }
+
 private fun near(a: Double, b: Double) = Math.abs(a - b) <= 1e-9
 private fun sameStart(a: HomeStart?, b: HomeStart?) = a != null && b != null && a.mode == b.mode && near(a.value, b.value) && near(a.ratio, b.ratio)
 

@@ -7,7 +7,7 @@
   import { tr, recipesN } from '#lib/i18n.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
   import { swiss, gear, brew, journal, beans } from '#lib/swiss.svelte.ts';
-  import { homeSections } from '#lib/home.ts';
+  import { homeSections, recentStart, entryStart } from '#lib/home.ts';
   import { orderGear } from '#lib/gear.ts';
   import { search, normalize } from '#lib/search.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
@@ -33,8 +33,8 @@
   const last = $derived(swiss.last && findRecipe(swiss.last.recipeId));
   // Returning user (UX-002): active brew (the layout's resume row), last brew, best for the bean in use, favourites, gear.
   const sections = $derived(homeSections({
-    active: !!brew.s, journal: settings.journal, recent: last ? last.id : null, personal,
-    entries: journal.list.map(e => ({ id: e.id, recipeId: e.recipeId, brewedAt: e.brewedAt, beanId: e.beanId, rating: e.rating, exact: !!e.brewSnapshot, available: !!findRecipe(e.recipeId) })),
+    active: !!brew.s, journal: settings.journal, recent: last ? last.id : null, recentStart: last && swiss.last ? recentStart(swiss.last, last) : null, personal,
+    entries: journal.list.map(e => ({ id: e.id, recipeId: e.recipeId, brewedAt: e.brewedAt, beanId: e.beanId, rating: e.rating, exact: !!e.brewSnapshot, available: !!findRecipe(e.recipeId), start: entryStart(e.brewSnapshot) })),
     beans: beans.list, favorites: swiss.favorites.filter(id => findRecipe(id))
   }));
   const section = <K extends string>(kind: K) => sections.find(s => s.kind === kind) as Extract<(typeof sections)[number], { kind: K }> | undefined;
