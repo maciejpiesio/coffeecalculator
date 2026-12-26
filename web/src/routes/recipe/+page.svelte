@@ -30,7 +30,10 @@
   const base = $derived.by(() => {
     if (!original) return undefined;
     const recipe = kasuya(original, balance, strength, roast);
-    return repeated ? { ...recipe, tempC: (repeated.tempC ?? recipe.tempC) + (change?.kind === 'temp' ? change.delta : 0) } : recipe;
+    if (!repeated) return recipe;
+    const tempC = (repeated.tempC ?? recipe.tempC) + (change?.kind === 'temp' ? change.delta : 0);
+    // Explicit step temperatures move by the same offset (Android forJournalRepeat).
+    return { ...recipe, tempC, steps: recipe.steps.map(st => st.tempC == null ? st : { ...st, tempC: st.tempC + tempC - recipe.tempC }) };
   });
   const method = original && methodById(original.method);
   const absorption = method?.absorption ?? 2;
@@ -88,7 +91,8 @@
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
   const availableBeans = $derived(beans.list.filter(b => !b.finished));
-  let beanId = $state('');
+  // A repeated entry keeps its bean without re-applying bestFor over the restored brew.
+  let beanId = $state(repeated?.beanId && beans.list.some(b => b.id === repeated.beanId && !b.finished) ? repeated.beanId : '');
   const chosenBean = $derived(availableBeans.find(b => b.id === beanId));
   const best = $derived(chosenBean && id ? bestFor(journal.list, id, chosenBean.id) : null);
   function chooseBean(value: string) {

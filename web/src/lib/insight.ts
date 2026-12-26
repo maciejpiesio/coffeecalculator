@@ -15,8 +15,8 @@ export function nextChange(entry: JournalEntry, history: JournalEntry[] = []): C
     : { kind: 'grind', delta: -1, reason: time >= 15 ? 'sourSlowHot' : time <= -15 ? 'sourFast' : 'sour' };
   else if (over) change = time <= -15 ? { kind: 'temp', delta: -2, reason: 'bitterFast' }
     : { kind: 'grind', delta: 1, reason: time >= 15 ? 'bitterSlow' : 'bitter' };
-  else if (taste.length === 1 && taste[0] === 'weak') change = { kind: 'ratio', delta: -1, reason: 'weak' };
-  else if (taste.length === 1 && taste[0] === 'strong') change = { kind: 'ratio', delta: 1, reason: 'strong' };
+  else if (taste.includes('weak') && !taste.includes('strong')) change = { kind: 'ratio', delta: -1, reason: 'weak' };
+  else if (taste.includes('strong') && !taste.includes('weak')) change = { kind: 'ratio', delta: 1, reason: 'strong' };
   else change = { kind: 'none', delta: 0, reason: 'mixed' };
   const previous = sortJournal(history.filter(e => e.brewedAt < entry.brewedAt && e.recipeId === entry.recipeId && (e.beanId ?? null) === (entry.beanId ?? null)))[0];
   if (previous && (change.kind === 'grind' || change.kind === 'temp') && !(entry.rating != null && entry.rating > (previous.rating ?? 0))) {

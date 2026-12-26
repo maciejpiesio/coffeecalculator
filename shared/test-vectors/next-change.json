@@ -845,6 +845,66 @@
     "delta": 2,
     "reason": "switchLever"
    }
+  },
+  {
+   "name": "weak with balanced",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "balanced",
+     "weak"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "ratio",
+    "delta": -1,
+    "reason": "weak"
+   }
+  },
+  {
+   "name": "weak and strong",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "weak",
+     "strong"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "mixed"
+   }
   }
  ]
 }

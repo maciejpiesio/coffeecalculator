@@ -18,7 +18,7 @@ User decisions (2026-12-26): suggestion uses taste tags + measured time + earlie
 3. Under (sour or flat) and over (bitter or astringent) together: `none`/`mixed`.
 4. Under: slow (actual − planned ≥ 15 s) → temp +2 (`sourSlow`), but when tempC + 2 > 100 → grind −1 (`sourSlowHot`); otherwise grind −1 (finer; `sourFast` when actual − planned ≤ −15 s, else `sour`).
 5. Over: fast (≤ −15 s) → temp −2 (`bitterFast`); otherwise grind +1 (coarser; `bitterSlow` when ≥ 15 s, else `bitter`).
-6. Only weak → ratio −1 (`weak`); only strong → ratio +1 (`strong`). Weak or strong next to under/over tags is ignored by rules 4–5.
+6. Weak without strong → ratio −1 (`weak`); strong without weak → ratio +1 (`strong`); balanced may be present; weak and strong together → `none`/`mixed`. Weak or strong next to under/over tags is ignored by rules 4–5.
 7. Time unknown (no actualSec or no timeSec): treated as neither fast nor slow.
 8. Same bean, no progress: if the newest history entry's own suggestion (rules 1–7, without history) had the same kind and sign, and the entry's rating is not higher than that entry's rating (an entry without a rating is never higher; a previous entry without a rating counts as 0), switch the lever: grind → temp (finer ↔ +2, coarser ↔ −2) and temp → grind (+2 ↔ −1, −2 ↔ +1); reason `switchLever`. Ratio and keep never switch.
 Grind deltas are grinder steps (lower = finer for every grinder in grinders.json). The UI phrases it with the entry's grinder unit and quotes the grind text used; "Brew again with this change" applies temp and ratio deltas to the restored brew and shows the grind hint.
