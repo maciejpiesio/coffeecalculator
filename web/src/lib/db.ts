@@ -1,6 +1,6 @@
 // IndexedDB for data that several tabs change: own recipes (one record per id) and the brew session.
 // Every write is a transaction that reads the stored record first, so a tab never writes from its stale memory.
-// Small preferences (settings, favourites, gear order) stay in localStorage.
+// Small preferences (settings, last started configuration, gear order) stay in localStorage.
 import type { Recipe } from './data';
 import type { Session } from './session';
 import { mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
@@ -103,6 +103,28 @@ export function deleteRecipe(db: IDBDatabase, id: string): Promise<void> {
     const store = t.objectStore('recipes');
     const cur = (await req(store.get(id))) as RecipeRec | undefined;
     await req(store.put({ id, rev: (cur?.rev ?? 0) + 1, deleted: true, recipe: null } satisfies RecipeRec));
+  });
+}
+
+export type FavoritesRec = { rev: number; ids: string[] };
+export async function getFavorites(db: IDBDatabase): Promise<FavoritesRec> {
+  return (await tx(db, ['kv'], 'readonly', t => req(t.objectStore('kv').get('favorites')))) ?? { rev: 0, ids: [] };
+}
+/** An existing record, including an empty list, means migration already completed. */
+export function migrateFavorites(db: IDBDatabase, ids: string[]): Promise<void> {
+  return tx(db, ['kv'], 'readwrite', async t => {
+    const kv = t.objectStore('kv');
+    if (!(await req(kv.get('favorites')))) await req(kv.put({ rev: 1, ids: [...new Set(ids)] } satisfies FavoritesRec, 'favorites'));
+  });
+}
+/** Change only the tapped id, preserving stars saved by other tabs. */
+export function setFavorite(db: IDBDatabase, id: string, on: boolean): Promise<FavoritesRec> {
+  return tx(db, ['kv'], 'readwrite', async t => {
+    const kv = t.objectStore('kv');
+    const cur: FavoritesRec = (await req(kv.get('favorites'))) ?? { rev: 0, ids: [] };
+    const rec = { rev: cur.rev + 1, ids: on ? [...new Set([...cur.ids, id])] : cur.ids.filter(x => x !== id) };
+    await req(kv.put(rec, 'favorites'));
+    return rec;
   });
 }
 

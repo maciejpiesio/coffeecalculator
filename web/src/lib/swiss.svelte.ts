@@ -3,7 +3,7 @@
 import { methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
 import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
-import { listJournal, saveJournal, deleteJournal, importRecipeFile } from './db';
+import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, listJournal, saveJournal, deleteJournal, importRecipeFile } from './db';
 import { validRecipe } from './recipes';
 import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
 import { claimClock, getSession, migrate, openDb, releaseClock, updateSession, type SessionRec } from './db';
@@ -12,6 +12,7 @@ import { begin, next as nextStep, tick, validSession, type Session, type Signal 
 import { feedback } from './sensory';
 
 const KEY = 'cc.swiss.v1';
+const LAST = 'cc.swiss.last.v1';
 const SESSION = 'cc.swiss.v1.session';
 export type Kasuya = { balance: number; strength: number; roast: number };
 /** value: canonical grams of the controlled field; ratio null = the recipe's own (exact) ratio. */
@@ -37,16 +38,29 @@ function write(key: string, value: unknown) {
   catch { storageStatus.failed = true; } // keep working in memory
 }
 
-export const swiss = $state(read(KEY, { favorites: [] as string[], last: null as Last | null }, v =>
+const legacySwiss = read(KEY, { favorites: [] as string[], last: null as Last | null }, v =>
   v && v.v === 1 && Array.isArray(v.favorites) && v.favorites.every((x: unknown) => typeof x === 'string') && (v.last === null || validLast(v.last))
-    ? { favorites: [...new Set<string>(v.favorites)], last: v.last } : null));
-const persist = () => write(KEY, { v: 1, favorites: swiss.favorites, last: swiss.last });
+    ? { favorites: [...new Set<string>(v.favorites)], last: v.last } : null);
+export const swiss = $state({ favorites: legacySwiss.favorites, last: read<Last | null>(LAST, legacySwiss.last, v => validLast(v) ? v : null) });
+let favoritesRev = 0;
+function showFavorites(rec: FavoritesRec) {
+  if (rec.rev < favoritesRev) return;
+  favoritesRev = rec.rev; swiss.favorites = rec.ids;
+}
+async function refreshFavorites() {
+  if (!db) return;
+  try { showFavorites(await getFavorites(db)); } catch { storageStatus.failed = true; }
+}
 export const isFavorite = (id: string) => swiss.favorites.includes(id);
 /** Only from a tap on a star: on when added, off when removed. */
-export function toggleFavorite(id: string) {
-  swiss.favorites = isFavorite(id) ? swiss.favorites.filter(x => x !== id) : [...swiss.favorites, id];
-  persist();
-  feedback(isFavorite(id) ? 'on' : 'off');
+export async function toggleFavorite(id: string) {
+  if (storageStatus.reload) return;
+  const on = !isFavorite(id);
+  swiss.favorites = on ? [...swiss.favorites, id] : swiss.favorites.filter(x => x !== id);
+  feedback(on ? 'on' : 'off');
+  if (!db) return; // temporary mode
+  try { showFavorites(await setFavorite(db, id, on)); notify('favorites'); }
+  catch { storageStatus.failed = true; await refreshFavorites(); }
 }
 
 // ---- My gear order: only the ordered ids; null keeps the catalog order -----------------------
@@ -71,7 +85,7 @@ export const brew = $state({
 });
 let db: IDBDatabase | null = null;
 let channel: BroadcastChannel | null = null;
-const notify = (kind: 'session' | 'recipes' | 'journal') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
+const notify = (kind: 'session' | 'recipes' | 'journal' | 'favorites') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
 
 function show(rec: SessionRec) {
   if (rec.rev < brew.rev) return; // an older read finished late
@@ -117,7 +131,7 @@ export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: 
   brew.visible = true;
   if (!started) return false;
   swiss.last = last;
-  persist();
+  write(LAST, last);
   brew.announce = '';
   feedback('start'); // one start; the first step needs no second signal
   return true;
@@ -219,14 +233,17 @@ async function syncLock() {
 export async function initStorage() {
   db = await openDb(() => { storageStatus.reload = true; db = null; });
   if (db) {
-    try { if (!(await migrate(db, { recipes: legacyMine, session: legacySession }, Date.now()))) db = null; }
+    try {
+      if (!(await migrate(db, { recipes: legacyMine, session: legacySession }, Date.now()))) db = null;
+      if (db) await migrateFavorites(db, legacySwiss.favorites);
+    }
     catch { db = null; }
   }
   if (!db && !storageStatus.reload) storageStatus.temporary = true;
   channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dial');
-  channel?.addEventListener('message', e => { if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
+  channel?.addEventListener('message', e => { if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
   useRecipeDb(db, () => notify('recipes'));
-  if (db) { await refreshMine(); await refreshSession(); await refreshJournal(); }
+  if (db) { await refreshFavorites(); await refreshMine(); await refreshSession(); await refreshJournal(); }
   else {
     mine.list = [...legacyMine];
     show({ rev: 1, s: legacySession });
@@ -238,7 +255,7 @@ export async function initStorage() {
   if (typeof window !== 'undefined') {
     const wake = () => {
       if (document.visibilityState === 'visible' && !owner) void claim(true);
-      void refreshSession(); void refreshMine(); void refreshJournal(); step(); void syncLock();
+      void refreshSession(); void refreshMine(); void refreshJournal(); void refreshFavorites(); step(); void syncLock();
     };
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);
