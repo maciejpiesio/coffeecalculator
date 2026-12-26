@@ -21,6 +21,10 @@ User decisions (2026-12-26): suggestion uses taste tags + measured time + earlie
 6. Weak without strong → ratio −1 (`weak`); strong without weak → ratio +1 (`strong`); balanced may be present; weak and strong together → `none`/`mixed`. Weak or strong next to under/over tags is ignored by rules 4–5.
 7. Time unknown (no actualSec or no timeSec): treated as neither fast nor slow.
 8. Same bean, no progress: if the newest history entry's own suggestion (rules 1–7, without history) had the same kind and sign, and the entry's rating is not higher than that entry's rating (an entry without a rating is never higher; a previous entry without a rating counts as 0), switch the lever: grind → temp (finer ↔ +2, coarser ↔ −2) and temp → grind (+2 ↔ −1, −2 ↔ +1); reason `switchLever`. Ratio and keep never switch.
+9. Best grind (1.12.2): only when rules 1–7 give `grind`; runs before rule 8 and replaces it. Needs the entry's grinder (`grinders.json`) and its grind recognised for that grinder, parsed as in `repeat-grind.json`. Candidates: history entries with a rating higher than the entry's (an entry without a rating counts as 0), `grinderId` equal to the entry's or absent (older entries), and a grind recognised for the entry's grinder. Best = highest rating, newest on a tie. When best step − entry step is non-zero and has the sign of the rule 1–7 delta, the result is `{kind: grind, delta: best − entry, reason: best, rating}` (`rating` only for `best`). Copy: "Wróć do {target} z najlepszego parzenia ({rating}/5)" / "Go back to {target} from your best brew ({rating}/5)", target = `repeatGrind(entry, delta)`. "Powtórz z tą zmianą" then prefills that target.
+
+Recipe screen grind row: the value ends with " ≈" only when the note below is the descriptor and grinder range; when the note is the repeat grind (target, or "Cel … · było …"), the value is "min–max µm" without "≈".
+
 Grind deltas are grinder steps (lower = finer for every grinder in grinders.json). The UI phrases it with the entry's grinder unit and quotes the grind text used; "Brew again with this change" applies temp and ratio deltas to the restored brew and shows the grind hint.
 
 ## Comparison
