@@ -3,7 +3,7 @@
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { methodById, grinders } from '#lib/data.ts';
   import { pickGrinder } from '#lib/gear.ts';
-  import { grindSetting } from '#lib/brew.ts';
+  import { grindSetting, grindLabel } from '#lib/brew.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime } from '#lib/units.ts';
   import JournalForm from '#lib/JournalForm.svelte';
@@ -31,7 +31,7 @@
       <dt>{tr(L, 'waterIn')}</dt><dd>{fmtMass(entry.water, U)}</dd>
       <dt>{tr(L, 'beverage')}</dt><dd>{entry.cup == null ? '—' : fmtMass(entry.cup, U)}</dd>
       <dt>{tr(L, 'ratio')}</dt><dd>1:{fmt(entry.ratio, 3)}</dd>
-      <dt>{tr(L, 'grind')}</dt><dd>{#if entry.grind}<span>{entry.grind} · </span>{/if}{entry.grindUm ? `${entry.grindUm[0]}–${entry.grindUm[1]} µm` : '—'}{#if entry.grindUm}<small class="muted"> · {grinder.name}: {grindSetting(entry.grindUm[0], grinder.umPerStep)}–{grindSetting(entry.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}</small>{/if}</dd>
+      <dt>{tr(L, 'grind')}</dt><dd>{#if entry.grind}<span>{entry.grind} · </span>{/if}{entry.grindUm ? `${entry.grindUm[0]}–${entry.grindUm[1]} µm` : '—'}{#if entry.grindUm}<small class="muted"> · {grinder.name}: {grindLabel(grindSetting(entry.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(entry.grindUm[1], grinder), grinder)} {grinder.unit[L]}</small>{/if}</dd>
       <dt>{tr(L, 'temp')}</dt><dd>{entry.tempC == null ? '—' : fmtTemp(entry.tempC, U)}</dd>
       <dt>{tr(L, 'time')}</dt><dd>{entry.timeSec == null ? '—' : fmtTime(entry.timeSec)}</dd>
     </dl>

@@ -1,4 +1,4 @@
-import type { Recipe, Text } from './data';
+import type { Grinder, Recipe, Text } from './data';
 import { grindSetting } from './brew';
 import schema from '../../../shared/schema/journal.schema.json';
 
@@ -49,8 +49,8 @@ export function journalSnapshot(recipe: Recipe, ratio: number, cup: number, orig
     dose: recipe.dose, water: recipe.water, cup, ratio, grindUm: [recipe.grindUm[0], recipe.grindUm[1]], tempC: recipe.tempC, timeSec: recipe.timeSec };
 }
 
-export function grindSuggestions(grindUm: [number, number], umPerStep: number): number[] {
-  const lo = grindSetting(grindUm[0], umPerStep), hi = grindSetting(grindUm[1], umPerStep);
+export function grindSuggestions(grindUm: [number, number], grinder: Grinder): number[] {
+  const lo = grindSetting(grindUm[0], grinder), hi = grindSetting(grindUm[1], grinder);
   const count = Math.min(5, hi - lo + 1);
   return [...new Set(Array.from({ length: count }, (_, i) => lo + Math.round(i * (hi - lo) / Math.max(1, count - 1))))];
 }

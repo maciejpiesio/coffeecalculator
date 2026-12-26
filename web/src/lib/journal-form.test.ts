@@ -1,3 +1,4 @@
+import dialVectors from '../../../shared/test-vectors/grinder-dial.json';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import JournalForm from './JournalForm.svelte';
@@ -36,3 +37,13 @@ it('shows the selected grinder suggestions and existing grind after the bean', (
   expect(body).toContain(settings.lang === 'en' ? '23 clicks' : '23 klików');
   expect(body.indexOf('custom grind')).toBeGreaterThan(body.indexOf('<input'));
 });
+
+for (const v of dialVectors.suggestions) for (const lang of ['pl', 'en'] as const)
+  it(`renders ${v.grinder} journal suggestions in ${lang} for ${v.grindUm}`, () => {
+    settings.lang = lang;
+    const body = render(JournalForm, { props: {
+      entry: { ...entry, grindUm: v.grindUm as [number, number] },
+      grinder: grinders.find(g => g.id === v.grinder)!, onclose() {}
+    } }).body;
+    for (const text of v.text[lang]) expect(body).toContain(text);
+  });
