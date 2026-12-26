@@ -145,7 +145,7 @@ import kotlin.coroutines.cancellation.CancellationException
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null, applyChange: Boolean = false) {
-    val change = journalEntry?.takeIf { applyChange }?.let { nextChange(it, state.journal.toList()) }
+    val change = journalEntry?.takeIf { applyChange }?.let { nextChange(it, state.journal.toList(), state.catalog.grind.grinders) }
     val original = state.recipe(id) ?: return
     val c = LocalSwiss.current
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
@@ -397,7 +397,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             }
             if (change?.kind == "grind" && !beanPicked) Text(
                 nextChangeText(journalEntry, change, journalEntry.entryGrinder(state.catalog.grind.grinders), u, l), style = Swiss.body)
-            SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
+            SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm" + if (repeatGrind == null) " ≈" else "",
                 note = repeatGrind?.let { target ->
                     if (change?.kind == "grind" && target != journalEntry?.grind)
                         if (l == "pl") "Cel: $target · było ${journalEntry?.grind}" else "Target: $target · was ${journalEntry?.grind}"

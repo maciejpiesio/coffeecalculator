@@ -26,6 +26,11 @@ class InsightTextTest {
             assertEquals("Add taste to get a suggestion", nextChangeText(sample, NextChange("none", 0, "noTaste"), null, Units.METRIC, "en"))
             assertTrue(nextChangeText(sample, NextChange("none", 0, "mixed"), null, Units.METRIC, "pl").contains("równomierność"))
             assertTrue(nextChangeText(sample, NextChange("temp", -2, "switchLever"), null, Units.METRIC, "en").startsWith("The previous change did not help; lower"))
+            val best = NextChange("grind", -3, "best", 5)
+            val twenty = sample.copy(grind = "20 klików", grinderId = "c40")
+            assertEquals("Wróć do 17 klików z najlepszego parzenia (5/5)", nextChangeText(twenty, best, grinder, Units.METRIC, "pl"))
+            assertEquals("Go back to 17 clicks from your best brew (5/5)", nextChangeText(twenty, best, grinder, Units.METRIC, "en"))
+            assertEquals("17 klików", twenty.repeatGrindFor(listOf(grinder), "c40", best, "pl", beanPicked = false))
             assertTrue(nextChangeText(sample.copy(grind = null), NextChange("grind", 1, "bitter"), null, Units.METRIC, "en").endsWith("the setting used"))
         } finally { Locale.setDefault(previous) }
     }

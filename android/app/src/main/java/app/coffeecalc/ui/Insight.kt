@@ -26,7 +26,11 @@ internal fun nextChangeText(e: JournalEntry, change: NextChange, grinder: Grinde
     val pl = l == "pl"
     val text = when (change.kind) {
         "keep" -> if (pl) "Zostaw tak samo" else "Keep the same settings"
-        "grind" -> {
+        "grind" -> if (change.reason == "best" && grinder != null) {
+            val target = e.repeatGrind(grinder, change, l)
+            if (pl) "Wróć do $target z najlepszego parzenia (${change.rating}/5)"
+            else "Go back to $target from your best brew (${change.rating}/5)"
+        } else {
             val setting = e.grind?.takeIf { it.isNotEmpty() } ?: if (pl) "użyte ustawienie" else "the setting used"
             val unit = when (grinder?.unit?.of(l)) {
                 "klików" -> "klik"

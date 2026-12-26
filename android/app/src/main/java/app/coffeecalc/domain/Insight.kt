@@ -1,14 +1,20 @@
 package app.coffeecalc.domain
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
 val TASTES = listOf("sour", "bitter", "weak", "strong", "astringent", "flat", "balanced")
 
+/** [rating] is the best brew's rating, present only for reason "best". */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class NextChange(val kind: String, val delta: Int, val reason: String)
+data class NextChange(val kind: String, val delta: Int, val reason: String,
+                      @EncodeDefault(EncodeDefault.Mode.NEVER) val rating: Int? = null)
 
-fun nextChange(entry: JournalEntry, history: List<JournalEntry> = emptyList()): NextChange {
+/** [grinders] from grinders.json enable rule 9 (back to the best grind); without them it never applies. */
+fun nextChange(entry: JournalEntry, history: List<JournalEntry> = emptyList(), grinders: List<Grinder> = emptyList()): NextChange {
     val taste = entry.taste.orEmpty()
     val elapsed = if (entry.actualSec != null && entry.timeSec != null) entry.actualSec.toLong() - entry.timeSec else 0L
     val under = taste.any { it == "sour" || it == "flat" }
@@ -26,15 +32,29 @@ fun nextChange(entry: JournalEntry, history: List<JournalEntry> = emptyList()): 
         "strong" in taste && "weak" !in taste -> NextChange("ratio", 1, "strong")
         else -> NextChange("none", 0, "mixed")
     }
-    val previous = sortJournal(history.filter {
+    val earlier = sortJournal(history.filter {
         it.brewedAt < entry.brewedAt && it.recipeId == entry.recipeId && it.beanId == entry.beanId
-    }).firstOrNull() ?: return change
+    })
+    if (change.kind == "grind") bestGrind(entry, earlier, change.delta, grinders)?.let { return it }
+    val previous = earlier.firstOrNull() ?: return change
     if (change.kind !in listOf("grind", "temp") ||
         entry.rating != null && entry.rating > (previous.rating ?: 0)) return change
     val before = nextChange(previous)
     if (before.kind != change.kind || before.delta != change.delta) return change
     return if (change.kind == "grind") NextChange("temp", -change.delta * 2, "switchLever")
     else NextChange("grind", -change.delta / 2, "switchLever")
+}
+
+/** Rule 9: the highest-rated earlier brew (newest on a tie, [earlier] is newest first) with the entry's grinder. */
+private fun bestGrind(entry: JournalEntry, earlier: List<JournalEntry>, delta: Int, grinders: List<Grinder>): NextChange? {
+    val grinder = entry.entryGrinder(grinders) ?: return null
+    val step = grindStep(entry.grind, grinder) ?: return null
+    val own = entry.rating ?: 0
+    val best = earlier.filter { (it.rating ?: 0) > own && (it.grinderId == null || it.grinderId == grinder.id) }
+        .mapNotNull { e -> grindStep(e.grind, grinder)?.let { e to it } }
+        .maxByOrNull { it.first.rating ?: 0 } ?: return null
+    val diff = best.second - step
+    return if (diff != 0 && (diff > 0) == (delta > 0)) NextChange("grind", diff, "best", best.first.rating) else null
 }
 
 fun previousEntry(entries: List<JournalEntry>, entry: JournalEntry): JournalEntry? = sortJournal(entries.filter {
@@ -79,11 +99,17 @@ fun JournalEntry.repeatGrindFor(grinders: List<Grinder>, selected: String, chang
 /** Unknown free text stays intact; numeric settings move by the grinder's actual step. */
 fun JournalEntry.repeatGrind(grinder: Grinder?, change: NextChange? = null, l: String): String? {
     if (change?.kind != "grind" || change.delta == 0 || grinder == null) return grind
-    val label = grind?.trim()?.split(Regex("\\s+"), limit = 2)?.first() ?: return null
-    val maxStep = if (grinder.firstUm != null) (grinder.numbers!! - 1) * grinder.subLabels!!.size else null
-    val step = if (maxStep != null) (0..maxStep).firstOrNull { grindLabel(it, grinder) == label }
-        else label.toIntOrNull()?.takeIf { it >= 0 }
-    step ?: return grind
-    val target = (step + change.delta).coerceIn(0, maxStep ?: Int.MAX_VALUE)
+    val step = grindStep(grind, grinder) ?: return grind
+    val target = (step + change.delta).coerceIn(0, maxStep(grinder) ?: Int.MAX_VALUE)
     return "${grindLabel(target, grinder)} ${grinder.unit.of(l)}"
+}
+
+private fun maxStep(grinder: Grinder) = if (grinder.firstUm != null) (grinder.numbers!! - 1) * grinder.subLabels!!.size else null
+
+/** The grinder step a free-text grind names (its first word), or null when it is not recognised (repeat-grind.json). */
+fun grindStep(grind: String?, grinder: Grinder): Int? {
+    val label = grind?.trim()?.split(Regex("\\s+"), limit = 2)?.first() ?: return null
+    val max = maxStep(grinder)
+    return if (max != null) (0..max).firstOrNull { grindLabel(it, grinder) == label }
+        else label.toIntOrNull()?.takeIf { it >= 0 }
 }

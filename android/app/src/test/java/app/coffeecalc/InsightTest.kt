@@ -12,9 +12,11 @@ class InsightTest {
     private val sample get() = entry(vectors("next-change").getValue("cases").jsonArray.first().jsonObject.getValue("entry"))
 
     @Test fun nextChangeVectors() {
+        fun read(name: String) = File("../../shared/data/$name.json").readText()
+        val grinders = Catalog(read("methods"), read("grinders"), read("water")).grind.grinders
         for (raw in vectors("next-change").getValue("cases").jsonArray) {
             val c = raw.jsonObject
-            val result = nextChange(entry(c.getValue("entry")), c.getValue("history").jsonArray.map(::entry))
+            val result = nextChange(entry(c.getValue("entry")), c.getValue("history").jsonArray.map(::entry), grinders)
             assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("expected"), json.encodeToJsonElement(result))
         }
     }
