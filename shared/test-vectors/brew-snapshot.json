@@ -1359,6 +1359,24 @@
       "expectedSet": {}
     },
     {
+      "name": "clamped grind at 0 keeps the original snapshot even when the text would be reformatted",
+      "snapshot": "roundedWater",
+      "set": {
+        "/grinder/settingText": "0"
+      },
+      "availableGrinderIds": [
+        "c40"
+      ],
+      "lang": "en",
+      "change": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast"
+      },
+      "applied": false,
+      "expectedSet": {}
+    },
+    {
       "name": "ratio edit keeps original water input fixed",
       "snapshot": "roundedWater",
       "change": {

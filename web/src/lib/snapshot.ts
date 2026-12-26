@@ -4,7 +4,7 @@
 import type { Recipe, Text } from './data';
 import { calc, ENGINE, scaleTo, validBrew, type BrewResult, type Mode } from './brew';
 import { normalizeRecipe, validRecipeShape } from './recipes';
-import { repeatGrind, type JournalEntry } from './journal';
+import { grindStep, repeatGrind, type JournalEntry } from './journal';
 import schema from '../../../shared/schema/brew-snapshot.schema.json';
 import recipeSchema from '../../../shared/schema/recipe.schema.json';
 
@@ -145,7 +145,8 @@ export function applyChange(s: BrewSnapshot, change: SnapshotChange | null, lang
   if (change.kind === 'grind') {
     const g = out.grinder, text = g?.settingText ?? null;
     const next = g ? repeatGrind({ grind: text, grinderId: g.id } as JournalEntry, change.delta, lang) : text;
-    if (!g || next == null || next === text) return { snapshot: out, applied: false };
+    // A clamped step is no change, even when the label text is written differently (same as Android).
+    if (!g || next == null || next === text || grindStep(next, g.id) === grindStep(text, g.id)) return { snapshot: out, applied: false };
     out.grinder = { ...g, settingText: next };
     return { snapshot: out, applied: true };
   }
