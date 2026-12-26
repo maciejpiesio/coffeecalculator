@@ -1,4 +1,4 @@
-import type { Grinder, Recipe, Text } from './data';
+import { grinders, type Grinder, type Recipe, type Text } from './data';
 import { grindSetting } from './brew';
 import schema from '../../../shared/schema/journal.schema.json';
 
@@ -21,6 +21,7 @@ export function validEntry(e: any): e is JournalEntry {
     [e.dose, e.water, e.ratio].every(n => finite(n) && n > 0) &&
     (e.cup == null || finite(e.cup) && e.cup >= 0) && (e.tempC == null || finite(e.tempC)) &&
     (e.timeSec == null || Number.isInteger(e.timeSec) && e.timeSec >= 0) &&
+    (e.grinderId == null || id(e.grinderId)) && (e.grinderName == null || typeof e.grinderName === 'string') &&
     (e.actualSec == null || Number.isInteger(e.actualSec) && e.actualSec >= 0) &&
     (e.grindUm == null || Array.isArray(e.grindUm) && e.grindUm.length === 2 && e.grindUm.every((n: unknown) => finite(n) && n >= 0)) &&
     (e.rating == null || [1, 2, 3, 4, 5].includes(e.rating)) &&
@@ -46,13 +47,20 @@ export function mergeJournal(existing: JournalEntry[], imported: unknown[]): { e
   }
   return { entries: sortJournal([...entries.values()]), added, rejected };
 }
-export function journalSnapshot(recipe: Recipe, ratio: number, cup: number, origin: JournalEntry['origin'], brewedAt: number, id = 'journal-' + crypto.randomUUID()): JournalEntry {
+export function journalSnapshot(recipe: Recipe, ratio: number, cup: number, origin: JournalEntry['origin'], brewedAt: number, id = 'journal-' + crypto.randomUUID(), grinder?: Grinder): JournalEntry {
   return { id, brewedAt, origin, recipeId: recipe.id, recipeName: { ...recipe.name }, method: recipe.method,
-    dose: recipe.dose, water: recipe.water, cup, ratio, grindUm: [recipe.grindUm[0], recipe.grindUm[1]], tempC: recipe.tempC, timeSec: recipe.timeSec };
+    dose: recipe.dose, water: recipe.water, cup, ratio, grindUm: [recipe.grindUm[0], recipe.grindUm[1]], tempC: recipe.tempC, timeSec: recipe.timeSec,
+    grinderId: grinder?.id ?? null, grinderName: grinder?.name ?? null, actualSec: null };
 }
 
 export function grindSuggestions(grindUm: [number, number], grinder: Grinder): number[] {
   const lo = grindSetting(grindUm[0], grinder), hi = grindSetting(grindUm[1], grinder);
   const count = Math.min(5, hi - lo + 1);
   return [...new Set(Array.from({ length: count }, (_, i) => lo + Math.round(i * (hi - lo) / Math.max(1, count - 1))))];
+}
+
+/** Use the recipe screen’s Last shape without changing the saved configuration contract. */
+export function journalRestore(entry: JournalEntry) {
+  return { recipeId: entry.recipeId, mode: 'dose' as const, value: entry.dose, ratio: entry.ratio, kasuya: null,
+    grinderId: grinders.find(g => g.id === entry.grinderId)?.id ?? null };
 }

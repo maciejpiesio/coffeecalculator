@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { DB, DB_VERSION, addRecipe, deleteRecipe, deleteJournal, getSession, importRecipeFile, importJournal, listJournal, listRecipes, migrate, openDb, saveJournal } from './db';
-import { recipes } from './data';
+import { grinders, recipes } from './data';
 import { begin } from './session';
-import { journalSnapshot } from './journal';
+import { journalSnapshot, normalizeEntry } from './journal';
 import { exportRecipes, FileError, importRecipes, readRecipeFile } from './recipes';
 const connections: IDBDatabase[] = [];
 afterEach(() => { connections.splice(0).forEach(db => db.close()); vi.unstubAllGlobals(); });
@@ -75,7 +75,7 @@ describe('journal storage', () => {
     await deleteJournal(db, 'deleted');
     expect(await importRecipeFile(db, [recipes[0]], [entry(), entry('deleted'), {}])).toEqual({ added: 1, rejected: 1 });
     expect(await listRecipes(db)).toEqual([recipes[0]]);
-    expect(await listJournal(db)).toEqual([entry()]);
+    expect(await listJournal(db)).toEqual([normalizeEntry(entry())]);
     expect(await importRecipeFile(db, [recipes[0]], [entry()])).toEqual({ added: 0, rejected: 0 });
   });
   it('keeps recipe tombstones and copies conflicts under fresh ids', async () => {
@@ -104,6 +104,20 @@ describe('journal storage', () => {
 });
 
 describe('journal files', () => {
+  it('preserves revision 3 fields through storage, export and import', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = await open();
+    const e = { ...journalSnapshot(recipes[0], 16, 220, 'session', 123, 'revision-3', grinders[1]), actualSec: 192 };
+    await saveJournal(db, e, {});
+    const stored = await listJournal(db);
+    expect(stored).toEqual([e]);
+    const file = readRecipeFile(exportRecipes([], stored));
+    expect(file.journal).toEqual([e]);
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const destination = await open();
+    await importJournal(destination, file.journal!);
+    expect(await listJournal(destination)).toEqual([e]);
+  });
   it('exports sorted journal entries and imports files with or without a journal', () => {
     const entries = [entry(), { ...entry('journal-b'), brewedAt: 456 }];
     const raw = exportRecipes([recipes[0]], entries), file = readRecipeFile(raw);

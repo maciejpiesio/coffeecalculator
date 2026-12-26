@@ -7,7 +7,8 @@ import { recipes } from './data';
 import { journalSnapshot } from './journal';
 import { fmt } from './units';
 
-vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', units: 'metric', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, storageStatus: {} }));
+vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', units: 'metric', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, mine: { list: [] }, storageStatus: {} }));
+vi.mock('#lib/community.svelte.ts', () => ({ community: { list: [] } }));
 vi.mock('#lib/swiss.svelte.ts', () => ({ journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn() }));
 
 it('renders two columns, localised grind, detail precision and an accessible row label', () => {

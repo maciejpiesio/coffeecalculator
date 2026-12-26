@@ -358,7 +358,7 @@ describe('A05 two tabs', () => {
   it('journal snapshot survives pauses and reloads, and saving from two tabs updates one entry', async () => {
     setup();
     const a = await tab();
-    await a.startBrew(structuredClone(recipe), last, { ratio: 16.666666666666668, cup: 221 });
+    await a.startBrew(structuredClone(recipe), last, { ratio: 16.666666666666668, cup: 221, grinder: 'c40' });
     const snapshot = structuredClone(a.brew.s!.journal!);
     expect(snapshot.brewedAt).toBe(1_000_000);
     expect(snapshot.ratio).toBe(16.666666666666668);
@@ -366,7 +366,9 @@ describe('A05 two tabs', () => {
     await run(5000); await a.pauseBrew(); await run(5000); await a.resumeBrew();
     a.finishBrew(); await settle();
     const b = await tab();
-    expect(b.brew.s!.journal).toEqual(snapshot);
+    expect(b.brew.s!.journal).toEqual({ ...snapshot, actualSec: 5 });
+    expect(snapshot.grinderId).toBe('c40');
+    Object.assign(snapshot, b.brew.s!.journal);
     expect(await a.saveJournalEntry(snapshot, { rating: 4, note: 'first' })).toBe(true);
     expect(await b.saveJournalEntry(snapshot, { rating: 5, note: 'updated' })).toBe(true);
     await settle();

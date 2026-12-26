@@ -53,7 +53,7 @@ export function resume(s: Session, now: number): Session {
 export function finish(s: Session, now: number): Session {
   if (s.status === 'done') return s;
   const active = activeMs(s, now);
-  return { ...s, status: 'done', active, anchor: null, skip: Math.max(s.skip, s.recipe.timeSec * 1000 - active) };
+  return { ...s, status: 'done', active, anchor: null, journal: s.journal ? { ...s.journal, actualSec: Math.round(active / 1000) } : undefined, skip: Math.max(s.skip, s.recipe.timeSec * 1000 - active) };
 }
 /** True while the plan is in its last segment: "next" then means finishing and needs confirmation. */
 export const isLast = (s: Session, now: number) => { const f = frame(s.recipe, planMs(s, now)); return f.done || f.nextAt >= s.recipe.timeSec * 1000; };
@@ -71,7 +71,7 @@ export function tick(s: Session, now: number): { s: Session; signal: Signal } {
   if (s.status !== 'running') return { s, signal: null };
   if (planMs(s, now) >= s.recipe.timeSec * 1000) {
     const active = s.recipe.timeSec * 1000 - s.skip;
-    return { s: { ...s, status: 'done', active, anchor: null }, signal: 'end' };
+    return { s: { ...s, status: 'done', active, anchor: null, journal: s.journal ? { ...s.journal, actualSec: Math.round(active / 1000) } : undefined }, signal: 'end' };
   }
   const f = frame(s.recipe, planMs(s, now));
   if (!f.done && f.index > s.signaled) return { s: { ...s, signaled: f.index }, signal: 'step' };

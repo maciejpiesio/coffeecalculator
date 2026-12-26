@@ -12,16 +12,17 @@
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
-  import { swiss, brew, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
+  import { swiss, brew, journal, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
-  import { journalSnapshot, type JournalEntry } from '#lib/journal.ts';
+  import { journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
   // "Recent" restores the last started configuration; a plain open starts from the recipe.
-  const restore = page.url.searchParams.has('last') && swiss.last?.recipeId === id ? $state.snapshot(swiss.last) : null;
+  const repeated = journal.list.find(e => e.id === page.url.searchParams.get('journal') && e.recipeId === id);
+  const restore = repeated ? journalRestore(repeated) : page.url.searchParams.has('last') && swiss.last?.recipeId === id ? $state.snapshot(swiss.last) : null;
   let balance = $state(restore?.kasuya?.balance ?? 60), strength = $state(restore?.kasuya?.strength ?? 3), roast = $state(restore?.kasuya?.roast ?? 93);
   const base = $derived(original && kasuya(original, balance, strength, roast));
   const method = original && methodById(original.method);
@@ -73,8 +74,8 @@
     unverified: { pl: 'niesprawdzone', en: 'unverified' }
   };
   const owned = $derived(ownedGrinders(settings.grinders));
-  let chosenGrinder = $state<string | null>(null);
-  const grinderId = $derived(pickGrinder(owned, chosenGrinder ?? settings.grinderDefault, settings.grinder));
+  let chosenGrinder = $state<string | null>(repeated ? journalRestore(repeated).grinderId : null);
+  const grinderId = $derived(chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
   const grinder = $derived(grinders.find(g => g.id === grinderId));
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
@@ -106,7 +107,7 @@
   let journalSaved = $state(false);
   function addJournal() {
     if (!canStart || !scaled) return;
-    journalDraft = journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now());
+    journalDraft = journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now(), undefined, grinder);
     journalSaved = false;
   }
   let saveName = $state('');
@@ -207,7 +208,7 @@
     {#if owned.length > 1}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId}
         onchange={(e) => { chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>
-        {#each grinders.filter(g => owned.includes(g.id)) as g}<option value={g.id}>{g.name}</option>{/each}
+        {#each grinders.filter(g => owned.includes(g.id) || g.id === grinderId) as g}<option value={g.id}>{g.name}</option>{/each}
       </select>
     {/if}</span></div>
 
@@ -226,7 +227,7 @@
     {#if settings.journal}
     <button disabled={!canStart} onclick={addJournal}>{tr(L, 'addJournal')}</button>
     {#if journalDraft}
-      {#key journalDraft.id}<JournalForm entry={journalDraft} {grinder} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
+      {#key journalDraft.id}<JournalForm entry={journalDraft} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
     {/if}
     {#if journalSaved}<p role="status" class="accent">{tr(L, 'journalSaved')}</p>{/if}
     {/if}

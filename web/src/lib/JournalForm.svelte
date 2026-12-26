@@ -1,14 +1,14 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { grinders, type Grinder } from '#lib/data.ts';
-  import { pickGrinder } from '#lib/gear.ts';
+  import { grinders } from '#lib/data.ts';
   import { grindLabel } from '#lib/brew.ts';
   import { grindSuggestions } from '#lib/journal.ts';
   import type { JournalEntry } from '#lib/journal.ts';
   import { saveJournalEntry } from '#lib/swiss.svelte.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
-  let { entry, onclose, onsaved = () => {}, finish = false, grinder = grinders.find(g => g.id === pickGrinder(settings.grinders, settings.grinderDefault, settings.grinder)) }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void; finish?: boolean; grinder?: Grinder } = $props();
+  let { entry, onclose, onsaved = () => {}, finish = false }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void; finish?: boolean } = $props();
+  const grinder = $derived(grinders.find(g => g.id === entry.grinderId));
   const L = $derived(settings.lang);
   let bean = $state(untrack(() => entry.bean ?? ''));
   let grind = $state(untrack(() => entry.grind ?? ''));

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import JournalForm from './JournalForm.svelte';
 import { settings } from './settings.svelte';
-import { grinders, recipes } from './data';
+import { recipes } from './data';
 import { journalSnapshot } from './journal';
 
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, storageStatus: {} }));
@@ -32,7 +32,7 @@ describe('journal form actions', () => {
 });
 
 it('shows the selected grinder suggestions and existing grind after the bean', () => {
-  const body = render(JournalForm, { props: { entry: { ...entry, grindUm: [600, 750], grind: 'custom grind' }, grinder: { ...grinders[0], umPerStep: 30, unit: { en: 'clicks', pl: 'klików' } }, onclose() {} } }).body;
+  const body = render(JournalForm, { props: { entry: { ...entry, grindUm: [600, 750], grind: 'custom grind', grinderId: 'c40' }, onclose() {} } }).body;
   expect(body).toContain('custom grind');
   expect(body).toContain(settings.lang === 'en' ? '23 clicks' : '23 klików');
   expect(body.indexOf('custom grind')).toBeGreaterThan(body.indexOf('<input'));
@@ -42,8 +42,7 @@ for (const v of dialVectors.suggestions) for (const lang of ['pl', 'en'] as cons
   it(`renders ${v.grinder} journal suggestions in ${lang} for ${v.grindUm}`, () => {
     settings.lang = lang;
     const body = render(JournalForm, { props: {
-      entry: { ...entry, grindUm: v.grindUm as [number, number] },
-      grinder: grinders.find(g => g.id === v.grinder)!, onclose() {}
+      entry: { ...entry, grindUm: v.grindUm as [number, number], grinderId: v.grinder }, onclose() {}
     } }).body;
     for (const text of v.text[lang]) expect(body).toContain(text);
   });

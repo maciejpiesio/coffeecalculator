@@ -1,6 +1,6 @@
 // Favourites, last started configuration and the brew session, kept above the routes.
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
-import { methods, type Recipe } from './data';
+import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
 import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
 import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, listJournal, saveJournal, deleteJournal, importRecipeFile } from './db';
@@ -126,7 +126,7 @@ export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: 
   const ratio = snapshot?.ratio ?? last.ratio ?? ratioOf(recipe);
   const cup = snapshot?.cup ?? brewCup(recipe, 'dose', recipe.dose, ratioOf(recipe), methods.find(m => m.id === recipe.method)?.absorption ?? 2).beverage;
   const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : {
-    ...begin(recipe, now, id), grinder: snapshot?.grinder, journal: journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id)
+    ...begin(recipe, now, id), grinder: snapshot?.grinder, journal: journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id, grinders.find(g => g.id === snapshot?.grinder))
   })); // never two clocks
   brew.visible = true;
   if (!started) return false;
