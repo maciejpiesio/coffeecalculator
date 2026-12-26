@@ -70,7 +70,7 @@
     <div class="kv"><span>MgSO4·7H2O</span><span class="t-action">{g(d.mgso4G, 3)}</span></div>
     <div class="kv"><span>NaHCO3</span><span class="t-action">{g(d.nahco3G, 3)}</span></div>
     <div class="kv"><span>{tr(L, 'distilled')}</span><span class="t-action accent">{g(Number(liters) * 1000, 0)}</span></div>
-    {#if d.mgso4G < 0.1 || d.nahco3G < 0.1}<p class="warn">{tr(L, 'smallDose')}</p>{/if}
+    {#if d.mgso4G < 0.1 || d.nahco3G < 0.1}<p role="status" class="warn">{tr(L, 'smallDose')}</p>{/if}
   {/if}
 </section>
 
