@@ -151,8 +151,16 @@ private fun strictTypes(d: SerialDescriptor, e: JsonElement): Boolean {
     }
 }
 
-/** A supplied snapshot as a unit: null when any type, required value, version or semantic check fails. */
-fun readBrewSnapshot(raw: JsonElement): BrewSnapshot? = runCatching {
+/** Schema layer and semantics as stored: null when any type, unknown key, required value, version or semantic check fails. */
+fun validBrewSnapshot(raw: JsonElement): BrewSnapshot? = runCatching {
     require(strictTypes(BrewSnapshot.serializer().descriptor, raw))
     json.decodeFromJsonElement<BrewSnapshot>(raw).takeIf { it.valid() }
 }.getOrNull()
+
+/** Drops unknown keys of the snapshot's own objects, recursively, as web normalizeSnapshot does; types are left for the check. */
+private fun known(d: SerialDescriptor, e: JsonElement): JsonElement =
+    if (e !is JsonObject || d.serialName.removeSuffix("?") !in STRICT) e
+    else JsonObject(e.filterKeys { d.getElementIndex(it) >= 0 }.mapValues { (k, v) -> known(d.getElementDescriptor(d.getElementIndex(k)), v) })
+
+/** A supplied snapshot at a read boundary: unknown fields dropped first, then the strict check as a unit. */
+fun readBrewSnapshot(raw: JsonElement): BrewSnapshot? = validBrewSnapshot(known(BrewSnapshot.serializer().descriptor, raw))

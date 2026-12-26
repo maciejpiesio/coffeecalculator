@@ -2026,6 +2026,115 @@
    }
   },
   {
+   "name": "limit: step tempC 1 blocks -2 (lower bound)",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "mine-steps",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 160,
+    "taste": [
+     "bitter"
+    ],
+    "rating": 3
+   },
+   "history": [],
+   "recipe": {
+    "id": "mine-steps",
+    "method": "v60",
+    "verified": false,
+    "name": {
+     "pl": "V60 na 1 filiżankę",
+     "en": "Better 1-cup V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 96,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 180,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      },
+      "durationSec": 15
+     },
+     {
+      "at": 45,
+      "to": 100,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "durationSec": 10,
+      "tempC": 1
+     },
+     {
+      "at": 70,
+      "to": 150,
+      "text": {
+       "pl": "Nalewanie 3",
+       "en": "Pour 3"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 90,
+      "to": 200,
+      "text": {
+       "pl": "Nalewanie 4",
+       "en": "Pour 4"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 110,
+      "to": 250,
+      "text": {
+       "pl": "Nalewanie 5, potem delikatnie zawiruj",
+       "en": "Pour 5, then gently swirl"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "A Better 1 Cup V60 Technique",
+     "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+    }
+   },
+   "expected": {
+    "kind": "grind",
+    "delta": 1,
+    "reason": "bitterFastCool"
+   }
+  },
+  {
    "name": "limit: step tempC 98 allows +2",
    "entry": {
     "id": "journal-x",

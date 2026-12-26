@@ -59,7 +59,7 @@ class BrewSnapshotTest {
 
     @Test fun validationCases() {
         for (c in cases("validation")) {
-            val got = readBrewSnapshot(patch(raw(c.str("snapshot")), c))
+            val got = validBrewSnapshot(patch(raw(c.str("snapshot")), c)) // the schema layer as stored, like web validSnapshot
             assertEquals(c.str("name"), c.getValue("valid").jsonPrimitive.boolean, got != null)
         }
     }

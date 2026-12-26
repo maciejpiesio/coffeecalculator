@@ -30,7 +30,8 @@ function tempValid(entry: JournalEntry, delta: number, recipe: Recipe | null): b
   if (entry.tempC == null || entry.tempC < 50) return false;
   const t = entry.tempC + delta;
   if (t < 70 - EPS || t > 100 + EPS) return false;
-  return !recipe || recipe.steps.every(s => s.tempC == null || s.tempC + t - recipe.tempC <= 100);
+  // Every shifted step stays within repeatTemps' 0–100 °C, or the apply path would drop the change.
+  return !recipe || recipe.steps.every(s => s.tempC == null || (s.tempC + t - recipe.tempC >= 0 && s.tempC + t - recipe.tempC <= 100));
 }
 function grindValid(entry: JournalEntry, delta: number): boolean {
   const step = grindStep(entry.grind, entry.grinderId);
