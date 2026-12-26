@@ -219,6 +219,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     // Canonical grams of the controlled field; units change only the presentation.
     var valueG by rememberSaveable(id) { mutableDoubleStateOf(last?.value ?: original.dose) }
     var badText by remember { mutableStateOf(false) }
+    // Set by any dial edit after the "Brew again with this change" preview; a mass edit back to the same grams still counts.
+    var massEdited by rememberSaveable(id) { mutableStateOf(false) }
     // One plan for the preview, Start, Save and Recent; invalid input (or a scaled copy that would not read back) blocks.
     val entry = Entry(inputMode, valueG, mode)
     val plan = when {
@@ -243,8 +245,9 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val beanChanged = start != null && selectedBeanId != start.bean?.id
     val repeatGrind = if (start != null) start.grinder?.settingText?.takeIf { !grinderChanged && !beanPicked }
         else journalEntry?.repeatGrindFor(state.catalog.grind.grinders, selectedGrinder, change, l, beanPicked)
-    // Recorded only while the change is still applied: a bean pick (its best brew) or another grinder drops it.
-    val suggestion = journalEntry?.let { e -> change?.takeIf { !beanPicked && selectedGrinder == repeatGrinder && (start == null || applied) }?.recorded(e.id) }
+    // Recorded only while the change is still applied: a bean pick (its best brew), another grinder, or a ratio or mass edit drops it.
+    val suggestion = journalEntry?.let { e -> change?.takeIf { !beanPicked && selectedGrinder == repeatGrinder && (start == null || applied) &&
+        suggestionApplies(last, massEdited, inputMode, valueG, ratioTouched) }?.recorded(e.id) }
     val session = TimerState.session
     val active = session != null && session.status != Status.DONE
 
@@ -370,7 +373,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 DialControl(
                     display(if (valid || mode == inputMode) fieldValue(entry, res) else defaultG), display(defaultG), step, if (u == Units.METRIC) "g" else "oz", stringResource(fieldLabel(mode)), !active,
                     stringResource(R.string.decrease), stringResource(R.string.increase), stringResource(R.string.edit_value),
-                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value; edited = true } }, onInvalid = { badText = it }, maxDiameter = budget, valuePrefix = if (mode == Mode.BEVERAGE) "≈ " else "",
+                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value; edited = true; massEdited = true } }, onInvalid = { badText = it }, maxDiameter = budget, valuePrefix = if (mode == Mode.BEVERAGE) "≈ " else "",
                 )
             }
 
@@ -630,6 +633,11 @@ private fun Description(text: String, id: String) {
  * The grinder a capture records. A snapshot preview keeps the recorded grinder's identity while it is selected, but
  * records the setting the preview shows (null after a bean pick); any other selected grinder is an explicit substitution.
  */
+/** The preview's input mode, value and ratio are still on screen: no dial edit and no ratio edit, even one that types the old ratio back.
+ *  Untouched, the ratio in use is the preview's (`ratioInUse` returns the restored ratio). */
+internal fun suggestionApplies(preview: Last?, massEdited: Boolean, mode: Mode, value: Double, ratioTouched: Boolean): Boolean =
+    preview != null && !massEdited && !ratioTouched && mode == preview.brewMode && value == preview.value
+
 internal fun capturedGrinder(recorded: SnapGrinder?, snapshot: Boolean, selected: String, name: String?, shown: String?): SnapGrinder? =
     if (snapshot && selected == recorded?.id.orEmpty()) recorded?.copy(settingText = shown)
     else SnapGrinder(selected.takeIf { it.isNotEmpty() }, name, shown)

@@ -7,6 +7,9 @@ import app.coffeecalc.ui.capturedGrinder
 import app.coffeecalc.ui.invertedWarning
 import app.coffeecalc.ui.recipeParameterLine
 import app.coffeecalc.ui.showGrinderPicker
+import app.coffeecalc.ui.suggestionApplies
+import app.coffeecalc.domain.Last
+import app.coffeecalc.domain.Mode
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -16,6 +19,19 @@ import java.io.File
 import java.util.Locale
 
 class RecipeScreenTest {
+    // Codex review 3: a ratio suggestion stays recorded only while the preview's mode, value and ratio are on screen.
+    @Test fun suggestionDropsOnAnyRatioOrMassEdit() {
+        val preview = Last("v60", "dose", 15.0, 17.0) // "Brew again with this change": 16 → 17
+        assertTrue(suggestionApplies(preview, false, Mode.DOSE, 15.0, false))
+        // The user types the original ratio back (or any ratio): dropped.
+        assertFalse(suggestionApplies(preview, false, Mode.DOSE, 15.0, true))
+        // A dial edit, even back to the same grams: dropped.
+        assertFalse(suggestionApplies(preview, true, Mode.DOSE, 15.0, false))
+        assertFalse(suggestionApplies(preview, false, Mode.DOSE, 16.0, false))
+        assertFalse(suggestionApplies(preview, false, Mode.WATER, 15.0, false))
+        assertFalse(suggestionApplies(null, false, Mode.DOSE, 15.0, false))
+    }
+
     @Test fun warningIsOnlyForInvertedRecipes() {
         assertEquals(R.string.inverted_warning, invertedWarning(true))
         assertNull(invertedWarning(false))
