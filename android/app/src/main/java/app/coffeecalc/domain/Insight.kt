@@ -55,7 +55,11 @@ private fun valid(entry: JournalEntry, change: NextChange, recipe: Recipe?, grin
         fun distance(r: Double) = maxOf(0.0, p.min - r, r - p.max)
         val next = entry.ratio + change.delta
         val inRange = distance(next) <= EPS || distance(next) < distance(entry.ratio)
-        inRange && (recipe?.maxWater == null || Math.round(entry.dose * next) <= recipe.maxWater + EPS)
+        // The planned water is what the apply path produces: a snapshot replans with its input mode fixed (dose may move).
+        val snap = entry.brewSnapshot
+        val water = if (snap == null) Math.round(entry.dose * next).toDouble()
+        else snap.replan(snap.recipe, snap.input.brewMode, snap.input.value, next).takeIf { it.ok }?.recipe?.water
+        inRange && water != null && (recipe?.maxWater == null || water <= recipe.maxWater + EPS)
     } ?: false
     else -> true
 }

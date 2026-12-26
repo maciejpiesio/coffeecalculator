@@ -117,6 +117,9 @@ fun JournalEntry.repeatSource(current: Recipe?) = when {
     else -> RepeatSource.UNAVAILABLE
 }
 
+/** The bean a Repeat opens with: a snapshot keeps its own (even absent); a later journal observation never substitutes. */
+fun repeatBeanId(start: BrewSnapshot?, entry: JournalEntry?) = if (start != null) start.bean?.id else entry?.beanId
+
 /** Required summary fields equal the snapshot; optional ones equal it when present. Editable observations are never compared. */
 fun JournalEntry.agreesWithSnapshot(): Boolean {
     val s = brewSnapshot ?: return true

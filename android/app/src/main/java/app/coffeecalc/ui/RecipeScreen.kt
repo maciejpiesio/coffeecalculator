@@ -101,6 +101,7 @@ import app.coffeecalc.domain.bestFor
 import app.coffeecalc.domain.unfinishedBeans
 import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.BrewSnapshot
+import app.coffeecalc.domain.repeatBeanId
 import app.coffeecalc.domain.Method
 import app.coffeecalc.domain.SnapBean
 import app.coffeecalc.domain.Grinder
@@ -166,7 +167,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
     val repeatGrinder = if (start != null) start.grinder?.id.orEmpty() else journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder)
     var selectedGrinder by rememberSaveable(id) { mutableStateOf(repeatGrinder ?: state.recipeGrinder) }
-    var selectedBeanId by rememberSaveable(id) { mutableStateOf(start?.bean?.id ?: journalEntry?.beanId) }
+    var selectedBeanId by rememberSaveable(id) { mutableStateOf(repeatBeanId(start, journalEntry)) }
     // Picking a bean applies that bean's best brew, so the repeated entry's grind no longer applies.
     var beanPicked by rememberSaveable(id) { mutableStateOf(false) }
     val availableBeans = unfinishedBeans(state.beans.toList())
