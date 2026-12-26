@@ -49,6 +49,7 @@ class InsightTextTest {
         val recipe = Catalog(read("methods"), read("grinders"), read("water")).brew.recipes.first()
         val e = sample.copy(dose = 22.0, water = 80.0, ratio = 80.0 / 22)
         val restored = e.restoreBrew().ratio
+        assertEquals(e.ratio, ratioShown(recipe, restored), 0.0)
         val old = Locale.getDefault()
         try {
             for ((locale, text) in listOf(Locale.US to "3.6", Locale.forLanguageTag("pl") to "3,6")) {
@@ -80,6 +81,24 @@ class InsightTextTest {
             val entry = e.copy(grind = "${grindLabel(5, dial)} ${dial.unit.en}")
             assertEquals("${grindLabel(4, dial)} ${dial.unit.en}", entry.repeatGrind(dial, finer, "en"))
         }
+    }
+
+    @Test fun repeatGrindMatchesEverySharedVector() {
+        fun read(name: String) = File("../../shared/data/$name.json").readText()
+        val grinders = Catalog(read("methods"), read("grinders"), read("water")).grind.grinders
+        val cases = Json.parseToJsonElement(File("../../shared/test-vectors/repeat-grind.json").readText())
+            .jsonObject.getValue("cases").jsonArray
+        for (case in cases) {
+            val c = case.jsonObject
+            val grinder = grinders.firstOrNull { it.id == c.getValue("grinderId").jsonPrimitive.content }
+            val entry = sample.copy(grind = c.getValue("grind").jsonPrimitive.contentOrNull)
+            val change = NextChange("grind", c.getValue("delta").jsonPrimitive.int, "sour")
+            assertEquals(case.toString(), c.getValue("expect").jsonPrimitive.contentOrNull,
+                entry.repeatGrind(grinder, change, c.getValue("lang").jsonPrimitive.content))
+        }
+        val c40 = grinders.first { it.id == "c40" }
+        assertEquals("19 clicks", sample.copy(grind = " 20\tclicks ")
+            .repeatGrind(c40, NextChange("grind", -1, "sour"), "en"))
     }
 
     @Test fun comparisonLabelsDoNotReuseOptionalFormHints() {

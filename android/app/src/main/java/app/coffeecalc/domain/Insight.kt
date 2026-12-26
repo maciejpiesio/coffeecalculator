@@ -72,9 +72,9 @@ fun Recipe.forJournalRepeat(entry: JournalEntry, change: NextChange? = null): Re
 
 /** Unknown free text stays intact; numeric settings move by the grinder's actual step. */
 fun JournalEntry.repeatGrind(grinder: Grinder?, change: NextChange? = null, l: String): String? {
-    if (change?.kind != "grind" || grinder == null) return grind
-    val label = grind?.trim()?.substringBefore(' ') ?: return null
-    val maxStep = grinder.subLabels?.let { (grinder.numbers!! - 1) * it.size }
+    if (change?.kind != "grind" || change.delta == 0 || grinder == null) return grind
+    val label = grind?.trim()?.split(Regex("\\s+"), limit = 2)?.first() ?: return null
+    val maxStep = if (grinder.firstUm != null) (grinder.numbers!! - 1) * grinder.subLabels!!.size else null
     val step = if (maxStep != null) (0..maxStep).firstOrNull { grindLabel(it, grinder) == label }
         else label.toIntOrNull()?.takeIf { it >= 0 }
     step ?: return grind
