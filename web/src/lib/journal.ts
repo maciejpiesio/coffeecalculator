@@ -29,6 +29,8 @@ export function validEntry(e: any): e is JournalEntry {
     (e.taste == null || Array.isArray(e.taste) && e.taste.every((t: unknown) => TASTES.includes(t as Taste)) && new Set(e.taste).size === e.taste.length) &&
     (e.actualSec == null || Number.isInteger(e.actualSec) && e.actualSec >= 0) &&
     (e.grindUm == null || Array.isArray(e.grindUm) && e.grindUm.length === 2 && e.grindUm.every((n: unknown) => finite(n) && n >= 0)) &&
+    (e.taste == null || Array.isArray(e.taste) && e.taste.every((t: unknown) => TASTES.includes(t as Taste)) && new Set(e.taste).size === e.taste.length) &&
+    (e.beanId == null || id(e.beanId)) &&
     (e.rating == null || [1, 2, 3, 4, 5].includes(e.rating)) &&
     [e.bean, e.grind, e.note].every(v => v == null || typeof v === 'string');
 }

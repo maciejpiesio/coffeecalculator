@@ -132,3 +132,14 @@ describe('journal files', () => {
     }
   });
 });
+
+it('persists taste toggles and rejects unknown or duplicate tags', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const db = await open(), e = entry();
+  expect(await saveJournal(db, e, { taste: ['sour', 'weak'] })).toBe(true);
+  expect((await listJournal(db))[0].taste).toEqual(['sour', 'weak']);
+  expect(await saveJournal(db, e, { taste: ['sour', 'sour'] })).toBe(false);
+  expect(await saveJournal(db, e, { taste: ['invalid'] as never })).toBe(false);
+  expect(await saveJournal(db, e, { taste: [] })).toBe(true);
+  expect((await listJournal(db))[0].taste).toEqual([]);
+});

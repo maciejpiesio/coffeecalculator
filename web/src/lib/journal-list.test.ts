@@ -32,3 +32,9 @@ it('renders two columns, localised grind, detail precision and an accessible row
   expect(body).not.toContain('23 clicks');
   expect(body).not.toContain('Ethiopia');
 });
+
+for (const lang of ['en', 'pl'] as const) it(`offers comparison for two entries in ${lang}`, () => {
+  settings.lang = lang;
+  journal.list = [journalSnapshot(recipes[0], 16, 220, 'manual', 1), journalSnapshot(recipes[0], 16, 220, 'manual', 2)];
+  expect(render(JournalList).body).toContain(lang === 'en' ? 'Compare' : 'Porównaj');
+});

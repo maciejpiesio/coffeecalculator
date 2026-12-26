@@ -1,6 +1,19 @@
 import type { Lang } from './data';
 
 const dict = {
+  taste: { pl: 'Smak', en: 'Taste' },
+  sour: { pl: 'Kwaśne', en: 'Sour' }, bitter: { pl: 'Gorzkie', en: 'Bitter' },
+  weak: { pl: 'Wodniste', en: 'Weak' }, strong: { pl: 'Za mocne', en: 'Strong' },
+  astringent: { pl: 'Cierpkie', en: 'Astringent' }, flat: { pl: 'Płaskie', en: 'Flat' }, balanced: { pl: 'Zrównoważone', en: 'Balanced' },
+  nextTime: { pl: 'Na następny raz', en: 'Next time' },
+  brewWithChange: { pl: 'Powtórz z tą zmianą', en: 'Brew again with this change' },
+  changesSince: { pl: 'Zmiany względem poprzedniego', en: 'Changes since last time' },
+  noChanges: { pl: 'Bez zmian', en: 'No changes' },
+  compare: { pl: 'Porównaj', en: 'Compare' },
+  unchanged: { pl: 'bez zmian', en: 'unchanged' },
+  cancel: { pl: 'Anuluj', en: 'Cancel' },
+  chooseTwo: { pl: 'Wybierz dwa wpisy', en: 'Select two entries' },
+
   modules: { pl: 'Moduły', en: 'Modules' },
   journalModule: { pl: 'Dziennik zaparzeń', en: 'Brew journal' },
   waterModule: { pl: 'Kalkulator wody', en: 'Water calculator' },

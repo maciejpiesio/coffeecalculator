@@ -106,3 +106,37 @@ it('opens the recipe with journal values instead of Last or current grinder pref
     expect(body).toContain('value="17.113"');
   } finally { vi.unstubAllGlobals(); }
 });
+
+for (const lang of ['en', 'pl'] as const) it(`renders taste suggestions, prior changes and actionable repeat in ${lang}`, () => {
+  settings.lang = lang;
+  const older = { ...entry, id: 'older', brewedAt: 1, taste: ['weak'] as const, ratio: 16 };
+  const current = { ...entry, brewedAt: 2, taste: ['sour'] as const, grind: '22 clicks' };
+  journal.list = [older, current] as unknown as typeof journal.list;
+  const body = render(JournalDetails, { props: { entry: { ...current, taste: ['sour'] }, available: true } }).body;
+  expect(body).toContain(lang === 'en' ? 'Next time' : 'Na następny raz');
+  expect(body).toContain('22 clicks');
+  expect(body).toContain(lang === 'en' ? 'Changes since last time' : 'Zmiany względem poprzedniego');
+  expect(body).toContain(lang === 'en' ? 'Brew again with this change' : 'Powtórz z tą zmianą');
+  for (const taste of [[], ['balanced']] as const) {
+    const html = render(JournalDetails, { props: { entry: { ...entry, taste: [...taste] }, available: true } }).body;
+    expect(html).not.toContain(lang === 'en' ? 'Brew again with this change' : 'Powtórz z tą zmianą');
+    expect(html).toContain(lang === 'en' ? taste.length ? 'Keep the same settings' : 'Add taste to get a suggestion' : taste.length ? 'Zostaw tak samo' : 'Dodaj smak');
+  }
+});
+
+it('applies temperature and ratio changes to the restored recipe and displays grind hints', () => {
+  const original = recipes.find(r => r.method === 'v60')!;
+  const saved = { ...journalSnapshot(original, 16, 220, 'manual', 123, 'change'), tempC: 96, timeSec: 180, actualSec: 210 };
+  settings.lang = 'en';
+  page.url = new URL(`http://localhost/recipe?id=${original.id}&journal=change&change=1`);
+  vi.stubGlobal('document', { documentElement: {} });
+  vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
+  try {
+    journal.list = [{ ...saved, taste: ['sour'] }];
+    expect(render(RecipePage).body).toContain('98 °C');
+    journal.list = [{ ...saved, taste: ['weak'] }];
+    expect(render(RecipePage).body).toContain('value="15"');
+    journal.list = [{ ...saved, actualSec: 180, taste: ['sour'], grind: '22 clicks' }];
+    expect(render(RecipePage).body).toContain('finer than „22 clicks”');
+  } finally { vi.unstubAllGlobals(); }
+});

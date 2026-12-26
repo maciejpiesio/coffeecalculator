@@ -58,3 +58,12 @@ it('offers only unfinished bean choices, and hides choices without beans', () =>
   expect(body).not.toContain('Old bag');
   beans.list = [];
 });
+
+for (const lang of ['en', 'pl'] as const) it(`renders optional taste toggles under the rating in ${lang}`, () => {
+  settings.lang = lang;
+  const body = render(JournalForm, { props: { entry: { ...entry, taste: ['sour'] }, onclose() {} } }).body;
+  const labels = lang === 'en' ? ['Sour', 'Bitter', 'Weak', 'Strong', 'Astringent', 'Flat', 'Balanced'] : ['Kwaśne', 'Gorzkie', 'Wodniste', 'Za mocne', 'Cierpkie', 'Płaskie', 'Zrównoważone'];
+  for (const label of labels) expect(body).toContain(label);
+  expect(body).toMatch(/aria-pressed="true"[^>]*>Sour|aria-pressed="true"[^>]*>Kwaśne/);
+  expect(body.indexOf('taste-chips')).toBeGreaterThan(body.indexOf('class="ratings"'));
+});

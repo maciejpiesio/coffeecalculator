@@ -4,12 +4,16 @@
   import { methodById, recipes } from '#lib/data.ts';
   import { mine } from '#lib/settings.svelte.ts';
   import { community } from '#lib/community.svelte.ts';
+  import JournalComparison from '#lib/JournalComparison.svelte';
+  import { sortJournal } from '#lib/journal.ts';
   import JournalDetails from '#lib/JournalDetails.svelte';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass } from '#lib/units.ts';
   import JournalForm from '#lib/JournalForm.svelte';
   const L = $derived(settings.lang), U = $derived(settings.units);
   let selected = $state<string | null>(null), deleting = $state(false), message = $state('');
+  let comparing = $state(false), picked = $state<string[]>([]);
+  const pair = $derived(sortJournal(journal.list.filter(e => picked.includes(e.id))).reverse());
   const entry = $derived(journal.list.find(e => e.id === selected));
   const date = (at: number) => new Date(at).toLocaleString(L === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
   function close() { selected = null; deleting = false; message = ''; }
@@ -20,7 +24,10 @@
   }
 </script>
 
-{#if entry}
+{#if comparing && pair.length === 2}
+  <button onclick={() => { comparing = false; picked = []; }}>{tr(L, 'back')}</button>
+  <JournalComparison a={pair[0]} b={pair[1]} manual />
+{:else if entry}
   <div class="detail">
     <h3 class="t-action">{entry.recipeName[L]}</h3>
     <JournalDetails {entry} available={[...recipes, ...mine.list, ...community.list].some(r => r.id === entry.recipeId)} />
@@ -32,8 +39,12 @@
     {#if message}<p role="status">{message}</p>{/if}
   </div>
 {:else}
+  {#if journal.list.length > 1}
+    <button onclick={() => { comparing = !comparing; picked = []; }}>{tr(L, comparing ? 'cancel' : 'compare')}</button>
+    {#if comparing}<p role="status">{tr(L, 'chooseTwo')} ({picked.length}/2)</p>{/if}
+  {/if}
   {#each journal.list as e (e.id)}
-    <button class="entry" aria-label={[date(e.brewedAt), e.recipeName[L], e.rating != null ? `${e.rating}/5` : null, e.grind ? `${tr(L, 'grind')} ${e.grind}` : null].filter(Boolean).join(', ')} onclick={() => { selected = e.id; deleting = false; }}>
+    <button class="entry" aria-label={[date(e.brewedAt), e.recipeName[L], e.rating != null ? `${e.rating}/5` : null, e.grind ? `${tr(L, 'grind')} ${e.grind}` : null].filter(Boolean).join(', ')} aria-pressed={comparing ? picked.includes(e.id) : undefined} onclick={() => { if (comparing) picked = picked.includes(e.id) ? picked.filter(id => id !== e.id) : [...picked, e.id]; else { selected = e.id; deleting = false; } }}>
       <span class="entry-copy">
         <span class="t-caption muted">{date(e.brewedAt)}</span>
         <span class="t-row">{e.recipeName[L]}</span>

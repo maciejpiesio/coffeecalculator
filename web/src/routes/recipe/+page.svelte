@@ -16,15 +16,22 @@
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
+  import { nextChange } from '#lib/insight.ts';
+  import { suggestionText } from '#lib/insight-copy.ts';
   import { bestFor, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
   // "Recent" restores the last started configuration; a plain open starts from the recipe.
   const repeated = journal.list.find(e => e.id === page.url.searchParams.get('journal') && e.recipeId === id);
+  const change = repeated && page.url.searchParams.has('change') ? nextChange(repeated, journal.list) : null;
   const restore = repeated ? journalRestore(repeated) : page.url.searchParams.has('last') && swiss.last?.recipeId === id ? $state.snapshot(swiss.last) : null;
   let balance = $state(restore?.kasuya?.balance ?? 60), strength = $state(restore?.kasuya?.strength ?? 3), roast = $state(restore?.kasuya?.roast ?? 93);
-  const base = $derived(original && kasuya(original, balance, strength, roast));
+  const base = $derived.by(() => {
+    if (!original) return undefined;
+    const recipe = kasuya(original, balance, strength, roast);
+    return repeated ? { ...recipe, tempC: (repeated.tempC ?? recipe.tempC) + (change?.kind === 'temp' ? change.delta : 0) } : recipe;
+  });
   const method = original && methodById(original.method);
   const absorption = method?.absorption ?? 2;
   const yieldBased = !!method?.yieldBased;
@@ -47,8 +54,8 @@
   const mode = $derived(entry.shown);
   // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
-  let restoredRatio = $state(restore?.ratio ?? null);
-  let ratioText = $state(fmt(original ? ratioShown(original, restore?.ratio ?? null) : 16, 3).replace(/\s/g, ''));
+  let restoredRatio = $state(restore?.ratio == null ? null : restore.ratio + (change?.kind === 'ratio' ? change.delta : 0));
+  let ratioText = $state(fmt(original ? ratioShown(original, restoredRatio) : 16, 3).replace(/\s/g, ''));
   let ratioTouched = $state(false);
   const r = $derived(base ? ratioInUse(base, ratioText, ratioTouched, restoredRatio) : NaN);
   let badText = $state(false);
@@ -186,6 +193,7 @@
       {#if !yieldBased}<button aria-pressed={mode === 'beverage'} onclick={() => switchMode('beverage')}>{tr(L, 'beverage')}</button>{/if}
     </div>
   </fieldset>
+  {#if repeated && change?.kind === 'grind'}<p role="status">{suggestionText(repeated, change, L, U)}</p>{/if}
   <p class="parameters t-caption">{valid ? fmtMass(res.water, U) : '—'} {tr(L, yieldBased ? 'yieldAmount' : 'waterAmount')} · {fmtTemp(base.tempC, U)} · {fmtTime(base.timeSec)}</p>
   </div>
 

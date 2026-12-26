@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import { grinders } from '#lib/data.ts';
   import { grindLabel } from '#lib/brew.ts';
-  import { grindSuggestions } from '#lib/journal.ts';
+  import { TASTES, type Taste, grindSuggestions } from '#lib/journal.ts';
   import type { JournalEntry } from '#lib/journal.ts';
   import { beans, saveJournalEntry } from '#lib/swiss.svelte.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
@@ -17,12 +17,13 @@
   const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder).map(n => `${grindLabel(n, grinder)} ${grinder.unit[L]}`) : []);
   let note = $state(untrack(() => entry.note ?? ''));
   let rating = $state<number | null>(untrack(() => entry.rating ?? null));
+  let taste = $state<Taste[]>(untrack(() => [...(entry.taste ?? [])]));
   let busy = $state(false), message = $state('');
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (busy) return;
     busy = true;
-    const ok = await saveJournalEntry($state.snapshot(entry), { bean, beanId, taste: $state.snapshot(entry.taste), grind: grind || null, rating, note });
+    const ok = await saveJournalEntry($state.snapshot(entry), { bean, beanId, taste: $state.snapshot(taste), grind: grind || null, rating, note });
     busy = false;
     if (ok) onsaved();
     else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
@@ -36,6 +37,9 @@
       {#each [1, 2, 3, 4, 5] as n}
         <button type="button" aria-pressed={rating === n} aria-label={`${tr(L, 'rating')} ${n}/5`} class:chosen={rating === n} onclick={() => rating = rating === n ? null : n}>{n}</button>
       {/each}
+    </div>
+    <div class="taste-chips" role="group" aria-label={tr(L, 'taste')}>
+      {#each TASTES as tag}<button type="button" aria-pressed={taste.includes(tag)} onclick={() => taste = taste.includes(tag) ? taste.filter(t => t !== tag) : [...taste, tag]}>{tr(L, tag)}</button>{/each}
     </div>
     <label>{tr(L, 'bean')}<input bind:value={bean} oninput={() => beanId = null} /></label>
     {#if availableBeans.length}
@@ -66,8 +70,9 @@
   .ratings .chosen { background: var(--button); color: var(--on-button); border-color: var(--button); }
   label { display: grid; gap: 8px; margin: 16px 0; font-weight: 600; }
   input, textarea { width: 100%; color: var(--fg); background: var(--bg); border: 1px solid var(--hair); border-radius: 0; padding: 12px; font: inherit; }
-  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .suggestions button { min-height: 48px; padding: 8px 12px; color: var(--fg); border: 1px solid var(--fg); border-radius: 0; }
+  .taste-chips, .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .taste-chips button, .suggestions button { min-height: 48px; padding: 8px 12px; color: var(--fg); border: 1px solid var(--fg); border-radius: 0; }
+  .taste-chips button[aria-pressed="true"] { background: var(--button); color: var(--on-button); }
   .bean-choices button[aria-pressed='true'] { background: var(--button); color: var(--on-button); border-color: var(--button); }
   .buttons { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 </style>
