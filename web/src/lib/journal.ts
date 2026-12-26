@@ -77,20 +77,22 @@ export function bestFor(entries: JournalEntry[], recipeId: string, beanId: strin
     .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt)[0] ?? null;
 }
 
+/** The grinder step a free-text grind names for that grinder ("20 klików" on a C40, "4.2" on an Ode), else null. */
+export function grindStep(grind: string | null | undefined, grinderId: string | null | undefined): number | null {
+  const grinder = grinders.find(g => g.id === grinderId);
+  if (!grinder || !grind) return null;
+  const label = grind.trim().split(/\s+/)[0];
+  if (grinder.firstUm == null) return /^\d+$/.test(label) ? Number(label) : null;
+  const max = (grinder.numbers! - 1) * grinder.subLabels!.length;
+  return Array.from({ length: max + 1 }, (_, n) => n).find(n => grindLabel(n, grinder) === label) ?? null;
+}
+
 /** Free-text settings are adjusted only when they identify a step of the recorded grinder. */
 export function repeatGrind(entry: JournalEntry, delta = 0, lang: keyof Text = 'en'): string | null {
   if (!delta) return entry.grind ?? null;
-  const grinder = grinders.find(g => g.id === entry.grinderId);
-  if (!grinder || !entry.grind) return entry.grind ?? null;
-  const label = entry.grind.trim().split(/\s+/)[0];
-  let step: number | null;
-  if (grinder.firstUm == null) step = /^\d+$/.test(label) ? Number(label) : null;
-  else {
-    const max = (grinder.numbers! - 1) * grinder.subLabels!.length;
-    const found = Array.from({ length: max + 1 }, (_, n) => n).find(n => grindLabel(n, grinder) === label);
-    step = found ?? null;
-  }
-  if (step == null || !Number.isInteger(step) || step < 0) return entry.grind;
+  const step = grindStep(entry.grind, entry.grinderId);
+  if (step == null || !Number.isInteger(step) || step < 0) return entry.grind ?? null;
+  const grinder = grinders.find(g => g.id === entry.grinderId)!;
   const max = grinder.firstUm == null ? Infinity : (grinder.numbers! - 1) * grinder.subLabels!.length;
   const target = Math.max(0, Math.min(step + delta, max));
   return `${grindLabel(target, grinder)} ${grinder.unit[lang]}`;

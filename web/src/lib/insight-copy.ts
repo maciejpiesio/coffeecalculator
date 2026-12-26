@@ -1,5 +1,5 @@
 import { grinders, type Lang } from './data';
-import type { JournalEntry, Taste } from './journal';
+import { repeatGrind, type JournalEntry, type Taste } from './journal';
 import type { Change, DiffField } from './insight';
 import { tr } from './i18n';
 import { fmt, fmtMass, fmtTemp, fmtTime, type Units } from './units';
@@ -9,6 +9,10 @@ export function suggestionText(entry: JournalEntry, change: Change, lang: Lang, 
   if (change.reason === 'noTaste') return pl ? 'Dodaj smak, żeby dostać podpowiedź' : 'Add taste to get a suggestion';
   if (change.kind === 'keep') return pl ? 'Zostaw tak samo' : 'Keep the same settings';
   if (change.kind === 'none') return pl ? 'Kwaśne i gorzkie naraz: zostaw ustawienia, popraw równomierność zalewania' : 'Sour and bitter together: keep the settings and pour more evenly';
+  if (change.reason === 'best') {
+    const target = repeatGrind(entry, change.delta, lang);
+    return pl ? `Wróć do ${target} z najlepszego parzenia (${change.rating}/5)` : `Go back to ${target} from your best brew (${change.rating}/5)`;
+  }
   let text: string;
   if (change.kind === 'grind') {
     const units = grinders.find(g => g.id === entry.grinderId)?.unit[lang];

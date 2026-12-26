@@ -237,8 +237,8 @@
     {@render sum(tr(L, 'time'), fmtTime(base.timeSec))}
   </section>
   </div>
-  <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm ≈
-    {#if repeated && repeatedGrind != null && repeatedGrind !== repeated.grind}<small>{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {repeated.grind}</small>
+  <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm{repeatedGrind ? '' : ' ≈'}
+    {#if repeatedGrind}<small>{#if repeatedGrind !== repeated?.grind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {repeated?.grind}{:else}{repeatedGrind}{/if}</small>
     {:else}<small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>{/if}
     {#if owned.length > 1}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId}

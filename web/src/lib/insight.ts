@@ -1,6 +1,7 @@
-import { sortJournal, type JournalEntry } from './journal';
+import { grindStep, sortJournal, type JournalEntry } from './journal';
 
-export type Change = { kind: 'none' | 'keep' | 'grind' | 'temp' | 'ratio'; delta: number; reason: string };
+/** rating: only for reason 'best', the rating of the brew whose grind it goes back to. */
+export type Change = { kind: 'none' | 'keep' | 'grind' | 'temp' | 'ratio'; delta: number; reason: string; rating?: number };
 export function nextChange(entry: JournalEntry, history: JournalEntry[] = []): Change {
   const taste = entry.taste ?? [];
   const under = taste.includes('sour') || taste.includes('flat');
@@ -18,7 +19,15 @@ export function nextChange(entry: JournalEntry, history: JournalEntry[] = []): C
   else if (taste.includes('weak') && !taste.includes('strong')) change = { kind: 'ratio', delta: -1, reason: 'weak' };
   else if (taste.includes('strong') && !taste.includes('weak')) change = { kind: 'ratio', delta: 1, reason: 'strong' };
   else change = { kind: 'none', delta: 0, reason: 'mixed' };
-  const previous = sortJournal(history.filter(e => e.brewedAt < entry.brewedAt && e.recipeId === entry.recipeId && (e.beanId ?? null) === (entry.beanId ?? null)))[0];
+  const earlier = sortJournal(history.filter(e => e.brewedAt < entry.brewedAt && e.recipeId === entry.recipeId && (e.beanId ?? null) === (entry.beanId ?? null)));
+  const step = change.kind === 'grind' ? grindStep(entry.grind, entry.grinderId) : null;
+  if (step != null) {
+    const best = earlier.filter(e => (e.rating ?? 0) > (entry.rating ?? 0) && (e.grinderId == null || e.grinderId === entry.grinderId) && grindStep(e.grind, entry.grinderId) != null)
+      .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt)[0];
+    const delta = best ? grindStep(best.grind, entry.grinderId)! - step : 0;
+    if (delta && Math.sign(delta) === Math.sign(change.delta)) return { kind: 'grind', delta, reason: 'best', rating: best.rating! };
+  }
+  const previous = earlier[0];
   if (previous && (change.kind === 'grind' || change.kind === 'temp') && !(entry.rating != null && entry.rating > (previous.rating ?? 0))) {
     const before = nextChange(previous);
     if (before.kind === change.kind && Math.sign(before.delta) === Math.sign(change.delta)) {
