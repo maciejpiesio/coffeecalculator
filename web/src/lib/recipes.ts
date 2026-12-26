@@ -6,8 +6,12 @@ import recipeSchema from '../../../shared/schema/recipe.schema.json';
 const text = (x: any) => x && typeof x.pl === 'string' && typeof x.en === 'string';
 const finite = (x: any) => typeof x === 'number' && Number.isFinite(x);
 export function validRecipe(r: any): r is Recipe {
-  return !!r && typeof r.id === 'string' && r.id.length > 0 && methods.some(m => m.id === r.method) &&
-    typeof r.verified === 'boolean' && text(r.name) && finite(r.dose) && r.dose > 0 && finite(r.water) && r.water > 0 &&
+  return validRecipeShape(r) && methods.some(m => m.id === r.method);
+}
+/** Every recipe rule except catalog membership: a brew snapshot replays a recipe whose method may be gone today. */
+export function validRecipeShape(r: any): r is Recipe {
+  return !!r && typeof r.id === 'string' && r.id.length > 0 && typeof r.method === 'string' && r.method.length > 0 &&
+    typeof r.verified === 'boolean' && (r.inverted == null || typeof r.inverted === 'boolean') && text(r.name) && finite(r.dose) && r.dose > 0 && finite(r.water) && r.water > 0 &&
     [r.bypass, r.targetYield, r.minDose, r.maxDose, r.maxWater].every(v => v == null || finite(v) && v >= 0) &&
     (r.verification == null || ['generic','primary','secondary','adapted','unverified'].includes(r.verification)) &&
     (r.submittedBy == null || typeof r.submittedBy === 'string') &&

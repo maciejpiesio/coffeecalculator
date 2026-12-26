@@ -13,6 +13,9 @@ import { getSession, openDb, tx } from './db';
 import { applyCommand, command, stepOf } from './commands';
 import { copyText, LINK_BUDGET, suggestLink, suggestUrl } from './community';
 import CL from '../../../shared/test-vectors/community-links.json';
+import SV from '../../../shared/test-vectors/brew-snapshot.json';
+import { validEntry } from './journal';
+import type { BrewSnapshot } from './snapshot';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
 
 const byId = (id: string) => recipes.find((r) => r.id === id)!;
@@ -380,6 +383,31 @@ describe('A05 two tabs', () => {
     await settle();
     expect(a.journal.list).toEqual([]);
     expect(await a.saveJournalEntry(snapshot, { note: 'late' })).toBe(false);
+  });
+  it('a start snapshot (FIX-006) is persisted with the session and kept through reload, finish, saves and observation edits', async () => {
+    setup();
+    const a = await tab();
+    const start = structuredClone(SV.snapshots.kasuya) as unknown as BrewSnapshot;
+    // The recipe argument is ignored when a valid snapshot is given: the session brews the snapshot's recipe.
+    expect(await a.startBrew(structuredClone(recipe), last, { ratio: 1, cup: 1, brewSnapshot: start })).toBe(true);
+    expect(a.brew.s!.journal!.brewSnapshot).toEqual(SV.snapshots.kasuya);
+    expect(a.brew.s!.recipe).toEqual(SV.snapshots.kasuya.recipe);
+    expect(validEntry(a.brew.s!.journal)).toBe(true);
+    start.recipe.steps[0].to = 1; // the caller's copy is not the stored one
+    expect(a.brew.s!.journal!.brewSnapshot!.recipe.steps[0].to).toBe(70);
+    await run(3000); a.finishBrew(); await settle();
+    const b = await tab(); // reload
+    const draft = b.brew.s!.journal!;
+    expect(draft.brewSnapshot).toEqual(SV.snapshots.kasuya);
+    expect(draft.ratio).toBe(15);
+    expect(await b.saveJournalEntry(draft, { rating: 4 })).toBe(true);
+    // A stale caller with another snapshot only changes the observations.
+    const other = structuredClone(SV.snapshots.hybrid) as unknown as BrewSnapshot;
+    expect(await a.saveJournalEntry({ ...draft, brewSnapshot: other }, { bean: 'Corrected', grind: '24 clicks', rating: 5, note: 'Edited later' })).toBe(true);
+    await settle();
+    expect(a.journal.list[0].brewSnapshot).toEqual(SV.snapshots.kasuya);
+    expect(a.journal.list[0].grind).toBe('24 clicks');
+    expect((await tab()).journal.list[0].brewSnapshot).toEqual(SV.snapshots.kasuya);
   });
   it('temporary journal saves stay in memory and make no success signal', async () => {
     setup(undefined);

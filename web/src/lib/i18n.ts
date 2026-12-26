@@ -40,6 +40,12 @@ const dict = {
   plannedTime: { pl: 'Plan', en: 'Plan' },
   brewAgain: { pl: 'Powtórz', en: 'Brew again' },
   recipeGone: { pl: 'Przepis już nie istnieje.', en: 'This recipe no longer exists.' },
+  // FIX-006: entries without a start snapshot (older than 1.13) repeat only as a disclosed reconstruction.
+  legacyRepeat: { pl: 'Ten wpis nie ma zapisu parzenia. Z wpisu: kawa, proporcja, temperatura, młynek i mielenie. Z bieżącego przepisu: kroki i czasy, temperatury kroków, zawory, lód, bypass, koncentrat, ostrzeżenia, nazwa i źródło; opcji 4:6 i dawnej metody nie ma. Masy i napój mogą zostać przeliczone.', en: 'This entry has no brew record. From the entry: coffee, ratio, temperature, grinder and grind. From the current recipe: steps and times, step temperatures, valves, ice, bypass, concentrate, warnings, name and source; 4:6 options and the method as it was are not available. Masses and cup may be recalculated.' },
+  rebuildRecipe: { pl: 'Odtwórz z bieżącego przepisu', en: 'Rebuild from current recipe' },
+  legacyGone: { pl: 'Ten wpis nie ma zapisu parzenia, a przepisu już nie ma, więc nie da się go odtworzyć.', en: 'This entry has no brew record and its recipe is gone, so it cannot be rebuilt.' },
+  rebuiltNote: { pl: 'Odtworzone z bieżącego przepisu: kroki, temperatury kroków, zawory, lód, bypass i ostrzeżenia mogą różnić się od tamtego parzenia.', en: 'Rebuilt from the current recipe: steps, step temperatures, valves, ice, bypass and warnings may differ from that brew.' },
+  unavailable: { pl: 'niedostępne', en: 'unavailable' },
   journalManual: { pl: 'Ręczny wpis', en: 'Manual entry' },
   brew: { pl: 'Parzenie', en: 'Brew' },
   water: { pl: 'Woda', en: 'Water' },

@@ -1,6 +1,7 @@
 import { grinders, type Grinder, type Recipe, type Text } from './data';
 import { grindSetting, grindLabel } from './brew';
 import schema from '../../../shared/schema/journal.schema.json';
+import { normalizeSnapshot, summaryMatches, validSnapshot, type BrewSnapshot } from './snapshot';
 
 export type JournalEntry = {
   id: string; brewedAt: number; origin: 'session' | 'manual'; recipeId: string; recipeName: Text;
@@ -11,6 +12,8 @@ export type JournalEntry = {
   bean?: string | null; grind?: string | null; rating?: number | null; note?: string | null;
   /** Revision 5: the next-brew suggestion this brew was started with ("Brew again with this change"). */
   suggestion?: { kind: 'grind' | 'temp' | 'ratio'; delta: number; reason: string; from: string } | null;
+  /** Revision 6: the immutable start configuration (snapshot.ts). null or absent: a legacy entry. */
+  brewSnapshot?: BrewSnapshot | null;
 };
 export const TASTES = ['sour', 'bitter', 'weak', 'strong', 'astringent', 'flat', 'balanced'] as const;
 export type Taste = typeof TASTES[number];
@@ -37,7 +40,9 @@ export function validEntry(e: any): e is JournalEntry {
     (e.suggestion == null || typeof e.suggestion === 'object' && !Array.isArray(e.suggestion) &&
       Object.keys(e.suggestion).every(k => ['kind', 'delta', 'reason', 'from'].includes(k)) && ['grind', 'temp', 'ratio'].includes(e.suggestion.kind) &&
       finite(e.suggestion.delta) && id(e.suggestion.reason) && id(e.suggestion.from)) &&
-    [e.bean, e.grind, e.note].every(v => v == null || typeof v === 'string');
+    [e.bean, e.grind, e.note].every(v => v == null || typeof v === 'string') &&
+    // A supplied snapshot is valid as a unit and agrees with the summary; a bad one rejects the entry, never makes it legacy.
+    (e.brewSnapshot == null || validSnapshot(e.brewSnapshot) && summaryMatches(e, e.brewSnapshot));
 }
 /** Readers drop unknown fields, like recipe imports; writers keep the contract's shape. */
 export function normalizeEntry(value: unknown): unknown {
@@ -46,6 +51,7 @@ export function normalizeEntry(value: unknown): unknown {
   if (e.recipeName && typeof e.recipeName === 'object' && !Array.isArray(e.recipeName)) {
     e.recipeName = Object.fromEntries(Object.entries(e.recipeName).filter(([k]) => k === 'pl' || k === 'en'));
   }
+  if ('brewSnapshot' in e) e.brewSnapshot = normalizeSnapshot(e.brewSnapshot);
   return e;
 }
 export const sortJournal = (entries: JournalEntry[]): JournalEntry[] => [...entries].sort((a, b) => b.brewedAt - a.brewedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

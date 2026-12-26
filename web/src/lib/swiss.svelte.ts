@@ -8,6 +8,7 @@ import type { Suggestion } from './insight';
 import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
 import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, listJournal, saveJournal, deleteJournal, importRecipeFile } from './db';
 import { validRecipe } from './recipes';
+import { copySnapshot, normalizeSnapshot, validSnapshot, type BrewSnapshot } from './snapshot';
 import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
 import { claimClock, getSession, migrate, openDb, releaseClock, updateSession, type SessionRec } from './db';
 import { applyCommand, command, type Kind } from './commands';
@@ -77,7 +78,13 @@ export function setGearOrder(order: string[] | null) { gear.order = order; write
 // their transaction (never this tab's memory), so a stale tab cannot rewind or revive it; each carries the session id,
 // revision and step the tab showed (commands.ts), so a repeated or late command does nothing. Other tabs hear about changes on a BroadcastChannel and read again;
 // without one they read again on focus, pageshow and visibility.
-const legacySession = read<Session | null>(SESSION, null, v => (validSession(v, validRecipe) ? v : null));
+const legacySession = read<Session | null>(SESSION, null, v => (validSession(v, validRecipe) && sessionSnapshotOk(v) ? v : null));
+/** A stored session's start snapshot, when it has one, is read like an import: normalized, then valid as a unit. */
+export function sessionSnapshotOk(v: Session): boolean {
+  if (v.journal?.brewSnapshot == null) return true;
+  v.journal.brewSnapshot = normalizeSnapshot(v.journal.brewSnapshot) as BrewSnapshot;
+  return validSnapshot(v.journal.brewSnapshot);
+}
 export const brew = $state({
   s: null as Session | null,
   rev: 0,
@@ -124,12 +131,22 @@ function send(kind: Kind): Promise<boolean> {
 /** A boundary's identity for the signal: session id + target index, or done. */
 const boundary = (s: Session | null) => (s ? `${s.id}:${s.status === 'done' ? 'done' : s.signaled}` : '');
 
-export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string; bean?: Bean; grind?: string | null; suggestion?: Suggestion | null }) {
+/**
+ * brewSnapshot: the start configuration captured at this Start (snapshot.ts). It is persisted with the session's journal draft,
+ * so reload, completion, journal save and session-completion Repeat all keep this one object; recipe, ratio and cup come from it.
+ */
+export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string; bean?: Bean; grind?: string | null; suggestion?: Suggestion | null; brewSnapshot?: BrewSnapshot }) {
   const now = Date.now(), id = crypto.randomUUID();
-  const ratio = snapshot?.ratio ?? last.ratio ?? ratioOf(recipe);
-  const cup = snapshot?.cup ?? brewCup(recipe, 'dose', recipe.dose, ratioOf(recipe), methods.find(m => m.id === recipe.method)?.absorption ?? 2).beverage;
+  const start = snapshot?.brewSnapshot && validSnapshot(snapshot.brewSnapshot) ? copySnapshot(snapshot.brewSnapshot) : null;
+  if (start) recipe = start.recipe;
+  const ratio = start?.ratio ?? snapshot?.ratio ?? last.ratio ?? ratioOf(recipe);
+  const cup = start?.cup ?? snapshot?.cup ?? brewCup(recipe, 'dose', recipe.dose, ratioOf(recipe), methods.find(m => m.id === recipe.method)?.absorption ?? 2).beverage;
+  // The start grinder and bean, even when the grinder left the catalog or the bean is finished (never today's preferred one).
+  const g = start ? start.grinder : grinders.find(x => x.id === snapshot?.grinder);
+  const bean = start ? start.bean : snapshot?.bean;
   const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : {
-    ...begin(recipe, now, id), grinder: snapshot?.grinder, journal: { ...journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id, grinders.find(g => g.id === snapshot?.grinder)), beanId: snapshot?.bean?.id, bean: snapshot?.bean?.name, grind: snapshot?.grind, suggestion: snapshot?.suggestion }
+    ...begin(recipe, now, id), grinder: g?.id ?? snapshot?.grinder, journal: { ...journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id), grinderId: g?.id ?? null, grinderName: g?.name ?? null,
+      beanId: bean?.id ?? undefined, bean: bean?.name, grind: start ? start.grinder?.settingText ?? null : snapshot?.grind, suggestion: snapshot?.suggestion, ...(start ? { brewSnapshot: start } : {}) }
   })); // never two clocks
   brew.visible = true;
   if (!started) return false;

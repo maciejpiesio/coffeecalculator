@@ -11,6 +11,9 @@ import { grinders, recipes } from './data';
 import { journalRestore, journalSnapshot, validEntry } from './journal';
 import { begin, finish, next, pause, resume, tick } from './session';
 import { planBrew } from './recipes';
+import { tr } from './i18n';
+import { snapshotSummary, keepRepeat, type BrewSnapshot } from './snapshot';
+import vectors from '../../../shared/test-vectors/brew-snapshot.json';
 
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', units: 'metric', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, mine: { list: [] }, addMine: vi.fn(), storageStatus: {} }));
 vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, swiss: { last: null }, brew: { s: null }, startBrew: vi.fn(), isFavorite: () => false, toggleFavorite: vi.fn(), journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn() }));
@@ -80,11 +83,19 @@ it('restores dose, exact ratio and grinder through the recipe restore shape, inc
   expect(restore.ratio).toBe(17.12345);
   expect(restore.grinderId).toBe(grinders[1].id);
   expect(journalRestore({ ...saved, grinderId: 'removed' }).grinderId).toBeNull();
+  // A legacy entry (no start snapshot) rebuilds from the current recipe, disclosed; without the recipe it cannot (FIX-006).
   const body = render(JournalDetails, { props: { entry: saved, available: true } }).body;
-  expect(body).toContain(settings.lang === 'pl' ? 'Powtórz' : 'Brew again');
+  expect(body).toContain(tr(settings.lang, 'rebuildRecipe'));
+  expect(body).toContain(tr(settings.lang, 'legacyRepeat'));
   const gone = render(JournalDetails, { props: { entry: saved, available: false } }).body;
   expect(gone).toContain('disabled');
-  expect(gone).toContain(settings.lang === 'pl' ? 'Przepis już nie istnieje.' : 'This recipe no longer exists.');
+  expect(gone).toContain(tr(settings.lang, 'legacyGone'));
+  // With a snapshot Repeat needs no recipe at all.
+  const s = vectors.snapshots.roundedWater as unknown as BrewSnapshot;
+  const exact = render(JournalDetails, { props: { entry: { ...saved, ...snapshotSummary(s), brewSnapshot: s }, available: false } }).body;
+  expect(exact).toContain(tr(settings.lang, 'brewAgain'));
+  expect(exact).not.toContain('disabled');
+  expect(exact).not.toContain(tr(settings.lang, 'legacyRepeat'));
 });
 
 it('opens the recipe with journal values instead of Last or current grinder preferences', () => {
@@ -181,4 +192,43 @@ for (const grinder of grinders.filter(g => g.firstUm != null)) it(`shows a dial 
   vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
   try { expect(render(RecipePage).body).toContain(`Target: ${grindLabel(4, grinder)} ${grinder.unit.en} · was ${saved.grind}`); }
   finally { vi.unstubAllGlobals(); }
+});
+
+// FIX-006: an exact Repeat renders the stored brew, from the journal and from session completion, with no recipe in any list.
+for (const from of ['journal', 'session'] as const) it(`repeats the 251 g snapshot exactly from the ${from} without the recipe`, () => {
+  const w = structuredClone(vectors.snapshots.roundedWater) as unknown as BrewSnapshot;
+  const saved = { ...structuredClone(vectors.journalBase), ...snapshotSummary(w), brewSnapshot: w, grind: '24 clicks', bean: 'Corrected' } as any;
+  journal.list = [saved];
+  swiss.last = { recipeId: 'other', mode: 'dose', value: 30, ratio: null, kasuya: null };
+  settings.lang = 'en';
+  if (from === 'session') keepRepeat(w);
+  page.url = new URL(`http://localhost/recipe?id=mine-water&${from === 'journal' ? 'journal=journal-fixture' : 'repeat=1'}`);
+  vi.stubGlobal('document', { documentElement: {} });
+  vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
+  try {
+    const body = render(RecipePage).body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(body).toContain('251 g');
+    expect(body).not.toContain('252 g');
+    expect(body).toContain('Coffee 15.1 g');
+    expect(body).toContain('Beverage ≈ 221 g');
+    expect(body).toContain('Kenya at start (unavailable)');
+    expect(body).toContain('20 clicks'); // the start setting, not the edited observation
+    expect(body).not.toContain('24 clicks');
+    expect(body).not.toContain('404');
+  } finally { vi.unstubAllGlobals(); }
+});
+it('keeps a missing grinder and a finished bean of a snapshot, marked unavailable', () => {
+  const h = structuredClone(vectors.snapshots.hybrid) as unknown as BrewSnapshot;
+  journal.list = [{ ...structuredClone(vectors.journalBase), ...snapshotSummary(h), id: 'hyb', brewSnapshot: h } as any];
+  settings.lang = 'en';
+  page.url = new URL('http://localhost/recipe?id=mine-hybrid&journal=hyb');
+  vi.stubGlobal('document', { documentElement: {} });
+  vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
+  try {
+    const body = render(RecipePage).body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(body).toContain('Old grinder (unavailable)');
+    expect(body).toContain('Finished coffee');
+    expect(body).toContain('fine, one mark back');
+    expect(body).toContain('280 g');
+  } finally { vi.unstubAllGlobals(); }
 });

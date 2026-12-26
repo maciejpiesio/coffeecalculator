@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { recipes, methodById, description, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
-  import { brewCup, kasuya, ratioOf, grindSetting, grindLabel, exceedsCapacity, capacityLimit, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
+  import { ENGINE, retention, brewCup, kasuya, ratioOf, grindSetting, grindLabel, exceedsCapacity, capacityLimit, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
   import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
   import { ownedGrinders, pickGrinder } from '#lib/gear.ts';
@@ -19,15 +19,26 @@
   import { nextChange, repeatTemps, type Suggestion } from '#lib/insight.ts';
   import { suggestionText } from '#lib/insight-copy.ts';
   import { bestFor, repeatGrind, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
+  import { applyChange, captureSnapshot, directPlan, replanSnapshot, takeRepeat, validSnapshot } from '#lib/snapshot.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
   // "Recent" restores the last started configuration; a plain open starts from the recipe.
   const repeated = journal.list.find(e => e.id === page.url.searchParams.get('journal') && e.recipeId === id);
-  const change = repeated && page.url.searchParams.has('change') ? nextChange(repeated, journal.list, original ?? null) : null;
-  const restore = repeated ? journalRestore(repeated) : page.url.searchParams.has('last') && swiss.last?.recipeId === id ? $state.snapshot(swiss.last) : null;
-  let balance = $state(restore?.kasuya?.balance ?? 60), strength = $state(restore?.kasuya?.strength ?? 3), roast = $state(restore?.kasuya?.roast ?? 93);
+  // Exact Repeat (FIX-006): the journal entry's start snapshot, or the ended session's one (session-completion Repeat, saved
+  // or not). It is shown and started as stored: no recipe lookup, no calc / scaleTo / planBrew until the user edits a mass or the ratio.
+  const source = repeated?.brewSnapshot ?? (page.url.searchParams.has('repeat') ? takeRepeat() : null);
+  const exact = source && source.recipe.id === id ? source : null;
+  const change = repeated && page.url.searchParams.has('change') ? nextChange(repeated, journal.list, exact?.recipe ?? original ?? null) : null;
+  const applied = exact ? applyChange(exact, change && (change.kind === 'grind' || change.kind === 'temp' || change.kind === 'ratio') ? { kind: change.kind, delta: change.delta } : null, settings.lang) : null;
+  const snap = applied?.snapshot ?? null; // the preview: a deep copy, the stored snapshot never changes
+  // A legacy entry (no snapshot) rebuilds from today's recipe, disclosed below.
+  const rebuilt = !!repeated && !snap;
+  const restore = snap ? null : repeated ? journalRestore(repeated) : page.url.searchParams.has('last') && swiss.last?.recipeId === id ? $state.snapshot(swiss.last) : null;
+  const k0 = snap ? snap.kasuya : restore?.kasuya;
+  let balance = $state(k0?.balance ?? 60), strength = $state(k0?.strength ?? 3), roast = $state(k0?.roast ?? 93);
   const base = $derived.by(() => {
+    if (snap) return snap.recipe;
     if (!original) return undefined;
     const recipe = kasuya(original, balance, strength, roast);
     if (!repeated) return recipe;
@@ -35,15 +46,17 @@
     const temps = repeatTemps(repeated, recipe, change);
     return { ...recipe, tempC: temps.tempC, steps: recipe.steps.map((st, i) => temps.steps[i] == null ? st : { ...st, tempC: temps.steps[i]! }) };
   });
-  const method = original && methodById(original.method);
-  const absorption = method?.absorption ?? 2;
-  const yieldBased = !!method?.yieldBased;
+  const method = methodById(snap?.recipe.method ?? original?.method ?? '');
+  // A snapshot keeps its historical method semantics; today's method only names it.
+  const absorption = snap ? snap.method.absorption : method?.absorption ?? 2;
+  const yieldBased = snap ? snap.method.yieldBased : !!method?.yieldBased;
   const L = $derived(settings.lang);
   const U = $derived(settings.units);
 
   // The field the user last set and its exact grams plan the brew; the segment only picks the field the dial shows,
   // so switching Coffee / Water / Cup without an edit never changes the recipe (see Entry in brew.ts).
-  let entry: Entry = $state(restore ? { mode: restore.mode, value: restore.value, shown: restore.mode } : { mode: 'dose', value: original?.dose ?? 15, shown: 'dose' });
+  const input = snap?.input ?? restore;
+  let entry: Entry = $state(input ? { mode: input.mode, value: input.value, shown: input.mode } : { mode: 'dose', value: original?.dose ?? 15, shown: 'dose' });
   // The catalog description of the base recipe (not of a scaled or adjusted brew); none for own or community ones.
   const desc = $derived(original ? description(original.id, L) : null);
   // Collapsed to 3 lines with the end of the last line fading out; More / Less only when it does not fit.
@@ -57,15 +70,19 @@
   const mode = $derived(entry.shown);
   // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
-  const initialRatio = restore?.ratio == null ? null : restore.ratio + (change?.kind === 'ratio' ? change.delta : 0);
+  const initialRatio = snap ? snap.ratio : restore?.ratio == null ? null : restore.ratio + (change?.kind === 'ratio' ? change.delta : 0);
   let restoredRatio = $state(initialRatio);
-  let ratioText = $state(fmt(original ? ratioShown(original, initialRatio) : 16, 1).replace(/\s/g, ''));
+  const ratioBase = snap?.recipe ?? original;
+  let ratioText = $state(fmt(ratioBase ? ratioShown(ratioBase, initialRatio) : 16, 1).replace(/\s/g, ''));
   let ratioTouched = $state(false);
   const r = $derived(base ? ratioInUse(base, ratioText, ratioTouched, restoredRatio) : NaN);
   let badText = $state(false);
 
   // One plan for the preview, Start, Save and Recent; invalid input (or a scaled copy that would not read back) blocks.
-  const plan = $derived(base ? planBrew(base, entry.mode, entry.value, r, absorption) : null);
+  // A snapshot is used as stored while its input and ratio are untouched; an edit re-plans it with its captured retention.
+  const unchanged = $derived(!!snap && entry.mode === snap.input.mode && entry.value === snap.input.value && r === snap.ratio);
+  const plan = $derived(snap ? (unchanged ? directPlan(snap) : replanSnapshot(snap, entry.mode, entry.value, r))
+    : base ? planBrew(base, entry.mode, entry.value, r, absorption) : null);
   const res = $derived(plan?.res ?? { dose: 0, water: 0, beverage: 0 });
   const valid = $derived(!badText && !!plan?.ok);
   const overCapacity = $derived(valid && !!base && exceedsCapacity(base, res.water));
@@ -76,7 +93,7 @@
 
   const step = $derived(U === 'imperial' ? 0.01 : mode === 'dose' ? 0.1 : 1);
   const display = (g: number) => Number(fromGrams(g, U).toFixed(U === 'imperial' ? 2 : mode === 'dose' ? 1 : 0));
-  const defaultG = $derived(base ? (mode === 'dose' ? base.dose : mode === 'water' ? base.water : brewCup(base, 'dose', base.dose, ratioOf(base), absorption).beverage) : 1);
+  const defaultG = $derived(base ? (mode === 'dose' ? base.dose : mode === 'water' ? base.water : snap ? snap.cup : brewCup(base, 'dose', base.dose, ratioOf(base), absorption).beverage) : 1);
   const fieldLabel = (m: Mode) => tr(L, m === 'dose' ? 'coffee' : m === 'water' ? (yieldBased ? 'yield' : 'waterIn') : 'beverage');
 
   const VERIFICATION: Record<string, { pl: string; en: string }> = {
@@ -85,23 +102,35 @@
     unverified: { pl: 'niesprawdzone', en: 'unverified' }
   };
   const owned = $derived(ownedGrinders(settings.grinders));
-  let chosenGrinder = $state<string | null>(repeated ? journalRestore(repeated).grinderId : null);
-  const grinderId = $derived(chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
-  const grinder = $derived(grinders.find(g => g.id === grinderId));
+  let chosenGrinder = $state<string | null>(repeated && !snap ? journalRestore(repeated).grinderId : null);
   let repeatGrindActive = $state(true), grinderPicked = $state(false);
-  // Stored with the brew only while the change is still applied: picking a bean or another grinder drops it.
-  const suggestion = $derived<Suggestion | null>(repeated && change && repeatGrindActive && !grinderPicked && (change.kind === 'grind' || change.kind === 'temp' || change.kind === 'ratio')
+  // A snapshot keeps its recorded grinder, even one gone from the catalog; only picking another one substitutes it.
+  const keepGrinder = $derived(!!snap && !grinderPicked);
+  const grinderId = $derived(keepGrinder ? snap!.grinder?.id ?? null : chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
+  const grinder = $derived(grinders.find(g => g.id === grinderId));
+  // Stored with the brew only while the change is still applied (and really changed the preview): picking a bean or another grinder drops it.
+  const suggestion = $derived<Suggestion | null>(repeated && change && repeatGrindActive && !grinderPicked && (!applied || applied.applied) && (change.kind === 'grind' || change.kind === 'temp' || change.kind === 'ratio')
     ? { kind: change.kind, delta: change.delta, reason: change.reason, from: repeated.id } : null);
-  const repeatedGrind = $derived(repeatGrindActive && repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0, L) : null);
+  const snapGrind = $derived(keepGrinder && repeatGrindActive ? snap!.grinder?.settingText ?? null : null);
+  const repeatedGrind = $derived(snap ? snapGrind : repeatGrindActive && repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0, L) : null);
+  const wasGrind = exact ? exact.grinder?.settingText : repeated?.grind;
+  const startGrinder = $derived(keepGrinder ? (snap!.grinder ? { ...snap!.grinder, settingText: repeatedGrind } : null)
+    : grinder ? { id: grinder.id, name: grinder.name, settingText: repeatedGrind } : null);
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
   const availableBeans = $derived(beans.list.filter(b => !b.finished));
   // A repeated entry keeps its bean without re-applying bestFor over the restored brew.
-  let beanId = $state(repeated?.beanId && beans.list.some(b => b.id === repeated.beanId && !b.finished) ? repeated.beanId : '');
+  const repeatBeanId = snap ? snap.bean?.id : repeated?.beanId;
+  let beanId = $state(repeatBeanId && beans.list.some(b => b.id === repeatBeanId && !b.finished) ? repeatBeanId : '');
+  let beanPicked = $state(false);
   const chosenBean = $derived(availableBeans.find(b => b.id === beanId));
+  // A snapshot keeps its recorded coffee, finished or deleted; only an explicit choice substitutes it.
+  const startBean = $derived(snap && !beanPicked ? snap.bean ?? null : chosenBean ? { id: chosenBean.id, name: chosenBean.name } : null);
+  const beanGone = $derived(!!snap && !beanPicked && !!snap.bean && !availableBeans.some(b => b.id === snap.bean!.id));
   const best = $derived(chosenBean && id ? bestFor(journal.list, id, chosenBean.id) : null);
   function chooseBean(value: string) {
     repeatGrindActive = false;
+    beanPicked = true;
     beanId = value;
     const saved = value && id ? bestFor(journal.list, id, value) : null;
     if (!saved) return;
@@ -131,17 +160,28 @@
   const last = (): Last => ({ recipeId: id!, mode: entry.mode, value: entry.value, ratio: ratioToKeep(ratioText, ratioTouched, restoredRatio),
     kasuya: original?.id === 'v60-kasuya-46' ? { balance, strength, roast } : null });
   const active = $derived(brew.s && brew.s.status !== 'done');
+  /** The start configuration of what is on screen (snapshot.ts); the same for a journal draft and for Start. */
+  function capture() {
+    if (!scaled || !base || !canStart) return undefined;
+    const s = captureSnapshot({ recipe: $state.snapshot(scaled) as Recipe, ratio: r, input: { mode: entry.mode, value: entry.value },
+      method: snap ? snap.method : { id: base.method, absorption, yieldBased }, cup: res.beverage, retention: snap ? snap.retention : retention(base, absorption),
+      kasuya: snap ? snap.kasuya ?? null : original?.id === 'v60-kasuya-46' ? { balance, strength, roast } : null,
+      grinder: $state.snapshot(startGrinder), bean: $state.snapshot(startBean), engine: snap && unchanged ? snap.engine : ENGINE });
+    return validSnapshot(s) ? s : undefined;
+  }
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion });
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId ?? undefined, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion, brewSnapshot: capture() });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);
   let journalSaved = $state(false);
   function addJournal() {
     if (!canStart || !scaled) return;
-    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now(), undefined, grinder), beanId: chosenBean?.id, bean: chosenBean?.name, grind: repeatedGrind, suggestion: suggestion ?? undefined };
+    const brewSnapshot = capture();
+    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now()), grinderId: startGrinder?.id ?? null, grinderName: startGrinder?.name ?? null,
+      beanId: startBean?.id ?? undefined, bean: startBean?.name, grind: repeatedGrind, suggestion: suggestion ?? undefined, ...(brewSnapshot ? { brewSnapshot } : {}) };
     journalSaved = false;
   }
   let saveName = $state('');
@@ -177,7 +217,7 @@
   <div bind:offsetHeight={headH}>
   <header class="top">
     <button class="icon-btn" aria-label={tr(L, 'back')} onclick={back}><Icon name="back" /></button>
-    <span class="t-row mname">{method?.name[L]}</span>
+    <span class="t-row mname">{method?.name[L] ?? base.method}</span>
     <button class="icon-btn" class:on={fav} aria-pressed={fav} aria-label={tr(L, fav ? 'removeFavorite' : 'addFavorite')} onclick={() => toggleFavorite(id)}><Icon name="star" filled={fav} /></button>
   </header>
 
@@ -187,16 +227,17 @@
     <p id="recipe-desc" class="t-body muted" class:clamped={!descOpen} class:fade={!descOpen && descLong} bind:this={descEl} bind:clientWidth={descW}>{desc}</p>
     {#if descLong}<button class="more" aria-expanded={descOpen} aria-controls="recipe-desc" onclick={() => (descOpen = !descOpen)}>{tr(L, descOpen ? 'less' : 'more')}</button>{/if}
   </div>{/if}
+  {#if rebuilt}<p class="t-caption muted note" role="status">{tr(L, 'rebuiltNote')}</p>{/if}
   {#if !base.verified}<p class="t-caption muted note"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
 
   <fieldset disabled={!!active} class="controls">
     {#if base.id === 'v60-kasuya-46'}
       <p class="label">{L === 'pl' ? 'Smak (pierwsze 40%)' : 'Taste (first 40%)'}</p>
-      <div class="seg"><button aria-pressed={balance === 70} onclick={() => pick(balance, 70, x => (balance = x))}>{L === 'pl' ? 'Kwaskowa' : 'Bright'}</button><button aria-pressed={balance === 60} onclick={() => pick(balance, 60, x => (balance = x))}>{L === 'pl' ? 'Balans' : 'Balanced'}</button><button aria-pressed={balance === 50} onclick={() => pick(balance, 50, x => (balance = x))}>{L === 'pl' ? 'Słodka' : 'Sweet'}</button></div>
+      <div class="seg"><button disabled={!!snap} aria-pressed={balance === 70} onclick={() => pick(balance, 70, x => (balance = x))}>{L === 'pl' ? 'Kwaskowa' : 'Bright'}</button><button disabled={!!snap} aria-pressed={balance === 60} onclick={() => pick(balance, 60, x => (balance = x))}>{L === 'pl' ? 'Balans' : 'Balanced'}</button><button disabled={!!snap} aria-pressed={balance === 50} onclick={() => pick(balance, 50, x => (balance = x))}>{L === 'pl' ? 'Słodka' : 'Sweet'}</button></div>
       <p class="label">{L === 'pl' ? 'Moc (ostatnie 60%)' : 'Strength (last 60%)'}</p>
-      <div class="seg"><button aria-pressed={strength === 2} onclick={() => pick(strength, 2, x => (strength = x))}>{L === 'pl' ? 'Lekka' : 'Light'}</button><button aria-pressed={strength === 3} onclick={() => pick(strength, 3, x => (strength = x))}>{L === 'pl' ? 'Średnia' : 'Medium'}</button><button aria-pressed={strength === 4} onclick={() => pick(strength, 4, x => (strength = x))}>{L === 'pl' ? 'Mocna' : 'Strong'}</button></div>
+      <div class="seg"><button disabled={!!snap} aria-pressed={strength === 2} onclick={() => pick(strength, 2, x => (strength = x))}>{L === 'pl' ? 'Lekka' : 'Light'}</button><button disabled={!!snap} aria-pressed={strength === 3} onclick={() => pick(strength, 3, x => (strength = x))}>{L === 'pl' ? 'Średnia' : 'Medium'}</button><button disabled={!!snap} aria-pressed={strength === 4} onclick={() => pick(strength, 4, x => (strength = x))}>{L === 'pl' ? 'Mocna' : 'Strong'}</button></div>
       <p class="label">{L === 'pl' ? 'Palenie' : 'Roast'}</p>
-      <div class="seg"><button aria-pressed={roast === 93} onclick={() => pick(roast, 93, x => (roast = x))}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button aria-pressed={roast === 88} onclick={() => pick(roast, 88, x => (roast = x))}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button aria-pressed={roast === 83} onclick={() => pick(roast, 83, x => (roast = x))}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
+      <div class="seg"><button disabled={!!snap} aria-pressed={roast === 93} onclick={() => pick(roast, 93, x => (roast = x))}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button disabled={!!snap} aria-pressed={roast === 88} onclick={() => pick(roast, 88, x => (roast = x))}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button disabled={!!snap} aria-pressed={roast === 83} onclick={() => pick(roast, 83, x => (roast = x))}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
     {/if}
     <div class="seg mode" role="group" aria-label={tr(L, 'from')}>
       <button aria-pressed={mode === 'dose'} onclick={() => switchMode('dose')}>{tr(L, 'coffee')}</button>
@@ -204,7 +245,7 @@
       {#if !yieldBased}<button aria-pressed={mode === 'beverage'} onclick={() => switchMode('beverage')}>{tr(L, 'beverage')}</button>{/if}
     </div>
   </fieldset>
-  {#if repeatGrindActive && repeated && change?.kind === 'grind'}<p role="status">{suggestionText(repeated, change, L, U)}</p>{/if}
+  {#if repeatGrindActive && repeated && change?.kind === 'grind' && (!applied || applied.applied)}<p role="status">{suggestionText(repeated, change, L, U)}</p>{/if}
   <p class="parameters t-caption">{valid ? fmtMass(res.water, U) : '—'} {tr(L, yieldBased ? 'yieldAmount' : 'waterAmount')} · {fmtTemp(base.tempC, U)} · {fmtTime(base.timeSec)}</p>
   </div>
 
@@ -241,15 +282,17 @@
   </section>
   </div>
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm{repeatedGrind ? '' : ' ≈'}
-    {#if repeatedGrind}<small>{#if repeatedGrind !== repeated?.grind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {repeated?.grind}{:else}{repeatedGrind}{/if}</small>
-    {:else}<small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>{/if}
+    {#if repeatedGrind}<small>{#if repeatedGrind !== wasGrind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {wasGrind}{:else}{repeatedGrind}{/if}{#if keepGrinder && !grinder} · {snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')}){/if}</small>
+    {:else}<small class="muted">{descriptor?.text[L]}{#if keepGrinder && !grinder && snap?.grinder?.name} · {snap.grinder.name} ({tr(L, 'unavailable')}){/if}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>{/if}
     {#if owned.length > 1}
-      <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId}
+      <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId ?? ''}
         onchange={(e) => { grinderPicked = true; chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>
+        {#if !grinder}<option value={grinderId ?? ''} disabled>{snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')})</option>{/if}
         {#each grinders.filter(g => owned.includes(g.id) || g.id === grinderId) as g}<option value={g.id}>{g.name}</option>{/each}
       </select>
     {/if}</span></div>
 
+  {#if beanGone}<div class="sum"><span class="t-summary-key">{tr(L, 'beanPicker')}</span><span class="t-summary-value">{snap?.bean?.name} <small class="muted">({tr(L, 'unavailable')})</small></span></div>{/if}
   {#if availableBeans.length}
     <label class="sum"><span class="t-summary-key">{tr(L, 'beanPicker')}</span>
       <select aria-label={tr(L, 'beanPicker')} disabled={!!active} value={chosenBean?.id ?? ''} onchange={e => chooseBean(e.currentTarget.value)}>
