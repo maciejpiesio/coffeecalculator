@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.12.2",
+    "date": "2026-12-27",
+    "items": [
+      { "en": "\"Brew again\" opens the brew exactly as you started it: steps, temperatures, dilution and water to the gram, even after the recipe changes.", "pl": "„Powtórz” otwiera parzenie dokładnie tak, jak je zacząłeś: kroki, temperatury, rozcieńczenie i wodę co do grama, nawet po zmianie przepisu." },
+      { "en": "The next-brew suggestion never goes above 100 °C, suits each method (smaller ratio steps for espresso, none for moka) and only switches to another setting when the last change was really made.", "pl": "Podpowiedź na następne parzenie nie przekracza 100 °C, pasuje do metody (mniejsze kroki proporcji dla espresso, bez zmian dla kawiarki) i zmienia parametr dopiero, gdy poprzednią zmianę naprawdę zastosowano." },
+      { "en": "When the same coffee tasted better before, the suggestion goes back to that grind setting.", "pl": "Gdy ta sama kawa smakowała wcześniej lepiej, podpowiedź wraca do tamtej nastawy mielenia." },
+      { "en": "OXO: the warning names the chamber's fill line; Zuppa Lunga is marked as an adaptation.", "pl": "OXO: ostrzeżenie mówi o linii napełnienia komory; Zuppa Lunga jest oznaczona jako adaptacja." }
+    ]
+  },
+  {
     "version": "1.12.1",
     "date": "2026-12-26",
     "items": [
