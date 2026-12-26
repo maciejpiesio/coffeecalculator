@@ -149,7 +149,7 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
             }
         }
         if (expanded) {
-            val change = nextChange(entry, state.journal.toList(), state.catalog.grind.grinders)
+            val change = nextChange(entry, state.journal.toList(), state.recipe(entry.recipeId), state.catalog.grind.grinders)
             Label(stringResource(R.string.journal_next_time))
             Text(nextChangeText(entry, change, entry.entryGrinder(state.catalog.grind.grinders), state.units, l), style = Swiss.body)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

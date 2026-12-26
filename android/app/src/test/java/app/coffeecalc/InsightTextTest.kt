@@ -32,6 +32,12 @@ class InsightTextTest {
             assertEquals("Go back to 17 clicks from your best brew (5/5)", nextChangeText(twenty, best, grinder, Units.METRIC, "en"))
             assertEquals("17 klików", twenty.repeatGrindFor(listOf(grinder), "c40", best, "pl", beanPicked = false))
             assertTrue(nextChangeText(sample.copy(grind = null), NextChange("grind", 1, "bitter"), null, Units.METRIC, "en").endsWith("the setting used"))
+            assertEquals("Stronger: 1:5 → 1:4.5", nextChangeText(sample.copy(ratio = 5.0), NextChange("ratio", -0.5, "weak"), null, Units.METRIC, "en"))
+            assertEquals("Gorzka i za szybko, temperatury nie da się obniżyć: zmiel grubiej", nextChangeText(sample, NextChange("grind", 1, "bitterFastCool"), grinder, Units.METRIC, "pl"))
+            assertEquals("The grinder is at the end of its range: change the temperature by +2°C", nextChangeText(sample, NextChange("temp", 2, "grindLimit"), grinder, Units.METRIC, "en"))
+            assertEquals("Młynek jest na skraju zakresu: zmień temperaturę o −2°C", nextChangeText(sample, NextChange("temp", -2, "grindLimit"), grinder, Units.METRIC, "pl"))
+            assertEquals("This change would leave the safe range; keep the settings or change them by hand", nextChangeText(sample, NextChange("none", 0, "atLimit"), null, Units.METRIC, "en"))
+            assertEquals("W tej metodzie moc zmienia się dawką lub rozcieńczeniem, nie proporcją", nextChangeText(sample, NextChange("none", 0, "notAdjustable"), null, Units.METRIC, "pl"))
         } finally { Locale.setDefault(previous) }
     }
 
@@ -117,7 +123,7 @@ class InsightTextTest {
             val c = case.jsonObject
             val grinder = grinders.firstOrNull { it.id == c.getValue("grinderId").jsonPrimitive.content }
             val entry = sample.copy(grind = c.getValue("grind").jsonPrimitive.contentOrNull)
-            val change = NextChange("grind", c.getValue("delta").jsonPrimitive.int, "sour")
+            val change = NextChange("grind", c.getValue("delta").jsonPrimitive.double, "sour")
             assertEquals(case.toString(), c.getValue("expect").jsonPrimitive.contentOrNull,
                 entry.repeatGrind(grinder, change, c.getValue("lang").jsonPrimitive.content))
         }

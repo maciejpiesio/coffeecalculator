@@ -30,7 +30,12 @@ data class JournalEntry(
     val actualSec: Int? = null,
     val beanId: String? = null,
     val taste: List<String>? = null,
+    /** Revision 5: the suggestion this brew was started with ("Brew again with this change"); written once by the snapshot. */
+    val suggestion: JournalSuggestion? = null,
 )
+
+@Serializable
+data class JournalSuggestion(val kind: String, val delta: Double, val reason: String, val from: String)
 
 fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 &&
     e.origin in listOf("session", "manual") && e.recipeId.isNotEmpty() && e.method.isNotEmpty() &&
@@ -40,7 +45,9 @@ fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 
     (e.tempC == null || e.tempC.isFinite()) && (e.timeSec == null || e.timeSec >= 0) && (e.actualSec == null || e.actualSec >= 0) &&
     (e.rating == null || e.rating in 1..5) &&
     (e.beanId == null || e.beanId.isNotEmpty()) &&
-    (e.taste == null || e.taste.all { it in TASTES } && e.taste.distinct().size == e.taste.size)
+    (e.taste == null || e.taste.all { it in TASTES } && e.taste.distinct().size == e.taste.size) &&
+    (e.suggestion == null || e.suggestion.kind in listOf("grind", "temp", "ratio") && e.suggestion.delta.isFinite() &&
+        e.suggestion.reason.isNotEmpty() && e.suggestion.from.isNotEmpty())
 
 /** Check JSON types too: serialization otherwise accepts quoted numbers and numbers as strings. */
 fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
@@ -58,6 +65,10 @@ fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
     }
     o["taste"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
         require(it is JsonPrimitive && it.isString && it.content in TASTES)
+    }
+    o["suggestion"]?.takeUnless { it == JsonNull }?.jsonObject?.let { sg ->
+        require(listOf("kind", "reason", "from").all { (sg[it] as? JsonPrimitive)?.isString == true })
+        require((sg["delta"] as? JsonPrimitive)?.let { !it.isString && it.doubleOrNull?.isFinite() == true } == true)
     }
     val normalized = o.toMutableMap()
     for (key in listOf("brewedAt", "timeSec", "actualSec", "rating")) {
@@ -143,7 +154,7 @@ class JournalStore(private val file: File) {
     }
 }
 
-fun JournalEntry.restoreBrew(change: NextChange? = null) = Last(recipeId, "dose", dose, ratio + if (change?.kind == "ratio") change.delta else 0)
+fun JournalEntry.restoreBrew(change: NextChange? = null) = Last(recipeId, "dose", dose, ratio + if (change?.kind == "ratio") change.delta else 0.0)
 
 fun JournalEntry.entryGrinder(grinders: List<Grinder>) = grinders.firstOrNull { it.id == grinderId }
 
@@ -154,4 +165,4 @@ fun JournalEntry.restoreGrinder(grinders: List<Grinder>, fallback: String) = ent
 fun Session.journalSnapshot(cup: Double, legacyStart: Long) = journalSnapshot(
     recipe, cup, brewRatio ?: recipe.ratio, "session", brewedAt ?: legacyStart, "journal-$id",
     brewGrinder, brewGrinderName, Math.round(active / 1000.0).toInt(),
-).copy(beanId = brewBeanId, bean = brewBean, grind = brewGrind)
+).copy(beanId = brewBeanId, bean = brewBean, grind = brewGrind, suggestion = brewSuggestion)

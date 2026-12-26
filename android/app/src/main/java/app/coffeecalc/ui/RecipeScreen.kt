@@ -106,6 +106,7 @@ import app.coffeecalc.domain.Kasuya
 import app.coffeecalc.domain.restoreGrinder
 import app.coffeecalc.domain.restoreBrew
 import app.coffeecalc.domain.nextChange
+import app.coffeecalc.domain.recorded
 import app.coffeecalc.domain.repeatGrindFor
 import app.coffeecalc.domain.forJournalRepeat
 import app.coffeecalc.domain.entryGrinder
@@ -146,11 +147,12 @@ import kotlin.coroutines.cancellation.CancellationException
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null, applyChange: Boolean = false) {
-    val change = journalEntry?.takeIf { applyChange }?.let { nextChange(it, state.journal.toList(), state.catalog.grind.grinders) }
     val original = state.recipe(id) ?: return
+    val change = journalEntry?.takeIf { applyChange }?.let { nextChange(it, state.journal.toList(), state.recipe(it.recipeId), state.catalog.grind.grinders) }
     val c = LocalSwiss.current
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
-    var selectedGrinder by rememberSaveable(id) { mutableStateOf(journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder) ?: state.recipeGrinder) }
+    val repeatGrinder = journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder)
+    var selectedGrinder by rememberSaveable(id) { mutableStateOf(repeatGrinder ?: state.recipeGrinder) }
     var selectedBeanId by rememberSaveable(id) { mutableStateOf(journalEntry?.beanId) }
     // Picking a bean applies that bean's best brew, so the repeated entry's grind no longer applies.
     var beanPicked by rememberSaveable(id) { mutableStateOf(false) }
@@ -205,12 +207,14 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     fun display(g: Double) = fromGrams(g, u).let { v -> val p = if (u == Units.IMPERIAL) 100.0 else if (mode == Mode.DOSE) 10.0 else 1.0; Math.round(v * p) / p }
     val defaultG = when (mode) { Mode.DOSE -> base.dose; Mode.WATER -> base.water; Mode.BEVERAGE -> brewCup(base, Mode.DOSE, base.dose, base.ratio, method.absorption).beverage }
     val repeatGrind = journalEntry?.repeatGrindFor(state.catalog.grind.grinders, selectedGrinder, change, l, beanPicked)
+    // Recorded only while the change is still applied: a bean pick (its best brew) or another grinder drops it.
+    val suggestion = journalEntry?.let { e -> change?.takeIf { !beanPicked && selectedGrinder == repeatGrinder }?.recorded(e.id) }
     val session = TimerState.session
     val active = session != null && session.status != Status.DONE
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled, r, selectedGrinder, state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }?.name, selectedBean?.id, selectedBean?.name, repeatGrind)) {
+        if (TimerState.start(scaled, r, selectedGrinder, state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }?.name, selectedBean?.id, selectedBean?.name, repeatGrind, suggestion)) {
             fb(FeedbackEvent.START) // a session was really created: one start
             state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
                 if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
@@ -407,7 +411,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: "")))
 
             if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
-                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis(), grinderId = selectedGrinder, grinderName = g?.name).copy(beanId = selectedBean?.id, bean = selectedBean?.name, grind = repeatGrind)) }) {
+                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis(), grinderId = selectedGrinder, grinderName = g?.name).copy(beanId = selectedBean?.id, bean = selectedBean?.name, grind = repeatGrind, suggestion = suggestion)) }) {
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->

@@ -2,6 +2,7 @@ package app.coffeecalc
 
 import app.coffeecalc.domain.Bean
 import app.coffeecalc.domain.JournalEntry
+import app.coffeecalc.domain.JournalSuggestion
 import app.coffeecalc.domain.Catalog
 import app.coffeecalc.domain.Concentrate
 import app.coffeecalc.domain.Descriptor
@@ -24,6 +25,7 @@ import app.coffeecalc.wear.WearFrame
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,6 +66,8 @@ class ContractsTest {
         same("Concentrate", props(w.at("\$defs", "concentrate")), fields(Concentrate.serializer()))
         same("Bean", props(schema("bean.schema.json")), fields(Bean.serializer()))
         same("JournalEntry", props(schema("journal.schema.json")), fields(JournalEntry.serializer()))
+        val suggestion = schema("journal.schema.json").at("properties", "suggestion").getValue("anyOf").jsonArray.first().jsonObject
+        same("JournalSuggestion", props(suggestion), fields(JournalSuggestion.serializer()))
         assertTrue(JournalEntry.serializer().descriptor.isElementOptional(JournalEntry.serializer().descriptor.getElementIndex("grind")))
         same("RecipeFile", props(schema("recipe-file.schema.json")), fields(RecipeFile.serializer()))
         val c = schema("config.schema.json")
