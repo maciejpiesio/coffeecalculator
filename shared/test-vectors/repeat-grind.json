@@ -1,0 +1,110 @@
+{
+ "$comment": "repeatGrind(grind, grinder, delta, lang): the grind to prefill when a journal entry is brewed again. delta 0, no grinder (unknown id) or an unrecognised setting: grind unchanged (null stays null). Otherwise the first whitespace-separated token of the trimmed grind is the setting: a hand grinder (no firstUm) needs a non-negative integer, a dial grinder a label equal to grindLabel(n) for n in 0..(numbers-1)*len(subLabels). Target = clamp(step + delta, 0, max; hand grinders have no upper bound), returned as grindLabel(target) + ' ' + unit[lang]. The recipe screen shows 'Cel: <target> · było <grind>' only when the result differs from grind.",
+ "cases": [
+  {
+   "grinderId": "c40",
+   "grind": "20 klików",
+   "delta": -1,
+   "lang": "pl",
+   "expect": "19 klików"
+  },
+  {
+   "grinderId": "c40",
+   "grind": "20 klików",
+   "delta": 0,
+   "lang": "pl",
+   "expect": "20 klików"
+  },
+  {
+   "grinderId": "c40",
+   "grind": "20 clicks",
+   "delta": 1,
+   "lang": "en",
+   "expect": "21 clicks"
+  },
+  {
+   "grinderId": "c40",
+   "grind": "0",
+   "delta": -1,
+   "lang": "en",
+   "expect": "0 clicks"
+  },
+  {
+   "grinderId": "c40",
+   "grind": "fine",
+   "delta": -1,
+   "lang": "en",
+   "expect": "fine"
+  },
+  {
+   "grinderId": "c40",
+   "grind": "20.5 clicks",
+   "delta": -1,
+   "lang": "en",
+   "expect": "20.5 clicks"
+  },
+  {
+   "grinderId": "c40",
+   "grind": "19–21",
+   "delta": -1,
+   "lang": "en",
+   "expect": "19–21"
+  },
+  {
+   "grinderId": "c40",
+   "grind": "",
+   "delta": -1,
+   "lang": "en",
+   "expect": ""
+  },
+  {
+   "grinderId": "c40",
+   "grind": null,
+   "delta": -1,
+   "lang": "en",
+   "expect": null
+  },
+  {
+   "grinderId": "missing",
+   "grind": "20",
+   "delta": -1,
+   "lang": "en",
+   "expect": "20"
+  },
+  {
+   "grinderId": "fellow-ode2",
+   "grind": "4.2 na tarczy",
+   "delta": -1,
+   "lang": "pl",
+   "expect": "4.1 na tarczy"
+  },
+  {
+   "grinderId": "fellow-ode2",
+   "grind": "4.2",
+   "delta": 1,
+   "lang": "en",
+   "expect": "5 on the dial"
+  },
+  {
+   "grinderId": "fellow-opus",
+   "grind": "1",
+   "delta": -1,
+   "lang": "en",
+   "expect": "1 on the dial"
+  },
+  {
+   "grinderId": "fellow-opus",
+   "grind": "11 on the dial",
+   "delta": 1,
+   "lang": "en",
+   "expect": "11 on the dial"
+  },
+  {
+   "grinderId": "fellow-opus",
+   "grind": "3.75",
+   "delta": 0,
+   "lang": "en",
+   "expect": "3.75"
+  }
+ ]
+}
