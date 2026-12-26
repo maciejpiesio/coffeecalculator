@@ -3,7 +3,8 @@ import type { Recipe } from './data';
 import { ratioInUse } from './brew';
 
 /** How a brew was started: the input field, its exact grams and the exact ratio in force. */
-export type HomeStart = { mode: 'dose' | 'water' | 'beverage'; value: number; ratio: number };
+export type HomeKasuya = { balance: number; strength: number; roast: number };
+export type HomeStart = { mode: 'dose' | 'water' | 'beverage'; value: number; ratio: number; kasuya?: HomeKasuya | null };
 /** A journal entry as the home needs it: exact = has a brew snapshot, available = its recipe still exists, start = the snapshot's input and ratio. */
 export type HomeEntry = { id: string; recipeId: string; brewedAt: number; beanId?: string | null; rating?: number | null; exact: boolean; available: boolean; start?: HomeStart | null };
 export type HomeInput = {
@@ -26,15 +27,19 @@ export type HomeSection =
   | { kind: 'catalog' };
 
 /** Recent's start: the stored input and value, and the stored ratio or, untouched (null), the recipe's exact one. */
-export const recentStart = (last: { mode: HomeStart['mode']; value: number; ratio: number | null }, recipe: Recipe): HomeStart =>
-  ({ mode: last.mode, value: last.value, ratio: ratioInUse(recipe, '', false, last.ratio) });
+export const recentStart = (last: { mode: HomeStart['mode']; value: number; ratio: number | null; kasuya?: HomeKasuya | null }, recipe: Recipe): HomeStart =>
+  ({ mode: last.mode, value: last.value, ratio: ratioInUse(recipe, '', false, last.ratio), kasuya: last.kasuya ?? null });
 /** An entry's start: its brew snapshot's input and exact ratio; none without a snapshot. */
-export const entryStart = (s: { input: { mode: HomeStart['mode']; value: number }; ratio: number } | null | undefined): HomeStart | null =>
-  s ? { mode: s.input.mode, value: s.input.value, ratio: s.ratio } : null;
+export const entryStart = (s: { input: { mode: HomeStart['mode']; value: number }; ratio: number; kasuya?: HomeKasuya | null } | null | undefined): HomeStart | null =>
+  s ? { mode: s.input.mode, value: s.input.value, ratio: s.ratio, kasuya: s.kasuya ?? null } : null;
 
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9;
 const sameStart = (a: HomeStart | null | undefined, b: HomeStart | null | undefined) =>
-  !!a && !!b && a.mode === b.mode && near(a.value, b.value) && near(a.ratio, b.ratio);
+  !!a && !!b && a.mode === b.mode && near(a.value, b.value) && near(a.ratio, b.ratio) && sameKasuya(a.kasuya, b.kasuya);
+// Kasuya 4:6 options change the pours and temperature: a different choice is a different start.
+function sameKasuya(a: HomeKasuya | null | undefined, b: HomeKasuya | null | undefined) {
+  return !a || !b ? !a && !b : a.balance === b.balance && a.strength === b.strength && a.roast === b.roast;
+}
 
 const newestFirst = (a: HomeEntry, b: HomeEntry) => b.brewedAt - a.brewedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 

@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /** How a brew was started: the input field (dose, water, beverage), its exact grams and the exact ratio in force. */
 @Serializable
-data class HomeStart(val mode: String, val value: Double, val ratio: Double)
+data class HomeStart(val mode: String, val value: Double, val ratio: Double, val kasuya: Kasuya? = null)
 
 /** A journal entry as the home needs it: exact = has a brew snapshot, available = its recipe still exists, start = the snapshot's input and ratio. */
 @Serializable
@@ -24,12 +24,13 @@ data class HomeInput(val active: Boolean, val journal: Boolean, val entries: Lis
 data class HomeSection(val kind: String, val recipe: String? = null, val entry: String? = null, val bean: String? = null, val ids: List<String>? = null)
 
 /** Recent's start: the stored input and value, and the stored ratio or, untouched (null), the recipe's exact one. */
-fun recentStart(last: Last, recipe: Recipe) = HomeStart(last.mode, last.value, ratioInUse(recipe, "", false, last.ratio))
+fun recentStart(last: Last, recipe: Recipe) = HomeStart(last.mode, last.value, ratioInUse(recipe, "", false, last.ratio), last.kasuya)
 /** An entry's start: its brew snapshot's input and exact ratio; none without a snapshot. */
-fun entryStart(s: BrewSnapshot?) = s?.let { HomeStart(it.input.mode, it.input.value, it.ratio) }
+fun entryStart(s: BrewSnapshot?) = s?.let { HomeStart(it.input.mode, it.input.value, it.ratio, it.kasuya) }
 
 private fun near(a: Double, b: Double) = Math.abs(a - b) <= 1e-9
-private fun sameStart(a: HomeStart?, b: HomeStart?) = a != null && b != null && a.mode == b.mode && near(a.value, b.value) && near(a.ratio, b.ratio)
+private fun sameStart(a: HomeStart?, b: HomeStart?) = a != null && b != null && a.mode == b.mode && near(a.value, b.value) && near(a.ratio, b.ratio) &&
+    a.kasuya == b.kasuya // Kasuya 4:6 options change the pours and temperature: a different choice is a different start.
 
 private val newestFirst = compareByDescending<HomeEntry> { it.brewedAt }.thenBy { it.id }
 

@@ -3,179 +3,1048 @@
   "cases": [
     {
       "id": "first-run-only-gear",
-      "input": { "active": false, "journal": true, "entries": [], "recent": null, "beans": [], "favorites": [], "personal": false },
-      "expect": [{ "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "entries": [],
+        "recent": null,
+        "beans": [],
+        "favorites": [],
+        "personal": false
+      },
+      "expect": [
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "personal-gear-adds-catalog",
-      "input": { "active": false, "journal": true, "entries": [], "recent": null, "beans": [], "favorites": [], "personal": true },
-      "expect": [{ "kind": "gear" }, { "kind": "catalog" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "entries": [],
+        "recent": null,
+        "beans": [],
+        "favorites": [],
+        "personal": true
+      },
+      "expect": [
+        {
+          "kind": "gear"
+        },
+        {
+          "kind": "catalog"
+        }
+      ]
     },
     {
       "id": "active-first",
-      "input": { "active": true, "journal": true, "entries": [], "recent": "v60-hoffmann", "beans": [], "favorites": ["v60-kasuya"], "personal": false },
-      "expect": [{ "kind": "active" }, { "kind": "last", "recipe": "v60-hoffmann", "entry": null }, { "kind": "favorites", "ids": ["v60-kasuya"] }, { "kind": "gear" }]
+      "input": {
+        "active": true,
+        "journal": true,
+        "entries": [],
+        "recent": "v60-hoffmann",
+        "beans": [],
+        "favorites": [
+          "v60-kasuya"
+        ],
+        "personal": false
+      },
+      "expect": [
+        {
+          "kind": "active"
+        },
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": null
+        },
+        {
+          "kind": "favorites",
+          "ids": [
+            "v60-kasuya"
+          ]
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "recent-without-journal",
-      "input": { "active": false, "journal": true, "entries": [], "recent": "oxo-soup", "beans": [], "favorites": [], "personal": false },
-      "expect": [{ "kind": "last", "recipe": "oxo-soup", "entry": null }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "entries": [],
+        "recent": "oxo-soup",
+        "beans": [],
+        "favorites": [],
+        "personal": false
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "oxo-soup",
+          "entry": null
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "newest-exact-entry-is-last",
-      "input": { "active": false, "journal": true, "recentStart": { "mode": "dose", "value": 20, "ratio": 16 }, "recent": "v60-hoffmann", "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j-old", "recipeId": "chemex", "brewedAt": 100, "exact": true, "available": true },
-        { "id": "j-new", "recipeId": "v60-hoffmann", "brewedAt": 200, "exact": true, "available": true, "start": { "mode": "dose", "value": 20, "ratio": 16 } }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "v60-hoffmann", "entry": "j-new" }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recentStart": {
+          "mode": "dose",
+          "value": 20,
+          "ratio": 16
+        },
+        "recent": "v60-hoffmann",
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j-old",
+            "recipeId": "chemex",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true
+          },
+          {
+            "id": "j-new",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 200,
+            "exact": true,
+            "available": true,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": "j-new"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "exact-entry-without-recent",
-      "input": { "active": false, "journal": true, "recent": null, "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "gone-recipe", "brewedAt": 100, "exact": true, "available": false }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "gone-recipe", "entry": "j1" }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": null,
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "gone-recipe",
+            "brewedAt": 100,
+            "exact": true,
+            "available": false
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "gone-recipe",
+          "entry": "j1"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "same-recipe-same-start-repeats-entry",
-      "input": { "active": false, "journal": true, "recent": "v60-hoffmann", "recentStart": { "mode": "water", "value": 250, "ratio": 16.666666666666668 }, "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true, "start": { "mode": "water", "value": 250, "ratio": 16.66666666667 } }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "v60-hoffmann", "entry": "j1" }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": "v60-hoffmann",
+        "recentStart": {
+          "mode": "water",
+          "value": 250,
+          "ratio": 16.666666666666668
+        },
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "start": {
+              "mode": "water",
+              "value": 250,
+              "ratio": 16.66666666667
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": "j1"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "same-recipe-other-dose-uses-recent",
-      "input": { "active": false, "journal": true, "recent": "v60-hoffmann", "recentStart": { "mode": "dose", "value": 18, "ratio": 16 }, "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true, "start": { "mode": "dose", "value": 20, "ratio": 16 } }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "v60-hoffmann", "entry": null }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": "v60-hoffmann",
+        "recentStart": {
+          "mode": "dose",
+          "value": 18,
+          "ratio": 16
+        },
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": null
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "same-recipe-other-ratio-uses-recent",
-      "input": { "active": false, "journal": true, "recent": "v60-hoffmann", "recentStart": { "mode": "dose", "value": 20, "ratio": 15 }, "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true, "start": { "mode": "dose", "value": 20, "ratio": 16 } }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "v60-hoffmann", "entry": null }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": "v60-hoffmann",
+        "recentStart": {
+          "mode": "dose",
+          "value": 20,
+          "ratio": 15
+        },
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": null
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "same-recipe-other-mode-uses-recent",
-      "input": { "active": false, "journal": true, "recent": "v60-hoffmann", "recentStart": { "mode": "water", "value": 20, "ratio": 16 }, "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true, "start": { "mode": "dose", "value": 20, "ratio": 16 } }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "v60-hoffmann", "entry": null }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": "v60-hoffmann",
+        "recentStart": {
+          "mode": "water",
+          "value": 20,
+          "ratio": 16
+        },
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": null
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "same-recipe-unknown-start-uses-recent",
-      "input": { "active": false, "journal": true, "recent": "v60-hoffmann", "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true, "start": { "mode": "dose", "value": 20, "ratio": 16 } }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "v60-hoffmann", "entry": null }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": "v60-hoffmann",
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": null
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "recent-other-recipe-wins",
-      "input": { "active": false, "journal": true, "recent": "oxo-soup", "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "oxo-soup", "entry": null }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": "oxo-soup",
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "oxo-soup",
+          "entry": null
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "legacy-entry-falls-back-to-recent",
-      "input": { "active": false, "journal": true, "recent": "v60-hoffmann", "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": false, "available": true }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "v60-hoffmann", "entry": null }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": "v60-hoffmann",
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": false,
+            "available": true
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": null
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "legacy-entry-no-recent-no-last",
-      "input": { "active": false, "journal": true, "recent": null, "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": false, "available": true }
-      ] },
-      "expect": [{ "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": null,
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": false,
+            "available": true
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "same-time-newest-by-id",
-      "input": { "active": false, "journal": true, "recent": null, "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j-b", "recipeId": "b", "brewedAt": 100, "exact": true, "available": true },
-        { "id": "j-a", "recipeId": "a", "brewedAt": 100, "exact": true, "available": true }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "a", "entry": "j-a" }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": null,
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j-b",
+            "recipeId": "b",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true
+          },
+          {
+            "id": "j-a",
+            "recipeId": "a",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "a",
+          "entry": "j-a"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "journal-off-uses-recent-only",
-      "input": { "active": false, "journal": false, "recent": "chemex", "beans": [{ "id": "b1" }], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true, "beanId": "b1", "rating": 5 },
-        { "id": "j2", "recipeId": "chemex", "brewedAt": 200, "exact": true, "available": true, "beanId": "b1", "rating": 2 }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "chemex", "entry": null }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": false,
+        "recent": "chemex",
+        "beans": [
+          {
+            "id": "b1"
+          }
+        ],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 5
+          },
+          {
+            "id": "j2",
+            "recipeId": "chemex",
+            "brewedAt": 200,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 2
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "chemex",
+          "entry": null
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "best-for-bean-in-use",
-      "input": { "active": false, "journal": true, "recentStart": { "mode": "dose", "value": 20, "ratio": 16 }, "recent": "chemex", "beans": [{ "id": "b1" }], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true, "beanId": "b1", "rating": 5 },
-        { "id": "j2", "recipeId": "chemex", "brewedAt": 200, "exact": true, "available": true, "beanId": "b1", "rating": 3, "start": { "mode": "dose", "value": 20, "ratio": 16 } }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "chemex", "entry": "j2" }, { "kind": "best", "entry": "j1", "recipe": "v60-hoffmann", "bean": "b1" }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recentStart": {
+          "mode": "dose",
+          "value": 20,
+          "ratio": 16
+        },
+        "recent": "chemex",
+        "beans": [
+          {
+            "id": "b1"
+          }
+        ],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 5
+          },
+          {
+            "id": "j2",
+            "recipeId": "chemex",
+            "brewedAt": 200,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 3,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "chemex",
+          "entry": "j2"
+        },
+        {
+          "kind": "best",
+          "entry": "j1",
+          "recipe": "v60-hoffmann",
+          "bean": "b1"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "best-is-last-not-repeated",
-      "input": { "active": false, "journal": true, "recentStart": { "mode": "dose", "value": 20, "ratio": 16 }, "recent": "chemex", "beans": [{ "id": "b1" }], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true, "beanId": "b1", "rating": 3 },
-        { "id": "j2", "recipeId": "chemex", "brewedAt": 200, "exact": true, "available": true, "beanId": "b1", "rating": 5, "start": { "mode": "dose", "value": 20, "ratio": 16 } }
-      ] },
-      "expect": [{ "kind": "last", "recipe": "chemex", "entry": "j2" }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recentStart": {
+          "mode": "dose",
+          "value": 20,
+          "ratio": 16
+        },
+        "recent": "chemex",
+        "beans": [
+          {
+            "id": "b1"
+          }
+        ],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 3
+          },
+          {
+            "id": "j2",
+            "recipeId": "chemex",
+            "brewedAt": 200,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 5,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "chemex",
+          "entry": "j2"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "best-tie-goes-to-newest",
-      "input": { "active": false, "journal": true, "recent": null, "beans": [{ "id": "b1" }], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "a", "brewedAt": 100, "exact": true, "available": true, "beanId": "b1", "rating": 4 },
-        { "id": "j2", "recipeId": "b", "brewedAt": 200, "exact": true, "available": true, "beanId": "b1", "rating": 4 },
-        { "id": "j3", "recipeId": "c", "brewedAt": 300, "exact": false, "available": true, "beanId": "b1", "rating": null }
-      ] },
-      "expect": [{ "kind": "best", "entry": "j2", "recipe": "b", "bean": "b1" }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": null,
+        "beans": [
+          {
+            "id": "b1"
+          }
+        ],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "a",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 4
+          },
+          {
+            "id": "j2",
+            "recipeId": "b",
+            "brewedAt": 200,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 4
+          },
+          {
+            "id": "j3",
+            "recipeId": "c",
+            "brewedAt": 300,
+            "exact": false,
+            "available": true,
+            "beanId": "b1",
+            "rating": null
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "best",
+          "entry": "j2",
+          "recipe": "b",
+          "bean": "b1"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "finished-bean-skipped-for-newest-unfinished",
-      "input": { "active": false, "journal": true, "recent": null, "beans": [{ "id": "b1" }, { "id": "b2", "finished": true }], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "a", "brewedAt": 100, "exact": false, "available": true, "beanId": "b1", "rating": 4 },
-        { "id": "j2", "recipeId": "b", "brewedAt": 200, "exact": false, "available": true, "beanId": "b2", "rating": 5 }
-      ] },
-      "expect": [{ "kind": "best", "entry": "j1", "recipe": "a", "bean": "b1" }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": null,
+        "beans": [
+          {
+            "id": "b1"
+          },
+          {
+            "id": "b2",
+            "finished": true
+          }
+        ],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "a",
+            "brewedAt": 100,
+            "exact": false,
+            "available": true,
+            "beanId": "b1",
+            "rating": 4
+          },
+          {
+            "id": "j2",
+            "recipeId": "b",
+            "brewedAt": 200,
+            "exact": false,
+            "available": true,
+            "beanId": "b2",
+            "rating": 5
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "best",
+          "entry": "j1",
+          "recipe": "a",
+          "bean": "b1"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "unknown-bean-is-not-in-use",
-      "input": { "active": false, "journal": true, "recent": null, "beans": [], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "a", "brewedAt": 100, "exact": false, "available": true, "beanId": "gone", "rating": 5 }
-      ] },
-      "expect": [{ "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": null,
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "a",
+            "brewedAt": 100,
+            "exact": false,
+            "available": true,
+            "beanId": "gone",
+            "rating": 5
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "unrated-bean-has-no-best",
-      "input": { "active": false, "journal": true, "recent": null, "beans": [{ "id": "b1" }], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "a", "brewedAt": 100, "exact": false, "available": true, "beanId": "b1" }
-      ] },
-      "expect": [{ "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": null,
+        "beans": [
+          {
+            "id": "b1"
+          }
+        ],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "a",
+            "brewedAt": 100,
+            "exact": false,
+            "available": true,
+            "beanId": "b1"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "best-needs-snapshot-or-recipe",
-      "input": { "active": false, "journal": true, "recent": null, "beans": [{ "id": "b1" }], "favorites": [], "personal": false, "entries": [
-        { "id": "j1", "recipeId": "a", "brewedAt": 100, "exact": false, "available": true, "beanId": "b1", "rating": 3 },
-        { "id": "j2", "recipeId": "gone", "brewedAt": 200, "exact": false, "available": false, "beanId": "b1", "rating": 5 }
-      ] },
-      "expect": [{ "kind": "best", "entry": "j1", "recipe": "a", "bean": "b1" }, { "kind": "gear" }]
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": null,
+        "beans": [
+          {
+            "id": "b1"
+          }
+        ],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "a",
+            "brewedAt": 100,
+            "exact": false,
+            "available": true,
+            "beanId": "b1",
+            "rating": 3
+          },
+          {
+            "id": "j2",
+            "recipeId": "gone",
+            "brewedAt": 200,
+            "exact": false,
+            "available": false,
+            "beanId": "b1",
+            "rating": 5
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "best",
+          "entry": "j1",
+          "recipe": "a",
+          "bean": "b1"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     },
     {
       "id": "full-order",
-      "input": { "active": true, "journal": true, "recentStart": { "mode": "dose", "value": 20, "ratio": 16 }, "recent": "chemex", "beans": [{ "id": "b1" }], "favorites": ["v60-kasuya", "oxo-soup"], "personal": true, "entries": [
-        { "id": "j1", "recipeId": "v60-hoffmann", "brewedAt": 100, "exact": true, "available": true, "beanId": "b1", "rating": 5 },
-        { "id": "j2", "recipeId": "chemex", "brewedAt": 200, "exact": true, "available": true, "beanId": "b1", "rating": 3, "start": { "mode": "dose", "value": 20, "ratio": 16 } }
-      ] },
+      "input": {
+        "active": true,
+        "journal": true,
+        "recentStart": {
+          "mode": "dose",
+          "value": 20,
+          "ratio": 16
+        },
+        "recent": "chemex",
+        "beans": [
+          {
+            "id": "b1"
+          }
+        ],
+        "favorites": [
+          "v60-kasuya",
+          "oxo-soup"
+        ],
+        "personal": true,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 5
+          },
+          {
+            "id": "j2",
+            "recipeId": "chemex",
+            "brewedAt": 200,
+            "exact": true,
+            "available": true,
+            "beanId": "b1",
+            "rating": 3,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16
+            }
+          }
+        ]
+      },
       "expect": [
-        { "kind": "active" },
-        { "kind": "last", "recipe": "chemex", "entry": "j2" },
-        { "kind": "best", "entry": "j1", "recipe": "v60-hoffmann", "bean": "b1" },
-        { "kind": "favorites", "ids": ["v60-kasuya", "oxo-soup"] },
-        { "kind": "gear" },
-        { "kind": "catalog" }
+        {
+          "kind": "active"
+        },
+        {
+          "kind": "last",
+          "recipe": "chemex",
+          "entry": "j2"
+        },
+        {
+          "kind": "best",
+          "entry": "j1",
+          "recipe": "v60-hoffmann",
+          "bean": "b1"
+        },
+        {
+          "kind": "favorites",
+          "ids": [
+            "v60-kasuya",
+            "oxo-soup"
+          ]
+        },
+        {
+          "kind": "gear"
+        },
+        {
+          "kind": "catalog"
+        }
+      ]
+    },
+    {
+      "id": "kasuya-other-options-recent-wins",
+      "input": {
+        "active": false,
+        "journal": true,
+        "recentStart": {
+          "mode": "dose",
+          "value": 20,
+          "ratio": 16,
+          "kasuya": {
+            "balance": 70,
+            "strength": 3,
+            "roast": 93
+          }
+        },
+        "recent": "v60-hoffmann",
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j-old",
+            "recipeId": "chemex",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true
+          },
+          {
+            "id": "j-new",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 200,
+            "exact": true,
+            "available": true,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16,
+              "kasuya": {
+                "balance": 60,
+                "strength": 3,
+                "roast": 93
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": null
+        },
+        {
+          "kind": "gear"
+        }
+      ]
+    },
+    {
+      "id": "kasuya-same-options-journal-repeats",
+      "input": {
+        "active": false,
+        "journal": true,
+        "recentStart": {
+          "mode": "dose",
+          "value": 20,
+          "ratio": 16,
+          "kasuya": {
+            "balance": 60,
+            "strength": 3,
+            "roast": 93
+          }
+        },
+        "recent": "v60-hoffmann",
+        "beans": [],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j-old",
+            "recipeId": "chemex",
+            "brewedAt": 100,
+            "exact": true,
+            "available": true
+          },
+          {
+            "id": "j-new",
+            "recipeId": "v60-hoffmann",
+            "brewedAt": 200,
+            "exact": true,
+            "available": true,
+            "start": {
+              "mode": "dose",
+              "value": 20,
+              "ratio": 16,
+              "kasuya": {
+                "balance": 60,
+                "strength": 3,
+                "roast": 93
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "last",
+          "recipe": "v60-hoffmann",
+          "entry": "j-new"
+        },
+        {
+          "kind": "gear"
+        }
       ]
     }
   ]
