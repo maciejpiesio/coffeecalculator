@@ -88,7 +88,8 @@
   let chosenGrinder = $state<string | null>(repeated ? journalRestore(repeated).grinderId : null);
   const grinderId = $derived(chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
   const grinder = $derived(grinders.find(g => g.id === grinderId));
-  const repeatedGrind = $derived(repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0, L) : null);
+  let repeatGrindActive = $state(true);
+  const repeatedGrind = $derived(repeatGrindActive && repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0, L) : null);
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
   const availableBeans = $derived(beans.list.filter(b => !b.finished));
@@ -97,6 +98,7 @@
   const chosenBean = $derived(availableBeans.find(b => b.id === beanId));
   const best = $derived(chosenBean && id ? bestFor(journal.list, id, chosenBean.id) : null);
   function chooseBean(value: string) {
+    repeatGrindActive = false;
     beanId = value;
     const saved = value && id ? bestFor(journal.list, id, value) : null;
     if (!saved) return;
@@ -129,7 +131,7 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId, bean: chosenBean ? $state.snapshot(chosenBean) : undefined });
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);
@@ -199,7 +201,7 @@
       {#if !yieldBased}<button aria-pressed={mode === 'beverage'} onclick={() => switchMode('beverage')}>{tr(L, 'beverage')}</button>{/if}
     </div>
   </fieldset>
-  {#if repeated && change?.kind === 'grind'}<p role="status">{suggestionText(repeated, change, L, U)}</p>{/if}
+  {#if repeatGrindActive && repeated && change?.kind === 'grind'}<p role="status">{suggestionText(repeated, change, L, U)}</p>{/if}
   <p class="parameters t-caption">{valid ? fmtMass(res.water, U) : '—'} {tr(L, yieldBased ? 'yieldAmount' : 'waterAmount')} · {fmtTemp(base.tempC, U)} · {fmtTime(base.timeSec)}</p>
   </div>
 

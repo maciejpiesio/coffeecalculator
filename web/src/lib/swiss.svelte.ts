@@ -123,12 +123,12 @@ function send(kind: Kind): Promise<boolean> {
 /** A boundary's identity for the signal: session id + target index, or done. */
 const boundary = (s: Session | null) => (s ? `${s.id}:${s.status === 'done' ? 'done' : s.signaled}` : '');
 
-export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string; bean?: Bean }) {
+export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string; bean?: Bean; grind?: string | null }) {
   const now = Date.now(), id = crypto.randomUUID();
   const ratio = snapshot?.ratio ?? last.ratio ?? ratioOf(recipe);
   const cup = snapshot?.cup ?? brewCup(recipe, 'dose', recipe.dose, ratioOf(recipe), methods.find(m => m.id === recipe.method)?.absorption ?? 2).beverage;
   const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : {
-    ...begin(recipe, now, id), grinder: snapshot?.grinder, journal: { ...journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id, grinders.find(g => g.id === snapshot?.grinder)), beanId: snapshot?.bean?.id, bean: snapshot?.bean?.name }
+    ...begin(recipe, now, id), grinder: snapshot?.grinder, journal: { ...journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id, grinders.find(g => g.id === snapshot?.grinder)), beanId: snapshot?.bean?.id, bean: snapshot?.bean?.name, grind: snapshot?.grind }
   })); // never two clocks
   brew.visible = true;
   if (!started) return false;
