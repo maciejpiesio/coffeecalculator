@@ -103,6 +103,7 @@ import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.BrewSnapshot
 import app.coffeecalc.domain.Method
 import app.coffeecalc.domain.SnapBean
+import app.coffeecalc.domain.Grinder
 import app.coffeecalc.domain.SnapGrinder
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.Kasuya
@@ -249,7 +250,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     /** The start configuration of what the screen shows; captured once, at Start or when the journal draft is made. */
     fun snapshotNow(): BrewSnapshot {
         val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
-        val grinder = if (start != null && !grinderChanged) start.grinder else SnapGrinder(selectedGrinder.takeIf { it.isNotEmpty() }, g?.name, repeatGrind)
+        val grinder = capturedGrinder(start?.grinder, start != null, selectedGrinder, g?.name, repeatGrind)
         val bean = if (start != null && !beanChanged) start.bean else selectedBean?.let { SnapBean(it.id, it.name) }
         return when {
             start == null -> BrewSnapshot.capture(base, plan, r, inputMode, valueG, method, kasuyaNow, grinder, bean)
@@ -443,15 +444,17 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 SumRow(stringResource(R.string.grinder), stringResource(R.string.snapshot_unavailable, gr.name ?: "—"), note = gr.settingText)
             }
             val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
-            if (state.grinders.size > 1) {
+            val ownedIds = state.catalog.grind.grinders.filter { it.id in state.grinders }.map { it.id }
+            if (showGrinderPicker(ownedIds, start != null, repeatGrinder)) {
                 val owned = state.catalog.grind.grinders.filter { it.id in state.grinders || it.id == selectedGrinder }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.grinder), Modifier.weight(1f), style = Swiss.summaryKey)
                     Box(Modifier.weight(2f)) {
-                        Dropdown(null, owned, owned.firstOrNull { it.id == selectedGrinder } ?: owned.first(), { it.name }, {
+                        // A recorded grinder gone from the catalog has no option: "—" until one is picked (its row above names it).
+                        Dropdown<Grinder?>(null, owned, owned.firstOrNull { it.id == selectedGrinder }, { it?.name ?: "—" }, { it?.let {
                             state.updateGrinder(it.id)
                             if (state.grinder == it.id) selectedGrinder = it.id
-                        })
+                        } })
                     }
                 }
             }
@@ -621,6 +624,18 @@ private fun Description(text: String, id: String) {
     }
 }
 
+
+/**
+ * The grinder a capture records. A snapshot preview keeps the recorded grinder's identity while it is selected, but
+ * records the setting the preview shows (null after a bean pick); any other selected grinder is an explicit substitution.
+ */
+internal fun capturedGrinder(recorded: SnapGrinder?, snapshot: Boolean, selected: String, name: String?, shown: String?): SnapGrinder? =
+    if (snapshot && selected == recorded?.id.orEmpty()) recorded?.copy(settingText = shown)
+    else SnapGrinder(selected.takeIf { it.isNotEmpty() }, name, shown)
+
+/** More than one owned grinder; in a snapshot preview also a single owned one that differs from the recorded grinder. */
+internal fun showGrinderPicker(owned: List<String>, snapshot: Boolean, recorded: String?): Boolean =
+    owned.size > 1 || snapshot && owned.any { it != recorded.orEmpty() }
 
 internal fun invertedWarning(inverted: Boolean?): Int? =
     if (inverted == true) R.string.inverted_warning else null

@@ -1,9 +1,14 @@
 package app.coffeecalc
 
 import app.coffeecalc.domain.Catalog
+import app.coffeecalc.domain.SnapGrinder
 import app.coffeecalc.domain.Units
+import app.coffeecalc.ui.capturedGrinder
 import app.coffeecalc.ui.invertedWarning
 import app.coffeecalc.ui.recipeParameterLine
+import app.coffeecalc.ui.showGrinderPicker
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -32,5 +37,32 @@ class RecipeScreenTest {
         } finally {
             Locale.setDefault(previous)
         }
+    }
+
+    // Codex review 1.12.2 (1): a bean pick drops the shown setting; the capture keeps the grinder but not the old setting.
+    @Test fun capturedGrinderRecordsShownSetting() {
+        val recorded = SnapGrinder("gone-grinder", "Old grinder", "18")
+        assertEquals(SnapGrinder("gone-grinder", "Old grinder", null), capturedGrinder(recorded, true, "gone-grinder", null, null))
+        assertEquals(recorded, capturedGrinder(recorded, true, "gone-grinder", null, "18"))
+        assertEquals(SnapGrinder("gone-grinder", "Old grinder", "19"), capturedGrinder(recorded, true, "gone-grinder", null, "19"))
+        assertNull(capturedGrinder(null, true, "", null, null))
+    }
+
+    // (2): a bean whose best brew restores another grinder wins over the recorded one; so does a manual pick.
+    @Test fun restoredOrPickedGrinderReplacesRecorded() {
+        val recorded = SnapGrinder("c40", "Comandante C40", "18")
+        assertEquals(SnapGrinder("k6", "KINGrinder K6", null), capturedGrinder(recorded, true, "k6", "KINGrinder K6", null))
+        assertEquals(SnapGrinder("c40", "Comandante C40", "20"), capturedGrinder(null, false, "c40", "Comandante C40", "20"))
+    }
+
+    // (3): one owned grinder other than the recorded one is enough to substitute it in a snapshot preview.
+    @Test fun grinderPickerInSnapshotPreview() {
+        assertTrue(showGrinderPicker(listOf("k6"), true, "gone-grinder"))
+        assertTrue(showGrinderPicker(listOf("k6"), true, ""))
+        assertFalse(showGrinderPicker(listOf("c40"), true, "c40"))
+        assertFalse(showGrinderPicker(listOf("c40"), false, "c40"))
+        assertFalse(showGrinderPicker(listOf("k6"), false, ""))
+        assertTrue(showGrinderPicker(listOf("c40", "k6"), false, null))
+        assertFalse(showGrinderPicker(emptyList(), true, "c40"))
     }
 }
