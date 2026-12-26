@@ -91,9 +91,9 @@
   .recipes button { display: grid; gap: 4px; text-align: left; justify-items: start; font-weight: 400; padding: 12px 16px; }
   .recipes button[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
   .recipes span:not(.badge) { font-size: 0.875rem; }
-  .inputs { display: grid; }
+  .inputs { display: grid; grid-template-columns: minmax(0, 1fr); }
   .inputs .seg { margin-top: 16px; }
-  .inputs input { width: 7em; text-align: right; }
+  .inputs input { width: 7em; max-width: 50%; text-align: right; } /* large text: the field shrinks, the page never scrolls sideways */
   .kv small { display: block; font-size: 0.875rem; font-weight: 600; }
   .out { display: grid; }
   .accent { color: var(--accent); }
