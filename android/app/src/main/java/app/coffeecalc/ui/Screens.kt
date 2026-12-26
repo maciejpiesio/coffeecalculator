@@ -398,19 +398,38 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
 }
 
 @Composable
-fun JournalScreen(state: AppState, onRepeat: (JournalEntry) -> Unit) {
+fun JournalScreen(state: AppState, onRepeat: (JournalEntry, Boolean) -> Unit) {
     val c = LocalSwiss.current
     var expandedJournal by rememberSaveable { mutableStateOf<String?>(null) }
+    var comparing by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val pair = selected.mapNotNull { id -> state.journal.firstOrNull { it.id == id } }.sortedBy { it.brewedAt }
+    androidx.activity.compose.BackHandler(enabled = comparing) { comparing = false; selected = arrayListOf() }
     TabScaffold { mod ->
         LazyColumn(mod) {
             item { ResumeRow() }
             item { ScreenTitle(stringResource(R.string.journal)) }
             item { BeansSection(state) }
+            item {
+                if (state.journal.size >= 2 || comparing) TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
+                    comparing = !comparing; selected = arrayListOf(); expandedJournal = null
+                }) { Text(stringResource(if (comparing) R.string.journal_cancel_compare else R.string.journal_compare)) }
+                if (comparing && pair.size < 2) Text(stringResource(R.string.journal_select_two, pair.size), style = Swiss.body)
+            }
+            if (comparing && pair.size == 2) item {
+                JournalComparison(state, pair[0], pair[1], manual = true)
+                TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
+                    comparing = false; selected = arrayListOf()
+                }) { Text(stringResource(R.string.back)) }
+            }
             if (state.journal.isEmpty()) item { Text(stringResource(R.string.journal_empty), style = Swiss.body, color = c.secondary) }
-            items(state.journal.toList(), key = { "journal-${it.id}" }) { entry ->
-                JournalRow(state, entry, expandedJournal == entry.id,
-                    onToggle = { expandedJournal = if (expandedJournal == entry.id) null else entry.id },
-                    onClose = { expandedJournal = null }, onRepeat = { onRepeat(entry) })
+            if (!comparing || pair.size < 2) items(state.journal.toList(), key = { "journal-${it.id}" }) { entry ->
+                JournalRow(state, entry, !comparing && expandedJournal == entry.id,
+                    onToggle = {
+                        if (comparing) selected = ArrayList(if (entry.id in selected) selected - entry.id else selected + entry.id)
+                        else expandedJournal = if (expandedJournal == entry.id) null else entry.id
+                    }, selected = entry.id in selected, selecting = comparing,
+                    onClose = { expandedJournal = null }, onRepeat = { change -> onRepeat(entry, change) })
             }
             item { Spacer(Modifier.height(24.dp)) }
         }

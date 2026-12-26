@@ -23,7 +23,7 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-private fun journalDate(at: Long): String {
+internal fun journalDate(at: Long): String {
     val locale = LocalConfiguration.current.locales[0]
     return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale).format(Date(at))
 }
@@ -38,6 +38,7 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
     var grind by rememberSaveable(entry.id) { mutableStateOf(entry.grind.orEmpty()) }
     val grinder = entry.entryGrinder(state.catalog.grind.grinders)
     val l = lang()
+    var taste by rememberSaveable(entry.id) { mutableStateOf(ArrayList(entry.taste.orEmpty())) }
     var rating by rememberSaveable(entry.id) { mutableStateOf(entry.rating) }
     var note by rememberSaveable(entry.id) { mutableStateOf(entry.note.orEmpty()) }
     var failed by remember { mutableStateOf(false) }
@@ -56,6 +57,12 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
                     modifier = Modifier.size(48.dp).semantics { selected = checked; contentDescription = description },
                 ) { Text("$value", style = Swiss.row) }
             }
+        }
+        Label(stringResource(R.string.journal_taste))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (tag in TASTES) FilterChip(selected = tag in taste,
+                onClick = { taste = ArrayList(if (tag in taste) taste - tag else taste + tag) },
+                label = { Text(tasteName(tag, l)) }, modifier = Modifier.heightIn(min = 48.dp))
         }
         OutlinedTextField(bean, { bean = it; beanId = null }, label = { Text(stringResource(R.string.journal_bean)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
@@ -79,7 +86,7 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         if (failed) Text(stringResource(R.string.journal_write_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.accent)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(shapes = ButtonDefaults.shapes(), onClick = {
-                if (state.saveJournal(entry.copy(bean = bean, beanId = beanId, rating = rating, note = note, grind = grind.takeIf { it.isNotEmpty() }))) {
+                if (state.saveJournal(entry.copy(bean = bean, beanId = beanId, rating = rating, note = note, taste = taste.takeIf { it.isNotEmpty() }, grind = grind.takeIf { it.isNotEmpty() }))) {
                     fb(FeedbackEvent.SAVE)
                     onClose()
                 } else failed = true
@@ -114,14 +121,15 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
 }
 
 @Composable
-fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle: () -> Unit, onClose: () -> Unit, onRepeat: () -> Unit) {
+fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle: () -> Unit, onClose: () -> Unit, onRepeat: (Boolean) -> Unit, selected: Boolean = false, selecting: Boolean = false) {
     val c = LocalSwiss.current
     val l = lang()
     var deleting by rememberSaveable(entry.id) { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).clickable(role = Role.Button, onClick = onToggle).padding(vertical = 16.dp),
+        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).semantics { this.selected = selected }.clickable(role = Role.Button, onClick = onToggle).padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            if (selecting) Checkbox(checked = selected, onCheckedChange = null)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(journalDate(entry.brewedAt), style = Swiss.meta, color = c.secondary)
                 Text(entry.recipeName.of(l), style = Swiss.row, color = c.ink)
@@ -141,7 +149,20 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
             }
         }
         if (expanded) {
-            Button(onClick = onRepeat, enabled = state.recipe(entry.recipeId) != null, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.journal_repeat)) }
+            val change = nextChange(entry, state.journal.toList())
+            Label(stringResource(R.string.journal_next_time))
+            Text(nextChangeText(entry, change, entry.entryGrinder(state.catalog.grind.grinders), state.units, l), style = Swiss.body)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onRepeat(false) }, enabled = state.recipe(entry.recipeId) != null, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.journal_repeat)) }
+                if (change.kind !in listOf("none", "keep")) OutlinedButton(
+                    onClick = { onRepeat(true) }, enabled = state.recipe(entry.recipeId) != null,
+                    shapes = ButtonDefaults.shapes(), colors = inkOutlined(),
+                ) { Text(stringResource(R.string.journal_repeat_change)) }
+            }
+            previousEntry(state.journal.toList(), entry)?.let { previous ->
+                Label(stringResource(R.string.journal_changes))
+                JournalComparison(state, previous, entry)
+            }
             if (state.recipe(entry.recipeId) == null) Text(stringResource(R.string.journal_recipe_missing), style = Swiss.body, color = c.secondary)
             JournalParameters(state, entry)
             JournalForm(state, entry, onClose = onClose)

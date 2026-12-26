@@ -40,7 +40,7 @@ fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 
     (e.tempC == null || e.tempC.isFinite()) && (e.timeSec == null || e.timeSec >= 0) && (e.actualSec == null || e.actualSec >= 0) &&
     (e.rating == null || e.rating in 1..5) &&
     (e.beanId == null || e.beanId.isNotEmpty()) &&
-    (e.taste == null || e.taste.distinct().size == e.taste.size && e.taste.all { it in listOf("sour", "bitter", "weak", "strong", "astringent", "flat", "balanced") })
+    (e.taste == null || e.taste.all { it in TASTES } && e.taste.distinct().size == e.taste.size)
 
 /** Check JSON types too: serialization otherwise accepts quoted numbers and numbers as strings. */
 fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
@@ -56,7 +56,9 @@ fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
     o["grindUm"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
         require(it is JsonPrimitive && !it.isString && it.doubleOrNull?.isFinite() == true)
     }
-    o["taste"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach { require(it is JsonPrimitive && it.isString) }
+    o["taste"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
+        require(it is JsonPrimitive && it.isString && it.content in TASTES)
+    }
     val normalized = o.toMutableMap()
     for (key in listOf("brewedAt", "timeSec", "actualSec", "rating")) {
         o[key]?.takeUnless { it == JsonNull }?.jsonPrimitive?.let { value ->
@@ -141,7 +143,7 @@ class JournalStore(private val file: File) {
     }
 }
 
-fun JournalEntry.restoreBrew() = Last(recipeId, "dose", dose, ratio)
+fun JournalEntry.restoreBrew(change: NextChange? = null) = Last(recipeId, "dose", dose, ratio + if (change?.kind == "ratio") change.delta else 0)
 
 fun JournalEntry.entryGrinder(grinders: List<Grinder>) = grinders.firstOrNull { it.id == grinderId }
 

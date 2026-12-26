@@ -105,6 +105,9 @@ import app.coffeecalc.domain.json
 import app.coffeecalc.domain.Kasuya
 import app.coffeecalc.domain.restoreGrinder
 import app.coffeecalc.domain.restoreBrew
+import app.coffeecalc.domain.nextChange
+import app.coffeecalc.domain.forJournalRepeat
+import app.coffeecalc.domain.entryGrinder
 import app.coffeecalc.domain.Last
 import app.coffeecalc.domain.Mode
 import app.coffeecalc.domain.Status
@@ -140,7 +143,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null) {
+fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null, applyChange: Boolean = false) {
+    val change = journalEntry?.takeIf { applyChange }?.let { nextChange(it, state.journal.toList()) }
     val original = state.recipe(id) ?: return
     val c = LocalSwiss.current
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
@@ -148,11 +152,12 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     var selectedBeanId by rememberSaveable(id) { mutableStateOf(journalEntry?.beanId) }
     val availableBeans = unfinishedBeans(state.beans.toList())
     val selectedBean = availableBeans.firstOrNull { it.id == selectedBeanId }
-    val last = remember(id) { journalEntry?.let { it.restoreBrew() } ?: state.last?.takeIf { restore && it.recipeId == id } }
+    val last = remember(id) { journalEntry?.let { it.restoreBrew(change) } ?: state.last?.takeIf { restore && it.recipeId == id } }
     var balance by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.balance ?: 60) }
     var strength by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.strength ?: 3) }
     var roast by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.roast ?: 93) }
-    val base = kasuya(original, balance, strength, roast)
+    val configured = kasuya(original, balance, strength, roast)
+    val base = journalEntry?.let { configured.forJournalRepeat(it, change) } ?: configured
     val method = state.catalog.method(base.method)
     val l = lang()
     val u = state.units
@@ -385,6 +390,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     }
                 }
             }
+            if (change?.kind == "grind") Text(
+                nextChangeText(journalEntry, change, journalEntry.entryGrinder(state.catalog.grind.grinders), u, l), style = Swiss.body)
             SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
                 note = state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
                     (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: ""))

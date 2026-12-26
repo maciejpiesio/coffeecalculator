@@ -255,4 +255,11 @@
     <string name="beans_imported">Beans: %1$d added, %2$d skipped</string>
     <string name="bean_label">Bean</string>
     <string name="bean_save">Save coffee</string>
+    <string name="journal_taste">Taste (optional)</string>
+    <string name="journal_next_time">Next time</string>
+    <string name="journal_repeat_change">Brew again with this change</string>
+    <string name="journal_changes">Changes since last time</string>
+    <string name="journal_compare">Compare</string>
+    <string name="journal_cancel_compare">Cancel</string>
+    <string name="journal_select_two">Select two entries (%1$d/2)</string>
 </resources>

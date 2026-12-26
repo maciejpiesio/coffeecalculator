@@ -257,4 +257,11 @@
     <string name="beans_imported">Kawy: dodano %1$d, pominięto %2$d</string>
     <string name="bean_label">Kawa</string>
     <string name="bean_save">Zapisz kawę</string>
+    <string name="journal_taste">Smak (opcjonalnie)</string>
+    <string name="journal_next_time">Na następny raz</string>
+    <string name="journal_repeat_change">Powtórz z tą zmianą</string>
+    <string name="journal_changes">Zmiany względem poprzedniego</string>
+    <string name="journal_compare">Porównaj</string>
+    <string name="journal_cancel_compare">Anuluj</string>
+    <string name="journal_select_two">Wybierz dwa wpisy (%1$d/2)</string>
 </resources>
