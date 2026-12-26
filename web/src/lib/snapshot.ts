@@ -5,7 +5,6 @@ import type { Recipe, Text } from './data';
 import { calc, ENGINE, scaleTo, validBrew, type BrewResult, type Mode } from './brew';
 import { normalizeRecipe, validRecipeShape } from './recipes';
 import { repeatGrind, type JournalEntry } from './journal';
-import { repeatTemps } from './insight';
 import schema from '../../../shared/schema/brew-snapshot.schema.json';
 import recipeSchema from '../../../shared/schema/recipe.schema.json';
 
@@ -115,6 +114,16 @@ export function replanSnapshot(s: BrewSnapshot, mode: Mode, value: number, ratio
   const beverage = extract + (recipe.bypass ?? 0) + (recipe.ice ?? 0);
   const next = { ...s, recipe, ratio, cup: beverage, input: { mode, value } };
   return { res: { dose, water, beverage }, ok: validSnapshot(copySnapshot(next)), recipe };
+}
+
+/** Temperatures "Brew again" applies: entry temp (+ a temp change), steps shifted alike; never above 100 or below 0. */
+export function repeatTemps(entry: JournalEntry, recipe: Recipe, change: { kind: string; delta: number } | null): { tempC: number; steps: (number | null)[] } {
+  const attempt = (delta: number) => {
+    const tempC = (entry.tempC ?? recipe.tempC) + delta;
+    const steps = recipe.steps.map(s => s.tempC == null ? null : s.tempC + tempC - recipe.tempC);
+    return [tempC, ...steps].every(t => t == null || (t >= 0 && t <= 100)) ? { tempC, steps } : null;
+  };
+  return (change?.kind === 'temp' ? attempt(change.delta) : null) ?? attempt(0) ?? { tempC: recipe.tempC, steps: recipe.steps.map(s => s.tempC ?? null) };
 }
 
 export type SnapshotChange = { kind: 'grind' | 'temp' | 'ratio'; delta: number };

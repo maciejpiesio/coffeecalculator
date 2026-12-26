@@ -1,5 +1,8 @@
 import { grinders, type Recipe } from './data';
 import { grindStep, sortJournal, type JournalEntry } from './journal';
+import { replanSnapshot } from './snapshot';
+// Moved to snapshot.ts so snapshot.ts never imports insight.ts (no cycle); re-exported for callers.
+export { repeatTemps } from './snapshot';
 
 /** rating: only for reason 'best', the rating of the brew whose grind it goes back to. */
 export type Change = { kind: 'none' | 'keep' | 'grind' | 'temp' | 'ratio'; delta: number; reason: string; rating?: number };
@@ -41,7 +44,12 @@ function ratioValid(entry: JournalEntry, delta: number, recipe: Recipe | null): 
   const p = ratioPolicy(entry.method, entry.ratio, recipe)!;
   const r = entry.ratio + delta;
   if (outside(r, p) > 0 && outside(r, p) >= outside(entry.ratio, p)) return false;
-  return recipe?.maxWater == null || Math.round(entry.dose * r) <= recipe.maxWater;
+  if (recipe?.maxWater == null) return true;
+  // The water the apply path produces: a snapshot re-plans with its captured input mode and retention (Repeat, applyChange).
+  const s = entry.brewSnapshot;
+  const plan = s ? replanSnapshot(s, s.input.mode, s.input.value, s.ratio + delta) : null;
+  if (plan && !plan.ok) return false;
+  return (plan ? plan.recipe.water : Math.round(entry.dose * r)) <= recipe.maxWater;
 }
 const valid = (entry: JournalEntry, c: Change, recipe: Recipe | null) =>
   c.kind === 'temp' ? tempValid(entry, c.delta, recipe) : c.kind === 'grind' ? grindValid(entry, c.delta) : c.kind === 'ratio' ? ratioValid(entry, c.delta, recipe) : true;
@@ -131,16 +139,6 @@ export function suggestionOutcome(entry: JournalEntry, source: JournalEntry, sho
   if (others.some(Boolean)) return { applied: 'mixed', result };
   const exact = shown.kind === 'grind' ? d === shown.delta : Math.abs(d - shown.delta) <= 0.05 + 1e-9;
   return { applied: exact ? 'applied' : 'partial', result };
-}
-
-/** Temperatures "Brew again" applies: entry temp (+ a temp change), steps shifted alike; never above 100 or below 0. */
-export function repeatTemps(entry: JournalEntry, recipe: Recipe, change: Pick<Change, 'kind' | 'delta'> | null): { tempC: number; steps: (number | null)[] } {
-  const attempt = (delta: number) => {
-    const tempC = (entry.tempC ?? recipe.tempC) + delta;
-    const steps = recipe.steps.map(s => s.tempC == null ? null : s.tempC + tempC - recipe.tempC);
-    return [tempC, ...steps].every(t => t == null || (t >= 0 && t <= 100)) ? { tempC, steps } : null;
-  };
-  return (change?.kind === 'temp' ? attempt(change.delta) : null) ?? attempt(0) ?? { tempC: recipe.tempC, steps: recipe.steps.map(s => s.tempC ?? null) };
 }
 
 /** Descriptive "Changes since last time": same recipe and the same bean state (FIX-004). */

@@ -1,5 +1,5 @@
 {
- "$comment": "nextChange(entry, history, recipe): rules in docs/superpowers/specs/2026-12-26-beans-insight.md (1.12.2). history: any entries; only those brewed earlier with the same recipeId and the same non-null beanId count (an entry without beanId has no history). recipe: the current recipe for the limits (step tempC, maxWater, bypass, ice); absent = null. kind none|keep|grind|temp|ratio; delta: grind steps (negative = finer), °C, or ratio units (a number: 0.2, 0.5 or 1 by ratioPolicy). Rule 10 limits run on rules 4-6, then rule 9 best, then rule 8 switchLever, which needs suggestionOutcome applied + unchanged|worsened and a valid switched change. rating is present only for reason best.",
+ "$comment": "nextChange(entry, history, recipe): rules in docs/superpowers/specs/2026-12-26-beans-insight.md (1.12.2). history: any entries; only those brewed earlier with the same recipeId and the same non-null beanId count (an entry without beanId has no history). recipe: the current recipe for the limits (step tempC, maxWater, bypass, ice); absent = null. kind none|keep|grind|temp|ratio; delta: grind steps (negative = finer), °C, or ratio units (a number: 0.2, 0.5 or 1 by ratioPolicy). Rule 10 limits run on rules 4-6 (ratio maxWater: with entry.brewSnapshot the water of replanSnapshot(snapshot, input mode, input value, snapshot ratio + delta), else round(dose x (ratio + delta))), then rule 9 best, then rule 8 switchLever, which needs suggestionOutcome applied + unchanged|worsened and a valid switched change. rating is present only for reason best.",
  "cases": [
   {
    "name": "no taste",
@@ -4856,6 +4856,296 @@
     "kind": "ratio",
     "delta": -0.2,
     "reason": "weak"
+   }
+  },
+  {
+   "name": "ratio: OXO weaker captured in beverage mode over maxWater (snapshot replan 163 g)",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "oxo-hot-concentrate",
+    "recipeName": {
+     "pl": "Gorący koncentrat (instrukcja)",
+     "en": "Hot concentrate (manual)"
+    },
+    "method": "oxo",
+    "dose": 20,
+    "water": 160,
+    "ratio": 8,
+    "cup": 130,
+    "tempC": 94,
+    "grindUm": [
+     400,
+     600
+    ],
+    "timeSec": 170,
+    "taste": [
+     "weak"
+    ],
+    "brewSnapshot": {
+     "version": 1,
+     "engine": 1,
+     "recipe": {
+      "id": "oxo-hot-concentrate",
+      "method": "oxo",
+      "verified": false,
+      "verification": "adapted",
+      "name": {
+       "pl": "Gorący koncentrat (instrukcja)",
+       "en": "Hot concentrate (manual)"
+      },
+      "dose": 20,
+      "water": 160,
+      "maxWater": 160,
+      "tempC": 94,
+      "grindUm": [
+       400,
+       600
+      ],
+      "timeSec": 170,
+      "steps": [
+       {
+        "at": 0,
+        "to": 160,
+        "text": {
+         "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii",
+         "en": "Grind fine, level, tamp and fill to target without exceeding the line"
+        }
+       },
+       {
+        "at": 120,
+        "text": {
+         "pl": "Pompuj 4–5 razy, aż komora będzie pusta",
+         "en": "Pump 4–5 times until empty"
+        }
+       },
+       {
+        "at": 170,
+        "text": {
+         "pl": "Koncentrat gotowy. Opcjonalnie rozcieńcz w kubku",
+         "en": "Concentrate ready. Optionally dilute in cup"
+        }
+       }
+      ],
+      "source": {
+       "author": "OXO",
+       "title": "Rapid Brewer manual",
+       "url": "https://shelf.coffee/en/oxo-rapid-brewer/"
+      }
+     },
+     "ratio": 8,
+     "input": {
+      "mode": "beverage",
+      "value": 130
+     },
+     "method": {
+      "id": "oxo",
+      "absorption": 1.5,
+      "yieldBased": false
+     },
+     "cup": 130,
+     "retention": 1.5
+    }
+   },
+   "history": [],
+   "recipe": {
+    "id": "oxo-hot-concentrate",
+    "method": "oxo",
+    "verified": false,
+    "verification": "adapted",
+    "name": {
+     "pl": "Gorący koncentrat (instrukcja)",
+     "en": "Hot concentrate (manual)"
+    },
+    "dose": 20,
+    "water": 160,
+    "maxWater": 160,
+    "tempC": 94,
+    "grindUm": [
+     400,
+     600
+    ],
+    "timeSec": 170,
+    "steps": [
+     {
+      "at": 0,
+      "to": 160,
+      "text": {
+       "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii",
+       "en": "Grind fine, level, tamp and fill to target without exceeding the line"
+      }
+     },
+     {
+      "at": 120,
+      "text": {
+       "pl": "Pompuj 4–5 razy, aż komora będzie pusta",
+       "en": "Pump 4–5 times until empty"
+      }
+     },
+     {
+      "at": 170,
+      "text": {
+       "pl": "Koncentrat gotowy. Opcjonalnie rozcieńcz w kubku",
+       "en": "Concentrate ready. Optionally dilute in cup"
+      }
+     }
+    ],
+    "source": {
+     "author": "OXO",
+     "title": "Rapid Brewer manual",
+     "url": "https://shelf.coffee/en/oxo-rapid-brewer/"
+    }
+   },
+   "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "atLimit"
+   }
+  },
+  {
+   "name": "ratio: OXO stronger captured in water mode keeps water 160 g (snapshot replan)",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "oxo-hot-concentrate",
+    "recipeName": {
+     "pl": "Gorący koncentrat (instrukcja)",
+     "en": "Hot concentrate (manual)"
+    },
+    "method": "oxo",
+    "dose": 20,
+    "water": 160,
+    "ratio": 8,
+    "cup": 130,
+    "tempC": 94,
+    "grindUm": [
+     400,
+     600
+    ],
+    "timeSec": 170,
+    "taste": [
+     "strong"
+    ],
+    "brewSnapshot": {
+     "version": 1,
+     "engine": 1,
+     "recipe": {
+      "id": "oxo-hot-concentrate",
+      "method": "oxo",
+      "verified": false,
+      "verification": "adapted",
+      "name": {
+       "pl": "Gorący koncentrat (instrukcja)",
+       "en": "Hot concentrate (manual)"
+      },
+      "dose": 20,
+      "water": 160,
+      "maxWater": 160,
+      "tempC": 94,
+      "grindUm": [
+       400,
+       600
+      ],
+      "timeSec": 170,
+      "steps": [
+       {
+        "at": 0,
+        "to": 160,
+        "text": {
+         "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii",
+         "en": "Grind fine, level, tamp and fill to target without exceeding the line"
+        }
+       },
+       {
+        "at": 120,
+        "text": {
+         "pl": "Pompuj 4–5 razy, aż komora będzie pusta",
+         "en": "Pump 4–5 times until empty"
+        }
+       },
+       {
+        "at": 170,
+        "text": {
+         "pl": "Koncentrat gotowy. Opcjonalnie rozcieńcz w kubku",
+         "en": "Concentrate ready. Optionally dilute in cup"
+        }
+       }
+      ],
+      "source": {
+       "author": "OXO",
+       "title": "Rapid Brewer manual",
+       "url": "https://shelf.coffee/en/oxo-rapid-brewer/"
+      }
+     },
+     "ratio": 8,
+     "input": {
+      "mode": "water",
+      "value": 160
+     },
+     "method": {
+      "id": "oxo",
+      "absorption": 1.5,
+      "yieldBased": false
+     },
+     "cup": 130,
+     "retention": 1.5
+    }
+   },
+   "history": [],
+   "recipe": {
+    "id": "oxo-hot-concentrate",
+    "method": "oxo",
+    "verified": false,
+    "verification": "adapted",
+    "name": {
+     "pl": "Gorący koncentrat (instrukcja)",
+     "en": "Hot concentrate (manual)"
+    },
+    "dose": 20,
+    "water": 160,
+    "maxWater": 160,
+    "tempC": 94,
+    "grindUm": [
+     400,
+     600
+    ],
+    "timeSec": 170,
+    "steps": [
+     {
+      "at": 0,
+      "to": 160,
+      "text": {
+       "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii",
+       "en": "Grind fine, level, tamp and fill to target without exceeding the line"
+      }
+     },
+     {
+      "at": 120,
+      "text": {
+       "pl": "Pompuj 4–5 razy, aż komora będzie pusta",
+       "en": "Pump 4–5 times until empty"
+      }
+     },
+     {
+      "at": 170,
+      "text": {
+       "pl": "Koncentrat gotowy. Opcjonalnie rozcieńcz w kubku",
+       "en": "Concentrate ready. Optionally dilute in cup"
+      }
+     }
+    ],
+    "source": {
+     "author": "OXO",
+     "title": "Rapid Brewer manual",
+     "url": "https://shelf.coffee/en/oxo-rapid-brewer/"
+    }
+   },
+   "expected": {
+    "kind": "ratio",
+    "delta": 0.5,
+    "reason": "strong"
    }
   }
  ]
