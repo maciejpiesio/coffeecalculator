@@ -191,13 +191,15 @@ data class RepeatTemps(val tempC: Double, val steps: List<Double?>)
 /** The temperatures "Brew again" applies (repeat-temp.json): the change is dropped, then the entry temp, when a value
  *  would leave 0–100 °C. */
 fun repeatTemps(entry: JournalEntry, recipe: Recipe, change: NextChange? = null): RepeatTemps {
-    fun attempt(delta: Double): RepeatTemps? {
-        val t = (entry.tempC ?: recipe.tempC) + delta
-        val temps = RepeatTemps(t, recipe.steps.map { it.tempC?.plus(t - recipe.tempC) })
-        return temps.takeIf { (listOf(t) + temps.steps.filterNotNull()).all { it in 0.0..100.0 } }
-    }
+    fun attempt(delta: Double) = shiftTemps(recipe, (entry.tempC ?: recipe.tempC) + delta)?.let { r -> RepeatTemps(r.tempC, r.steps.map { it.tempC }) }
     return change?.takeIf { it.kind == "temp" }?.let { attempt(it.delta) } ?: attempt(0.0)
         ?: RepeatTemps(recipe.tempC, recipe.steps.map { it.tempC })
+}
+
+/** [recipe] at overall temperature [t], every explicit step temperature moved by the same amount; null when any leaves 0–100 °C. */
+fun shiftTemps(recipe: Recipe, t: Double): Recipe? {
+    val steps = recipe.steps.map { it.copy(tempC = it.tempC?.plus(t - recipe.tempC)) }
+    return recipe.copy(tempC = t, steps = steps).takeIf { (listOf(t) + steps.mapNotNull { it.tempC }).all { it in 0.0..100.0 } }
 }
 
 fun Recipe.forJournalRepeat(entry: JournalEntry, change: NextChange? = null): Recipe {
@@ -212,7 +214,10 @@ fun JournalEntry.repeatGrindFor(grinders: List<Grinder>, selected: String, chang
     else repeatGrind(grinders.firstOrNull { it.id == selected }, change, l)
 
 /** Unknown free text stays intact; numeric settings move by the grinder's actual step. */
-fun JournalEntry.repeatGrind(grinder: Grinder?, change: NextChange? = null, l: String): String? {
+fun JournalEntry.repeatGrind(grinder: Grinder?, change: NextChange? = null, l: String): String? = shiftGrind(grind, grinder, change, l)
+
+/** [grind] moved by a grind change on [grinder]; unchanged when the grinder is unknown, the text is not a setting, or the step clamps. */
+fun shiftGrind(grind: String?, grinder: Grinder?, change: NextChange?, l: String): String? {
     if (change?.kind != "grind" || change.delta == 0.0 || grinder == null) return grind
     val step = grindStep(grind, grinder) ?: return grind
     val target = (step + Math.round(change.delta).toInt()).coerceIn(0, maxStep(grinder) ?: Int.MAX_VALUE)

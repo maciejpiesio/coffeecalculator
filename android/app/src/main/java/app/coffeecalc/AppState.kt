@@ -178,8 +178,8 @@ class AppState(private val context: Context) {
         return ok
     }
     fun saveJournal(entry: JournalEntry): Boolean {
-        if (!validEntry(entry)) return false
-        return replaceJournal(upsertJournal(journal.toList(), entry))
+        // upsertJournal checks the entry it stores (an update keeps the stored snapshot), and refuses an invalid one.
+        return replaceJournal(runCatching { upsertJournal(journal.toList(), entry) }.getOrElse { return false })
     }
     fun deleteJournal(id: String) = replaceJournal(journal.filterNot { it.id == id })
 

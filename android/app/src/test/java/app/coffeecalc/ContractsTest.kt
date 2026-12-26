@@ -1,6 +1,11 @@
 package app.coffeecalc
 
 import app.coffeecalc.domain.Bean
+import app.coffeecalc.domain.BrewSnapshot
+import app.coffeecalc.domain.SnapBean
+import app.coffeecalc.domain.SnapGrinder
+import app.coffeecalc.domain.SnapInput
+import app.coffeecalc.domain.SnapMethod
 import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.JournalSuggestion
 import app.coffeecalc.domain.Catalog
@@ -68,6 +73,12 @@ class ContractsTest {
         same("JournalEntry", props(schema("journal.schema.json")), fields(JournalEntry.serializer()))
         val suggestion = schema("journal.schema.json").at("properties", "suggestion").getValue("anyOf").jsonArray.first().jsonObject
         same("JournalSuggestion", props(suggestion), fields(JournalSuggestion.serializer()))
+        val snap = schema("brew-snapshot.schema.json")
+        same("BrewSnapshot", props(snap), fields(BrewSnapshot.serializer()))
+        same("SnapInput", props(snap.at("\$defs", "input")), fields(SnapInput.serializer()))
+        same("SnapMethod", props(snap.at("\$defs", "method")), fields(SnapMethod.serializer()))
+        same("SnapGrinder", props(snap.at("\$defs", "grinder")), fields(SnapGrinder.serializer()))
+        same("SnapBean", props(snap.at("\$defs", "bean")), fields(SnapBean.serializer()))
         assertTrue(JournalEntry.serializer().descriptor.isElementOptional(JournalEntry.serializer().descriptor.getElementIndex("grind")))
         same("RecipeFile", props(schema("recipe-file.schema.json")), fields(RecipeFile.serializer()))
         val c = schema("config.schema.json")

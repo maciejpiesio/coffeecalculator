@@ -53,6 +53,8 @@ data class Session(
     val brewGrind: String? = null,
     /** The next-brew suggestion this brew was started with, for the journal entry (revision 5). */
     val brewSuggestion: JournalSuggestion? = null,
+    /** Immutable start configuration captured at Start (FIX-006); null for sessions started before it. */
+    val brewSnapshot: BrewSnapshot? = null,
 ) {
     val end get() = recipe.timeSec * 1000L
     fun activeMs(now: Long) = if (status == Status.RUNNING && anchor != null) active + maxOf(0L, now - anchor) else active
@@ -88,10 +90,12 @@ data class Session(
     /** Restored after process death: moved to [now] silently (state, signaled, maybe done). Later boundaries still signal. */
     fun settle(now: Long): Session = tick(now).first
 
-    fun valid(methods: List<Method>) = v == 1 && id.isNotEmpty() && recipe.valid(methods) && active >= 0 && skip >= 0 && signaled >= 0 &&
+    // A snapshot session may brew a historical method that is no longer in the catalog.
+    fun valid(methods: List<Method>) = v == 1 && id.isNotEmpty() && (if (brewSnapshot != null) recipe.validShape() else recipe.valid(methods)) && active >= 0 && skip >= 0 && signaled >= 0 &&
         (status != Status.RUNNING || anchor != null) &&
         (brewBeanId == null || brewBeanId.isNotEmpty()) && (brewedAt == null || brewedAt >= 0) && (brewRatio == null || brewRatio.isFinite() && brewRatio > 0) &&
-        (brewSuggestion == null || brewSuggestion.kind in listOf("grind", "temp", "ratio") && brewSuggestion.delta.isFinite() && brewSuggestion.from.isNotEmpty() && brewSuggestion.reason.isNotEmpty())
+        (brewSuggestion == null || brewSuggestion.kind in listOf("grind", "temp", "ratio") && brewSuggestion.delta.isFinite() && brewSuggestion.from.isNotEmpty() && brewSuggestion.reason.isNotEmpty()) &&
+        (brewSnapshot == null || brewSnapshot.valid() && brewSnapshot.recipe == recipe)
 
     companion object {
         fun begin(recipe: Recipe, now: Long, id: String) = Session(1, id, recipe, Status.RUNNING, 0, 0, now, 1)

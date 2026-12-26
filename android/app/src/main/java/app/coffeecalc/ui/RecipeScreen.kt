@@ -100,7 +100,10 @@ import app.coffeecalc.R
 import app.coffeecalc.domain.bestFor
 import app.coffeecalc.domain.unfinishedBeans
 import app.coffeecalc.domain.JournalEntry
-import app.coffeecalc.domain.journalSnapshot
+import app.coffeecalc.domain.BrewSnapshot
+import app.coffeecalc.domain.Method
+import app.coffeecalc.domain.SnapBean
+import app.coffeecalc.domain.SnapGrinder
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.Kasuya
 import app.coffeecalc.domain.restoreGrinder
@@ -146,26 +149,49 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null, applyChange: Boolean = false) {
-    val original = state.recipe(id) ?: return
-    val change = journalEntry?.takeIf { applyChange }?.let { nextChange(it, state.journal.toList(), state.recipe(it.recipeId), state.catalog.grind.grinders) }
+fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null, applyChange: Boolean = false, completed: BrewSnapshot? = null) {
+    // Exact Repeat (FIX-006): the stored start configuration of a journal entry or of the session just finished. It opens as it
+    // was captured, without today's recipe, method or Recent; only a deliberate edit plans again (from the captured recipe).
+    val snap = journalEntry?.brewSnapshot ?: completed
+    val original = snap?.recipe ?: state.recipe(id) ?: return
+    val change = journalEntry?.takeIf { applyChange }?.let { nextChange(it, state.journal.toList(), snap?.recipe ?: state.recipe(it.recipeId), state.catalog.grind.grinders) }
     val c = LocalSwiss.current
+    val l = lang()
+    // A ratio change plans again through the edit path below, so an invalid result keeps Start and Save disabled.
+    val ratioChange = snap != null && change?.kind == "ratio"
+    val (start, applied) = remember(snap, change, l) {
+        if (snap == null) null to false else if (ratioChange) snap to true else snap.repeat(change, state.catalog.grind.grinders, l)
+    }
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
-    val repeatGrinder = journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder)
+    val repeatGrinder = if (start != null) start.grinder?.id.orEmpty() else journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder)
     var selectedGrinder by rememberSaveable(id) { mutableStateOf(repeatGrinder ?: state.recipeGrinder) }
-    var selectedBeanId by rememberSaveable(id) { mutableStateOf(journalEntry?.beanId) }
+    var selectedBeanId by rememberSaveable(id) { mutableStateOf(start?.bean?.id ?: journalEntry?.beanId) }
     // Picking a bean applies that bean's best brew, so the repeated entry's grind no longer applies.
     var beanPicked by rememberSaveable(id) { mutableStateOf(false) }
     val availableBeans = unfinishedBeans(state.beans.toList())
     val selectedBean = availableBeans.firstOrNull { it.id == selectedBeanId }
-    val last = remember(id) { journalEntry?.let { it.restoreBrew(change) } ?: state.last?.takeIf { restore && it.recipeId == id } }
+    val last = remember(id) {
+        start?.let { Last(it.recipe.id, it.input.mode, it.input.value, it.ratio + if (ratioChange) change!!.delta else 0.0, it.kasuya) }
+            ?: journalEntry?.restoreBrew(change) ?: state.last?.takeIf { restore && it.recipeId == id }
+    }
+    // Any dial, ratio or bean edit of a snapshot preview: plan again from the captured recipe. Switching the shown field is not an edit.
+    var edited by rememberSaveable(id) { mutableStateOf(ratioChange) }
     var balance by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.balance ?: 60) }
     var strength by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.strength ?: 3) }
     var roast by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.roast ?: 93) }
-    val configured = kasuya(original, balance, strength, roast)
-    val base = journalEntry?.let { configured.forJournalRepeat(it, change) } ?: configured
-    val method = state.catalog.method(base.method)
-    val l = lang()
+    val kasuyaNow = if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null
+    // Kasuya options of a snapshot are kept for the controls; its timeline is regenerated only when they are changed.
+    val kasuyaEdited = start?.kasuya != null && kasuyaNow != start.kasuya
+    val base = when {
+        start != null -> if (kasuyaEdited) kasuya(start.recipe, balance, strength, roast) else start.recipe
+        else -> kasuya(original, balance, strength, roast).let { cfg -> journalEntry?.let { cfg.forJournalRepeat(it, change) } ?: cfg }
+    }
+    val replan = start != null && (edited || kasuyaEdited)
+    // Calculation uses the method semantics stored in the snapshot; the catalog only names the method (it may be gone).
+    val method = start?.let { s ->
+        (state.catalog.brew.methods.firstOrNull { it.id == s.method.id } ?: Method(s.method.id, "", Txt(s.method.id, s.method.id), "", 0.0))
+            .copy(absorption = s.method.absorption, yieldBased = s.method.yieldBased)
+    } ?: state.catalog.method(base.method)
     val u = state.units
     val ctx = LocalContext.current
     val fb = rememberFeedback()
@@ -193,7 +219,11 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     var badText by remember { mutableStateOf(false) }
     // One plan for the preview, Start, Save and Recent; invalid input (or a scaled copy that would not read back) blocks.
     val entry = Entry(inputMode, valueG, mode)
-    val plan = planBrew(base, inputMode, valueG, r, method.absorption, state.catalog.brew.methods)
+    val plan = when {
+        start == null -> planBrew(base, inputMode, valueG, r, method.absorption, state.catalog.brew.methods)
+        replan -> start.replan(base, inputMode, valueG, r)
+        else -> start.plan // stored masses and cup: 15.1 g / 251 g stays 251 g, never round(15.1 × ratio)
+    }
     val res = plan.res
     val valid = !badText && plan.ok
     val overCapacity = valid && exceedsCapacity(base, res.water)
@@ -206,18 +236,34 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val step = if (u == Units.IMPERIAL) 0.01 else if (mode == Mode.DOSE) 0.1 else 1.0
     fun display(g: Double) = fromGrams(g, u).let { v -> val p = if (u == Units.IMPERIAL) 100.0 else if (mode == Mode.DOSE) 10.0 else 1.0; Math.round(v * p) / p }
     val defaultG = when (mode) { Mode.DOSE -> base.dose; Mode.WATER -> base.water; Mode.BEVERAGE -> brewCup(base, Mode.DOSE, base.dose, base.ratio, method.absorption).beverage }
-    val repeatGrind = journalEntry?.repeatGrindFor(state.catalog.grind.grinders, selectedGrinder, change, l, beanPicked)
+    // A snapshot keeps its recorded grinder and coffee, even when they are gone today; picking others is an explicit substitution.
+    val grinderChanged = start != null && selectedGrinder != repeatGrinder
+    val beanChanged = start != null && selectedBeanId != start.bean?.id
+    val repeatGrind = if (start != null) start.grinder?.settingText?.takeIf { !grinderChanged && !beanPicked }
+        else journalEntry?.repeatGrindFor(state.catalog.grind.grinders, selectedGrinder, change, l, beanPicked)
     // Recorded only while the change is still applied: a bean pick (its best brew) or another grinder drops it.
-    val suggestion = journalEntry?.let { e -> change?.takeIf { !beanPicked && selectedGrinder == repeatGrinder }?.recorded(e.id) }
+    val suggestion = journalEntry?.let { e -> change?.takeIf { !beanPicked && selectedGrinder == repeatGrinder && (start == null || applied) }?.recorded(e.id) }
     val session = TimerState.session
     val active = session != null && session.status != Status.DONE
 
+    /** The start configuration of what the screen shows; captured once, at Start or when the journal draft is made. */
+    fun snapshotNow(): BrewSnapshot {
+        val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
+        val grinder = if (start != null && !grinderChanged) start.grinder else SnapGrinder(selectedGrinder.takeIf { it.isNotEmpty() }, g?.name, repeatGrind)
+        val bean = if (start != null && !beanChanged) start.bean else selectedBean?.let { SnapBean(it.id, it.name) }
+        return when {
+            start == null -> BrewSnapshot.capture(base, plan, r, inputMode, valueG, method, kasuyaNow, grinder, bean)
+            replan -> start.withPlan(plan, r, inputMode, valueG).copy(kasuya = kasuyaNow ?: start.kasuya, grinder = grinder, bean = bean)
+            else -> start.copy(grinder = grinder, bean = bean)
+        }
+    }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled, r, selectedGrinder, state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }?.name, selectedBean?.id, selectedBean?.name, repeatGrind, suggestion)) {
+        val s = snapshotNow()
+        if (TimerState.start(s.recipe, s.ratio, s.grinder?.id, s.grinder?.name, s.bean?.id, s.bean?.name, s.grinder?.settingText, suggestion, s)) {
             fb(FeedbackEvent.START) // a session was really created: one start
             state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
-                if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
+                kasuyaNow))
         }
     }
     fun start() {
@@ -287,6 +333,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Column(Modifier.onSizeChanged { headPx = it.height }) {
             Text(base.name.of(l), Modifier.padding(top = 8.dp), style = Swiss.recipe, color = c.ink)
             if (base.source.author.isNotEmpty()) Text(base.source.author, Modifier.padding(top = 4.dp), style = Swiss.body, color = c.secondary)
+            if (journalEntry != null && snap == null) Text(stringResource(R.string.journal_rebuilt), Modifier.padding(top = 4.dp), style = Swiss.caption, color = c.secondary)
             // The base recipe's catalog description, in full; none for own or community recipes.
             state.descriptions.of(original.id, l)?.let { Column(Modifier.onSizeChanged { s -> descPx = s.height }.padding(top = 8.dp)) { Description(it, id) } }
             if (!base.verified) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -321,7 +368,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 DialControl(
                     display(if (valid || mode == inputMode) fieldValue(entry, res) else defaultG), display(defaultG), step, if (u == Units.METRIC) "g" else "oz", stringResource(fieldLabel(mode)), !active,
                     stringResource(R.string.decrease), stringResource(R.string.increase), stringResource(R.string.edit_value),
-                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value } }, onInvalid = { badText = it }, maxDiameter = budget, valuePrefix = if (mode == Mode.BEVERAGE) "≈ " else "",
+                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value; edited = true } }, onInvalid = { badText = it }, maxDiameter = budget, valuePrefix = if (mode == Mode.BEVERAGE) "≈ " else "",
                 )
             }
 
@@ -351,7 +398,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).clickable(enabled = !active) { ratioFocus.requestFocus() }, verticalAlignment = Alignment.CenterVertically) {
                     Text(ratioName, Modifier.weight(1f), style = Swiss.summaryKey, color = c.ink)
                     Text("1:", Modifier.clearAndSetSemantics {}, style = Swiss.summaryValue, color = c.ink)
-                    BasicTextField(ratioText, { ratioText = it; ratioTouched = true }, Modifier.width(IntrinsicSize.Min).widthIn(min = 24.dp).focusRequester(ratioFocus)
+                    BasicTextField(ratioText, { ratioText = it; ratioTouched = true; edited = true }, Modifier.width(IntrinsicSize.Min).widthIn(min = 24.dp).focusRequester(ratioFocus)
                         .semantics { contentDescription = "$ratioName 1:" },
                         enabled = !active, singleLine = true, textStyle = Swiss.summaryValue.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -371,6 +418,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                             selectedBeanId = bean.id
                             beanPicked = true
                             bestFor(state.journal.toList(), id, bean.id)?.let { best ->
+                                edited = true
                                 inputMode = Mode.DOSE; mode = Mode.DOSE; valueG = best.dose
                                 restoredRatio = best.ratio; ratioText = num(ratioShown(original, best.ratio), 1)
                                 ratioTouched = false; badText = false
@@ -386,6 +434,13 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                         best.grind?.takeIf { it.isNotBlank() } ?: "—", best.rating!!,
                         java.text.SimpleDateFormat("dd.MM", LocalConfiguration.current.locales[0]).format(java.util.Date(best.brewedAt))), style = Swiss.caption)
                 }
+            }
+            start?.bean?.takeIf { !beanChanged }?.let { b ->
+                val gone = b.id != null && availableBeans.none { it.id == b.id }
+                SumRow(stringResource(R.string.bean_label), if (gone) stringResource(R.string.snapshot_unavailable, b.name) else b.name)
+            }
+            start?.grinder?.takeIf { !grinderChanged && state.catalog.grind.grinders.none { g -> g.id == it.id } }?.let { gr ->
+                SumRow(stringResource(R.string.grinder), stringResource(R.string.snapshot_unavailable, gr.name ?: "—"), note = gr.settingText)
             }
             val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
             if (state.grinders.size > 1) {
@@ -404,14 +459,15 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 nextChangeText(journalEntry, change, journalEntry.entryGrinder(state.catalog.grind.grinders), u, l), style = Swiss.body)
             SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm" + if (repeatGrind == null) " ≈" else "",
                 note = repeatGrind?.let { target ->
-                    if (change?.kind == "grind" && target != journalEntry?.grind)
-                        if (l == "pl") "Cel: $target · było ${journalEntry?.grind}" else "Target: $target · was ${journalEntry?.grind}"
+                    val was = snap?.grinder?.settingText ?: journalEntry?.grind
+                    if (change?.kind == "grind" && target != was)
+                        if (l == "pl") "Cel: $target · było $was" else "Target: $target · was $was"
                     else target
                 } ?: (state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
                     (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: "")))
 
             if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
-                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis(), grinderId = selectedGrinder, grinderName = g?.name).copy(beanId = selectedBean?.id, bean = selectedBean?.name, grind = repeatGrind, suggestion = suggestion)) }) {
+                onClick = { journalDraft = json.encodeToString(snapshotNow().journal("manual", System.currentTimeMillis(), "journal-${java.util.UUID.randomUUID()}", suggestion = suggestion)) }) {
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->
