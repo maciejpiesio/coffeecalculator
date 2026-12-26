@@ -6,7 +6,7 @@ Found during Phase 0 (2026-12-26, base `1c21a8c`). Each item: what, where, impac
 
 | ID | Defect | Evidence | Task |
 |---|---|---|---|
-| R-01 | Rule 8 `switchLever` turns "grind finer" into temp +2 with no upper bound: 100 °C + sour + unchanged rating → 102 °C. Rule 4 checks the bound, rule 8 does not. | `web/src/lib/insight.ts:14` vs `:32-35` (same in `Insight.kt`) | FIX-001 |
+| R-01 | Rule 8 `switchLever` turns "grind finer" into temp +2 with no upper bound: 100 °C + sour + unchanged rating → 102 °C. Rule 4 checks the bound, rule 8 does not. | `web/src/lib/insight.ts:14` vs `:32-35` ; Kotlin `Insight.kt:26` vs `:44` | FIX-001 |
 | R-02 | Rule 8 counts the previous suggestion as failed without checking it was applied; an unrated entry is "not higher". | `insight.ts:31-36`, spec rule 8 | FIX-002 |
 | R-03 | Ratio delta ±1 for every method, incl. espresso and concentrates. | `insight.ts:19-20` | FIX-003 |
 | R-04 | Bean matching is inconsistent: `nextChange` treats two entries without beanId as the same coffee; `previousEntry` without beanId matches any bean; `bestFor` requires a beanId. | `insight.ts:22`, `:40`, spec bestFor | FIX-004 |
