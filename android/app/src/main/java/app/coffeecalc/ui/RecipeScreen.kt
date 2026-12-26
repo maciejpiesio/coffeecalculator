@@ -106,7 +106,7 @@ import app.coffeecalc.domain.Kasuya
 import app.coffeecalc.domain.restoreGrinder
 import app.coffeecalc.domain.restoreBrew
 import app.coffeecalc.domain.nextChange
-import app.coffeecalc.domain.repeatGrind
+import app.coffeecalc.domain.repeatGrindFor
 import app.coffeecalc.domain.forJournalRepeat
 import app.coffeecalc.domain.entryGrinder
 import app.coffeecalc.domain.Last
@@ -151,6 +151,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
     var selectedGrinder by rememberSaveable(id) { mutableStateOf(journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder) ?: state.recipeGrinder) }
     var selectedBeanId by rememberSaveable(id) { mutableStateOf(journalEntry?.beanId) }
+    // Picking a bean applies that bean's best brew, so the repeated entry's grind no longer applies.
+    var beanPicked by rememberSaveable(id) { mutableStateOf(false) }
     val availableBeans = unfinishedBeans(state.beans.toList())
     val selectedBean = availableBeans.firstOrNull { it.id == selectedBeanId }
     val last = remember(id) { journalEntry?.let { it.restoreBrew(change) } ?: state.last?.takeIf { restore && it.recipeId == id } }
@@ -201,12 +203,13 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val step = if (u == Units.IMPERIAL) 0.01 else if (mode == Mode.DOSE) 0.1 else 1.0
     fun display(g: Double) = fromGrams(g, u).let { v -> val p = if (u == Units.IMPERIAL) 100.0 else if (mode == Mode.DOSE) 10.0 else 1.0; Math.round(v * p) / p }
     val defaultG = when (mode) { Mode.DOSE -> base.dose; Mode.WATER -> base.water; Mode.BEVERAGE -> brewCup(base, Mode.DOSE, base.dose, base.ratio, method.absorption).beverage }
+    val repeatGrind = journalEntry?.repeatGrindFor(state.catalog.grind.grinders, selectedGrinder, change, l, beanPicked)
     val session = TimerState.session
     val active = session != null && session.status != Status.DONE
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled, r, selectedGrinder, state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }?.name, selectedBean?.id, selectedBean?.name)) {
+        if (TimerState.start(scaled, r, selectedGrinder, state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }?.name, selectedBean?.id, selectedBean?.name, repeatGrind)) {
             fb(FeedbackEvent.START) // a session was really created: one start
             state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
                 if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
@@ -361,6 +364,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     availableBeans.forEach { bean ->
                         FilterChip(selected = selectedBeanId == bean.id, enabled = !active, onClick = {
                             selectedBeanId = bean.id
+                            beanPicked = true
                             bestFor(state.journal.toList(), id, bean.id)?.let { best ->
                                 inputMode = Mode.DOSE; mode = Mode.DOSE; valueG = best.dose
                                 restoredRatio = best.ratio; ratioText = num(ratioShown(original, best.ratio), 1)
@@ -379,8 +383,6 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 }
             }
             val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
-            val repeatGrind = journalEntry?.takeIf { it.entryGrinder(state.catalog.grind.grinders)?.id == selectedGrinder }
-                ?.repeatGrind(g, change, l)
             if (state.grinders.size > 1) {
                 val owned = state.catalog.grind.grinders.filter { it.id in state.grinders || it.id == selectedGrinder }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -393,7 +395,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     }
                 }
             }
-            if (change?.kind == "grind") Text(
+            if (change?.kind == "grind" && !beanPicked) Text(
                 nextChangeText(journalEntry, change, journalEntry.entryGrinder(state.catalog.grind.grinders), u, l), style = Swiss.body)
             SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
                 note = repeatGrind?.let { target ->

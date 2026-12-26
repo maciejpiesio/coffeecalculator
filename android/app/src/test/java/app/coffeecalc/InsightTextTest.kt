@@ -64,6 +64,26 @@ class InsightTextTest {
         } finally { Locale.setDefault(old) }
     }
 
+    @Test fun repeatGrindReachesTheTimedSessionJournalAndIsDroppedAfterABeanPick() {
+        fun read(name: String) = File("../../shared/data/$name.json").readText()
+        val catalog = Catalog(read("methods"), read("grinders"), read("water"))
+        val grinders = catalog.grind.grinders
+        val finer = NextChange("grind", -1, "sour")
+        val e = sample.copy(grind = "20 klików", grinderId = "c40", grinderName = "Comandante C40", beanId = "bean-a", bean = "A")
+        val target = e.repeatGrindFor(grinders, "c40", finer, "pl", beanPicked = false)
+        assertEquals("19 klików", target)
+        assertEquals("20 klików", e.repeatGrindFor(grinders, "c40", null, "pl", beanPicked = false))
+        // Another bean's best brew replaces the repeat: bean A's grind never reaches bean B.
+        assertNull(e.repeatGrindFor(grinders, "c40", finer, "pl", beanPicked = true))
+        assertNull(e.repeatGrindFor(grinders, grinders.first { it.id != "c40" }.id, finer, "pl", beanPicked = false))
+        // The timed session carries the same grind into its journal snapshot, also after process death.
+        val recipe = catalog.brew.recipes.first()
+        val session = Session.begin(recipe, 0, "repeat").copy(brewGrinder = "c40", brewGrind = target).finish(1000)
+        val recovered = json.decodeFromString<Session>(json.encodeToString(session))
+        assertEquals(target, recovered.journalSnapshot(200.0, 0).grind)
+        assertNull(Session.begin(recipe, 0, "plain").finish(1000).journalSnapshot(200.0, 0).grind)
+    }
+
     @Test fun repeatGrindUsesLinearAndDialStepsAndPreservesUnknownText() {
         fun read(name: String) = File("../../shared/data/$name.json").readText()
         val grinders = Catalog(read("methods"), read("grinders"), read("water")).grind.grinders
