@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.12.3",
+    "date": "2026-12-27",
+    "items": [
+      { "en": "The next-brew suggestion checks every step temperature in both directions and no longer records a grind change that the grinder could not make.", "pl": "Podpowiedź sprawdza każdą temperaturę kroku w obie strony i nie zapisuje zmiany mielenia, której młynek nie mógł wykonać." },
+      { "en": "Android imports journal entries whose saved brew has extra fields from a newer app.", "pl": "Android importuje wpisy dziennika, których zapis parzenia ma dodatkowe pola z nowszej wersji aplikacji." }
+    ]
+  },
+  {
     "version": "1.12.2",
     "date": "2026-12-27",
     "items": [
