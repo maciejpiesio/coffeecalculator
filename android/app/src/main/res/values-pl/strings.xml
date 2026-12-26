@@ -272,4 +272,6 @@
     <string name="journal_rating_short">Ocena</string>
     <string name="journal_taste_short">Smak</string>
     <string name="grinder_per_step">%1$s µm na krok</string>
+    <string name="time_left">pozostało</string>
+    <string name="in_time">za</string>
 </resources>

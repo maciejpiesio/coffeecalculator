@@ -215,7 +215,9 @@ const dict = {
   noBean: { pl: 'Bez wyboru', en: 'None' },
   bestBean: { pl: 'Najlepsze', en: 'Best' },
   noBeanRating: { pl: 'Brak ocenionego parzenia tej kawy w tym przepisie.', en: 'No rated brew for this bean and recipe yet.' },
-  pour: { pl: 'Nalewanie', en: 'Pour' }
+  pour: { pl: 'Nalewanie', en: 'Pour' },
+  left: { pl: 'pozostało', en: 'left' },
+  inTime: { pl: 'za', en: 'in' }
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;

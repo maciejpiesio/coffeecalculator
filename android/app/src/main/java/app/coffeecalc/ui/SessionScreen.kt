@@ -59,6 +59,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +72,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.sp
 import app.coffeecalc.domain.stepCopy
 import app.coffeecalc.domain.nextNote
+import app.coffeecalc.domain.Change
+import app.coffeecalc.domain.changeText
+import app.coffeecalc.domain.extraText
+import app.coffeecalc.domain.incrementText
+import app.coffeecalc.domain.segmentClock
+import app.coffeecalc.domain.stepChanges
 import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.journalSnapshot
@@ -130,9 +137,9 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?) -> Unit, on
     val legacyStart = rememberSaveable(s.id) { System.currentTimeMillis() - s.activeMs(TimerState.clock()) }
     var ask by remember { mutableStateOf<String?>(null) } // "end" or "finish"
 
-    fun details(x: Step, duration: Boolean = true) = listOfNotNull(
-        x.valve?.let { if (l == "pl") (if (it == "open") "Zawór otwarty" else "Zawór zamknięty") else (if (it == "open") "Valve open" else "Valve closed") },
-        x.tempC?.let { fmtTemp(it, u) },
+    fun details(x: Step, duration: Boolean = true, shown: List<Change> = emptyList()) = listOfNotNull(
+        x.valve?.takeIf { shown.none { it is Change.Valve } }?.let { if (l == "pl") (if (it == "open") "Zawór otwarty" else "Zawór zamknięty") else (if (it == "open") "Valve open" else "Valve closed") },
+        x.tempC?.takeIf { shown.none { it is Change.Temp } }?.let { fmtTemp(it, u) },
         x.durationSec?.takeIf { duration }?.let { if (l == "pl") "nalewaj $it s" else "pour for $it s" },
     ).joinToString(" · ")
 
@@ -180,42 +187,59 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?) -> Unit, on
                 // the step head and the instruction blocks (measured; the bar and buttons are outside this box).
                 var headPx by remember { mutableIntStateOf(0) }
                 var infoPx by remember { mutableIntStateOf(0) }
+                // The dial keeps its size across steps: it is sized for the tallest instruction block seen at this width.
+                var infoMax by remember(maxWidth) { mutableIntStateOf(0) }
                 val density = LocalDensity.current
-                val left = with(density) { maxHeight - headPx.toDp() - infoPx.toDp() - 16.dp }
+                val left = with(density) { maxHeight - headPx.toDp() - maxOf(infoPx, infoMax).toDp() - 16.dp }
                 // Floor: 160, grown with the font scale so the clock never ends up smaller than the text around it (200 % scrolls instead).
                 val floor = minOf(160.dp * density.fontScale, maxWidth)
                 val d = maxOf(floor, if (wide) minOf(maxWidth * 0.42f, Swiss.timerMax, with(density) { maxHeight - headPx.toDp() - 8.dp })
                     else minOf(with(density) { LocalWindowInfo.current.containerSize.width.toDp() } * Swiss.timerFraction, Swiss.timerMax, maxWidth, left))
                 val title = stepTitle(s.recipe.steps, f.current, f.index).of(l)
+                val stepT = if (yieldBased) null else stepTarget(s.recipe.steps, f.current)
+                val target = if (yieldBased) targetText(app.coffeecalc.domain.Target(s.recipe.water, true, null), l, u, true) else stepT?.let { targetText(it, l, u) }
+                // A pour (or an espresso shot) counts up to its target; every other segment counts down the time left.
+                val clock = segmentClock(f.elapsed, f.duration, target != null)
+                // Temperature and valve changes get their own line; the quiet details keep only what did not change.
+                val changes = stepChanges(s.recipe.steps, s.recipe.tempC, f.current)
                 val head = @Composable {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Label("${stringResource(R.string.step)} ${f.index} / ${f.count}" + if (paused) " · ${stringResource(R.string.paused)}" else "",
-                            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (paused) c.accent else c.ink)
+                        val stepLabel = "${stringResource(R.string.step)} ${f.index} / ${f.count}" + if (paused) " · ${stringResource(R.string.paused)}" else ""
+                        // The live region also reads this step's temperature and valve changes.
+                        val spoken = stepLabel + changes.joinToString("") { ". " + changeText(it, l, u) }
+                        Label(stepLabel, Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = spoken }, color = if (paused) c.accent else c.ink)
                         Text("${stringResource(R.string.total)} ${fmtClock(s.activeMs(now))}", style = Swiss.meta, color = c.secondary)
                     }
                     Text(title, style = Swiss.title, color = c.ink)
                 }
-                val dial = @Composable { TimerDial(d, f.progress.toFloat(), fmtClock(f.elapsed), "${stringResource(R.string.of)} ${fmtClock(f.duration)}", paused) }
+                val dial = @Composable { TimerDial(d, f.progress.toFloat(), fmtClock(clock.ms), if (clock.left) stringResource(R.string.time_left) else "${stringResource(R.string.of)} ${fmtClock(f.duration)}", paused) }
                 val info = @Composable {
-                    val stepT = if (yieldBased) null else stepTarget(s.recipe.steps, f.current)
-                    val target = if (yieldBased) targetText(app.coffeecalc.domain.Target(s.recipe.water, true, null), l, u, true) else stepT?.let { targetText(it, l, u) }
                     target?.let { Text(it, style = Swiss.activeTarget, color = c.ink) }
+                    incrementText(stepT?.delta, l, u)?.let { Text(it, style = Swiss.nextTarget, color = c.ink) }
+                    changes.forEach { Text(changeText(it, l, u), style = Swiss.nextTarget.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = c.accent) }
                     // One instruction per current step (recognised templates only), then one quiet line with the increment and details.
                     val copies = f.current.map { x -> x to stepCopy(x, l, title, stepT != null) }
                     copies.forEach { (_, cp) -> cp.text?.let { Text(it, Modifier.padding(top = 4.dp), style = Swiss.instruction, color = c.ink) } }
                     if (f.current.isEmpty()) Text(stringResource(R.string.waiting), Modifier.padding(top = 4.dp), style = Swiss.instruction, color = c.ink)
-                    val meta = (listOfNotNull(stepT?.delta?.let { "+${fmtMass(it, u)}" }) + copies.map { (x, cp) -> details(x, cp.duration) }).filter { it.isNotEmpty() }
+                    val meta = copies.map { (x, cp) -> details(x, cp.duration, changes) }.filter { it.isNotEmpty() }
                     if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = Swiss.meta, color = c.secondary)
                     val terminal = f.nextAt >= s.end
                     val nt = stepTarget(s.recipe.steps, f.next)
                     if (f.next.isNotEmpty()) {
+                        val nextCh = stepChanges(s.recipe.steps, s.recipe.tempC, f.next).map { changeText(it, l, u) }
+                        // The last 5 s before the next step: the next action turns full ink (colour only, nothing moves).
+                        val nextColor = if (!paused && f.duration - f.elapsed <= 5000) c.ink else c.segInactive
                         Rule(Modifier.padding(top = 16.dp, bottom = 12.dp))
-                        Label(stringResource(if (terminal) R.string.at_the_end else R.string.then), Modifier.padding(bottom = 4.dp))
+                        Label("${stringResource(if (terminal) R.string.at_the_end else R.string.then)} · ${stringResource(R.string.in_time)} ${fmtClock(segmentClock(f.elapsed, f.duration, false).ms)}", Modifier.padding(bottom = 4.dp))
                         if (nt != null && !yieldBased) {
-                            Text(targetText(nt, l, u), style = Swiss.nextTarget, color = c.segInactive)
-                            nextNote(f.next, l, true).takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.meta, color = c.secondary) }
-                        } else Text(f.next.joinToString(" ") { it.text.of(l) }, style = Swiss.nextTarget, color = c.segInactive)
+                            Text(targetText(nt, l, u), style = Swiss.nextTarget, color = nextColor)
+                            (nextCh + nextNote(f.next, l, true)).filter { it.isNotEmpty() }.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), style = Swiss.meta, color = c.secondary) }
+                        } else {
+                            Text(f.next.joinToString(" ") { it.text.of(l) }, style = Swiss.nextTarget, color = nextColor)
+                            nextCh.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), style = Swiss.meta, color = c.secondary) }
+                        }
                     }
+                    extraText(s.recipe.ice, s.recipe.bypass, l, u)?.let { Text(it, Modifier.padding(top = 12.dp), style = Swiss.meta, color = c.secondary) }
                 }
                 if (wide) Column {
                     Column(Modifier.onSizeChanged { headPx = it.height }) { head() }
@@ -226,7 +250,7 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?) -> Unit, on
                 } else Column(Modifier.verticalScroll(rememberScrollState())) {
                     Column(Modifier.onSizeChanged { headPx = it.height }) { head() }
                     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) { dial() }
-                    Column(Modifier.onSizeChanged { infoPx = it.height }) { info() }
+                    Column(Modifier.onSizeChanged { infoPx = it.height; if (it.height > infoMax) infoMax = it.height }) { info() }
                 }
             }
         }

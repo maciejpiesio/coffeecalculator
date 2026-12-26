@@ -270,4 +270,6 @@
     <string name="journal_rating_short">Rating</string>
     <string name="journal_taste_short">Taste</string>
     <string name="grinder_per_step">%1$s µm per step</string>
+    <string name="time_left">left</string>
+    <string name="in_time">in</string>
 </resources>

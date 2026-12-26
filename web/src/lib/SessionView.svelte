@@ -6,7 +6,7 @@
   import { tr } from './i18n';
   import { fmtClock, fmtMass, fmtTemp } from './units';
   import { brew, pauseBrew, resumeBrew, nextBrew, finishBrew, endBrew } from './swiss.svelte';
-  import { frame, planMs, activeMs, stepTitle, stepTarget, targetText, stepCopy, nextNote } from './session';
+  import { frame, planMs, activeMs, stepTitle, stepTarget, targetText, stepCopy, nextNote, stepChanges, changeText, incrementText, segmentClock, extraText } from './session';
   import Icon from './Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
   import { journal } from '#lib/swiss.svelte.ts';
@@ -32,37 +32,51 @@
     return t && targetText(t, L, U);
   });
   const stepT = $derived(f.done || yieldBased ? null : stepTarget(s.recipe.steps, f.current));
-  const delta = $derived(stepT?.delta ?? null);
-  const details = (x: Step, duration = true) => [x.valve && (L === 'pl' ? (x.valve === 'open' ? 'Zawór otwarty' : 'Zawór zamknięty') : x.valve === 'open' ? 'Valve open' : 'Valve closed'),
-    x.tempC != null && fmtTemp(x.tempC, U), duration && x.durationSec && (L === 'pl' ? `nalewaj ${x.durationSec} s` : `pour for ${x.durationSec} s`)].filter(Boolean).join(' · ');
-  // One instruction per current step (recognised templates only), then a quiet line with the increment and details.
+  const increment = $derived(incrementText(stepT?.delta ?? null, L, U));
+  // A pour (or an espresso shot) counts up to its target; every other segment counts down the time left.
+  const clock = $derived(f.done ? null : segmentClock(f, !!target));
+  const time = $derived(clock ? fmtClock(clock.ms) : '');
+  // Temperature and valve changes get their own line; the quiet details keep only what did not change.
+  const changes = $derived(f.done ? [] : stepChanges(s.recipe.steps, s.recipe.tempC, f.current));
+  const details = (x: Step, duration = true, shown: { kind: string }[] = []) => [
+    x.valve && !shown.some(c => c.kind === 'valve') && (L === 'pl' ? (x.valve === 'open' ? 'Zawór otwarty' : 'Zawór zamknięty') : x.valve === 'open' ? 'Valve open' : 'Valve closed'),
+    x.tempC != null && !shown.some(c => c.kind === 'temp') && fmtTemp(x.tempC, U), duration && x.durationSec && (L === 'pl' ? `nalewaj ${x.durationSec} s` : `pour for ${x.durationSec} s`)].filter(Boolean).join(' · ');
+  // One instruction per current step (recognised templates only), then a quiet line with the details.
   const lines = $derived(f.done ? [] : f.current.map(x => {
     const c = stepCopy(x, L, title ?? '', !!stepT);
-    return { text: c.text, meta: details(x, c.duration) };
+    return { text: c.text, meta: details(x, c.duration, changes) };
   }));
-  const meta = $derived([delta !== null ? '+' + fmtMass(delta, U) : '', ...lines.map(l => l.meta)].filter(Boolean).join(' · '));
+  const meta = $derived(lines.map(l => l.meta).filter(Boolean).join(' · '));
+  const extra = $derived(extraText(s.recipe, L, U));
   const nextLine = $derived.by(() => {
     if (f.done) return null;
     const terminal = f.nextAt >= end;
+    const label = `${tr(L, terminal ? 'finally' : 'then')} · ${tr(L, 'inTime')} ${fmtClock(segmentClock(f, false).ms)}`;
+    const ch = stepChanges(s.recipe.steps, s.recipe.tempC, f.next).map(c => changeText(c, L, U));
     const t = stepTarget(s.recipe.steps, f.next);
-    if (t && !yieldBased) return { label: tr(L, terminal ? 'finally' : 'then'), text: targetText(t, L, U), sub: nextNote(f.next, L, true) };
-    if (f.next.length) return { label: tr(L, terminal ? 'finally' : 'then'), text: f.next.map(x => x.text[L]).join(' '), sub: '' };
+    if (t && !yieldBased) return { label, text: targetText(t, L, U), sub: [...ch, nextNote(f.next, L, true)].filter(Boolean).join(' · ') };
+    if (f.next.length) return { label, text: f.next.map(x => x.text[L]).join(' '), sub: ch.join(' · ') };
     return null;
   });
+  // The last 5 s before the next step: the next action turns full ink (colour only, nothing moves).
+  const soon = $derived(!f.done && !paused && f.duration - f.elapsed <= 5000);
   // Announce segment changes, pause and the end; never every second.
-  const announce = $derived(f.done ? tr(L, 'brewDone') : `${tr(L, 'step')} ${f.index} / ${f.count}: ${title}${paused ? '. ' + tr(L, 'paused') : ''}`);
+  const announce = $derived(f.done ? tr(L, 'brewDone') : [`${tr(L, 'step')} ${f.index} / ${f.count}: ${title}`, ...changes.map(c => changeText(c, L, U)), paused ? tr(L, 'paused') : ''].filter(Boolean).join('. '));
 
   let width = $state(390), height = $state(800);
   const wide = $derived(width >= 640 && width > height);
   // Portrait: 78 % of the window width, at most 336, the content width and the height left after the header,
   // the step head, the instruction blocks and the buttons (measured). Smaller windows shrink it; below 160 the middle scrolls.
   let barH = $state(56), headH = $state(80), infoH = $state(200), actionsH = $state(80), contentW = $state(350);
+  // The dial keeps its size across steps: it is sized for the tallest instruction block seen at this width.
+  let infoMax = $state({ w: 0, h: 0 });
+  $effect(() => { const h = infoH, w = width; if (infoMax.w !== w || h > infoMax.h) infoMax = { w, h: infoMax.w !== w ? h : Math.max(infoMax.h, h) }; });
   const FIXED = 16 + 16 + 16 + 16; // bottom padding, actions margin, dial margins, body gaps
   // Floor: 160, grown with the text size so the clock never ends up smaller than the text around it (200 % scrolls instead).
   const textScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
   const floor = $derived(Math.min(160 * textScale, wide ? width * 0.42 : Math.min(width * 0.78, contentW)));
   const D = $derived(Math.floor(Math.max(floor, wide ? Math.min(width * 0.42, 336, height - barH - headH - actionsH - FIXED)
-    : Math.min(width * 0.78, 336, contentW, height - barH - headH - infoH - actionsH - FIXED))));
+    : Math.min(width * 0.78, 336, contentW, height - barH - headH - Math.max(infoH, infoMax.h) - actionsH - FIXED))));
   const R = $derived(D / 2 - 4);
   // Clock fits the inner ring: tabular digits ≈ 0.62 em, colons ≈ 0.32 em at 76 px.
   const clockPx = (t: string) => { const em = [...t].reduce((a, ch) => a + (ch === ':' ? 0.32 : 0.62), 0); return Math.min(76, Math.floor(((D - 52) * 0.9) / em)); };
@@ -146,22 +160,25 @@
           <circle class="arc" cx={D / 2} cy={D / 2} r={R - 3} stroke-dasharray="{f.progress * C} {C}" transform="rotate(-90 {D / 2} {D / 2})" />
         </svg>
         <div class="centre" class:paused>
-          <span class="t-clock" style:font-size="{clockPx(fmtClock(f.elapsed))}px" style:line-height="1.1">{fmtClock(f.elapsed)}</span>
+          <span class="t-clock" style:font-size="{clockPx(time)}px" style:line-height="1.1">{time}</span>
           <!-- The segment length scales with the clock (24 at 76), so large text never leaves the ring. -->
-          <span class="of" style:font-size="{Math.round((clockPx(fmtClock(f.elapsed)) * 24) / 76)}px">{tr(L, 'of')} {fmtClock(f.duration)}</span>
+          <span class="of" style:font-size="{Math.round((clockPx(time) * 24) / 76)}px">{clock!.left ? tr(L, 'left') : `${tr(L, 'of')} ${fmtClock(f.duration)}`}</span>
         </div>
       </div>
       <div class="info" bind:offsetHeight={infoH}>
         {#if target}<p class="t-active-target">{target}</p>{/if}
+        {#if increment}<p class="t-next-target inc">{increment}</p>{/if}
+        {#each changes as c}<p class="t-next-target accent change">{changeText(c, L, U)}</p>{/each}
         {#each lines as l}{#if l.text}<p class="t-instruction instr">{l.text}</p>{/if}{/each}
         {#if !f.current.length}<p class="t-instruction instr">{tr(L, 'waiting')}</p>{/if}
         {#if meta}<p class="t-meta muted">{meta}</p>{/if}
         {#if nextLine}
           <div class="hr"></div>
           <p class="t-label next-label">{nextLine.label}</p>
-          <p class="t-next-target next">{nextLine.text}</p>
+          <p class="t-next-target next" class:soon>{nextLine.text}</p>
           {#if nextLine.sub}<p class="t-meta muted">{nextLine.sub}</p>{/if}
         {/if}
+        {#if extra}<p class="t-meta muted extra">{extra}</p>{/if}
       </div>
     </div>
     <div class="actions" class:wide bind:offsetHeight={actionsH}>
@@ -203,6 +220,10 @@
   .info .hr { border-top: 2px solid var(--line); margin: 16px 0 12px; }
   .next-label { margin-bottom: 4px; }
   .next { color: var(--soft, var(--muted)); }
+  .next.soon { color: var(--fg); }
+  .inc { color: var(--fg); }
+  .change { font-weight: 700; }
+  .extra { margin-top: 12px; }
   .hr { border-top: 2px solid var(--line); margin: 12px 0 4px; }
   .actions { display: flex; gap: 16px; align-items: center; width: 100%; max-width: var(--max); margin: 16px auto 0; position: sticky; bottom: 0; background: var(--bg); padding-top: 8px; }
   .actions .outline, .actions .primary { flex: 1; min-height: var(--primary-h); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.25rem; }
