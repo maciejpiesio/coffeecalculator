@@ -11,5 +11,6 @@ import app.coffeecalc.R
 /** play flavor: Google Play installs and updates the watch app. */
 @Composable
 fun WatchInstall(watchCode: Long?, own: Long) {
-    if (watchCode == null || watchCode < own) Text(stringResource(R.string.watch_play), Modifier.padding(top = 8.dp), style = Swiss.caption, color = LocalSwiss.current.secondary)
+    // The play watch bundle's versionCode is dialVersionCode + 1000000 (android/wear/build.gradle.kts).
+    if (watchCode == null || watchCode % 1_000_000 < own) Text(stringResource(R.string.watch_play), Modifier.padding(top = 8.dp), style = Swiss.caption, color = LocalSwiss.current.secondary)
 }

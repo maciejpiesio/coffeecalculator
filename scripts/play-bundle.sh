@@ -23,9 +23,16 @@ for f in "$out/dial-$version.aab" "$out/dial-wear-$version.aab"; do
   "$JAVA_HOME/bin/jarsigner" -verify "$f" | grep -q "jar verified" || { echo "not signed: $f"; exit 1; }
 done
 
-echo "3/3 check: no sideload permission in the Play bundles"
+echo "3/3 check: no sideload permission, distinct versionCodes"
 bt=$(ls -d /opt/homebrew/share/android-commandlinetools/build-tools/* | sort -V | tail -1)
 for f in "$out/dial-$version.aab" "$out/dial-wear-$version.aab"; do
   ! unzip -p "$f" base/manifest/AndroidManifest.xml | grep -aq REQUEST_INSTALL_PACKAGES || { echo "REQUEST_INSTALL_PACKAGES in $f"; exit 1; }
 done
+# Play refuses two bundles of one package with the same versionCode: phone dialVersionCode, watch + 1000000.
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+vc() { rm -f "$tmp/m.zip" "$tmp/AndroidManifest.xml"; unzip -p "$1" base/manifest/AndroidManifest.xml > "$tmp/AndroidManifest.xml"
+  (cd "$tmp" && zip -q m.zip AndroidManifest.xml); "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$tmp/m.zip" | sed -nE 's/.*versionCode\(0x[0-9a-f]+\)=([0-9]+).*/\1/p'; }
+phone=$(vc "$out/dial-$version.aab"); watch=$(vc "$out/dial-wear-$version.aab")
+[ -n "$phone" ] && [ "$watch" = "$((phone + 1000000))" ] || { echo "versionCodes wrong: phone '$phone', watch '$watch'"; exit 1; }
+echo "versionCode: phone $phone, watch $watch"
 ls -lh "$out"

@@ -40,7 +40,7 @@ Description: "Coffee brew timer. While a brew runs, the service keeps a Live Upd
 Video: Play asks for a short screen recording of the feature. Use `docs/play/media/fgs-demo.mp4` (Start brewing → notification with progress → pause stops the service).
 
 ## Wear OS
-Advanced settings → Form factors → add Wear OS, upload `dial-wear-<version>.aab` on the same tracks. Wear OS needs its own screenshots (at least 1, 384×384 or larger, square, no device frame).
+Advanced settings → Form factors → add Wear OS, upload `dial-wear-<version>.aab` on the same tracks. The two bundles share the package `app.dial.coffee`, so Play needs a distinct versionCode for each: the phone bundle uses `dialVersionCode`, the watch bundle `dialVersionCode + 1000000` (play flavor in `android/wear/build.gradle.kts`; `play-bundle.sh` prints both). The github flavor keeps `dialVersionCode` for both, because the phone's watch auto-update compares the codes. Wear OS needs its own screenshots (at least 1, 384×384 or larger, square, no device frame).
 
 ## Notifications permission (POST_PROMOTED_NOTIFICATIONS)
 No declaration form; Live Updates are a normal permission on Android 16.
