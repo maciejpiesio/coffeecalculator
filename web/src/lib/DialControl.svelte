@@ -97,7 +97,7 @@
         <span class="unit">{unit}</span>
       </label>
     {:else}
-      <button class="value" {disabled} onclick={openEdit} aria-label="{edit}: {label} {prefix} {fmt(value, decimals)} {unit}">
+      <button class="value" {disabled} onclick={openEdit} aria-label="{edit}: {label} {prefix}{fmt(value, decimals)} {unit}">
         <span class="t-dial">{prefix}{fmt(value, decimals)}</span><span class="unit">{unit}</span>
       </button>
     {/if}
@@ -108,7 +108,7 @@
     </div>
     <!-- Native slider semantics: value, min/max and unit for screen readers and arrow keys. -->
     <input class="sr-only" type="range" min={range[0]} max={range[1]} {step} {value} {disabled} aria-label={label}
-      aria-valuetext="{prefix} {fmt(value, decimals)} {unit}" oninput={(e) => emit(Number(e.currentTarget.value))} />
+      aria-valuetext="{prefix}{fmt(value, decimals)} {unit}" oninput={(e) => emit(Number(e.currentTarget.value))} />
   </div>
 </div>
 

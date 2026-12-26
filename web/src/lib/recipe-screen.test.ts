@@ -13,7 +13,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => ({ resolve: (p: string) => p }));
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', units: 'metric', grinders: ['c40'], grinder: 'c40', journal: false }, mine: { list: [] }, storageStatus: {} }));
 vi.mock('#lib/community.svelte.ts', () => ({ community: { list: [] } }));
-vi.mock('#lib/swiss.svelte.ts', () => ({ swiss: { last: null }, brew: { s: null }, isFavorite: () => false, toggleFavorite: vi.fn(), startBrew: vi.fn() }));
+vi.mock('#lib/swiss.svelte.ts', () => ({ swiss: { last: null }, brew: { s: null }, isFavorite: () => false, toggleFavorite: vi.fn(), startBrew: vi.fn(), journal: { list: [] } }));
 vi.mock('#lib/sensory.ts', () => ({ feedback: vi.fn() }));
 
 beforeEach(() => {
