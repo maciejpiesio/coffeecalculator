@@ -160,12 +160,14 @@ h1 .red { color: var(--accent); }
   .chapter { padding: 96px 0; }
   .chapter .wrap { grid-template-columns: 6fr 6fr; gap: 64px; align-items: start; }
   .chapter.flip .figure { order: -1; }
+  .chapter.solo .aside { padding-top: 64px; }
   .chapter .figure { min-height: 720px; }
 }
 /* Sticky figure only where it fits. */
 @media (min-width: 960px) and (min-height: 760px) {
   .chapter .figure { position: sticky; top: calc(var(--bar) + 24px); }
   .chapter .text { padding-bottom: 20vh; }
+  .chapter.solo .text { padding-bottom: 0; }
 }
 
 /* Principles */
@@ -177,12 +179,16 @@ h1 .red { color: var(--accent); }
 .grid6 p { margin-top: 8px; font-size: 1rem; line-height: 1.55; color: var(--muted); }
 @media (min-width: 640px) { .grid6 { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1000px) { .grid6 { grid-template-columns: repeat(3, 1fr); } }
+.messages { padding-bottom: 24px; }
+.grid6 h3 a { color: inherit; text-decoration: none; }
+.grid6 h3 a:hover, .grid6 h3 a:focus-visible { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+.grid6 p a { color: inherit; text-underline-offset: 3px; }
 
 /* Get it */
 .get { padding: 72px 0 96px; }
 .get .intro { font-size: 1.125rem; line-height: 1.6; margin-top: 24px; max-width: 36em; color: var(--muted); }
 .paths { display: grid; gap: 48px var(--gap); margin-top: 48px; }
-@media (min-width: 1000px) { .paths { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 760px) { .paths { grid-template-columns: repeat(2, 1fr); } }
 .path { border-top: 2px solid var(--fg); padding-top: 16px; display: flex; flex-direction: column; }
 .path.best { border-top-color: var(--accent); }
 .path .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }

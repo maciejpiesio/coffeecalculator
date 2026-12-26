@@ -6,16 +6,16 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 const text = {
   pl: {
-    title: 'Dial: kawa, odmierzona. Proporcje, woda DIY, kliknięcia młynka',
-    description: 'Dial to darmowy kalkulator kawy open source na Androida i do przeglądarki: proporcje ze znanych przepisów, timer kroków, woda z soli i ustawienia młynka w kliknięciach. Bez konta, bez reklam, działa offline.',
+    title: 'Dial: kawa, odmierzona. Parzenie krok po kroku, dziennik, kliknięcia młynka, woda DIY',
+    description: 'Dial to darmowa aplikacja open source do parzenia kawy na Androida, Wear OS i do przeglądarki: przepisy przeliczone na Twoją dawkę, timer kroków, dziennik, który podpowiada jedną zmianę na następną filiżankę, nastawy Twojego młynka i woda z soli. Bez konta, reklam i śledzenia.',
     theme: { system: 'Auto', light: 'Jasny', dark: 'Ciemny' },
     themeName: { system: 'Motyw: systemowy', light: 'Motyw: jasny', dark: 'Motyw: ciemny' },
     themeNext: { system: 'Zmień na jasny', light: 'Zmień na ciemny', dark: 'Zmień na systemowy' },
     numbers: 'Dial w liczbach', links: 'Linki',
   },
   en: {
-    title: 'Dial: coffee, measured. Brew ratios, DIY water, grind clicks',
-    description: 'Dial is a free, open-source coffee calculator for Android and the web: brew ratios from well-known recipes, a step timer, DIY brewing water and grind settings in clicks. No account, no ads, works offline.',
+    title: 'Dial: coffee, measured. Guided brewing, brew journal, grind clicks, DIY water',
+    description: 'Dial is a free, open-source coffee brewing app for Android, Wear OS and the web: recipes scaled to your dose, a step-by-step brew timer, a journal that suggests one change for the next cup, grind settings for your grinder and DIY brewing water. No account, no ads, no tracking.',
     theme: { system: 'Auto', light: 'Light', dark: 'Dark' },
     themeName: { system: 'Theme: system', light: 'Theme: light', dark: 'Theme: dark' },
     themeNext: { system: 'Switch to light', light: 'Switch to dark', dark: 'Switch to system' },
