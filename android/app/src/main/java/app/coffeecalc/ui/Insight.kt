@@ -30,8 +30,6 @@ internal fun nextChangeText(e: JournalEntry, change: NextChange, grinder: Grinde
         return "$sign$value${if (units == Units.IMPERIAL) "°F" else "°C"}"
     }
     val text = when {
-        change.reason == "bitterFastCool" -> if (pl) "Gorzka i za szybko, temperatury nie da się obniżyć: zmiel grubiej"
-            else "Bitter and fast, the temperature cannot go lower: grind coarser"
         change.reason == "grindLimit" -> if (pl) "Młynek jest na skraju zakresu: zmień temperaturę o ${tempDelta(true)}"
             else "The grinder is at the end of its range: change the temperature by ${tempDelta(true)}"
         change.reason == "atLimit" -> if (pl) "Ta zmiana wyszłaby poza bezpieczny zakres; zostaw ustawienia albo zmień je ręcznie"
@@ -52,8 +50,11 @@ internal fun nextChangeText(e: JournalEntry, change: NextChange, grinder: Grinde
                 "on the dial" -> "step on the dial"
                 else -> if (pl) "krok" else "step"
             }
-            if (pl) "Zmiel o 1 $unit ${if (change.delta < 0) "drobniej" else "grubiej"} niż $setting"
-            else "Grind 1 $unit ${if (change.delta < 0) "finer" else "coarser"} than $setting"
+            val action = if (pl) "Zmiel o 1 $unit ${if (change.delta < 0) "drobniej" else "grubiej"} niż $setting"
+                else "Grind 1 $unit ${if (change.delta < 0) "finer" else "coarser"} than $setting"
+            if (change.reason != "bitterFastCool") action
+            else (if (pl) "Gorzka i za szybko, temperatury nie da się obniżyć: " else "Bitter and fast, the temperature cannot go lower: ") +
+                action.replaceFirstChar { it.lowercase() }
         }
         change.kind == "temp" -> {
             val unit = if (units == Units.IMPERIAL) "°F" else "°C"
