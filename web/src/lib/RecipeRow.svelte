@@ -3,6 +3,7 @@
   import type { Recipe } from './data';
   import { methodById, description, grinders } from './data';
   import { pickGrinder } from './gear';
+  import { grindLabel } from './brew';
   import { listParts, type ListPart } from './listline';
   import { fmtMass } from './units';
   import { settings } from './settings.svelte';
@@ -14,7 +15,7 @@
   const desc = $derived(summary ? description(r.id, settings.lang) : null);
   const method = $derived(methodById(r.method));
   const grinder = $derived(grinders.find(g => g.id === pickGrinder(settings.grinders, settings.grinderDefault, settings.grinder)));
-  const parts = $derived(listParts(r, settings.listFields, method?.absorption ?? 2, !!method?.yieldBased, grinder?.umPerStep ?? null));
+  const parts = $derived(listParts(r, settings.listFields, method?.absorption ?? 2, !!method?.yieldBased, grinder ?? null));
   const label = (p: ListPart) => tr(L, p.field === 'dose' ? 'coffee' : p.field === 'water' ? (method?.yieldBased ? 'yieldShort' : 'water') : 'beverage');
   function show(p: ListPart) {
     const U = settings.units;
@@ -23,7 +24,7 @@
       case 'beverage': return (p.labeled ? label(p) + ' ' : '') + '≈ ' + fmtMass(p.value, U);
       case 'ratio': return '1:' + fmt(p.value, 1);
       case 'time': return fmtTime(p.value);
-      case 'grind': return `${p.value === p.to ? p.value : `${p.value}–${p.to}`} ${grinder?.unit[L] ?? ''}`.trim();
+      case 'grind': return `${p.value === p.to ? grindLabel(p.value, grinder!) : `${grindLabel(p.value, grinder!)}–${grindLabel(p.to!, grinder!)}`} ${grinder?.unit[L] ?? ''}`.trim();
     }
   }
   const L = $derived(settings.lang);

@@ -15,6 +15,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import app.coffeecalc.domain.Catalog
+import app.coffeecalc.domain.ImportedData
+import app.coffeecalc.domain.ImportStore
+import app.coffeecalc.domain.Bean
+import app.coffeecalc.domain.BeanRecord
+import app.coffeecalc.domain.BeanStore
+import app.coffeecalc.domain.validBean
 import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.JournalStore
 import app.coffeecalc.domain.sortJournal
@@ -133,6 +139,20 @@ class AppState(private val context: Context) {
         if (!blocked && runCatching { prefs.edit().putBoolean("whatsnew", v).commit() }.getOrDefault(false)) whatsNewEnabled = v else storageError = true
     }
     fun markWhatsNewSeen() { if (saveSetting("whatsnew.seen", version)) seenVersion = version }
+    private val journalStore = JournalStore(java.io.File(context.filesDir, "journal.json"))
+    private val beanStore = BeanStore(java.io.File(context.filesDir, "beans.json"))
+    private val importStore = ImportStore(java.io.File(context.filesDir, "import.json"))
+    private fun applyImport(data: ImportedData) {
+        require(data.recipes.all { it.valid(catalog.brew.methods) })
+        require(data.journal.all(::validEntry))
+        journalStore.write(data.journal)
+        beanStore.write(data.beans)
+        check(prefs.edit().putString("mine", json.encodeToString(data.recipes)).commit())
+    }
+    init {
+        try { importStore.recover(::applyImport) }
+        catch (_: Exception) { storageError = true; blocked = true }
+    }
     val mine = mutableStateListOf<Recipe>().apply {
         setting("mine", null as String?) { prefs.getString("mine", null) }?.let { raw ->
             try {
@@ -144,8 +164,7 @@ class AppState(private val context: Context) {
         }
     }
 
-    private val journalStore = JournalStore(java.io.File(context.filesDir, "journal.json"))
-    private var journalBlocked = false
+    private var journalBlocked = importStore.pending
     val journal = mutableStateListOf<JournalEntry>().apply {
         try {
             val (entries, damaged) = journalStore.load()
@@ -164,21 +183,48 @@ class AppState(private val context: Context) {
     }
     fun deleteJournal(id: String) = replaceJournal(journal.filterNot { it.id == id })
 
-    /** Roll back the journal if the recipe preferences cannot commit; publish state only after both writes. */
-    fun importData(recipes: List<Recipe>, entries: List<JournalEntry>): Boolean {
-        if (entries == journal.toList()) return replaceMine(recipes)
-        if (recipes == mine.toList()) return replaceJournal(entries)
-        if (blocked || journalBlocked) { storageError = true; return false }
-        val before = journal.toList()
-        if (!runCatching { journalStore.write(entries) }.isSuccess) { storageError = true; return false }
-        val ok = runCatching { prefs.edit().putString("mine", json.encodeToString(recipes)).commit() }.getOrDefault(false)
+    private var beansBlocked = importStore.pending
+    private var beanRecords = try {
+        val (records, damaged) = beanStore.load()
+        if (damaged) storageError = true
+        records
+    } catch (_: Exception) { storageError = true; beansBlocked = true; emptyList() }
+    val beans = mutableStateListOf<Bean>().apply { addAll(beanRecords.mapNotNull { it.bean }) }
+    val deletedBeanIds get() = beanRecords.filter { it.bean == null }.map { it.id }.toSet()
+    private fun publishBeans(records: List<BeanRecord>) {
+        beanRecords = records
+        beans.clear(); beans.addAll(records.mapNotNull { it.bean })
+    }
+    fun saveBean(bean: Bean): Boolean {
+        if (!validBean(bean)) return false
+        return writeBean(bean.id, bean)
+    }
+    fun deleteBean(id: String) = writeBean(id, null)
+    private fun writeBean(id: String, bean: Bean?): Boolean {
+        val previous = beanRecords.firstOrNull { it.id == id }
+        val records = beanRecords.filterNot { it.id == id } + BeanRecord(id, (previous?.revision ?: 0) + 1, bean)
+        val ok = !beansBlocked && runCatching { beanStore.write(records) }.isSuccess
+        if (ok) publishBeans(records) else storageError = true
+        return ok
+    }
+
+    /** Publish only after every write succeeds; restore the previous files when a later write fails. */
+    fun importData(recipes: List<Recipe>, entries: List<JournalEntry>, importedBeans: List<Bean> = beans.toList()): Boolean {
+        if (blocked || journalBlocked || beansBlocked) { storageError = true; return false }
+        val beforeJournal = journal.toList()
+        val beforeBeans = beanRecords
+        val records = beanRecords + importedBeans.filter { bean -> beanRecords.none { it.id == bean.id } }.map { BeanRecord(it.id, 1, it) }
+        val ok = runCatching {
+            importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans), ImportedData(recipes, entries, records), ::applyImport)
+        }.isSuccess
         if (!ok) {
-            if (runCatching { journalStore.write(before) }.isFailure) journalBlocked = true
+            if (importStore.pending) { blocked = true; journalBlocked = true; beansBlocked = true }
             storageError = true
             return false
         }
         mine.clear(); mine.addAll(recipes)
         journal.clear(); journal.addAll(sortJournal(entries))
+        publishBeans(records)
         return true
     }
 

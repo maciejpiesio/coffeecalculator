@@ -79,10 +79,10 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 - Optional recipe fields: `verification` (`primary | secondary | adapted | generic | unverified`, shown as a badge), `bypass`, `targetYield`, and `minDose`/`maxDose`/`maxWater`. The last three only warn, never block. Above `maxWater` (`exceedsCapacity`) the warning says the coffee may overflow the standard server (OXO: 160 ml); the user may put a bigger vessel under it or top up mid-brew, so start and save stay enabled. Steps may carry `tempC`, `valve` (`open | closed`) and `durationSec`.
 - `kasuya()` makes 4:6 interactive. The first 40% is split by taste (sweet, balanced or bright first pour). The last 60% is split into 2, 3 or 4 pours by strength. Temperature follows the roast: 93, 88 or 83 °C.
 - Grind: recipes store `grindUm: [min, max]`. Grinder setting is `round(µm / umPerStep)`.
-  - The model is linear and only valid for hand grinders. Stepped electric grinders (Ode, Encore, Niche, DF64) need a table model before they can be added.
+  - Hand grinders use the linear model. Electric grinders with a numbered dial use the dial model (`firstUm`, `numbers`, `subLabels`): step = round((µm − firstUm) / umPerStep) clamped to the dial, label = number + sub-label (Ode Gen 2 "4.2", Opus "6.5"). `grindSetting` gives the step and `grindLabel` the text on both sides; vectors `shared/test-vectors/grinder-dial.json`. Grinders with uneven steps (Encore, Niche, DF64) still need a table model.
   - The default grinder is the Comandante C40 at 30 µm/click.
   - Several grinders: the user picks the ones they own (web `settings.grinders`, Android pref `grinders`; Settings → Grinders and the Android onboarding grinder page) and a grinder for recipes (`settings.grinderDefault` / pref `grinder.default`, null or empty = last used). `grinder` keeps the last grinder chosen; the recipe screen has a dropdown of the owned grinders when there is more than one. `ownedGrinders` and `pickGrinder` (`gear.ts` / `Gear.kt`, vectors `shared/test-vectors/grinders-owned.json`) pick the grinder that recipes, lists and the journal show.
-  - `grinders.json` holds 17 hand grinders. Each has a `source` URL, which the apps ignore.
+  - `grinders.json` holds 17 hand grinders and 2 Fellow dial grinders (Ode Gen 2, Opus; `verified: false`, ranges from Honest Coffee Guide). Each has a `source` URL, which the apps ignore.
     - The 1Zpresso values come from the manufacturer's table (https://1zpresso.coffee/grind-setting/) and are `verified: true`.
     - Comandante, KINGrinder K6 and Timemore S3 come from retailers or reviews and are `verified: false`.
   - Timemore C2/C3 are left out: sources give 83 µm/click, which does not fit typical pour-over click counts.
@@ -105,14 +105,18 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 - A journal entry (`shared/schema/journal.schema.json`, vectors `shared/test-vectors/journal.json`) is a snapshot of one brew: recipe id and name, method, dose, water, cup, exact ratio, grind range, temperature, time. Only `bean`, `grind` (free text; suggestion buttons from `grindSuggestions`, vectors `shared/test-vectors/journal-grind.json`, for the recipe's grinder), `rating` (1–5 or none) and `note` change afterwards; editing or deleting the recipe never changes an entry.
 - At the end of a brew session (journal module on) the form is already open: Save and finish writes the entry and ends the session, Skip ends it without an entry.
 - It is saved from the end of a brew session (origin `session`, id `journal-<session id>`, so saving twice updates one entry; brewedAt = session start) or from the recipe screen (origin `manual`, the current valid `planBrew`). The list is its own Journal tab (web `/journal`), newest first.
-- Storage: web IndexedDB `dial` store `journal` (DB version 2, records with revision and tombstone); Android `filesDir/journal.json` (temp file + rename). The export file carries an optional `journal` array (recipe-file schema revision 2, document version 1); import keeps the existing entry on an id clash and skips invalid entries.
+- Storage: web IndexedDB `dial` store `journal` (DB version 3, records with revision and tombstone); Android `filesDir/journal.json` (temp file + rename). The export file carries optional `journal` and `beans` arrays (recipe-file schema revision 3, document version 1); import keeps the existing entry on an id clash and skips invalid entries.
+- Entry revision 3/4 fields: `grinderId`/`grinderName` (the grinder chosen for that brew; the detail never derives a setting from the current grinder, unknown shows "Młynek nieznany"), `actualSec` (session running time, pauses excluded; `timeSec` is only the plan), `beanId`, `taste` (sour, bitter, weak, strong, astringent, flat, balanced). Espresso (`yieldBased`) entries show one yield. "Powtórz / Brew again" restores dose, ratio and grinder from the entry.
+- Insight (spec `docs/superpowers/specs/2026-12-26-beans-insight.md`, web `insight.ts`, Android domain): `nextChange` proposes one change (grind ±1 step, temp ±2 °C, ratio ±1) from taste + measured vs planned time (±15 s) and switches the lever when the same change for the same bean did not raise the rating (vectors `next-change.json`); `previousEntry` and `diffEntries` drive "Changes since last time" and the manual Compare mode (vectors `journal-compare.json`).
+- Beans are optional (`bean.schema.json`; web IndexedDB store `beans`, Android `filesDir/beans.json`): a Beans section in the Journal tab, quick choices in the journal form, and a Bean row on the recipe screen only when an unfinished bean exists, which applies `bestFor` (highest-rated entry for that recipe and bean, ties to the newest). With no beans the app looks as before.
+- Favourites (web) live in IndexedDB `kv` key `favorites` (transaction per tap, BroadcastChannel refresh; migrated once from `cc.swiss.v1`); the last started configuration is `cc.swiss.last.v1`.
 
 ## Data content policy (important)
 
 - Every recipe carries `source {author, title, url}` and `verified: boolean`.
 - Set `verified: true` **only** if the numbers come from a source that was actually read: a fetched page, a transcript, or user confirmation. Otherwise use `false`. The UI then shows a "do sprawdzenia / unverified" badge.
 - Never invent a precise URL. If the exact video or article is unknown, use a YouTube search URL (`https://www.youtube.com/results?search_query=...`) or leave `url` empty.
-- Generic starting-point recipes use author `"Ogólny / generic"`.
+- Generic starting-point recipes use author `"Dial · Ogólny / generic"`, verification `generic` (badge "Punkt startowy Dial"). Every non-generic recipe needs a `source.url` (data-integrity test). Dial variants of a sourced recipe keep their numbers, carry " · wariant Dial / Dial variant" in the name and say what differs in the description.
 - The Barista Hustle articles are paywalled (HTTP 402). Values in `water.json` come from public secondary sources:
   - SCA 68/40 and BH #4 80/40 come from jayarr.coffee.
   - Melbourne 23.7/11.5 comes from a BH redux snippet. It is unverified because the redux concentrates may differ from 1000 ppm.
@@ -172,7 +176,7 @@ Other conventions:
 - Theme: System / Light / Dark (`dial.site.theme`, `data-theme` on `<html>`). The colour tokens are copied from `web/src/app.css` (Swiss palette only); keep them in sync by hand.
 - Screenshots: `node scripts/landing-shots.mjs` captures them from the live web app into `landing/assets/shots/<screen>-<lang>-<theme>.webp` (needs Chrome and `cwebp`). `main.js` loads only the variant shown. Recapture after a visible UI change.
 - `node scripts/landing-check.mjs` checks the pl/en pairs, ids, anchors, assets and alt texts; `deploy.sh` runs it.
-- The numbers on the page (57 recipes, 18 methods, 17 grinders, 5 water recipes) are written by hand. Update them when the catalogue changes.
+- The numbers on the page (57 recipes, 18 methods, 19 grinders, 5 water recipes) are written by hand. Update them when the catalogue changes.
 - Served by the same `coffee` container: `deploy/Caddyfile` has a host-matched `http://dial.piesio.cloud` block (own 404, no SPA fallback) next to the app's `:80`. DNS: A `dial` → 179.67.213.209 in the `piesio.cloud` zone.
 
 ## Android (android/)

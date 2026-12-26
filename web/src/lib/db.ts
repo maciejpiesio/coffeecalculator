@@ -1,12 +1,13 @@
 // IndexedDB for data that several tabs change: own recipes (one record per id) and the brew session.
 // Every write is a transaction that reads the stored record first, so a tab never writes from its stale memory.
-// Small preferences (settings, favourites, gear order) stay in localStorage.
+// Small preferences (settings, last started configuration, gear order) stay in localStorage.
 import type { Recipe } from './data';
 import type { Session } from './session';
 import { mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
+import { mergeBeans, normalizeBean, validBean, type Bean } from './beans';
 
 export const DB = 'dial';
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 /** id + monotonic revision; a deleted recipe keeps a tombstone so a late write cannot bring it back. */
 export type RecipeRec = { id: string; rev: number; deleted: boolean; recipe: Recipe | null };
 export type SessionRec = { rev: number; s: Session | null };
@@ -23,6 +24,7 @@ export function openDb(onNewerVersion: () => void): Promise<IDBDatabase | null> 
       const db = r.result;
       if (!db.objectStoreNames.contains('recipes')) db.createObjectStore('recipes', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('journal')) db.createObjectStore('journal', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('beans')) db.createObjectStore('beans', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
     };
     r.onsuccess = () => {
@@ -106,6 +108,28 @@ export function deleteRecipe(db: IDBDatabase, id: string): Promise<void> {
   });
 }
 
+export type FavoritesRec = { rev: number; ids: string[] };
+export async function getFavorites(db: IDBDatabase): Promise<FavoritesRec> {
+  return (await tx(db, ['kv'], 'readonly', t => req(t.objectStore('kv').get('favorites')))) ?? { rev: 0, ids: [] };
+}
+/** An existing record, including an empty list, means migration already completed. */
+export function migrateFavorites(db: IDBDatabase, ids: string[]): Promise<void> {
+  return tx(db, ['kv'], 'readwrite', async t => {
+    const kv = t.objectStore('kv');
+    if (!(await req(kv.get('favorites')))) await req(kv.put({ rev: 1, ids: [...new Set(ids)] } satisfies FavoritesRec, 'favorites'));
+  });
+}
+/** Change only the tapped id, preserving stars saved by other tabs. */
+export function setFavorite(db: IDBDatabase, id: string, on: boolean): Promise<FavoritesRec> {
+  return tx(db, ['kv'], 'readwrite', async t => {
+    const kv = t.objectStore('kv');
+    const cur: FavoritesRec = (await req(kv.get('favorites'))) ?? { rev: 0, ids: [] };
+    const rec = { rev: cur.rev + 1, ids: on ? [...new Set([...cur.ids, id])] : cur.ids.filter(x => x !== id) };
+    await req(kv.put(rec, 'favorites'));
+    return rec;
+  });
+}
+
 export async function getSession(db: IDBDatabase): Promise<SessionRec> {
   return ((await tx(db, ['kv'], 'readonly', (t) => req(t.objectStore('kv').get('session')))) as SessionRec | undefined) ?? { rev: 0, s: null };
 }
@@ -162,7 +186,9 @@ export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: Journal
     const store = t.objectStore('journal');
     const cur = await req(store.get(entry.id)) as JournalRec | undefined;
     if (cur?.deleted) return false;
-    const next = { ...(cur?.entry ?? entry), bean: notes.bean, grind: notes.grind, rating: notes.rating, note: notes.note };
+    const snapshot = cur?.entry ?? entry;
+    const next = { ...snapshot, bean: notes.bean, grind: notes.grind, rating: notes.rating, note: notes.note, beanId: 'beanId' in notes ? notes.beanId : snapshot.beanId,
+      taste: 'taste' in notes ? notes.taste : snapshot.taste };
     if (!validEntry(next)) return false;
     await req(store.put({ id: entry.id, rev: (cur?.rev ?? 0) + 1, deleted: false, entry: next } satisfies JournalRec));
     return true;
@@ -189,14 +215,49 @@ async function importJournalIn(store: IDBObjectStore, imported: unknown[]): Prom
   }
   return { added, rejected: result.rejected };
 }
-/** Both file sections commit together; a failed write leaves neither section changed. */
-export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[]): Promise<{ added: number; rejected: number }> {
-  return tx(db, ['recipes', 'journal'], 'readwrite', async t => {
+/** All file sections commit together; a failed write leaves every section unchanged. */
+export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[], beans: unknown[] = []): Promise<{ added: number; rejected: number; beansAdded?: number; beansRejected?: number }> {
+  return tx(db, ['recipes', 'journal', 'beans'], 'readwrite', async t => {
     const store = t.objectStore('recipes');
     for (const r of recipes) {
       const w = await addRecipeIn(store, r);
       if (w === 'conflict' || w === 'deleted') await addRecipeIn(store, { ...r, id: 'mine-' + crypto.randomUUID() });
     }
-    return importJournalIn(t.objectStore('journal'), imported);
+    const journal = await importJournalIn(t.objectStore('journal'), imported);
+    const result = await importBeansIn(t.objectStore('beans'), beans);
+    return beans.length ? { ...journal, beansAdded: result.added, beansRejected: result.rejected } : journal;
   });
+}
+
+export type BeanRec = { id: string; rev: number; deleted: boolean; bean: Bean | null };
+export async function listBeans(db: IDBDatabase): Promise<Bean[]> {
+  const all = await tx(db, ['beans'], 'readonly', t => req(t.objectStore('beans').getAll() as IDBRequest<BeanRec[]>));
+  return all.filter(r => !r.deleted).map(r => normalizeBean(r.bean)).filter(validBean);
+}
+export function saveBean(db: IDBDatabase, bean: Bean): Promise<boolean> {
+  return tx(db, ['beans'], 'readwrite', async t => {
+    if (!validBean(bean)) return false;
+    const store = t.objectStore('beans');
+    const cur = await req(store.get(bean.id)) as BeanRec | undefined;
+    if (cur?.deleted) return false;
+    await req(store.put({ id: bean.id, rev: (cur?.rev ?? 0) + 1, deleted: false, bean } satisfies BeanRec));
+    return true;
+  });
+}
+export function deleteBean(db: IDBDatabase, id: string): Promise<void> {
+  return tx(db, ['beans'], 'readwrite', async t => {
+    const store = t.objectStore('beans');
+    const cur = await req(store.get(id)) as BeanRec | undefined;
+    await req(store.put({ id, rev: (cur?.rev ?? 0) + 1, deleted: true, bean: null } satisfies BeanRec));
+  });
+}
+async function importBeansIn(store: IDBObjectStore, imported: unknown[]) {
+  const result = mergeBeans([], imported);
+  let added = 0;
+  for (const bean of result.beans) {
+    if (await req(store.get(bean.id))) continue;
+    await req(store.put({ id: bean.id, rev: 1, deleted: false, bean } satisfies BeanRec));
+    added++;
+  }
+  return { added, rejected: result.rejected };
 }

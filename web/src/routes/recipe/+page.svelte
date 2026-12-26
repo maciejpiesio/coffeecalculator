@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { recipes, methodById, description, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
-  import { brewCup, kasuya, ratioOf, grindSetting, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
+  import { brewCup, kasuya, ratioOf, grindSetting, grindLabel, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
   import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
   import { ownedGrinders, pickGrinder } from '#lib/gear.ts';
@@ -12,18 +12,29 @@
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
-  import { swiss, brew, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
+  import { swiss, brew, beans, journal, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
-  import { journalSnapshot, type JournalEntry } from '#lib/journal.ts';
+  import { nextChange } from '#lib/insight.ts';
+  import { suggestionText } from '#lib/insight-copy.ts';
+  import { bestFor, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
   // "Recent" restores the last started configuration; a plain open starts from the recipe.
-  const restore = page.url.searchParams.has('last') && swiss.last?.recipeId === id ? $state.snapshot(swiss.last) : null;
+  const repeated = journal.list.find(e => e.id === page.url.searchParams.get('journal') && e.recipeId === id);
+  const change = repeated && page.url.searchParams.has('change') ? nextChange(repeated, journal.list) : null;
+  const restore = repeated ? journalRestore(repeated) : page.url.searchParams.has('last') && swiss.last?.recipeId === id ? $state.snapshot(swiss.last) : null;
   let balance = $state(restore?.kasuya?.balance ?? 60), strength = $state(restore?.kasuya?.strength ?? 3), roast = $state(restore?.kasuya?.roast ?? 93);
-  const base = $derived(original && kasuya(original, balance, strength, roast));
+  const base = $derived.by(() => {
+    if (!original) return undefined;
+    const recipe = kasuya(original, balance, strength, roast);
+    if (!repeated) return recipe;
+    const tempC = (repeated.tempC ?? recipe.tempC) + (change?.kind === 'temp' ? change.delta : 0);
+    // Explicit step temperatures move by the same offset (Android forJournalRepeat).
+    return { ...recipe, tempC, steps: recipe.steps.map(st => st.tempC == null ? st : { ...st, tempC: st.tempC + tempC - recipe.tempC }) };
+  });
   const method = original && methodById(original.method);
   const absorption = method?.absorption ?? 2;
   const yieldBased = !!method?.yieldBased;
@@ -46,8 +57,9 @@
   const mode = $derived(entry.shown);
   // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
-  const restoredRatio = restore?.ratio ?? null;
-  let ratioText = $state(fmt(original ? ratioShown(original, restoredRatio) : 16, 3).replace(/\s/g, ''));
+  const initialRatio = restore?.ratio == null ? null : restore.ratio + (change?.kind === 'ratio' ? change.delta : 0);
+  let restoredRatio = $state(initialRatio);
+  let ratioText = $state(fmt(original ? ratioShown(original, initialRatio) : 16, 3).replace(/\s/g, ''));
   let ratioTouched = $state(false);
   const r = $derived(base ? ratioInUse(base, ratioText, ratioTouched, restoredRatio) : NaN);
   let badText = $state(false);
@@ -69,14 +81,31 @@
 
   const VERIFICATION: Record<string, { pl: string; en: string }> = {
     primary: { pl: 'źródło pierwotne', en: 'primary source' }, secondary: { pl: 'źródło wtórne', en: 'secondary source' },
-    adapted: { pl: 'adaptacja', en: 'adaptation' }, generic: { pl: 'punkt startowy', en: 'starting point' },
+    adapted: { pl: 'adaptacja', en: 'adaptation' }, generic: { pl: 'Punkt startowy Dial', en: 'Dial starting point' },
     unverified: { pl: 'niesprawdzone', en: 'unverified' }
   };
   const owned = $derived(ownedGrinders(settings.grinders));
-  let chosenGrinder = $state<string | null>(null);
-  const grinderId = $derived(pickGrinder(owned, chosenGrinder ?? settings.grinderDefault, settings.grinder));
+  let chosenGrinder = $state<string | null>(repeated ? journalRestore(repeated).grinderId : null);
+  const grinderId = $derived(chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
   const grinder = $derived(grinders.find(g => g.id === grinderId));
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
+
+  const availableBeans = $derived(beans.list.filter(b => !b.finished));
+  // A repeated entry keeps its bean without re-applying bestFor over the restored brew.
+  let beanId = $state(repeated?.beanId && beans.list.some(b => b.id === repeated.beanId && !b.finished) ? repeated.beanId : '');
+  const chosenBean = $derived(availableBeans.find(b => b.id === beanId));
+  const best = $derived(chosenBean && id ? bestFor(journal.list, id, chosenBean.id) : null);
+  function chooseBean(value: string) {
+    beanId = value;
+    const saved = value && id ? bestFor(journal.list, id, value) : null;
+    if (!saved) return;
+    entry = { mode: 'dose', shown: 'dose', value: saved.dose };
+    restoredRatio = saved.ratio;
+    ratioText = fmt(saved.ratio, 3).replace(/\s/g, '');
+    ratioTouched = false;
+    badText = false;
+    chosenGrinder = journalRestore(saved).grinderId;
+  }
 
   function instruction(s: Step, lang: 'pl' | 'en') {
     const valve = lang === 'pl' && s.valve ? (s.valve === 'open' ? 'Otwarty' : 'Zamknięty') : s.valve;
@@ -99,14 +128,14 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId });
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId, bean: chosenBean ? $state.snapshot(chosenBean) : undefined });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);
   let journalSaved = $state(false);
   function addJournal() {
     if (!canStart || !scaled) return;
-    journalDraft = journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now());
+    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now(), undefined, grinder), beanId: chosenBean?.id, bean: chosenBean?.name };
     journalSaved = false;
   }
   let saveName = $state('');
@@ -169,11 +198,13 @@
       {#if !yieldBased}<button aria-pressed={mode === 'beverage'} onclick={() => switchMode('beverage')}>{tr(L, 'beverage')}</button>{/if}
     </div>
   </fieldset>
+  {#if repeated && change?.kind === 'grind'}<p role="status">{suggestionText(repeated, change, L, U)}</p>{/if}
+  <p class="parameters t-caption">{valid ? fmtMass(res.water, U) : '—'} {tr(L, yieldBased ? 'yieldAmount' : 'waterAmount')} · {fmtTemp(base.tempC, U)} · {fmtTime(base.timeSec)}</p>
   </div>
 
   <div bind:this={dialBox}>
   {#key mode + U}
-    <DialControl value={display(dialG)} base={display(defaultG)} {step} unit={U === 'metric' ? 'g' : 'oz'} label={fieldLabel(mode)}
+    <DialControl value={display(dialG)} base={display(defaultG)} {step} unit={U === 'metric' ? 'g' : 'oz'} label={fieldLabel(mode)} prefix={mode === 'beverage' ? '≈' : ''}
       minus={tr(L, 'decrease')} plus={tr(L, 'increase')} edit={tr(L, 'edit')} disabled={!!active} {budget}
       onvalue={(v) => (entry = setField(entry, toGrams(v, U)))} oninvalid={(b) => (badText = b)} />
   {/key}
@@ -183,6 +214,7 @@
     <div class="sum"><span class="t-summary-key">{k}</span><span class="t-summary-value">{#if pre}<span class="pre">{pre}</span>{/if}{v}</span></div>
   {/snippet}
   <div bind:offsetHeight={sumH}>
+  {#if base.inverted}<p role="status" class="warn">{tr(L, 'invertedWarning')}</p>{/if}
   {#if !valid}<p role="alert" class="err">{tr(L, 'invalid')}</p>
   {:else}
     {#if overCapacity}<p role="status" class="warn cap">{tr(L, 'capacity').replace('{max}', fmtMass(base.maxWater!, U))}</p>{/if}
@@ -203,13 +235,25 @@
   </section>
   </div>
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm ≈
-    <small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindSetting(base.grindUm[0], grinder.umPerStep)}–{grindSetting(base.grindUm[1], grinder.umPerStep)} {grinder.unit[L]}{/if}</small>
+    <small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>
     {#if owned.length > 1}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId}
         onchange={(e) => { chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>
-        {#each grinders.filter(g => owned.includes(g.id)) as g}<option value={g.id}>{g.name}</option>{/each}
+        {#each grinders.filter(g => owned.includes(g.id) || g.id === grinderId) as g}<option value={g.id}>{g.name}</option>{/each}
       </select>
     {/if}</span></div>
+
+  {#if availableBeans.length}
+    <label class="sum"><span class="t-summary-key">{tr(L, 'beanPicker')}</span>
+      <select aria-label={tr(L, 'beanPicker')} disabled={!!active} value={chosenBean?.id ?? ''} onchange={e => chooseBean(e.currentTarget.value)}>
+        <option value="">{tr(L, 'noBean')}</option>
+        {#each availableBeans as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+      </select>
+    </label>
+    {#if chosenBean}
+      <p class="t-caption muted" role="status">{#if best}{tr(L, 'bestBean')}: {best.grind || '—'} · {best.rating}/5 · {new Date(best.brewedAt).toLocaleDateString(L === 'pl' ? 'pl-PL' : 'en-GB', { day: '2-digit', month: '2-digit' })}{:else}{tr(L, 'noBeanRating')}{/if}</p>
+    {/if}
+  {/if}
 
   <section class="section">
     <h2>{tr(L, 'steps')}</h2>
@@ -226,7 +270,7 @@
     {#if settings.journal}
     <button disabled={!canStart} onclick={addJournal}>{tr(L, 'addJournal')}</button>
     {#if journalDraft}
-      {#key journalDraft.id}<JournalForm entry={journalDraft} {grinder} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
+      {#key journalDraft.id}<JournalForm entry={journalDraft} onclose={() => journalDraft = null} onsaved={() => { journalDraft = null; journalSaved = true; }} />{/key}
     {/if}
     {#if journalSaved}<p role="status" class="accent">{tr(L, 'journalSaved')}</p>{/if}
     {/if}
@@ -275,6 +319,7 @@
   .more { border: 0; padding: 0; min-height: var(--hit); color: var(--fg); margin-left: 0; }
   .note { margin-top: 8px; display: flex; gap: 8px; align-items: baseline; }
   .note .badge { white-space: nowrap; }
+  .parameters { margin: 12px 0 0; font-variant-numeric: tabular-nums; }
   .controls { display: grid; gap: 8px; margin-top: 16px; }
   .controls .label { margin-top: 8px; color: var(--muted); }
   .err { color: var(--accent); font-weight: 700; margin: 0 0 16px; }

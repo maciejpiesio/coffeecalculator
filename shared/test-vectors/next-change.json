@@ -1,0 +1,910 @@
+{
+ "$comment": "nextChange(entry, history): rules in docs/superpowers/specs/2026-12-26-beans-insight.md. history: earlier entries of the same recipe and bean, newest first. kind none|keep|grind|temp|ratio; delta: grind steps (negative = finer), °C, or ratio units. Rule 8 \"not higher\": an entry without a rating is never higher; a previous entry without a rating counts as 0.",
+ "cases": [
+  {
+   "name": "no taste",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "history": [],
+   "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "noTaste"
+   }
+  },
+  {
+   "name": "balanced",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "balanced"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "keep",
+    "delta": 0,
+    "reason": "balanced"
+   }
+  },
+  {
+   "name": "mixed",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "sour",
+     "bitter"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "mixed"
+   }
+  },
+  {
+   "name": "sour on time",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "sour"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   }
+  },
+  {
+   "name": "sour fast",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 150,
+    "taste": [
+     "sour",
+     "weak"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sourFast"
+   }
+  },
+  {
+   "name": "sour slow",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 210,
+    "taste": [
+     "sour"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "temp",
+    "delta": 2,
+    "reason": "sourSlow"
+   }
+  },
+  {
+   "name": "sour slow at 99",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 99,
+    "timeSec": 180,
+    "actualSec": 210,
+    "taste": [
+     "flat"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sourSlowHot"
+   }
+  },
+  {
+   "name": "bitter on time",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "bitter"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "grind",
+    "delta": 1,
+    "reason": "bitter"
+   }
+  },
+  {
+   "name": "bitter slow",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 200,
+    "taste": [
+     "astringent"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "grind",
+    "delta": 1,
+    "reason": "bitterSlow"
+   }
+  },
+  {
+   "name": "bitter fast",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 160,
+    "taste": [
+     "bitter"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "temp",
+    "delta": -2,
+    "reason": "bitterFast"
+   }
+  },
+  {
+   "name": "weak only",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "weak"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "ratio",
+    "delta": -1,
+    "reason": "weak"
+   }
+  },
+  {
+   "name": "strong only",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "strong"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "ratio",
+    "delta": 1,
+    "reason": "strong"
+   }
+  },
+  {
+   "name": "time unknown",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": null,
+    "taste": [
+     "sour"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   }
+  },
+  {
+   "name": "fast boundary -15",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 165,
+    "taste": [
+     "sour"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sourFast"
+   }
+  },
+  {
+   "name": "slow boundary +14",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 194,
+    "taste": [
+     "sour"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   }
+  },
+  {
+   "name": "switch lever: sour again, no better",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "sour"
+    ],
+    "rating": 3
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "taste": [
+      "sour"
+     ],
+     "rating": 3
+    }
+   ],
+   "expected": {
+    "kind": "temp",
+    "delta": 2,
+    "reason": "switchLever"
+   }
+  },
+  {
+   "name": "no switch: rating rose",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "sour"
+    ],
+    "rating": 4
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "taste": [
+      "sour"
+     ],
+     "rating": 3
+    }
+   ],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   }
+  },
+  {
+   "name": "switch: null rating",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "bitter"
+    ]
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "taste": [
+      "bitter"
+     ],
+     "rating": 2
+    }
+   ],
+   "expected": {
+    "kind": "temp",
+    "delta": -2,
+    "reason": "switchLever"
+   }
+  },
+  {
+   "name": "switch temp to grind",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 210,
+    "taste": [
+     "sour"
+    ],
+    "rating": 2
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 200,
+     "taste": [
+      "sour"
+     ],
+     "rating": 2
+    }
+   ],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "switchLever"
+   }
+  },
+  {
+   "name": "no switch: different problem",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "sour"
+    ]
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "taste": [
+      "bitter"
+     ]
+    }
+   ],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   }
+  },
+  {
+   "name": "ratio never switches",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "weak"
+    ]
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "taste": [
+      "weak"
+     ]
+    }
+   ],
+   "expected": {
+    "kind": "ratio",
+    "delta": -1,
+    "reason": "weak"
+   }
+  },
+  {
+   "name": "no switch: previous unrated counts as 0, rating given",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "sour"
+    ],
+    "rating": 4
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "taste": [
+      "sour"
+     ],
+     "rating": null
+    }
+   ],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   }
+  },
+  {
+   "name": "switch: both unrated",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "sour"
+    ],
+    "rating": null
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "taste": [
+      "sour"
+     ],
+     "rating": null
+    }
+   ],
+   "expected": {
+    "kind": "temp",
+    "delta": 2,
+    "reason": "switchLever"
+   }
+  },
+  {
+   "name": "weak with balanced",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "balanced",
+     "weak"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "ratio",
+    "delta": -1,
+    "reason": "weak"
+   }
+  },
+  {
+   "name": "weak and strong",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "weak",
+     "strong"
+    ]
+   },
+   "history": [],
+   "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "mixed"
+   }
+  }
+ ]
+}

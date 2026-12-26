@@ -7,9 +7,9 @@
   import { feedback } from './sensory';
   /** value/base/step are in display units (g or oz). onvalue gets valid numbers only; oninvalid reports a bad typed value.
    *  budget: height the page can give the ring so the summary stays above the start button. */
-  let { value, base, step, unit, label, minus, plus, edit, disabled = false, budget = 300, onvalue, oninvalid }: {
+  let { value, base, step, unit, label, minus, plus, edit, prefix = '', disabled = false, budget = 300, onvalue, oninvalid }: {
     value: number; base: number; step: number; unit: string; label: string; minus: string; plus: string; edit: string;
-    disabled?: boolean; budget?: number; onvalue: (v: number) => void; oninvalid: (bad: boolean) => void;
+    prefix?: string; disabled?: boolean; budget?: number; onvalue: (v: number) => void; oninvalid: (bad: boolean) => void;
   } = $props();
 
   let width = $state(320);
@@ -97,8 +97,8 @@
         <span class="unit">{unit}</span>
       </label>
     {:else}
-      <button class="value" {disabled} onclick={openEdit} aria-label="{edit}: {label} {fmt(value, decimals)} {unit}">
-        <span class="t-dial">{fmt(value, decimals)}</span><span class="unit">{unit}</span>
+      <button class="value" {disabled} onclick={openEdit} aria-label="{edit}: {label} {prefix}{fmt(value, decimals)} {unit}">
+        <span class="t-dial">{prefix}{fmt(value, decimals)}</span><span class="unit">{unit}</span>
       </button>
     {/if}
     <span class="t-body muted">{label}</span>
@@ -108,7 +108,7 @@
     </div>
     <!-- Native slider semantics: value, min/max and unit for screen readers and arrow keys. -->
     <input class="sr-only" type="range" min={range[0]} max={range[1]} {step} {value} {disabled} aria-label={label}
-      aria-valuetext="{fmt(value, decimals)} {unit}" oninput={(e) => emit(Number(e.currentTarget.value))} />
+      aria-valuetext="{prefix}{fmt(value, decimals)} {unit}" oninput={(e) => emit(Number(e.currentTarget.value))} />
   </div>
 </div>
 

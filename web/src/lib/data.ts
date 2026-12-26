@@ -27,9 +27,10 @@ export type Recipe = {
   source: { author: string; title: string; url: string };
   /** Community only: who sent the issue (the recipe's own author stays in source.author). */
   submittedBy?: string | null;
+  inverted?: boolean | null;
 };
 export type Method = { id: string; group: string; name: Text; icon: string; absorption: number; yieldBased?: boolean };
-export type Grinder = { id: string; name: string; umPerStep: number; unit: Text; verified: boolean };
+export type Grinder = { id: string; name: string; umPerStep: number; firstUm?: number; numbers?: number; subLabels?: string[]; unit: Text; verified: boolean };
 export type WaterRecipe = {
   id: string; name: string; gh: number; kh: number; verified: boolean; note: Text;
   source: { author: string; url: string };

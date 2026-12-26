@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import grindVectors from '../../../shared/test-vectors/journal-grind.json';
 import vectors from '../../../shared/test-vectors/journal.json';
 import { grindSuggestions, journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry } from './journal';
-import { recipes } from './data';
+import { grindLabel } from './brew';
+import { grinders, recipes } from './data';
 
 describe('shared journal vectors', () => {
   it.each(vectors.valid)('$name', v => expect(validEntry(v.entry)).toBe(v.valid));
@@ -39,9 +40,10 @@ describe('shared journal vectors', () => {
 
 describe('shared grind suggestion vectors', () => {
   it.each(grindVectors.cases)('suggests $expected for $grindUm', v => {
-    const values = grindSuggestions(v.grindUm as [number, number], v.umPerStep);
+    const grinder = { ...grinders[0], umPerStep: v.umPerStep, unit: v.unit };
+    const values = grindSuggestions(v.grindUm as [number, number], grinder);
     expect(values).toEqual(v.expected);
-    for (const lang of ['pl', 'en'] as const) expect(values.map(n => `${n} ${v.unit[lang]}`)).toEqual(v.text[lang]);
+    for (const lang of ['pl', 'en'] as const) expect(values.map(n => `${grindLabel(n, grinder)} ${v.unit[lang]}`)).toEqual(v.text[lang]);
   });
   it('accepts optional grind text and preserves it on import', () => {
     const entry = { ...vectors.valid[0].entry, grind: '23 clicks' };

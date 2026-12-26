@@ -21,6 +21,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,6 +42,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -70,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import app.coffeecalc.domain.FeedbackEvent
@@ -94,10 +97,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.clickable
 import app.coffeecalc.AppState
 import app.coffeecalc.R
+import app.coffeecalc.domain.bestFor
+import app.coffeecalc.domain.unfinishedBeans
 import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.journalSnapshot
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.Kasuya
+import app.coffeecalc.domain.restoreGrinder
+import app.coffeecalc.domain.restoreBrew
+import app.coffeecalc.domain.nextChange
+import app.coffeecalc.domain.forJournalRepeat
+import app.coffeecalc.domain.entryGrinder
 import app.coffeecalc.domain.Last
 import app.coffeecalc.domain.Mode
 import app.coffeecalc.domain.Status
@@ -109,6 +119,7 @@ import app.coffeecalc.domain.fmtTemp
 import app.coffeecalc.domain.fmtTime
 import app.coffeecalc.domain.fromGrams
 import app.coffeecalc.domain.grindSetting
+import app.coffeecalc.domain.grindLabel
 import app.coffeecalc.domain.kasuya
 import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ratio
@@ -132,16 +143,21 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit) {
+fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null, applyChange: Boolean = false) {
+    val change = journalEntry?.takeIf { applyChange }?.let { nextChange(it, state.journal.toList()) }
     val original = state.recipe(id) ?: return
     val c = LocalSwiss.current
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
-    var selectedGrinder by rememberSaveable(id) { mutableStateOf(state.recipeGrinder) }
-    val last = remember(id) { state.last?.takeIf { restore && it.recipeId == id } }
+    var selectedGrinder by rememberSaveable(id) { mutableStateOf(journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder) ?: state.recipeGrinder) }
+    var selectedBeanId by rememberSaveable(id) { mutableStateOf(journalEntry?.beanId) }
+    val availableBeans = unfinishedBeans(state.beans.toList())
+    val selectedBean = availableBeans.firstOrNull { it.id == selectedBeanId }
+    val last = remember(id) { journalEntry?.let { it.restoreBrew(change) } ?: state.last?.takeIf { restore && it.recipeId == id } }
     var balance by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.balance ?: 60) }
     var strength by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.strength ?: 3) }
     var roast by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.roast ?: 93) }
-    val base = kasuya(original, balance, strength, roast)
+    val configured = kasuya(original, balance, strength, roast)
+    val base = journalEntry?.let { configured.forJournalRepeat(it, change) } ?: configured
     val method = state.catalog.method(base.method)
     val l = lang()
     val u = state.units
@@ -162,7 +178,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     var mode by rememberSaveable(id) { mutableStateOf(last?.brewMode ?: Mode.DOSE) }
     // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
     // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
-    val restoredRatio = last?.ratio
+    var restoredRatio by rememberSaveable(id) { mutableStateOf(last?.ratio) }
     var ratioText by rememberSaveable(id) { mutableStateOf(num(ratioShown(original, restoredRatio), 3)) }
     var ratioTouched by rememberSaveable(id) { mutableStateOf(false) }
     val r = ratioInUse(base, ratioText, ratioTouched, restoredRatio)
@@ -189,7 +205,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled, r, selectedGrinder)) {
+        if (TimerState.start(scaled, r, selectedGrinder, state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }?.name, selectedBean?.id, selectedBean?.name)) {
             fb(FeedbackEvent.START) // a session was really created: one start
             state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
                 if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
@@ -222,8 +238,14 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     }
     val fav = state.isFavorite(id)
     val ime = WindowInsets.isImeVisible
-    @Composable fun Cta(inline: Boolean = false) = CtaButton(active, active || canStart, ::start,
-        if (inline) Modifier.padding(vertical = 16.dp) else Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = edge(), vertical = 16.dp))
+    @Composable fun Cta(inline: Boolean = false) {
+        Column(if (inline) Modifier.padding(vertical = 16.dp) else Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = edge(), vertical = 16.dp)) {
+            invertedWarning(base.inverted)?.let {
+                Text(stringResource(it), Modifier.padding(bottom = 16.dp), style = Swiss.caption, color = c.accent)
+            }
+            CtaButton(active, active || canStart, ::start, Modifier)
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().graphicsLayer {
@@ -280,6 +302,9 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 Segmented(options, mode, { m ->
                     if (m != mode) { mode = showField(entry, m).shown; fb(FeedbackEvent.SELECT) }
                 }, enabled = !active)
+                Text(recipeParameterLine(if (valid) res.water else null, base.tempC, base.timeSec, u,
+                    stringResource(if (yieldBased) R.string.parameter_yield else R.string.parameter_water)),
+                    style = Swiss.caption, color = c.ink)
             }
             }
 
@@ -287,7 +312,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 DialControl(
                     display(if (valid || mode == inputMode) fieldValue(entry, res) else defaultG), display(defaultG), step, if (u == Units.METRIC) "g" else "oz", stringResource(fieldLabel(mode)), !active,
                     stringResource(R.string.decrease), stringResource(R.string.increase), stringResource(R.string.edit_value),
-                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value } }, onInvalid = { badText = it }, maxDiameter = budget,
+                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value } }, onInvalid = { badText = it }, maxDiameter = budget, valuePrefix = if (mode == Mode.BEVERAGE) "≈ " else "",
                 )
             }
 
@@ -327,9 +352,34 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             SumRow(stringResource(R.string.temp), fmtTemp(base.tempC, u))
             SumRow(stringResource(R.string.time), fmtTime(base.timeSec))
             }
+            if (availableBeans.isNotEmpty()) {
+                Label(stringResource(R.string.bean_label))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = selectedBean == null, enabled = !active, onClick = { selectedBeanId = null },
+                        label = { Text(stringResource(R.string.bean_none)) }, modifier = Modifier.heightIn(min = Swiss.hit))
+                    availableBeans.forEach { bean ->
+                        FilterChip(selected = selectedBeanId == bean.id, enabled = !active, onClick = {
+                            selectedBeanId = bean.id
+                            bestFor(state.journal.toList(), id, bean.id)?.let { best ->
+                                inputMode = Mode.DOSE; mode = Mode.DOSE; valueG = best.dose
+                                restoredRatio = best.ratio; ratioText = num(ratioShown(original, best.ratio), 3)
+                                ratioTouched = false; badText = false
+                                selectedGrinder = best.restoreGrinder(state.catalog.grind.grinders, selectedGrinder)
+                            }
+                            fb(FeedbackEvent.SELECT)
+                        }, label = { Text(bean.name) }, modifier = Modifier.heightIn(min = Swiss.hit))
+                    }
+                }
+                selectedBean?.let { bean ->
+                    val best = bestFor(state.journal.toList(), id, bean.id)
+                    Text(if (best == null) stringResource(R.string.bean_no_best) else stringResource(R.string.bean_best,
+                        best.grind?.takeIf { it.isNotBlank() } ?: "—", best.rating!!,
+                        java.text.SimpleDateFormat("dd.MM", LocalConfiguration.current.locales[0]).format(java.util.Date(best.brewedAt))), style = Swiss.caption)
+                }
+            }
             val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
             if (state.grinders.size > 1) {
-                val owned = state.catalog.grind.grinders.filter { it.id in state.grinders }
+                val owned = state.catalog.grind.grinders.filter { it.id in state.grinders || it.id == selectedGrinder }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.grinder), Modifier.weight(1f), style = Swiss.summaryKey)
                     Box(Modifier.weight(2f)) {
@@ -340,16 +390,18 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     }
                 }
             }
+            if (change?.kind == "grind") Text(
+                nextChangeText(journalEntry, change, journalEntry.entryGrinder(state.catalog.grind.grinders), u, l), style = Swiss.body)
             SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm ≈",
                 note = state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
-                    (g?.let { " · ${it.name}: ${grindSetting(base.grindUm[0], it.umPerStep)}–${grindSetting(base.grindUm[1], it.umPerStep)} ${it.unit.of(l)}" } ?: ""))
+                    (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: ""))
 
             if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
-                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis())) }) {
+                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis(), grinderId = selectedGrinder, grinderName = g?.name).copy(beanId = selectedBean?.id, bean = selectedBean?.name)) }) {
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->
-                JournalForm(state, json.decodeFromString<JournalEntry>(raw), grinderId = selectedGrinder) { journalDraft = null }
+                JournalForm(state, json.decodeFromString<JournalEntry>(raw)) { journalDraft = null }
             }
 
             Section(stringResource(R.string.steps)) {
@@ -369,7 +421,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed", color = c.accent)
                 base.verification?.let { v ->
                     val label = mapOf("primary" to ("źródło pierwotne" to "primary source"), "secondary" to ("źródło wtórne" to "secondary source"),
-                        "adapted" to ("adaptacja" to "adaptation"), "generic" to ("punkt startowy" to "starting point"), "unverified" to ("niesprawdzone" to "unverified"))[v]
+                        "adapted" to ("adaptacja" to "adaptation"), "generic" to ("Punkt startowy Dial" to "Dial starting point"), "unverified" to ("niesprawdzone" to "unverified"))[v]
                     Badge(label?.let { if (l == "pl") it.first else it.second } ?: v)
                 }
                 Text("${base.source.author} — ${base.source.title}", Modifier.padding(top = 8.dp), style = Swiss.body, color = c.ink)
@@ -499,3 +551,9 @@ private fun Description(text: String, id: String) {
     }
 }
 
+
+internal fun invertedWarning(inverted: Boolean?): Int? =
+    if (inverted == true) R.string.inverted_warning else null
+
+internal fun recipeParameterLine(water: Double?, tempC: Double, timeSec: Int, units: Units, waterLabel: String): String =
+    "${water?.let { fmtMass(it, units) } ?: "—"} $waterLabel · ${fmtTemp(tempC, units)} · ${fmtTime(timeSec)}"

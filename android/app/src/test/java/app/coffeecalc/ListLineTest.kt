@@ -28,7 +28,7 @@ class ListLineTest {
             val m = catalog.method(r.method)
             val g = c["grinder"]?.jsonPrimitive?.contentOrNull?.let { id -> catalog.grind.grinders.first { it.id == id } }
             val fields = c.getValue("fields").jsonArray.map { ListField.of(it.jsonPrimitive.content)!! }.toSet()
-            val got = listParts(r, fields, m.absorption, m.yieldBased, g?.umPerStep)
+            val got = listParts(r, fields, m.absorption, m.yieldBased, g)
             val exp = c.getValue("expect").jsonArray.map { it.jsonObject }
             val name = "${c["id"]} ${c["fields"]}"
             assertEquals(name, exp.map { it.getValue("field").jsonPrimitive.content }, got.map { it.field.id })
@@ -46,7 +46,7 @@ class ListLineTest {
     @Test fun everyCatalogRecipeGivesFiniteNumbers() {
         for (r in catalog.brew.recipes) {
             val m = catalog.method(r.method)
-            for (p in listParts(r, ListField.entries.toSet(), m.absorption, m.yieldBased, 30.0)) assertTrue("${r.id} ${p.field}", p.value.isFinite() && p.value > 0)
+            for (p in listParts(r, ListField.entries.toSet(), m.absorption, m.yieldBased, catalog.grind.grinders.first { it.id == "c40" })) assertTrue("${r.id} ${p.field}", p.value.isFinite() && p.value > 0)
         }
     }
 }

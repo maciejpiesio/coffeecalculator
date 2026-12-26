@@ -1,0 +1,48 @@
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import { methodById, grinders } from '#lib/data.ts';
+  import { grindSetting, grindLabel } from '#lib/brew.ts';
+  import { tr } from '#lib/i18n.ts';
+  import { fmt, fmtMass, fmtTemp, fmtTime } from '#lib/units.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { journal } from '#lib/swiss.svelte.ts';
+  import { nextChange, previousEntry } from '#lib/insight.ts';
+  import { suggestionText } from '#lib/insight-copy.ts';
+  import JournalComparison from '#lib/JournalComparison.svelte';
+  import type { JournalEntry } from '#lib/journal.ts';
+  let { entry, available }: { entry: JournalEntry; available: boolean } = $props();
+  const L = $derived(settings.lang), U = $derived(settings.units);
+  const change = $derived(nextChange(entry, journal.list));
+  const previous = $derived(previousEntry(journal.list, entry));
+  const grinder = $derived(grinders.find(g => g.id === entry.grinderId));
+  const yieldBased = $derived(!!methodById(entry.method)?.yieldBased);
+  const date = (at: number) => new Date(at).toLocaleString(L === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
+</script>
+<dl>
+  <dt>{tr(L, 'brewedAt')}</dt><dd>{date(entry.brewedAt)}</dd>
+  <dt>{tr(L, 'journalOrigin')}</dt><dd>{tr(L, entry.origin === 'session' ? 'journalSession' : 'journalManual')}</dd>
+  <dt>{tr(L, 'method')}</dt><dd>{methodById(entry.method)?.name[L] ?? entry.method}</dd>
+  <dt>{tr(L, 'coffee')}</dt><dd>{fmtMass(entry.dose, U)}</dd>
+  <dt>{tr(L, yieldBased ? 'yield' : 'waterIn')}</dt><dd>{fmtMass(entry.water, U)}</dd>
+  {#if !yieldBased}<dt>{tr(L, 'beverage')}</dt><dd>{entry.cup == null ? '—' : fmtMass(entry.cup, U)}</dd>{/if}
+  <dt>{tr(L, 'ratio')}</dt><dd>1:{fmt(entry.ratio, 3)}</dd>
+  <dt>{tr(L, 'grind')}</dt><dd>{#if entry.grind}<span>{entry.grind} · </span>{/if}{entry.grindUm ? `${entry.grindUm[0]}–${entry.grindUm[1]} µm` : '—'}{#if entry.grindUm && grinder}<small class="muted"> · {grinder.name}: {grindLabel(grindSetting(entry.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(entry.grindUm[1], grinder), grinder)} {grinder.unit[L]}</small>{/if}</dd>
+  <dt>{tr(L, 'grinder')}</dt><dd>{entry.grinderName ?? grinder?.name ?? tr(L, 'unknownGrinder')}</dd>
+  <dt>{tr(L, 'temp')}</dt><dd>{entry.tempC == null ? '—' : fmtTemp(entry.tempC, U)}</dd>
+  <dt>{tr(L, entry.actualSec == null ? 'plannedTime' : 'time')}</dt><dd>{#if entry.actualSec != null}{fmtTime(entry.actualSec)}{#if entry.timeSec != null} · {tr(L, 'plannedTime').toLowerCase()} {fmtTime(entry.timeSec)}{/if}{:else}{entry.timeSec == null ? '—' : fmtTime(entry.timeSec)}{/if}</dd>
+</dl>
+<h4>{tr(L, 'nextTime')}</h4>
+<p>{suggestionText(entry, change, L, U)}</p>
+{#if previous}<h4>{tr(L, 'changesSince')}</h4><JournalComparison a={previous} b={entry} />{/if}
+{#if available}
+  <button onclick={() => goto(resolve('/recipe') + '?id=' + encodeURIComponent(entry.recipeId) + '&journal=' + encodeURIComponent(entry.id))}>{tr(L, 'brewAgain')}</button>
+  {#if change.kind !== 'none' && change.kind !== 'keep'}<button onclick={() => goto(resolve('/recipe') + '?id=' + encodeURIComponent(entry.recipeId) + '&journal=' + encodeURIComponent(entry.id) + '&change=1')}>{tr(L, 'brewWithChange')}</button>{/if}
+{:else}
+  <button disabled aria-describedby="recipe-gone">{tr(L, 'brewAgain')}</button>
+  <p id="recipe-gone" class="muted">{tr(L, 'recipeGone')}</p>
+{/if}
+<style>
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
+  dt { color: var(--muted); } dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+</style>

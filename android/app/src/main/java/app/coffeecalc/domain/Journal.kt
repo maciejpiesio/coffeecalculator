@@ -25,6 +25,11 @@ data class JournalEntry(
     val rating: Int? = null,
     val note: String? = null,
     val grind: String? = null,
+    val grinderId: String? = null,
+    val grinderName: String? = null,
+    val actualSec: Int? = null,
+    val beanId: String? = null,
+    val taste: List<String>? = null,
 )
 
 fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 &&
@@ -32,8 +37,10 @@ fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 
     listOf(e.dose, e.water, e.ratio).all { it.isFinite() && it > 0 } &&
     (e.cup == null || e.cup.isFinite() && e.cup >= 0) &&
     (e.grindUm == null || e.grindUm.size == 2 && e.grindUm.all { it.isFinite() && it >= 0 }) &&
-    (e.tempC == null || e.tempC.isFinite()) && (e.timeSec == null || e.timeSec >= 0) &&
-    (e.rating == null || e.rating in 1..5)
+    (e.tempC == null || e.tempC.isFinite()) && (e.timeSec == null || e.timeSec >= 0) && (e.actualSec == null || e.actualSec >= 0) &&
+    (e.rating == null || e.rating in 1..5) &&
+    (e.beanId == null || e.beanId.isNotEmpty()) &&
+    (e.taste == null || e.taste.all { it in TASTES } && e.taste.distinct().size == e.taste.size)
 
 /** Check JSON types too: serialization otherwise accepts quoted numbers and numbers as strings. */
 fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
@@ -44,13 +51,16 @@ fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
     require(listOf("brewedAt", "dose", "water", "ratio").all(::number))
     val name = o.getValue("recipeName").jsonObject
     require(listOf("pl", "en").all { (name[it] as? JsonPrimitive)?.isString == true })
-    for (k in listOf("cup", "tempC", "timeSec", "rating")) if (o[k] != null && o[k] != JsonNull) require(number(k))
-    for (k in listOf("bean", "note", "grind")) if (o[k] != null && o[k] != JsonNull) require(text(k))
+    for (k in listOf("cup", "tempC", "timeSec", "actualSec", "rating")) if (o[k] != null && o[k] != JsonNull) require(number(k))
+    for (k in listOf("bean", "note", "grind", "grinderId", "grinderName", "beanId")) if (o[k] != null && o[k] != JsonNull) require(text(k))
     o["grindUm"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
         require(it is JsonPrimitive && !it.isString && it.doubleOrNull?.isFinite() == true)
     }
+    o["taste"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
+        require(it is JsonPrimitive && it.isString && it.content in TASTES)
+    }
     val normalized = o.toMutableMap()
-    for (key in listOf("brewedAt", "timeSec", "rating")) {
+    for (key in listOf("brewedAt", "timeSec", "actualSec", "rating")) {
         o[key]?.takeUnless { it == JsonNull }?.jsonPrimitive?.let { value ->
             val integer = value.longOrNull ?: value.double.let { n ->
                 require(n % 1.0 == 0.0 && n >= 0 && n < Long.MAX_VALUE.toDouble())
@@ -69,16 +79,16 @@ fun sortJournal(entries: List<JournalEntry>) = entries.sortedWith(compareByDesce
 fun upsertJournal(entries: List<JournalEntry>, entry: JournalEntry): List<JournalEntry> {
     require(validEntry(entry))
     val previous = entries.firstOrNull { it.id == entry.id }
-    val saved = previous?.copy(bean = entry.bean, rating = entry.rating, note = entry.note, grind = entry.grind) ?: entry
+    val saved = previous?.copy(bean = entry.bean, rating = entry.rating, note = entry.note, grind = entry.grind, beanId = entry.beanId, taste = entry.taste) ?: entry
     return sortJournal(entries.filterNot { it.id == saved.id } + saved)
 }
 
 /** Same half-up rounding as grindSetting; at most five settings across the range. */
-fun grindSuggestions(grindUm: List<Double>, umPerStep: Double): List<Long> {
-    val lo = Math.round(grindUm[0] / umPerStep)
-    val hi = Math.round(grindUm[1] / umPerStep)
+fun grindSuggestions(grindUm: List<Double>, grinder: Grinder): List<Int> {
+    val lo = grindSetting(grindUm[0], grinder)
+    val hi = grindSetting(grindUm[1], grinder)
     return if (hi - lo + 1 <= 5) (lo..hi).toList()
-    else (0..4).map { lo + Math.round(it * (hi - lo) / 4.0) }.distinct()
+    else (0..4).map { lo + Math.round(it * (hi - lo) / 4.0).toInt() }.distinct()
 }
 
 data class JournalMerge(val entries: List<JournalEntry>, val added: Int, val rejected: Int)
@@ -96,9 +106,10 @@ fun mergeJournal(existing: List<JournalEntry>, imported: List<JsonElement>): Jou
 }
 
 fun journalSnapshot(recipe: Recipe, cup: Double, ratio: Double, origin: String, brewedAt: Long,
-    id: String = "journal-${UUID.randomUUID()}") = JournalEntry(
+    id: String = "journal-${UUID.randomUUID()}", grinderId: String? = null, grinderName: String? = null, actualSec: Int? = null) = JournalEntry(
     id, brewedAt, origin, recipe.id, recipe.name, recipe.method, recipe.dose, recipe.water, ratio,
     cup, recipe.grindUm.map { it.toDouble() }, recipe.tempC, recipe.timeSec,
+    grinderId = grinderId, grinderName = grinderName, actualSec = actualSec,
 )
 
 /** Temp file and rename keep the previous journal intact if a write fails. */
@@ -131,3 +142,16 @@ class JournalStore(private val file: File) {
         return clean to damaged
     }
 }
+
+fun JournalEntry.restoreBrew(change: NextChange? = null) = Last(recipeId, "dose", dose, ratio + if (change?.kind == "ratio") change.delta else 0)
+
+fun JournalEntry.entryGrinder(grinders: List<Grinder>) = grinders.firstOrNull { it.id == grinderId }
+
+fun JournalEntry.showCup(yieldBased: Boolean) = !yieldBased && cup != null
+
+fun JournalEntry.restoreGrinder(grinders: List<Grinder>, fallback: String) = entryGrinder(grinders)?.id ?: fallback
+
+fun Session.journalSnapshot(cup: Double, legacyStart: Long) = journalSnapshot(
+    recipe, cup, brewRatio ?: recipe.ratio, "session", brewedAt ?: legacyStart, "journal-$id",
+    brewGrinder, brewGrinderName, Math.round(active / 1000.0).toInt(),
+).copy(beanId = brewBeanId, bean = brewBean)

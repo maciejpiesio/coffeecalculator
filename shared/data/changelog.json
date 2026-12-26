@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.12.0",
+    "date": "2026-12-26",
+    "items": [
+      { "en": "Beans (optional): keep a list of your coffees in the Journal tab; pick one on a recipe to load the dose, ratio and grinder of its best-rated brew.", "pl": "Kawy (opcjonalnie): lista Twoich kaw w zakładce Dziennik; wybierz kawę przy przepisie, a Dial wczyta dawkę, proporcję i młynek z jej najlepiej ocenionego parzenia." },
+      { "en": "Taste tags and \"Next time\": tell Dial how the cup tasted and it suggests one change for the next brew, based on taste, the measured time and earlier brews of the same coffee.", "pl": "Tagi smaku i „Na następny raz”: zaznacz, jak smakowała kawa, a Dial zaproponuje jedną zmianę na kolejne parzenie na podstawie smaku, zmierzonego czasu i wcześniejszych parzeń tej samej kawy." },
+      { "en": "Compare brews: each entry shows what changed since the previous one, and Compare puts any two entries side by side.", "pl": "Porównanie: każdy wpis pokazuje, co zmieniło się od poprzedniego, a Porównaj zestawia dwa dowolne wpisy." },
+      { "en": "Journal: Brew again, the grinder and the measured time are saved with each entry, espresso shows one yield, and the list uses two columns with the grind.", "pl": "Dziennik: Powtórz, zapisany młynek i zmierzony czas we wpisie, jeden uzysk przy espresso oraz lista w dwóch kolumnach z mieleniem." },
+      { "en": "Fellow Ode Gen 2 and Opus grinders with dial settings (e.g. 4.2).", "pl": "Młynki Fellow Ode Gen 2 i Opus z ustawieniem na tarczy (np. 4.2)." },
+      { "en": "Recipe fixes: inverted AeroPress warning before Start, water · temperature · time above the dial, 4:6 starts at 93 °C, corrected sources and Dial variants marked.", "pl": "Poprawki przepisów: ostrzeżenie przed Startem dla odwróconego AeroPressu, woda · temperatura · czas nad pokrętłem, 4:6 od 93°C, poprawione źródła i oznaczone warianty Dial." },
+      { "en": "Favourites in the web app no longer get lost when two tabs are open.", "pl": "Ulubione w aplikacji webowej nie giną przy dwóch otwartych kartach." }
+    ]
+  },
+  {
     "version": "1.11.0",
     "date": "2026-12-23",
     "items": [

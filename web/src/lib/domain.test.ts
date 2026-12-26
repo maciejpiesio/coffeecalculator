@@ -38,6 +38,15 @@ describe('water vectors', () => {
 });
 
 describe('data integrity', () => {
+  it('matches the default 4:6 light-roast temperature', () => {
+    const base = recipes.find(r => r.id === 'v60-kasuya-46')!;
+    expect(base.tempC).toBe(kasuya(base, 60, 3, 93).tempC);
+  });
+  it('gives every non-generic recipe a source URL', () => {
+    for (const recipe of recipes.filter(r => r.verification !== 'generic')) {
+      expect(recipe.source.url.trim(), recipe.id).not.toBe('');
+    }
+  });
   it('ids unique, methods exist, steps ordered, last pour = water', () => {
     expect(new Set(recipes.map((r) => r.id)).size).toBe(recipes.length);
     for (const r of recipes) {
@@ -53,6 +62,12 @@ describe('data integrity', () => {
     expect(grinders.length).toBeGreaterThan(0);
     expect(new Set(grinders.map(g => g.id)).size).toBe(grinders.length);
     expect(grinders.every(g => g.umPerStep > 0 && g.unit.pl && g.unit.en)).toBe(true);
+    for (const g of grinders) {
+      const fields = [g.firstUm, g.numbers, g.subLabels];
+      expect(fields.every(v => v == null) || fields.every(v => v != null), g.id).toBe(true);
+      if (g.subLabels) expect(g.subLabels[0], g.id).toBe('');
+    }
+    expect(grinders.filter(g => g.id.startsWith('fellow-')).map(g => g.id)).toEqual(['fellow-ode2', 'fellow-opus']);
     expect(grinders[0].id).toBe('c40'); // default grinder stays first
     expect(waterRecipes[0].id).toBe('holy-water'); // default water: the app creator's pick
   });

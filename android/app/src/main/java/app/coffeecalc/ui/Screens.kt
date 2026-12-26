@@ -3,10 +3,12 @@ package app.coffeecalc.ui
 
 import app.coffeecalc.ThemeMode
 import app.coffeecalc.Hardness
+import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.Units
 
 import app.coffeecalc.domain.ListField
 import app.coffeecalc.domain.listParts
+import app.coffeecalc.domain.grindLabel
 
 import app.coffeecalc.domain.FeedbackEvent
 import app.coffeecalc.feedback.rememberFeedback
@@ -87,6 +89,7 @@ import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.fmtTime
 import app.coffeecalc.domain.FILE_VERSION
 import app.coffeecalc.domain.FileError
+import app.coffeecalc.domain.importBeans
 import app.coffeecalc.domain.importJournal
 import app.coffeecalc.domain.sortJournal
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -334,7 +337,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) work(if (l == "pl") "Wyeksportowano" else "Exported", if (l == "pl") "Błąd eksportu" else "Export failed") {
-            val raw = json.encodeToString(RecipeFile(FILE_VERSION, state.mine.toList(), sortJournal(state.journal.toList())))
+            val raw = json.encodeToString(RecipeFile(FILE_VERSION, state.mine.toList(), sortJournal(state.journal.toList()), state.beans.toList()))
             requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(raw) }
             null
         }
@@ -348,9 +351,10 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
                 val before = state.mine.size
                 val merged = importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)
                 val journal = importJournal(raw, state.journal.toList())
-                check(state.importData(merged, journal.entries))
-                if (merged.size > before || journal.added > 0) fb(FeedbackEvent.SAVE)
-                ctx.getString(R.string.journal_imported, journal.added, journal.rejected)
+                val beans = importBeans(raw, state.beans.toList(), state.deletedBeanIds)
+                check(state.importData(merged, journal.entries, beans.beans))
+                if (merged.size > before || journal.added > 0 || beans.added > 0) fb(FeedbackEvent.SAVE)
+                ctx.getString(R.string.journal_imported, journal.added, journal.rejected) + " · " + ctx.getString(R.string.beans_imported, beans.added, beans.rejected)
             }
         }
     }
@@ -394,18 +398,38 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
 }
 
 @Composable
-fun JournalScreen(state: AppState) {
+fun JournalScreen(state: AppState, onRepeat: (JournalEntry, Boolean) -> Unit) {
     val c = LocalSwiss.current
     var expandedJournal by rememberSaveable { mutableStateOf<String?>(null) }
+    var comparing by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val pair = selected.mapNotNull { id -> state.journal.firstOrNull { it.id == id } }.sortedBy { it.brewedAt }
+    androidx.activity.compose.BackHandler(enabled = comparing) { comparing = false; selected = arrayListOf() }
     TabScaffold { mod ->
         LazyColumn(mod) {
             item { ResumeRow() }
             item { ScreenTitle(stringResource(R.string.journal)) }
+            item { BeansSection(state) }
+            item {
+                if (state.journal.size >= 2 || comparing) TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
+                    comparing = !comparing; selected = arrayListOf(); expandedJournal = null
+                }) { Text(stringResource(if (comparing) R.string.journal_cancel_compare else R.string.journal_compare)) }
+                if (comparing && pair.size < 2) Text(stringResource(R.string.journal_select_two, pair.size), style = Swiss.body)
+            }
+            if (comparing && pair.size == 2) item {
+                JournalComparison(state, pair[0], pair[1], manual = true)
+                TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
+                    comparing = false; selected = arrayListOf()
+                }) { Text(stringResource(R.string.back)) }
+            }
             if (state.journal.isEmpty()) item { Text(stringResource(R.string.journal_empty), style = Swiss.body, color = c.secondary) }
-            items(state.journal.toList(), key = { "journal-${it.id}" }) { entry ->
-                JournalRow(state, entry, expandedJournal == entry.id,
-                    onToggle = { expandedJournal = if (expandedJournal == entry.id) null else entry.id },
-                    onClose = { expandedJournal = null })
+            if (!comparing || pair.size < 2) items(state.journal.toList(), key = { "journal-${it.id}" }) { entry ->
+                JournalRow(state, entry, !comparing && expandedJournal == entry.id,
+                    onToggle = {
+                        if (comparing) selected = ArrayList(if (entry.id in selected) selected - entry.id else selected + entry.id)
+                        else expandedJournal = if (expandedJournal == entry.id) null else entry.id
+                    }, selected = entry.id in selected, selecting = comparing,
+                    onClose = { expandedJournal = null }, onRepeat = { change -> onRepeat(entry, change) })
             }
             item { Spacer(Modifier.height(24.dp)) }
         }
@@ -559,14 +583,18 @@ private fun listLine(r: Recipe, state: AppState, l: String): String {
     val water = stringResource(if (m.yieldBased) R.string.list_yield else R.string.water)
     val cup = stringResource(R.string.beverage)
     // A value never breaks inside (no-break space, word joiners round the dash); the line breaks between values.
-    return listParts(r, state.listFields, m.absorption, m.yieldBased, g?.umPerStep).joinToString(" · ") { p ->
+    return listParts(r, state.listFields, m.absorption, m.yieldBased, g).joinToString(" · ") { p ->
         when (p.field) {
             ListField.DOSE -> (if (p.labeled) "$coffee " else "") + fmtMass(p.value, state.units)
             ListField.WATER -> (if (p.labeled) "$water " else "") + fmtMass(p.value, state.units)
             ListField.BEVERAGE -> (if (p.labeled) "$cup " else "") + "≈ " + fmtMass(p.value, state.units)
             ListField.RATIO -> "1:${num(p.value, 1)}"
             ListField.TIME -> fmtTime(p.value.toInt())
-            ListField.GRIND -> (if (p.value.toInt() == p.to) "${p.to}" else "${p.value.toInt()}\u2060–\u2060${p.to}") + " " + (g?.unit?.of(l) ?: "")
+            ListField.GRIND -> {
+                val lo = grindLabel(p.value.toInt(), g!!)
+                val hi = grindLabel(p.to!!, g)
+                (if (lo == hi) lo else "$lo\u2060–\u2060$hi") + " " + g.unit.of(l)
+            }
         }.replace(' ', '\u00A0')
     }
 }

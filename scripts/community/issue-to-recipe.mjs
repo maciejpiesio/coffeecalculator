@@ -110,7 +110,7 @@ function fieldsOf(r) {
 
 // ---- Recipe data (JSON): the app fills it so every parameter survives (bypass, targetYield, limits, step temperature,
 // valve and duration, source title). Version 1 is { v: 1, recipe: <recipe without id and trust> }.
-const KEYS = ['method', 'name', 'dose', 'water', 'ice', 'bypass', 'targetYield', 'minDose', 'maxDose', 'maxWater', 'tempC', 'grindUm', 'timeSec', 'steps', 'source'];
+const KEYS = ['method', 'name', 'dose', 'water', 'ice', 'bypass', 'targetYield', 'minDose', 'maxDose', 'maxWater', 'inverted', 'tempC', 'grindUm', 'timeSec', 'steps', 'source'];
 const IGNORED = ['id', 'verified', 'verification', 'submittedBy']; // set by the issue and the maintainers, never by a submission
 const STEP_KEYS = ['at', 'to', 'text', 'tempC', 'valve', 'durationSec'];
 const drop = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
@@ -134,6 +134,7 @@ function fromJson(raw, issue, login, errors) {
   need(isNum(r.water) && r.water > 0 && r.water < 5000, 'water must be grams between 0 and 5000.');
   for (const k of ['ice', 'bypass', 'targetYield', 'minDose', 'maxDose', 'maxWater']) need(r[k] === undefined || isNum(r[k]) && r[k] >= 0 && r[k] < MAX.grams, `${k} must be grams between 0 and ${MAX.grams}.`);
   need(r.targetYield === undefined || r.targetYield > 0 && r.targetYield <= r.water, 'targetYield must be above 0 and at most the water.');
+  need(r.inverted === undefined || typeof r.inverted === 'boolean', 'inverted must be true or false.');
   need(isNum(r.tempC) && r.tempC >= 0 && r.tempC <= 100, 'tempC must be 0–100.');
   need(Array.isArray(r.grindUm) && r.grindUm.length === 2 && r.grindUm.every((x) => Number.isInteger(x) && x > 0) && r.grindUm[0] <= r.grindUm[1], 'grindUm must be [low, high] in µm.');
   need(Number.isInteger(r.timeSec) && r.timeSec > 0 && r.timeSec <= MAX.timeSec, `timeSec must be whole seconds up to ${MAX.timeSec}.`);

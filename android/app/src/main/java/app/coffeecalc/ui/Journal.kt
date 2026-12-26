@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.coffeecalc.AppState
 import app.coffeecalc.R
@@ -21,20 +23,22 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-private fun journalDate(at: Long): String {
+internal fun journalDate(at: Long): String {
     val locale = LocalConfiguration.current.locales[0]
     return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale).format(Date(at))
 }
 
 /** Used by session, manual creation and editing; only annotations can change. */
 @Composable
-fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = false, grinderId: String = state.recipeGrinder, onClose: () -> Unit) {
+fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = false, onClose: () -> Unit) {
     val c = LocalSwiss.current
     val fb = rememberFeedback()
+    var beanId by rememberSaveable(entry.id) { mutableStateOf(entry.beanId) }
     var bean by rememberSaveable(entry.id) { mutableStateOf(entry.bean.orEmpty()) }
     var grind by rememberSaveable(entry.id) { mutableStateOf(entry.grind.orEmpty()) }
-    val grinder = state.catalog.grind.grinders.firstOrNull { it.id == grinderId }
+    val grinder = entry.entryGrinder(state.catalog.grind.grinders)
     val l = lang()
+    var taste by rememberSaveable(entry.id) { mutableStateOf(ArrayList(entry.taste.orEmpty())) }
     var rating by rememberSaveable(entry.id) { mutableStateOf(entry.rating) }
     var note by rememberSaveable(entry.id) { mutableStateOf(entry.note.orEmpty()) }
     var failed by remember { mutableStateOf(false) }
@@ -54,14 +58,21 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
                 ) { Text("$value", style = Swiss.row) }
             }
         }
-        OutlinedTextField(bean, { bean = it }, label = { Text(stringResource(R.string.journal_bean)) },
+        Label(stringResource(R.string.journal_taste))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (tag in TASTES) FilterChip(selected = tag in taste,
+                onClick = { taste = ArrayList(if (tag in taste) taste - tag else taste + tag) },
+                label = { Text(tasteName(tag, l)) }, modifier = Modifier.heightIn(min = 48.dp))
+        }
+        OutlinedTextField(bean, { bean = it; beanId = null }, label = { Text(stringResource(R.string.journal_bean)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
+        BeanChoices(state.beans.toList(), beanId) { beanId = it.id; bean = it.name }
         OutlinedTextField(grind, { grind = it }, label = { Text(stringResource(R.string.grind)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
         if (entry.grindUm != null && grinder != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (value in grindSuggestions(entry.grindUm, grinder.umPerStep)) {
-                    val text = "$value ${grinder.unit.of(l)}"
+                for (value in grindSuggestions(entry.grindUm, grinder)) {
+                    val text = "${grindLabel(value, grinder)} ${grinder.unit.of(l)}"
                     OutlinedButton(onClick = { grind = text }, shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
                         border = BorderStroke(1.dp, c.ink),
@@ -75,7 +86,7 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         if (failed) Text(stringResource(R.string.journal_write_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.accent)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(shapes = ButtonDefaults.shapes(), onClick = {
-                if (state.saveJournal(entry.copy(bean = bean, rating = rating, note = note, grind = grind.takeIf { it.isNotEmpty() }))) {
+                if (state.saveJournal(entry.copy(bean = bean, beanId = beanId, rating = rating, note = note, taste = taste.takeIf { it.isNotEmpty() }, grind = grind.takeIf { it.isNotEmpty() }))) {
                     fb(FeedbackEvent.SAVE)
                     onClose()
                 } else failed = true
@@ -95,35 +106,64 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     Kv(stringResource(R.string.journal_method), method?.name?.of(l) ?: entry.method)
     Kv(stringResource(R.string.coffee), fmtMass(entry.dose, u))
     Kv(stringResource(if (method?.yieldBased == true) R.string.yield_out else R.string.water_in), fmtMass(entry.water, u))
-    entry.cup?.let { Kv(stringResource(R.string.beverage), fmtMass(it, u)) }
+    if (entry.showCup(method?.yieldBased == true)) Kv(stringResource(R.string.beverage), fmtMass(entry.cup!!, u))
     Kv(stringResource(R.string.ratio), "1:${num(entry.ratio, 3)}")
+    Kv(stringResource(R.string.grinder), entry.entryGrinder(state.catalog.grind.grinders)?.name ?: entry.grinderName ?: stringResource(R.string.journal_unknown_grinder))
     entry.grindUm?.let { range ->
-        val grinder = state.catalog.grind.grinders.firstOrNull { it.id == state.recipeGrinder }
+        val grinder = entry.entryGrinder(state.catalog.grind.grinders)
         Kv(stringResource(R.string.grind), "${num(range[0], 1)}–${num(range[1], 1)} µm",
-            note = grinder?.let { "${it.name}: ${Math.round(range[0] / it.umPerStep)}–${Math.round(range[1] / it.umPerStep)} ${it.unit.of(l)}" })
+            note = grinder?.let { "${it.name}: ${grindLabel(grindSetting(range[0], it), it)}–${grindLabel(grindSetting(range[1], it), it)} ${it.unit.of(l)}" })
     }
     entry.grind?.takeIf { it.isNotEmpty() }?.let { Kv(stringResource(R.string.grind), it) }
     entry.tempC?.let { Kv(stringResource(R.string.temp), fmtTemp(it, u)) }
-    entry.timeSec?.let { Kv(stringResource(R.string.time), fmtTime(it)) }
+    if (entry.actualSec != null) Kv(stringResource(R.string.time), fmtTime(entry.actualSec) + (entry.timeSec?.let { " · ${stringResource(R.string.journal_plan).lowercase()} ${fmtTime(it)}" } ?: ""))
+    else entry.timeSec?.let { Kv(stringResource(R.string.journal_plan), fmtTime(it)) }
 }
 
 @Composable
-fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle: () -> Unit, onClose: () -> Unit) {
+fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle: () -> Unit, onClose: () -> Unit, onRepeat: (Boolean) -> Unit, selected: Boolean = false, selecting: Boolean = false) {
     val c = LocalSwiss.current
     val l = lang()
     var deleting by rememberSaveable(entry.id) { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).clickable(role = Role.Button, onClick = onToggle).padding(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(journalDate(entry.brewedAt), style = Swiss.meta, color = c.secondary)
-            Text(entry.recipeName.of(l), style = Swiss.row, color = c.ink)
-            entry.bean?.takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.body, color = c.ink) }
-            entry.rating?.let { Text("$it/5", style = Swiss.meta, color = c.accent) }
-            Text("${fmtMass(entry.dose, state.units)} → ${fmtMass(entry.water, state.units)}", style = Swiss.meta, color = c.secondary)
-            entry.note?.lineSequence()?.firstOrNull()?.takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.body, color = c.secondary) }
+        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).semantics { this.selected = selected }.clickable(role = Role.Button, onClick = onToggle).padding(vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            if (selecting) Checkbox(checked = selected, onCheckedChange = null)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(journalDate(entry.brewedAt), style = Swiss.meta, color = c.secondary)
+                Text(entry.recipeName.of(l), style = Swiss.row, color = c.ink)
+                entry.bean?.takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.body, color = c.ink) }
+                entry.note?.lineSequence()?.firstOrNull()?.takeIf { it.isNotEmpty() }?.let {
+                    Text(it, style = Swiss.body, color = c.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Column(Modifier.widthIn(max = 180.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                entry.rating?.let { Text("$it/5", style = Swiss.row, color = c.accent, maxLines = 1, softWrap = false) }
+                Text("${fmtMass(entry.dose, state.units)} → ${if (state.catalog.brew.methods.firstOrNull { it.id == entry.method }?.yieldBased == true) stringResource(R.string.yield_out) + " " else ""}${fmtMass(entry.water, state.units)}",
+                    style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
+                Text("1:${num(entry.ratio, 3)}", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false)
+                entry.grind?.takeIf { it.isNotEmpty() }?.let {
+                    Text("${stringResource(R.string.grind)} $it", style = Swiss.meta, color = c.secondary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
         if (expanded) {
+            val change = nextChange(entry, state.journal.toList())
+            Label(stringResource(R.string.journal_next_time))
+            Text(nextChangeText(entry, change, entry.entryGrinder(state.catalog.grind.grinders), state.units, l), style = Swiss.body)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onRepeat(false) }, enabled = state.recipe(entry.recipeId) != null, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.journal_repeat)) }
+                if (change.kind !in listOf("none", "keep")) OutlinedButton(
+                    onClick = { onRepeat(true) }, enabled = state.recipe(entry.recipeId) != null,
+                    shapes = ButtonDefaults.shapes(), colors = inkOutlined(),
+                ) { Text(stringResource(R.string.journal_repeat_change)) }
+            }
+            previousEntry(state.journal.toList(), entry)?.let { previous ->
+                Label(stringResource(R.string.journal_changes))
+                JournalComparison(state, previous, entry)
+            }
+            if (state.recipe(entry.recipeId) == null) Text(stringResource(R.string.journal_recipe_missing), style = Swiss.body, color = c.secondary)
             JournalParameters(state, entry)
             JournalForm(state, entry, onClose = onClose)
             if (deleting) {

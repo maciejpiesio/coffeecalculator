@@ -1,35 +1,99 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/grinders.schema.json",
-  "$comment": "Schema revision 1.",
+  "$comment": "Schema revision 2: optional dial model (firstUm, numbers, subLabels).",
   "title": "Grinders (shared/data/grinders.json)",
   "type": "object",
   "properties": {
-    "_note": { "type": "string" },
-    "grinders": { "type": "array", "items": { "$ref": "#/$defs/grinder" } },
-    "descriptors": { "type": "array", "items": { "$ref": "#/$defs/descriptor" } }
+    "_note": {
+      "type": "string"
+    },
+    "grinders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/grinder"
+      }
+    },
+    "descriptors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/descriptor"
+      }
+    }
   },
-  "required": ["grinders", "descriptors"],
+  "required": [
+    "grinders",
+    "descriptors"
+  ],
   "additionalProperties": false,
   "$defs": {
     "grinder": {
-      "description": "A linear model: setting = round(µm / umPerStep). Valid for hand grinders only.",
+      "description": "Linear model: step = round(µm / umPerStep), label = the step. Dial model (firstUm present, for stepped electric grinders): step = round((µm - firstUm) / umPerStep) clamped to 0..(numbers-1)*len(subLabels), label = (1 + floor(step / len(subLabels))) + subLabels[step % len(subLabels)]. Vectors: shared/test-vectors/grinder-dial.json. firstUm, numbers and subLabels come together (checked by the data-integrity tests, not the schema subset).",
       "type": "object",
       "properties": {
-        "id": { "$ref": "common.schema.json#/$defs/id" },
-        "name": { "type": "string" },
-        "umPerStep": { "type": "number", "exclusiveMinimum": 0 },
-        "unit": { "$ref": "common.schema.json#/$defs/text" },
-        "verified": { "type": "boolean" },
-        "source": { "description": "Where umPerStep comes from. The apps do not read it.", "type": "string" }
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "umPerStep": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "source": {
+          "description": "Where umPerStep comes from. The apps do not read it.",
+          "type": "string"
+        },
+        "firstUm": {
+          "description": "Dial model: µm at the finest position (dial 1).",
+          "type": "number",
+          "minimum": 0
+        },
+        "numbers": {
+          "description": "Dial model: numbers on the dial (1..numbers).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "subLabels": {
+          "description": "Dial model: suffix per position inside one number, first is \"\" (e.g. [\"\", \".1\", \".2\"]).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
       },
-      "required": ["id", "name", "umPerStep", "unit", "verified"],
+      "required": [
+        "id",
+        "name",
+        "umPerStep",
+        "unit",
+        "verified"
+      ],
       "additionalProperties": false
     },
     "descriptor": {
       "type": "object",
-      "properties": { "maxUm": { "type": "integer", "exclusiveMinimum": 0 }, "text": { "$ref": "common.schema.json#/$defs/text" } },
-      "required": ["maxUm", "text"],
+      "properties": {
+        "maxUm": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "text": {
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      },
+      "required": [
+        "maxUm",
+        "text"
+      ],
       "additionalProperties": false
     }
   }

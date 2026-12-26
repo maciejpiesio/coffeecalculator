@@ -330,10 +330,35 @@ describe('A05 two tabs', () => {
   const last = { recipeId: recipe.id, mode: 'dose' as const, value: recipe.dose, ratio: null, kasuya: null };
   const ids = (t: { mine: { list: Recipe[] } }) => t.mine.list.map((r) => r.id).sort();
 
+  it('keeps both tabs favourites through concurrent stars, starts and reloads', async () => {
+    setup();
+    const a = await tab(), b = await tab();
+    const oxo = 'oxo-soup';
+    await Promise.all([a.toggleFavorite(recipe.id), b.toggleFavorite(oxo), a.startBrew(structuredClone(recipe), last)]);
+    await settle();
+    for (const t of [a, b, await tab()]) expect([...t.swiss.favorites].sort()).toEqual([recipe.id, oxo].sort());
+    await b.toggleFavorite(recipe.id);
+    await settle();
+    for (const t of [a, b, await tab()]) expect(t.swiss.favorites).toEqual([oxo]);
+    expect((await tab()).swiss.last).toEqual(last);
+  });
+
+  it('migrates legacy favourites once without reviving an unstarred entry', async () => {
+    setup();
+    mem.set('cc.swiss.v1', JSON.stringify({ v: 1, favorites: [recipe.id, 'oxo-soup', recipe.id], last }));
+    const a = await tab(), b = await tab();
+    expect(a.swiss.favorites).toEqual([recipe.id, 'oxo-soup']);
+    expect(a.swiss.last).toEqual(last);
+    await b.toggleFavorite(recipe.id);
+    await settle();
+    expect((await tab()).swiss.favorites).toEqual(['oxo-soup']);
+    expect(mem.has('cc.swiss.v1')).toBe(true);
+  });
+
   it('journal snapshot survives pauses and reloads, and saving from two tabs updates one entry', async () => {
     setup();
     const a = await tab();
-    await a.startBrew(structuredClone(recipe), last, { ratio: 16.666666666666668, cup: 221 });
+    await a.startBrew(structuredClone(recipe), last, { ratio: 16.666666666666668, cup: 221, grinder: 'c40' });
     const snapshot = structuredClone(a.brew.s!.journal!);
     expect(snapshot.brewedAt).toBe(1_000_000);
     expect(snapshot.ratio).toBe(16.666666666666668);
@@ -341,7 +366,9 @@ describe('A05 two tabs', () => {
     await run(5000); await a.pauseBrew(); await run(5000); await a.resumeBrew();
     a.finishBrew(); await settle();
     const b = await tab();
-    expect(b.brew.s!.journal).toEqual(snapshot);
+    expect(b.brew.s!.journal).toEqual({ ...snapshot, actualSec: 5 });
+    expect(snapshot.grinderId).toBe('c40');
+    Object.assign(snapshot, b.brew.s!.journal);
     expect(await a.saveJournalEntry(snapshot, { rating: 4, note: 'first' })).toBe(true);
     expect(await b.saveJournalEntry(snapshot, { rating: 5, note: 'updated' })).toBe(true);
     await settle();

@@ -1,0 +1,110 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+package app.coffeecalc.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.coffeecalc.AppState
+import app.coffeecalc.R
+import app.coffeecalc.domain.*
+
+internal fun tasteName(taste: String, l: String) = when (taste) {
+    "sour" -> if (l == "pl") "Kwaśne" else "Sour"
+    "bitter" -> if (l == "pl") "Gorzkie" else "Bitter"
+    "weak" -> if (l == "pl") "Wodniste" else "Weak"
+    "strong" -> if (l == "pl") "Za mocne" else "Strong"
+    "astringent" -> if (l == "pl") "Cierpkie" else "Astringent"
+    "flat" -> if (l == "pl") "Płaskie" else "Flat"
+    "balanced" -> if (l == "pl") "Zrównoważone" else "Balanced"
+    else -> taste
+}
+
+internal fun nextChangeText(e: JournalEntry, change: NextChange, grinder: Grinder?, units: Units, l: String): String {
+    val pl = l == "pl"
+    val text = when (change.kind) {
+        "keep" -> if (pl) "Zostaw tak samo" else "Keep the same settings"
+        "grind" -> {
+            val setting = e.grind?.takeIf { it.isNotEmpty() } ?: if (pl) "użyte ustawienie" else "the setting used"
+            val unit = when (grinder?.unit?.of(l)) {
+                "klików" -> "klik"
+                "clicks" -> "click"
+                "na tarczy" -> "krok na tarczy"
+                "on the dial" -> "step on the dial"
+                else -> if (pl) "krok" else "step"
+            }
+            if (pl) "Zmiel o 1 $unit ${if (change.delta < 0) "drobniej" else "grubiej"} niż $setting"
+            else "Grind 1 $unit ${if (change.delta < 0) "finer" else "coarser"} than $setting"
+        }
+        "temp" -> {
+            val delta = num(kotlin.math.abs(change.delta.toDouble()) * if (units == Units.IMPERIAL) 1.8 else 1.0, 1)
+            val unit = if (units == Units.IMPERIAL) "°F" else "°C"
+            val range = e.tempC?.let { " (${num(if (units == Units.IMPERIAL) it * 1.8 + 32 else it, 0)} → ${num(if (units == Units.IMPERIAL) (it + change.delta) * 1.8 + 32 else it + change.delta, 0)}$unit)" }.orEmpty()
+            if (pl) "${if (change.delta > 0) "Podnieś" else "Obniż"} temperaturę o $delta$unit$range"
+            else "${if (change.delta > 0) "Raise" else "Lower"} temperature by $delta$unit$range"
+        }
+        "ratio" -> "${if (pl) { if (change.delta < 0) "Mocniej" else "Słabiej" } else { if (change.delta < 0) "Stronger" else "Weaker" }}: 1:${num(e.ratio, 1)} → 1:${num(e.ratio + change.delta, 1)}"
+        else -> if (change.reason == "noTaste") {
+            if (pl) "Dodaj smak, żeby dostać podpowiedź" else "Add taste to get a suggestion"
+        } else {
+            if (pl) "Kwaśne i gorzkie naraz: zostaw ustawienia, popraw równomierność zalewania"
+            else "Sour and bitter together: keep the settings and pour more evenly"
+        }
+    }
+    return if (change.reason != "switchLever") text
+    else (if (pl) "Poprzednia zmiana nie pomogła; " else "The previous change did not help; ") + text.replaceFirstChar { it.lowercase() }
+}
+
+internal fun comparisonValue(field: String, e: JournalEntry, grinders: List<Grinder>, units: Units, l: String): String = when (field) {
+    "bean" -> e.bean?.takeIf { it.isNotEmpty() } ?: e.beanId
+    "grinder" -> e.entryGrinder(grinders)?.name ?: e.grinderName ?: e.grinderId
+    "grind" -> e.grind?.takeIf { it.isNotEmpty() }
+    "dose" -> fmtMass(Math.round(e.dose * 10) / 10.0, units)
+    "water" -> fmtMass(Math.round(e.water).toDouble(), units)
+    "ratio" -> "1:${num(Math.round(e.ratio * 10) / 10.0, 1)}"
+    "tempC" -> e.tempC?.let { fmtTemp(it, units) }
+    "actualSec" -> e.actualSec?.let(::fmtTime)
+    "rating" -> e.rating?.let { "$it/5" }
+    "taste" -> TASTES.filter { it in e.taste.orEmpty() }.joinToString(", ") { tasteName(it, l) }.takeIf { it.isNotEmpty() }
+    else -> null
+} ?: "—"
+
+internal fun comparisonSummary(changed: Int, manual: Boolean, l: String) =
+    if (manual) "${10 - changed} ${if (l == "pl") "bez zmian" else "unchanged"}"
+    else if (changed == 0) { if (l == "pl") "Bez zmian" else "No changes" } else ""
+
+@Composable
+internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry, manual: Boolean = false) {
+    val l = lang()
+    val changes = diffEntries(a, b)
+    if (manual) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            for (entry in listOf(a, b)) Column(Modifier.weight(1f)) {
+                Text(journalDate(entry.brewedAt), style = Swiss.meta)
+                Text(entry.recipeName.of(l), style = Swiss.body)
+            }
+        }
+    }
+    for (change in changes) {
+        val label = stringResource(when (change.field) {
+            "bean" -> R.string.journal_bean; "grinder" -> R.string.grinder; "grind" -> R.string.grind
+            "dose" -> R.string.coffee; "water" -> R.string.water_in; "ratio" -> R.string.ratio
+            "tempC" -> R.string.temp; "actualSec" -> R.string.time; "rating" -> R.string.journal_rating
+            else -> R.string.journal_taste
+        })
+        val old = comparisonValue(change.field, a, state.catalog.grind.grinders, state.units, l)
+        val new = comparisonValue(change.field, b, state.catalog.grind.grinders, state.units, l)
+        if (manual) {
+            Label(label)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(old, Modifier.weight(1f), style = Swiss.body)
+                Text(new, Modifier.weight(1f), style = Swiss.body)
+            }
+            Hair()
+        } else Kv(label, "$old → $new")
+    }
+    val summary = comparisonSummary(changes.size, manual, l)
+    if (summary.isNotEmpty()) Text(summary, style = Swiss.body)
+}
