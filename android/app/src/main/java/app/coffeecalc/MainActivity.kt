@@ -90,7 +90,7 @@ sealed interface Dest {
     data object AllMethods : Dest
     data class Method(val id: String) : Dest
     data class SettingsPage(val id: String) : Dest
-    data class Recipe(val id: String, val restore: Boolean = false) : Dest
+    data class Recipe(val id: String, val restore: Boolean = false, val journalId: String? = null) : Dest
 }
 
 /** Pending request from an intent: the widget opens a recipe, the notification opens the session. */
@@ -249,14 +249,14 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
                 Dest.Brew -> BrewScreen(state, home, onOpen = { id, restore -> open(Dest.Recipe(id, restore)) }, onMethod = { open(Dest.Method(it.id)) },
                     onAll = { open(Dest.AllMethods) }, onSettings = { tab(Dest.Settings) })
                 Dest.Water -> WaterScreen(state)
-                Dest.Journal -> JournalScreen(state)
+                Dest.Journal -> JournalScreen(state) { open(Dest.Recipe(it.recipeId, journalId = it.id)) }
                 Dest.Mine -> MineScreen(state, openRecipe) { tab(Dest.Brew); open(Dest.Search) }
                 Dest.Settings -> SettingsScreen(state, onOnboarding) { open(Dest.SettingsPage(it)) }
                 is Dest.SettingsPage -> SettingsPage(state, d.id, settingsLists.getOrPut(d.id) { LazyListState() }) { stack.removeAt(stack.lastIndex) }
                 Dest.Search -> SearchScreen(state, query, { query = it }, searchList, onClose = { query = ""; stack.removeAt(stack.lastIndex) }, onOpen = openRecipe)
                 Dest.AllMethods -> AllMethodsScreen(state, allList, { stack.removeAt(stack.lastIndex) }, { open(Dest.Method(it.id)) }, openRecipe)
                 is Dest.Method -> MethodScreen(state, d.id, methodLists.getOrPut(d.id) { LazyListState() }, { stack.removeAt(stack.lastIndex) }, openRecipe)
-                is Dest.Recipe -> RecipeScreen(state, d.id, d.restore, onBack = { stack.removeAt(stack.lastIndex) }, onSaved = { tab(Dest.Mine) })
+                is Dest.Recipe -> RecipeScreen(state, d.id, d.restore, journalEntry = state.journal.firstOrNull { it.id == d.journalId }, onBack = { stack.removeAt(stack.lastIndex) }, onSaved = { tab(Dest.Mine) })
             }
         }
     }
@@ -281,11 +281,11 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
 private val DestSaver = listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Dest>, String>(
     save = { list -> list.map { d -> when (d) {
         Dest.Brew -> "brew"; Dest.Water -> "water"; Dest.Journal -> "journal"; Dest.Mine -> "mine"; Dest.Settings -> "settings"; Dest.Search -> "search"; Dest.AllMethods -> "all"
-        is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Recipe -> "r:${if (d.restore) 1 else 0}:${d.id}"
+        is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Recipe -> d.journalId?.let { "j:${android.net.Uri.encode(d.id)}:$it" } ?: "r:${if (d.restore) 1 else 0}:${d.id}"
     } } },
     restore = { saved -> mutableStateListOf<Dest>().apply { saved.forEach { k -> add(when {
         k == "water" -> Dest.Water; k == "journal" -> Dest.Journal; k == "mine" -> Dest.Mine; k == "settings" -> Dest.Settings; k == "search" -> Dest.Search; k == "all" -> Dest.AllMethods
-        k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("s:") -> Dest.SettingsPage(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew
+        k.startsWith("j:") -> Dest.Recipe(android.net.Uri.decode(k.drop(2).substringBefore(':')), journalId = k.drop(2).substringAfter(':')); k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("s:") -> Dest.SettingsPage(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew
     }) } } },
 )
 

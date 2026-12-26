@@ -225,4 +225,8 @@
     <string name="grinder_last_used">Last used</string>
     <string name="grinders_count">%1$d grinders</string>
     <string name="journal_save_finish">Save and finish</string>
+    <string name="journal_unknown_grinder">Unknown grinder</string>
+    <string name="journal_plan">Plan</string>
+    <string name="journal_repeat">Brew again</string>
+    <string name="journal_recipe_missing">Recipe no longer available.</string>
 </resources>

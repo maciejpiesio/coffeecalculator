@@ -12,6 +12,64 @@ class JournalTest {
     private fun entries(raw: JsonElement) = raw.jsonArray.map { requireNotNull(readJournalEntry(it)) }
     private val sample get() = entries(vectors.getValue("sort").jsonObject.getValue("input")).first()
 
+    private val catalog get() = Catalog(File("../../shared/data/methods.json").readText(), File("../../shared/data/grinders.json").readText(), File("../../shared/data/water.json").readText())
+
+    @Test fun espressoHasOneYieldAndFilterKeepsItsCup() {
+        assertFalse(sample.copy(cup = 36.0).showCup(true))
+        assertTrue(sample.copy(cup = 220.0).showCup(false))
+        assertFalse(sample.copy(cup = null).showCup(false))
+    }
+
+    @Test fun snapshotGrinderAndActualTimeSurviveStorageAndExport() {
+        val recipe = catalog.brew.recipes.first()
+        val grinder = catalog.grind.grinders.last()
+        val manual = journalSnapshot(recipe, 200.0, recipe.ratio, "manual", 100,
+            grinderId = grinder.id, grinderName = grinder.name)
+        assertNull(manual.actualSec)
+        val session = Session.begin(recipe, 1000, "timed").copy(brewedAt = 100, brewGrinder = grinder.id, brewGrinderName = grinder.name)
+            .pause(2250).resume(9000).finish(10250)
+        val recovered = json.decodeFromString<Session>(json.encodeToString(session))
+        val entry = recovered.journalSnapshot(200.0, 0)
+        assertEquals(3, entry.actualSec)
+        assertEquals(recipe.timeSec, entry.timeSec)
+        val skipped = Session.begin(recipe, 0, "skipped").next(1000).s.finish(2500).journalSnapshot(200.0, 0)
+        assertEquals(3, skipped.actualSec)
+        val automatic = Session.begin(recipe, 0, "automatic").pause(1000).resume(9000).tick(recipe.timeSec * 1000L + 8000).first
+        assertEquals(recipe.timeSec, automatic.journalSnapshot(200.0, 0).actualSec)
+        assertEquals(grinder.id, entry.grinderId)
+        assertEquals(grinder.name, entry.grinderName)
+        assertEquals(listOf(entry), importJournal(json.encodeToString(RecipeFile(1, emptyList(), listOf(entry))), emptyList()).entries)
+        val dir = Files.createTempDirectory("journal-metadata").toFile()
+        try {
+            val store = JournalStore(File(dir, "journal.json"))
+            store.write(listOf(entry))
+            assertEquals(listOf(entry) to false, store.load())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun grinderUsesEntryAndRepeatRestoresDoseRatioAndGrinder() {
+        val grinder = catalog.grind.grinders.last()
+        val entry = sample.copy(dose = 17.3, ratio = 15.123456, grinderId = grinder.id, grinderName = grinder.name)
+        val last = entry.restoreBrew()
+        assertEquals(Mode.DOSE, last.brewMode)
+        assertEquals(entry.dose, last.value, 0.0)
+        assertEquals(entry.ratio, last.ratio!!, 0.0)
+        assertEquals(grinder, entry.entryGrinder(catalog.grind.grinders))
+        assertEquals(grinder.id, entry.restoreGrinder(catalog.grind.grinders, "c40"))
+        assertNull(entry.copy(grinderId = null).entryGrinder(catalog.grind.grinders))
+        assertNull(entry.copy(grinderId = "removed").entryGrinder(catalog.grind.grinders))
+        assertEquals("c40", entry.copy(grinderId = "removed").restoreGrinder(catalog.grind.grinders, "c40"))
+    }
+
+    @Test fun newMetadataRejectsWrongJsonTypesAndAcceptsIntegralDecimals() {
+        val raw = json.encodeToJsonElement(sample).jsonObject
+        for ((key, value) in listOf("grinderId" to JsonPrimitive(123), "grinderName" to JsonPrimitive(123),
+            "actualSec" to JsonPrimitive("12"), "actualSec" to JsonPrimitive(1.5), "actualSec" to JsonPrimitive(-1))) {
+            assertNull(key, readJournalEntry(JsonObject(raw + (key to value))))
+        }
+        assertEquals(12, readJournalEntry(JsonObject(raw + ("actualSec" to JsonPrimitive(12.0))))!!.actualSec)
+    }
+
     @Test fun validationVectors() {
         for (case in vectors.getValue("valid").jsonArray) {
             val c = case.jsonObject

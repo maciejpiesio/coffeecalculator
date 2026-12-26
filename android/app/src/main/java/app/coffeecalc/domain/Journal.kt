@@ -47,13 +47,13 @@ fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
     require(listOf("brewedAt", "dose", "water", "ratio").all(::number))
     val name = o.getValue("recipeName").jsonObject
     require(listOf("pl", "en").all { (name[it] as? JsonPrimitive)?.isString == true })
-    for (k in listOf("cup", "tempC", "timeSec", "rating")) if (o[k] != null && o[k] != JsonNull) require(number(k))
-    for (k in listOf("bean", "note", "grind")) if (o[k] != null && o[k] != JsonNull) require(text(k))
+    for (k in listOf("cup", "tempC", "timeSec", "actualSec", "rating")) if (o[k] != null && o[k] != JsonNull) require(number(k))
+    for (k in listOf("bean", "note", "grind", "grinderId", "grinderName")) if (o[k] != null && o[k] != JsonNull) require(text(k))
     o["grindUm"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
         require(it is JsonPrimitive && !it.isString && it.doubleOrNull?.isFinite() == true)
     }
     val normalized = o.toMutableMap()
-    for (key in listOf("brewedAt", "timeSec", "rating")) {
+    for (key in listOf("brewedAt", "timeSec", "actualSec", "rating")) {
         o[key]?.takeUnless { it == JsonNull }?.jsonPrimitive?.let { value ->
             val integer = value.longOrNull ?: value.double.let { n ->
                 require(n % 1.0 == 0.0 && n >= 0 && n < Long.MAX_VALUE.toDouble())
@@ -99,9 +99,10 @@ fun mergeJournal(existing: List<JournalEntry>, imported: List<JsonElement>): Jou
 }
 
 fun journalSnapshot(recipe: Recipe, cup: Double, ratio: Double, origin: String, brewedAt: Long,
-    id: String = "journal-${UUID.randomUUID()}") = JournalEntry(
+    id: String = "journal-${UUID.randomUUID()}", grinderId: String? = null, grinderName: String? = null, actualSec: Int? = null) = JournalEntry(
     id, brewedAt, origin, recipe.id, recipe.name, recipe.method, recipe.dose, recipe.water, ratio,
     cup, recipe.grindUm.map { it.toDouble() }, recipe.tempC, recipe.timeSec,
+    grinderId = grinderId, grinderName = grinderName, actualSec = actualSec,
 )
 
 /** Temp file and rename keep the previous journal intact if a write fails. */
@@ -134,3 +135,16 @@ class JournalStore(private val file: File) {
         return clean to damaged
     }
 }
+
+fun JournalEntry.restoreBrew() = Last(recipeId, "dose", dose, ratio)
+
+fun JournalEntry.entryGrinder(grinders: List<Grinder>) = grinders.firstOrNull { it.id == grinderId }
+
+fun JournalEntry.showCup(yieldBased: Boolean) = !yieldBased && cup != null
+
+fun JournalEntry.restoreGrinder(grinders: List<Grinder>, fallback: String) = entryGrinder(grinders)?.id ?: fallback
+
+fun Session.journalSnapshot(cup: Double, legacyStart: Long) = journalSnapshot(
+    recipe, cup, brewRatio ?: recipe.ratio, "session", brewedAt ?: legacyStart, "journal-$id",
+    brewGrinder, brewGrinderName, Math.round(active / 1000.0).toInt(),
+)

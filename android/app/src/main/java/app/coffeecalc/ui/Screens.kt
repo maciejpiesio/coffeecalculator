@@ -3,6 +3,7 @@ package app.coffeecalc.ui
 
 import app.coffeecalc.ThemeMode
 import app.coffeecalc.Hardness
+import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.Units
 
 import app.coffeecalc.domain.ListField
@@ -395,7 +396,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
 }
 
 @Composable
-fun JournalScreen(state: AppState) {
+fun JournalScreen(state: AppState, onRepeat: (JournalEntry) -> Unit) {
     val c = LocalSwiss.current
     var expandedJournal by rememberSaveable { mutableStateOf<String?>(null) }
     TabScaffold { mod ->
@@ -406,7 +407,7 @@ fun JournalScreen(state: AppState) {
             items(state.journal.toList(), key = { "journal-${it.id}" }) { entry ->
                 JournalRow(state, entry, expandedJournal == entry.id,
                     onToggle = { expandedJournal = if (expandedJournal == entry.id) null else entry.id },
-                    onClose = { expandedJournal = null })
+                    onClose = { expandedJournal = null }, onRepeat = { onRepeat(entry) })
             }
             item { Spacer(Modifier.height(24.dp)) }
         }

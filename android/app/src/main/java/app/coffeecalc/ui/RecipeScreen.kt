@@ -98,6 +98,8 @@ import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.journalSnapshot
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.Kasuya
+import app.coffeecalc.domain.restoreGrinder
+import app.coffeecalc.domain.restoreBrew
 import app.coffeecalc.domain.Last
 import app.coffeecalc.domain.Mode
 import app.coffeecalc.domain.Status
@@ -133,12 +135,12 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit) {
+fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null) {
     val original = state.recipe(id) ?: return
     val c = LocalSwiss.current
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
-    var selectedGrinder by rememberSaveable(id) { mutableStateOf(state.recipeGrinder) }
-    val last = remember(id) { state.last?.takeIf { restore && it.recipeId == id } }
+    var selectedGrinder by rememberSaveable(id) { mutableStateOf(journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder) ?: state.recipeGrinder) }
+    val last = remember(id) { journalEntry?.let { it.restoreBrew() } ?: state.last?.takeIf { restore && it.recipeId == id } }
     var balance by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.balance ?: 60) }
     var strength by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.strength ?: 3) }
     var roast by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.roast ?: 93) }
@@ -190,7 +192,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
-        if (TimerState.start(scaled, r, selectedGrinder)) {
+        if (TimerState.start(scaled, r, selectedGrinder, state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }?.name)) {
             fb(FeedbackEvent.START) // a session was really created: one start
             state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
                 if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null))
@@ -330,7 +332,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             }
             val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
             if (state.grinders.size > 1) {
-                val owned = state.catalog.grind.grinders.filter { it.id in state.grinders }
+                val owned = state.catalog.grind.grinders.filter { it.id in state.grinders || it.id == selectedGrinder }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.grinder), Modifier.weight(1f), style = Swiss.summaryKey)
                     Box(Modifier.weight(2f)) {
@@ -346,11 +348,11 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: ""))
 
             if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
-                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis())) }) {
+                onClick = { journalDraft = json.encodeToString(journalSnapshot(plan.recipe, res.beverage, r, "manual", System.currentTimeMillis(), grinderId = selectedGrinder, grinderName = g?.name)) }) {
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->
-                JournalForm(state, json.decodeFromString<JournalEntry>(raw), grinderId = selectedGrinder) { journalDraft = null }
+                JournalForm(state, json.decodeFromString<JournalEntry>(raw)) { journalDraft = null }
             }
 
             Section(stringResource(R.string.steps)) {
