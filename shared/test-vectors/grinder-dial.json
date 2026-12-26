@@ -1,0 +1,234 @@
+{
+ "$comment": "Grinder steps and labels for both models (grinders.schema.json). step: linear round(um/umPerStep); dial round((um-firstUm)/umPerStep) clamped to 0..(numbers-1)*len(subLabels), half-up. label: linear the step; dial (1+floor(step/len(subLabels))) + subLabels[step % len]. Ranges show \"<label lo>–<label hi> <unit>\". suggestions: the journal-grind.json rule on steps; text = \"<label> <unit[lang]>\".",
+ "grinders": [
+  {
+   "id": "fellow-ode2",
+   "umPerStep": 29.5,
+   "firstUm": 275,
+   "numbers": 11,
+   "subLabels": [
+    "",
+    ".1",
+    ".2"
+   ],
+   "unit": {
+    "pl": "na tarczy",
+    "en": "on the dial"
+   }
+  },
+  {
+   "id": "fellow-opus",
+   "umPerStep": 23.25,
+   "firstUm": 230,
+   "numbers": 11,
+   "subLabels": [
+    "",
+    ".25",
+    ".5",
+    ".75"
+   ],
+   "unit": {
+    "pl": "na tarczy",
+    "en": "on the dial"
+   }
+  },
+  {
+   "id": "c40",
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   }
+  }
+ ],
+ "cases": [
+  {
+   "grinder": "fellow-ode2",
+   "um": 275,
+   "step": 0,
+   "label": "1"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "um": 200,
+   "step": 0,
+   "label": "1"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "um": 348.75,
+   "step": 3,
+   "label": "2"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "um": 600,
+   "step": 11,
+   "label": "4.2"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "um": 750,
+   "step": 16,
+   "label": "6.1"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "um": 1160,
+   "step": 30,
+   "label": "11"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "um": 1500,
+   "step": 30,
+   "label": "11"
+  },
+  {
+   "grinder": "fellow-opus",
+   "um": 230,
+   "step": 0,
+   "label": "1"
+  },
+  {
+   "grinder": "fellow-opus",
+   "um": 600,
+   "step": 16,
+   "label": "5"
+  },
+  {
+   "grinder": "fellow-opus",
+   "um": 750,
+   "step": 22,
+   "label": "6.5"
+  },
+  {
+   "grinder": "fellow-opus",
+   "um": 1160,
+   "step": 40,
+   "label": "11"
+  },
+  {
+   "grinder": "c40",
+   "um": 600,
+   "step": 20,
+   "label": "20"
+  },
+  {
+   "grinder": "c40",
+   "um": 750,
+   "step": 25,
+   "label": "25"
+  }
+ ],
+ "suggestions": [
+  {
+   "grinder": "fellow-ode2",
+   "grindUm": [
+    600,
+    750
+   ],
+   "steps": [
+    11,
+    12,
+    14,
+    15,
+    16
+   ],
+   "text": {
+    "pl": [
+     "4.2 na tarczy",
+     "5 na tarczy",
+     "5.2 na tarczy",
+     "6 na tarczy",
+     "6.1 na tarczy"
+    ],
+    "en": [
+     "4.2 on the dial",
+     "5 on the dial",
+     "5.2 on the dial",
+     "6 on the dial",
+     "6.1 on the dial"
+    ]
+   }
+  },
+  {
+   "grinder": "fellow-opus",
+   "grindUm": [
+    600,
+    750
+   ],
+   "steps": [
+    16,
+    18,
+    19,
+    21,
+    22
+   ],
+   "text": {
+    "pl": [
+     "5 na tarczy",
+     "5.5 na tarczy",
+     "5.75 na tarczy",
+     "6.25 na tarczy",
+     "6.5 na tarczy"
+    ],
+    "en": [
+     "5 on the dial",
+     "5.5 on the dial",
+     "5.75 on the dial",
+     "6.25 on the dial",
+     "6.5 on the dial"
+    ]
+   }
+  },
+  {
+   "grinder": "fellow-ode2",
+   "grindUm": [
+    100,
+    200
+   ],
+   "steps": [
+    0
+   ],
+   "text": {
+    "pl": [
+     "1 na tarczy"
+    ],
+    "en": [
+     "1 on the dial"
+    ]
+   }
+  },
+  {
+   "grinder": "c40",
+   "grindUm": [
+    600,
+    750
+   ],
+   "steps": [
+    20,
+    21,
+    23,
+    24,
+    25
+   ],
+   "text": {
+    "pl": [
+     "20 klików",
+     "21 klików",
+     "23 klików",
+     "24 klików",
+     "25 klików"
+    ],
+    "en": [
+     "20 clicks",
+     "21 clicks",
+     "23 clicks",
+     "24 clicks",
+     "25 clicks"
+    ]
+   }
+  }
+ ]
+}
