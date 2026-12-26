@@ -278,4 +278,5 @@
     <string name="ob_starters">To start with</string>
     <string name="ob_starters_body">One recommended recipe for each method you chose.</string>
     <string name="ob_no_starters">No method chosen. Every recipe is in the Brew tab.</string>
+    <string name="home_best">Best with this coffee</string>
 </resources>

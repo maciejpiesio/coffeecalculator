@@ -231,6 +231,7 @@ const dict = {
   obFinish: { pl: 'Zakończ', en: 'Finish' },
   obOpenApp: { pl: 'Przejdź do aplikacji', en: 'Go to the app' },
   obStep: { pl: 'Krok', en: 'Step' }
+  homeBest: { pl: 'Najlepsze z tą kawą', en: 'Best with this coffee' }
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;

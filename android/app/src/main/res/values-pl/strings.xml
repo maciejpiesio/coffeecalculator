@@ -280,4 +280,5 @@
     <string name="ob_starters">Na początek</string>
     <string name="ob_starters_body">Jeden polecany przepis na każdą wybraną metodę.</string>
     <string name="ob_no_starters">Nie wybrano żadnej metody. Wszystkie przepisy są w zakładce Parzenie.</string>
+    <string name="home_best">Najlepsze z tą kawą</string>
 </resources>
