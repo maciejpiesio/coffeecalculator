@@ -88,7 +88,7 @@
   let chosenGrinder = $state<string | null>(repeated ? journalRestore(repeated).grinderId : null);
   const grinderId = $derived(chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
   const grinder = $derived(grinders.find(g => g.id === grinderId));
-  const repeatedGrind = $derived(repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0) : null);
+  const repeatedGrind = $derived(repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0, L) : null);
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
   const availableBeans = $derived(beans.list.filter(b => !b.finished));
@@ -236,7 +236,7 @@
   </section>
   </div>
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm ≈
-    {#if repeatedGrind && repeated && change?.kind === 'grind'}<small>{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} {grinder?.unit[L]} · {L === 'pl' ? 'było' : 'was'} {repeated.grind}</small>
+    {#if repeated && repeatedGrind != null && repeatedGrind !== repeated.grind}<small>{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {repeated.grind}</small>
     {:else}<small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>{/if}
     {#if owned.length > 1}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId}

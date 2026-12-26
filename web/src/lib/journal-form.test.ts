@@ -72,8 +72,8 @@ for (const grinder of grinders.filter(g => g.id === 'c40' || g.firstUm != null))
   const { grindLabel } = await import('./brew');
   const saved = { ...entry, grinderId: grinder.id, grind: grinder.firstUm == null ? '20 clicks' : grindLabel(5, grinder) };
   for (const delta of [0, -1]) {
-    const grind = repeatGrind(saved, delta);
+    const grind = repeatGrind(saved, delta, settings.lang);
     const body = render(JournalForm, { props: { entry: { ...saved, grind }, onclose() {} } }).body;
-    expect(body).toContain(`value="${delta === 0 ? saved.grind : grinder.firstUm == null ? '19' : grindLabel(4, grinder)}"`);
+    expect(body).toContain(`value="${delta === 0 ? saved.grind : `${grinder.firstUm == null ? '19' : grindLabel(4, grinder)} ${grinder.unit[settings.lang]}`}"`);
   }
 });
