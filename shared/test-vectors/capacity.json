@@ -4,6 +4,7 @@
     {"id": "oxo absent below", "recipeFields": {"method": "oxo"}, "water": 159, "limit": 160, "warning": false},
     {"id": "oxo absent at", "recipeFields": {"method": "oxo"}, "water": 160, "limit": 160, "warning": false},
     {"id": "oxo absent above", "recipeFields": {"method": "oxo"}, "water": 161, "limit": 160, "warning": true},
+    {"id": "oxo imported without maxWater (recipe screen label)", "recipeFields": {"method": "oxo"}, "water": 200, "limit": 160, "warning": true},
     {"id": "oxo explicit null", "recipeFields": {"method": "oxo", "maxWater": null}, "water": 220, "limit": 160, "warning": true},
     {"id": "oxo cannot raise chamber advisory", "recipeFields": {"method": "oxo", "maxWater": 999}, "water": 220, "limit": 160, "warning": true},
     {"id": "oxo lower threshold boundary", "recipeFields": {"method": "oxo", "maxWater": 100}, "water": 100, "limit": 100, "warning": false},

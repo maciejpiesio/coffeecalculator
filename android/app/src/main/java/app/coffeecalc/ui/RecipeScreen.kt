@@ -129,6 +129,7 @@ import app.coffeecalc.domain.suggestLink
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.text.font.FontFamily
 import app.coffeecalc.domain.toGrams
+import app.coffeecalc.domain.capacityLimit
 import app.coffeecalc.domain.exceedsCapacity
 import app.coffeecalc.domain.planBrew
 import app.coffeecalc.domain.Entry
@@ -323,7 +324,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Column(Modifier.onSizeChanged { sumPx = it.height }) {
             val msg = when {
                 !valid -> stringResource(R.string.invalid)
-                overCapacity -> stringResource(R.string.capacity, fmtMass(base.maxWater!!, u)) + if (outOfRange) "\n" + stringResource(R.string.out_of_range) else ""
+                overCapacity -> stringResource(R.string.capacity, fmtMass(capacityLimit(base)!!, u)) + if (outOfRange) "\n" + stringResource(R.string.out_of_range) else ""
                 outOfRange -> stringResource(R.string.out_of_range)
                 else -> null
             }

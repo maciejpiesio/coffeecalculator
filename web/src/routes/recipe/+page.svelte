@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { recipes, methodById, description, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
-  import { brewCup, kasuya, ratioOf, grindSetting, grindLabel, exceedsCapacity, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
+  import { brewCup, kasuya, ratioOf, grindSetting, grindLabel, exceedsCapacity, capacityLimit, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
   import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
   import { ownedGrinders, pickGrinder } from '#lib/gear.ts';
@@ -220,7 +220,7 @@
   {#if base.inverted}<p role="status" class="warn">{tr(L, 'invertedWarning')}</p>{/if}
   {#if !valid}<p role="alert" class="err">{tr(L, 'invalid')}</p>
   {:else}
-    {#if overCapacity}<p role="status" class="warn cap">{tr(L, 'capacity').replace('{max}', fmtMass(base.maxWater!, U))}</p>{/if}
+    {#if overCapacity}<p role="status" class="warn cap">{tr(L, 'capacity').replace('{max}', fmtMass(capacityLimit(base)!, U))}</p>{/if}
     {#if outOfRange}<p role="status" class="warn">{tr(L, 'outOfRange')}</p>{/if}
   {/if}
 
