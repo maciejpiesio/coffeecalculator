@@ -28,6 +28,8 @@ data class JournalEntry(
     val grinderId: String? = null,
     val grinderName: String? = null,
     val actualSec: Int? = null,
+    val beanId: String? = null,
+    val taste: List<String>? = null,
 )
 
 fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 &&

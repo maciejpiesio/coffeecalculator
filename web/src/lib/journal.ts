@@ -7,8 +7,11 @@ export type JournalEntry = {
   method: string; dose: number; water: number; ratio: number;
   cup?: number | null; grindUm?: [number, number] | null; tempC?: number | null; timeSec?: number | null;
   grinderId?: string | null; grinderName?: string | null; actualSec?: number | null;
+  beanId?: string | null; taste?: Taste[] | null;
   bean?: string | null; grind?: string | null; rating?: number | null; note?: string | null;
 };
+export const TASTES = ['sour', 'bitter', 'weak', 'strong', 'astringent', 'flat', 'balanced'] as const;
+export type Taste = typeof TASTES[number];
 export type JournalNotes = Pick<JournalEntry, 'bean' | 'grind' | 'rating' | 'note'>;
 const keys = Object.keys(schema.properties);
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/bean.schema.json",
+  "$comment": "Schema revision 1.",
+  "title": "Bean (web IndexedDB dial / beans, Android beans.json, export file beans[])",
+  "description": "A coffee the user owns. Optional everywhere: the app works without any bean.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "description": "bean-<uuid>.",
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "roaster": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "roast": {
+      "anyOf": [
+        {
+          "enum": [
+            "light",
+            "medium",
+            "dark"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "roastedOn": {
+      "description": "Roast date, YYYY-MM-DD.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "origin": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "process": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "finished": {
+      "description": "The bag is finished: hidden from pickers, kept for the journal.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "additionalProperties": false
+}

@@ -24,7 +24,7 @@ fun Recipe.valid(methods: List<Method>): Boolean = id.isNotBlank() && methods.an
     (source.url.isEmpty() || Regex("^https://\\S+$").matches(source.url))
 
 @Serializable
-data class RecipeFile(val version: Int, val recipes: List<Recipe>, val journal: List<JournalEntry> = emptyList())
+data class RecipeFile(val version: Int, val recipes: List<Recipe>, val journal: List<JournalEntry> = emptyList(), val beans: List<Bean> = emptyList())
 
 /** The recipe-file version this client reads and writes (shared/schema/recipe-file.schema.json). */
 const val FILE_VERSION = 1

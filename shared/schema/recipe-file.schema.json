@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/recipe-file.schema.json",
-  "$comment": "Schema revision 2.",
+  "$comment": "Schema revision 3: beans.",
   "title": "Recipe file (export / import, shared/community/recipes.json)",
-  "description": "version is the document version. A reader refuses a newer version by name and changes nothing. journal (revision 2) is optional: an older reader drops it, so the document version stays 1.",
+  "description": "version is the document version. A reader refuses a newer version by name and changes nothing. journal (revision 2) and beans (revision 3) are optional: an older reader drops them, so the document version stays 1.",
   "type": "object",
   "properties": {
     "version": {
@@ -20,6 +20,13 @@
       "type": "array",
       "items": {
         "$ref": "journal.schema.json"
+      }
+    },
+    "beans": {
+      "description": "The user's beans. Absent in community/recipes.json.",
+      "type": "array",
+      "items": {
+        "$ref": "bean.schema.json"
       }
     }
   },
