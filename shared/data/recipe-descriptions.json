@@ -100,8 +100,8 @@
     "en": "A longer espresso. More water flows through the same dose of coffee to produce a larger drink."
   },
   "espresso-turbo": {
-    "pl": "Interpretacja Dial: 18 → 54 g w 15 s, grubsze mielenie i niższe ciśnienie; cytowana praca stanowi tło metody.",
-    "en": "Dial interpretation: 18 → 54 g in 15 s, coarser grinding and lower pressure; the cited paper provides background."
+    "pl": "Uzysk jak w lungo, ale w znacznie krótszym czasie. Przepis łączy grubsze mielenie z niższym ciśnieniem. 18 → 54 g w 15 s to interpretacja Dial.",
+    "en": "The same yield as the lungo in much less time. A coarser grind pairs with lower pressure for a fast shot. 18 → 54 g in 15 s is a Dial interpretation."
   },
   "espresso-allonge": {
     "pl": "Długi, szybko płynący napar z ekspresu do jasno palonych ziaren. Wymaga grubszego mielenia niż klasyczne espresso.",
@@ -184,20 +184,20 @@
     "en": "Pour all the water in one continuous stream. This Mugen recipe skips a separate bloom."
   },
   "v60-osmotic": {
-    "pl": "Wariant Dial: cele 40/100/300 g od 0/30/100 s zamiast źródłowych 40/150/250/300 g od 0/45/120/190 s.",
-    "en": "Dial variant: targets of 40/100/300 g at 0/30/100 s instead of the source’s 40/150/250/300 g at 0/45/120/190 s."
+    "pl": "Krótkie dolewki w środek pomagają zachować kopułę kawy. Następnie prowadzisz cienki strumień po małych okręgach bez mieszania. Dial: inne porcje i rytm zalań.",
+    "en": "Short centre pours help preserve the dome of coffee. Finish with a thin stream in small circles, without stirring. Dial: altered pours and timing."
   },
   "v60-winton": {
-    "pl": "Wariant Dial: pięć porcji po 60 g, 93°C i 3:15 zamiast źródłowych celów 50/120/180/240/300 g, 94°C i 2:45.",
-    "en": "Dial variant: five 60 g pours, 93°C and 3:15 instead of the source’s targets of 50/120/180/240/300 g, 94°C and 2:45."
+    "pl": "Pięć równych zalań. Gdy powierzchnia kawy znów się odsłania, zaczynasz kolejną porcję, lejąc po okręgu. Dial: inne porcje, czas i temperatura.",
+    "en": "Five equal pours. As the coffee bed comes back into view, start the next pour in a circular motion. Dial: changed pours, time and temperature."
   },
   "v60-rao-updated": {
     "pl": "Po wstępnym zwilżeniu dzielisz resztę wody na dwa zalania. Pierwsze prowadzisz po okręgu, po drugim zakręcasz dripperem.",
     "en": "After the bloom, split the remaining water into two pours. Pour in circles for the first and swirl after the second."
   },
   "aeropress-adler": {
-    "pl": "Wariant Dial liczy 50 s od rozpoczęcia zalewania zamiast 1:30 ze źródła: pozycja klasyczna, krótkie mieszanie i powolne wyciskanie.",
-    "en": "This Dial variant counts 50 s from the start of pouring instead of the source’s 1:30: upright, a brief stir and a slow press."
+    "pl": "Krótka metoda w klasycznym ustawieniu AeroPressu. Używasz chłodniejszej wody, mieszasz przez chwilę i powoli wyciskasz. Dial: 50 s zamiast 1:30.",
+    "en": "A short upright AeroPress recipe. Use cooler water, stir briefly and press slowly. Dial: 50 s instead of 1:30."
   },
   "aeropress-hoffmann-espresso": {
     "pl": "Skoncentrowana baza do kaw mlecznych z odwróconego AeroPressu. Po krótkim mieszaniu dajesz kawie czas przed wyciśnięciem.",
@@ -224,7 +224,7 @@
     "en": "Pause the flow for half a minute after the first drops. Gradually reduce pressure as extraction resumes."
   },
   "espresso-sprover": {
-    "pl": "Eksperyment Dial bez przypisanego źródła parametrów: duża porcja o charakterze przelewu, grubsze mielenie i kontrolowany przepływ.",
-    "en": "A Dial experiment with no attributed parameter source: a large filter-style cup, a coarser grind and controlled flow."
+    "pl": "Duża porcja z ekspresu o charakterze przelewu. Grubsze mielenie i kontrolowany przepływ pozwalają uzyskać długi napar. Eksperyment Dial bez źródła.",
+    "en": "A filter-style cup from an espresso machine. A coarser grind and controlled flow produce an extra-long shot. A Dial experiment without a source."
   }
 }
