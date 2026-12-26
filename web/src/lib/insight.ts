@@ -44,11 +44,12 @@ function ratioValid(entry: JournalEntry, delta: number, recipe: Recipe | null): 
   const p = ratioPolicy(entry.method, entry.ratio, recipe)!;
   const r = entry.ratio + delta;
   if (outside(r, p) > 0 && outside(r, p) >= outside(entry.ratio, p)) return false;
-  if (recipe?.maxWater == null) return true;
   // The water the apply path produces: a snapshot re-plans with its captured input mode and retention (Repeat, applyChange).
+  // A replan that fails makes the suggestion invalid, with or without maxWater (same as Android).
   const s = entry.brewSnapshot;
   const plan = s ? replanSnapshot(s, s.input.mode, s.input.value, s.ratio + delta) : null;
   if (plan && !plan.ok) return false;
+  if (recipe?.maxWater == null) return true;
   return (plan ? plan.recipe.water : Math.round(entry.dose * r)) <= recipe.maxWater;
 }
 const valid = (entry: JournalEntry, c: Change, recipe: Recipe | null) =>
