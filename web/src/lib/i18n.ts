@@ -217,7 +217,7 @@ const dict = {
   noBeanRating: { pl: 'Brak ocenionego parzenia tej kawy w tym przepisie.', en: 'No rated brew for this bean and recipe yet.' },
   pour: { pl: 'Nalewanie', en: 'Pour' },
   left: { pl: 'pozostało', en: 'left' },
-  inTime: { pl: 'za', en: 'in' }
+  inTime: { pl: 'za', en: 'in' },
   showIntro: { pl: 'Pokaż wprowadzenie', en: 'Show introduction' },
   obMethods: { pl: 'Czym parzysz?', en: 'What do you brew with?' },
   obMethodsHint: { pl: 'Zostaw włączone metody, których używasz. Zmienisz to później w Ustawieniach.', en: 'Keep the methods you use switched on. You can change this later in Settings.' },
@@ -230,7 +230,7 @@ const dict = {
   next: { pl: 'Dalej', en: 'Next' },
   obFinish: { pl: 'Zakończ', en: 'Finish' },
   obOpenApp: { pl: 'Przejdź do aplikacji', en: 'Go to the app' },
-  obStep: { pl: 'Krok', en: 'Step' }
+  obStep: { pl: 'Krok', en: 'Step' },
   homeBest: { pl: 'Najlepsze z tą kawą', en: 'Best with this coffee' }
 } satisfies Record<string, Record<Lang, string>>;
 
