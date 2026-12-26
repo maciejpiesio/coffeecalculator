@@ -172,7 +172,7 @@ const dict = {
   decrease: { pl: 'Zmniejsz', en: 'Decrease' },
   increase: { pl: 'Zwiększ', en: 'Increase' },
   edit: { pl: 'Wpisz wartość', en: 'Type a value' },
-  capacity: { pl: 'Powyżej {max} kawa może się wylać ze standardowego naczynia. Podstaw większe albo dolej w trakcie.', en: 'Above {max} the coffee may overflow the standard server. Use a bigger vessel or top up while brewing.' },
+  capacity: { pl: 'Powyżej {max} wody komora jest napełniona ponad linię i może się przelać. Napełniaj tylko do linii.', en: 'Above {max} of water the chamber is filled past its line and may overflow. Fill only to the line.' },
   waterAmount: { pl: 'wody', en: 'water' },
   yieldAmount: { pl: 'uzysku', en: 'yield' },
   invertedWarning: { pl: 'Metoda odwrócona: ryzyko poparzenia. Producent odradza odwracanie; klasyczna metoda jest bezpieczniejsza.', en: 'Inverted method: risk of burns. The manufacturer advises against inverting; the standard method is safer.' },
