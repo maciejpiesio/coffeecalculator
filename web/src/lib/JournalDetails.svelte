@@ -26,7 +26,7 @@
   <dt>{tr(L, 'coffee')}</dt><dd>{fmtMass(entry.dose, U)}</dd>
   <dt>{tr(L, yieldBased ? 'yield' : 'waterIn')}</dt><dd>{fmtMass(entry.water, U)}</dd>
   {#if !yieldBased}<dt>{tr(L, 'beverage')}</dt><dd>{entry.cup == null ? '—' : fmtMass(entry.cup, U)}</dd>{/if}
-  <dt>{tr(L, 'ratio')}</dt><dd>1:{fmt(entry.ratio, 3)}</dd>
+  <dt>{tr(L, 'ratio')}</dt><dd>1:{fmt(entry.ratio, 1)}</dd>
   <dt>{tr(L, 'grind')}</dt><dd>{#if entry.grind}<span>{entry.grind} · </span>{/if}{entry.grindUm ? `${entry.grindUm[0]}–${entry.grindUm[1]} µm` : '—'}{#if entry.grindUm && grinder}<small class="muted"> · {grinder.name}: {grindLabel(grindSetting(entry.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(entry.grindUm[1], grinder), grinder)} {grinder.unit[L]}</small>{/if}</dd>
   <dt>{tr(L, 'grinder')}</dt><dd>{entry.grinderName ?? grinder?.name ?? tr(L, 'unknownGrinder')}</dd>
   <dt>{tr(L, 'temp')}</dt><dd>{entry.tempC == null ? '—' : fmtTemp(entry.tempC, U)}</dd>
@@ -35,6 +35,7 @@
 <h4>{tr(L, 'nextTime')}</h4>
 <p>{suggestionText(entry, change, L, U)}</p>
 {#if previous}<h4>{tr(L, 'changesSince')}</h4><JournalComparison a={previous} b={entry} />{/if}
+<div class="repeat-actions">
 {#if available}
   <button onclick={() => goto(resolve('/recipe') + '?id=' + encodeURIComponent(entry.recipeId) + '&journal=' + encodeURIComponent(entry.id))}>{tr(L, 'brewAgain')}</button>
   {#if change.kind !== 'none' && change.kind !== 'keep'}<button onclick={() => goto(resolve('/recipe') + '?id=' + encodeURIComponent(entry.recipeId) + '&journal=' + encodeURIComponent(entry.id) + '&change=1')}>{tr(L, 'brewWithChange')}</button>{/if}
@@ -42,7 +43,10 @@
   <button disabled aria-describedby="recipe-gone">{tr(L, 'brewAgain')}</button>
   <p id="recipe-gone" class="muted">{tr(L, 'recipeGone')}</p>
 {/if}
+</div>
 <style>
+  .repeat-actions { margin-top: 16px; }
+  h4 { margin-top: 16px; }
   dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
   dt { color: var(--muted); } dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 </style>

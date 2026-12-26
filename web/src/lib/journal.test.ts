@@ -53,3 +53,20 @@ describe('shared grind suggestion vectors', () => {
     expect(mergeJournal([], [entry]).entries).toEqual([entry]);
   });
 });
+
+it('repeats recorded settings and adjusts hand and dial grinders by one step', async () => {
+  const { repeatGrind } = await import('./journal');
+  const { grinders } = await import('./data');
+  const { grindLabel } = await import('./brew');
+  const entry = { ...journalSnapshot(recipes[0], 16, 220, 'manual', 1), grinderId: 'c40', grind: '20 clicks' };
+  expect(repeatGrind(entry)).toBe('20 clicks');
+  expect(repeatGrind(entry, -1)).toBe('19');
+  expect(repeatGrind({ ...entry, grind: '20 klików' }, 1)).toBe('21');
+  expect(repeatGrind({ ...entry, grind: '0' }, -1)).toBe('0');
+  for (const grinder of grinders.filter(g => g.firstUm != null)) {
+    expect(repeatGrind({ ...entry, grinderId: grinder.id, grind: grindLabel(5, grinder) }, -1)).toBe(grindLabel(4, grinder));
+    expect(repeatGrind({ ...entry, grinderId: grinder.id, grind: grindLabel(0, grinder) }, -1)).toBe(grindLabel(0, grinder));
+  }
+  for (const grind of ['', 'medium', '19–21', '20.5 clicks']) expect(repeatGrind({ ...entry, grind }, -1)).toBeNull();
+  expect(repeatGrind({ ...entry, grinderId: 'missing' }, -1)).toBeNull();
+});

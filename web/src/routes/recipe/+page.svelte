@@ -18,7 +18,7 @@
   import JournalForm from '#lib/JournalForm.svelte';
   import { nextChange } from '#lib/insight.ts';
   import { suggestionText } from '#lib/insight-copy.ts';
-  import { bestFor, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
+  import { bestFor, repeatGrind, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
@@ -59,7 +59,7 @@
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
   const initialRatio = restore?.ratio == null ? null : restore.ratio + (change?.kind === 'ratio' ? change.delta : 0);
   let restoredRatio = $state(initialRatio);
-  let ratioText = $state(fmt(original ? ratioShown(original, initialRatio) : 16, 3).replace(/\s/g, ''));
+  let ratioText = $state(fmt(original ? ratioShown(original, initialRatio) : 16, 1).replace(/\s/g, ''));
   let ratioTouched = $state(false);
   const r = $derived(base ? ratioInUse(base, ratioText, ratioTouched, restoredRatio) : NaN);
   let badText = $state(false);
@@ -88,6 +88,7 @@
   let chosenGrinder = $state<string | null>(repeated ? journalRestore(repeated).grinderId : null);
   const grinderId = $derived(chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
   const grinder = $derived(grinders.find(g => g.id === grinderId));
+  const repeatedGrind = $derived(repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0) : null);
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
   const availableBeans = $derived(beans.list.filter(b => !b.finished));
@@ -101,7 +102,7 @@
     if (!saved) return;
     entry = { mode: 'dose', shown: 'dose', value: saved.dose };
     restoredRatio = saved.ratio;
-    ratioText = fmt(saved.ratio, 3).replace(/\s/g, '');
+    ratioText = fmt(saved.ratio, 1).replace(/\s/g, '');
     ratioTouched = false;
     badText = false;
     chosenGrinder = journalRestore(saved).grinderId;
@@ -135,7 +136,7 @@
   let journalSaved = $state(false);
   function addJournal() {
     if (!canStart || !scaled) return;
-    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now(), undefined, grinder), beanId: chosenBean?.id, bean: chosenBean?.name };
+    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now(), undefined, grinder), beanId: chosenBean?.id, bean: chosenBean?.name, grind: repeatedGrind };
     journalSaved = false;
   }
   let saveName = $state('');
@@ -235,7 +236,8 @@
   </section>
   </div>
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm ≈
-    <small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>
+    {#if repeatedGrind && repeated && change?.kind === 'grind'}<small>{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} {grinder?.unit[L]} · {L === 'pl' ? 'było' : 'was'} {repeated.grind}</small>
+    {:else}<small class="muted">{descriptor?.text[L]}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>{/if}
     {#if owned.length > 1}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId}
         onchange={(e) => { chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>

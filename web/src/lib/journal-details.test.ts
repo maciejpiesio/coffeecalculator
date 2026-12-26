@@ -103,7 +103,7 @@ it('opens the recipe with journal values instead of Last or current grinder pref
     expect(body).toContain('364 g');
     expect(body).toContain(grinders[1].name);
     expect(body).not.toContain(grinders[0].name + ':');
-    expect(body).toContain('value="17.113"');
+    expect(body).toContain('value="17.1"');
   } finally { vi.unstubAllGlobals(); }
 });
 
@@ -139,4 +139,46 @@ it('applies temperature and ratio changes to the restored recipe and displays gr
     journal.list = [{ ...saved, actualSec: 180, taste: ['sour'], grind: '22 clicks' }];
     expect(render(RecipePage).body).toContain('finer than „22 clicks”');
   } finally { vi.unstubAllGlobals(); }
+});
+
+it('rounds visible repeated ratios without rounding the brew plan', () => {
+  const saved = { ...entry, id: 'precise', dose: 22, water: 80, ratio: 80 / 22 };
+  journal.list = [saved];
+  settings.lang = 'en';
+  page.url = new URL(`http://localhost/recipe?id=${recipe.id}&journal=precise`);
+  expect(render(JournalList).body).toContain('1:3.6');
+  expect(render(JournalDetails, { props: { entry: saved, available: true } }).body).toContain('1:3.6');
+  vi.stubGlobal('document', { documentElement: {} });
+  vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
+  try {
+    const body = render(RecipePage).body;
+    expect(body).toContain('value="3.6"');
+    expect(body).toContain('80 g');
+  } finally { vi.unstubAllGlobals(); }
+});
+
+for (const lang of ['en', 'pl'] as const) it(`shows the repeated grind target in the summary (${lang})`, () => {
+  settings.lang = lang;
+  const saved = { ...entry, id: 'target', grinderId: 'c40', grind: lang === 'pl' ? '20 klików' : '20 clicks', taste: ['sour'] as ['sour'] };
+  journal.list = [saved];
+  page.url = new URL(`http://localhost/recipe?id=${recipe.id}&journal=target&change=1`);
+  vi.stubGlobal('document', { documentElement: {} });
+  vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
+  try {
+    const body = render(RecipePage).body;
+    expect(body).toContain(lang === 'pl' ? 'Cel: 19 klików · było 20 klików' : 'Target: 19 clicks · was 20 clicks');
+    expect(body).not.toContain('C40: 7–10');
+  } finally { vi.unstubAllGlobals(); }
+});
+
+for (const grinder of grinders.filter(g => g.firstUm != null)) it(`shows a dial target for ${grinder.id}`, async () => {
+  const { grindLabel } = await import('./brew');
+  settings.lang = 'en';
+  const saved = { ...entry, id: 'dial-target', grinderId: grinder.id, grind: grindLabel(5, grinder), taste: ['sour'] as ['sour'] };
+  journal.list = [saved];
+  page.url = new URL(`http://localhost/recipe?id=${recipe.id}&journal=dial-target&change=1`);
+  vi.stubGlobal('document', { documentElement: {} });
+  vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
+  try { expect(render(RecipePage).body).toContain(`Target: ${grindLabel(4, grinder)} ${grinder.unit.en} · was ${saved.grind}`); }
+  finally { vi.unstubAllGlobals(); }
 });

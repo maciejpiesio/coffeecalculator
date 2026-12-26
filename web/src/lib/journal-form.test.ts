@@ -4,8 +4,8 @@ import { render } from 'svelte/server';
 import JournalForm from './JournalForm.svelte';
 import { beans } from './swiss.svelte';
 import { settings } from './settings.svelte';
-import { recipes } from './data';
-import { journalSnapshot } from './journal';
+import { recipes, grinders } from './data';
+import { journalSnapshot, repeatGrind } from './journal';
 
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, storageStatus: {} }));
 vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, saveJournalEntry: vi.fn() }));
@@ -66,4 +66,14 @@ for (const lang of ['en', 'pl'] as const) it(`renders optional taste toggles und
   for (const label of labels) expect(body).toContain(label);
   expect(body).toMatch(/aria-pressed="true"[^>]*>Sour|aria-pressed="true"[^>]*>Kwaśne/);
   expect(body.indexOf('taste-chips')).toBeGreaterThan(body.indexOf('class="ratings"'));
+});
+
+for (const grinder of grinders.filter(g => g.id === 'c40' || g.firstUm != null)) it(`prefills repeated and adjusted grind for ${grinder.id}`, async () => {
+  const { grindLabel } = await import('./brew');
+  const saved = { ...entry, grinderId: grinder.id, grind: grinder.firstUm == null ? '20 clicks' : grindLabel(5, grinder) };
+  for (const delta of [0, -1]) {
+    const grind = repeatGrind(saved, delta);
+    const body = render(JournalForm, { props: { entry: { ...saved, grind }, onclose() {} } }).body;
+    expect(body).toContain(`value="${delta === 0 ? saved.grind : grinder.firstUm == null ? '19' : grindLabel(4, grinder)}"`);
+  }
 });

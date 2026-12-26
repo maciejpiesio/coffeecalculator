@@ -21,7 +21,7 @@ it('renders two columns, localised grind, detail precision and an accessible row
     expect(body).toMatch(/class="entry-copy[^>]*>.*Ethiopia.*First line.*class="entry-values/s);
     expect(body).toMatch(/class="t-row accent[^>]*>4\/5/);
     expect(body).toContain('22 g → 80 g');
-    expect(body).toContain(`1:${fmt(entry.ratio, 3)}`);
+    expect(body).toContain(`1:${fmt(entry.ratio, 1)}`);
     expect(body).toContain(`${label} 23 clicks`);
     expect(body).toMatch(new RegExp(`aria-label="[^"]*${entry.recipeName[lang]}[^"]*4/5, ${label} 23 clicks"`));
     expect(body).not.toContain('Hidden line');
