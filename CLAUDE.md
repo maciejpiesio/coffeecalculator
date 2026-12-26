@@ -220,7 +220,7 @@ Structure (`app/src/main/java/app/coffeecalc/`):
   - `timer/TimerService.kt` is a foreground service of type `specialUse`, running only while the session runs. It posts an Android 16 **Live Update**: `Notification.ProgressStyle` with one segment per step, `setRequestPromotedOngoing(true)` and `setShortCriticalText`, plus a Pause action. Pausing stops the service and leaves a quiet notification (channel `timer_paused`); `onDestroy` never changes the session. Channels (1.7.3, `timer/TimerChannels.kt`): `timer_live` (LOW) while Dial is on screen and `timer_bg` (DEFAULT, silent) otherwise, picked per post by `timer/AppVisibility.kt`; the old HIGH `timer` channel is migrated (blocked stays blocked, lock-screen visibility kept) and deleted. Never post the running brew on a HIGH channel.
   - `ui/SessionScreen.kt` is the full-screen brew view on black (`CoffeeTheme(brew = true)`); keep-screen-on only while it is visible and running.
   - The Play Store needs a written justification for `specialUse`. The manifest property already contains one.
-- `ui/Onboarding.kt` is the first-run setup: a 6-page `HorizontalPager` (welcome, language + units + hardness, grinder, methods, features (Journal and Water modules), done).
+- `ui/Onboarding.kt` (web `lib/Onboarding.svelte`, logic `lib/onboarding.ts`) is the first-run setup (1.13.0, UX-001): 3 optional screens with Skip (methods, grinders, modules + language/units/hardness), then "To start with": one starter recipe per chosen method (`starterRecipes`: first verified recipe of the method in catalog order, else its first; vectors `shared/test-vectors/starter-recipes.json`). No account, no permission prompt.
   - It shows while the pref `onboarded` is false. The Settings button "Show introduction" opens it again.
   - `Root` in `MainActivity` keeps the flag in `rememberSaveable`, because a language change recreates the activity.
   - Its controls come from `ui/Prefs.kt`, which Settings uses too. Change a preference control there once.
@@ -302,6 +302,11 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
   4. Google Play: `scripts/play-bundle.sh` builds the signed `play` bundles (`dist/play/dial-<v>.aab`, `dial-wear-<v>.aab`); upload both in Play Console. Play App Signing uses the same `dial-release.jks` key (uploaded with PEPK), so GitHub and Play installs update each other. Listing copy: `docs/play/listing.md`; policy answers: `docs/play/console-answers.md`; privacy policy: `landing/privacy/` (https://dial.piesio.cloud/privacy/).
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
+
+## Home and brew screen (1.13.0)
+
+- Brew home (`homeSections`, `web/src/lib/home.ts` / `domain/Home.kt`, vectors `shared/test-vectors/home-sections.json`): active brew, last brew (newest journal entry with a `brewSnapshot` opens its exact Repeat; otherwise Recent), best with the bean in use (`bestFor`), favourites, my gear, catalogue; empty sections are hidden. Repeat of the last brew is two taps from home.
+- Brew screen (UX-003): during a pour the cumulative target is primary and the step increment is its own line; a segment without a pour target counts down; temperature and valve changes are accent lines; ice and bypass are shown as water outside the scale target. Copy helpers and vectors stay in `session.ts` / `Session.kt` / `session-copy.json`.
 
 ## Journal engine and brew snapshot (1.12.2)
 
