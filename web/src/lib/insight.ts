@@ -19,7 +19,7 @@ export function nextChange(entry: JournalEntry, history: JournalEntry[] = []): C
   else if (taste.length === 1 && taste[0] === 'strong') change = { kind: 'ratio', delta: 1, reason: 'strong' };
   else change = { kind: 'none', delta: 0, reason: 'mixed' };
   const previous = sortJournal(history.filter(e => e.brewedAt < entry.brewedAt && e.recipeId === entry.recipeId && (e.beanId ?? null) === (entry.beanId ?? null)))[0];
-  if (previous && (change.kind === 'grind' || change.kind === 'temp') && !(entry.rating != null && previous.rating != null && entry.rating > previous.rating)) {
+  if (previous && (change.kind === 'grind' || change.kind === 'temp') && !(entry.rating != null && entry.rating > (previous.rating ?? 0))) {
     const before = nextChange(previous);
     if (before.kind === change.kind && Math.sign(before.delta) === Math.sign(change.delta)) {
       change = { kind: change.kind === 'grind' ? 'temp' : 'grind', delta: change.kind === 'grind' ? -2 * Math.sign(change.delta) : -Math.sign(change.delta), reason: 'switchLever' };
