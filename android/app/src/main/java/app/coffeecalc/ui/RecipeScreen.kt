@@ -225,8 +225,14 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     }
     val fav = state.isFavorite(id)
     val ime = WindowInsets.isImeVisible
-    @Composable fun Cta(inline: Boolean = false) = CtaButton(active, active || canStart, ::start,
-        if (inline) Modifier.padding(vertical = 16.dp) else Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = edge(), vertical = 16.dp))
+    @Composable fun Cta(inline: Boolean = false) {
+        Column(if (inline) Modifier.padding(vertical = 16.dp) else Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = edge(), vertical = 16.dp)) {
+            invertedWarning(base.inverted)?.let {
+                Text(stringResource(it), Modifier.padding(bottom = 16.dp), style = Swiss.caption, color = c.accent)
+            }
+            CtaButton(active, active || canStart, ::start, Modifier)
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().graphicsLayer {
@@ -283,6 +289,9 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 Segmented(options, mode, { m ->
                     if (m != mode) { mode = showField(entry, m).shown; fb(FeedbackEvent.SELECT) }
                 }, enabled = !active)
+                Text(recipeParameterLine(if (valid) res.water else null, base.tempC, base.timeSec, u,
+                    stringResource(if (yieldBased) R.string.parameter_yield else R.string.parameter_water)),
+                    style = Swiss.caption, color = c.ink)
             }
             }
 
@@ -290,7 +299,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 DialControl(
                     display(if (valid || mode == inputMode) fieldValue(entry, res) else defaultG), display(defaultG), step, if (u == Units.METRIC) "g" else "oz", stringResource(fieldLabel(mode)), !active,
                     stringResource(R.string.decrease), stringResource(R.string.increase), stringResource(R.string.edit_value),
-                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value } }, onInvalid = { badText = it }, maxDiameter = budget,
+                    onValue = { setField(entry, toGrams(it, u)).let { e -> inputMode = e.mode; valueG = e.value } }, onInvalid = { badText = it }, maxDiameter = budget, valuePrefix = if (mode == Mode.BEVERAGE) "≈ " else "",
                 )
             }
 
@@ -372,7 +381,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed", color = c.accent)
                 base.verification?.let { v ->
                     val label = mapOf("primary" to ("źródło pierwotne" to "primary source"), "secondary" to ("źródło wtórne" to "secondary source"),
-                        "adapted" to ("adaptacja" to "adaptation"), "generic" to ("punkt startowy" to "starting point"), "unverified" to ("niesprawdzone" to "unverified"))[v]
+                        "adapted" to ("adaptacja" to "adaptation"), "generic" to ("Punkt startowy Dial" to "Dial starting point"), "unverified" to ("niesprawdzone" to "unverified"))[v]
                     Badge(label?.let { if (l == "pl") it.first else it.second } ?: v)
                 }
                 Text("${base.source.author} — ${base.source.title}", Modifier.padding(top = 8.dp), style = Swiss.body, color = c.ink)
@@ -502,3 +511,9 @@ private fun Description(text: String, id: String) {
     }
 }
 
+
+internal fun invertedWarning(inverted: Boolean?): Int? =
+    if (inverted == true) R.string.inverted_warning else null
+
+internal fun recipeParameterLine(water: Double?, tempC: Double, timeSec: Int, units: Units, waterLabel: String): String =
+    "${water?.let { fmtMass(it, units) } ?: "—"} $waterLabel · ${fmtTemp(tempC, units)} · ${fmtTime(timeSec)}"

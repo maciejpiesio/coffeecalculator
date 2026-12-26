@@ -231,4 +231,7 @@
     <string name="journal_plan">Plan</string>
     <string name="journal_repeat">Powtórz</string>
     <string name="journal_recipe_missing">Przepis nie jest już dostępny.</string>
+    <string name="inverted_warning">Metoda odwrócona: ryzyko poparzenia. Producent odradza odwracanie; klasyczna metoda jest bezpieczniejsza.</string>
+    <string name="parameter_water">wody</string>
+    <string name="parameter_yield">uzysku</string>
 </resources>

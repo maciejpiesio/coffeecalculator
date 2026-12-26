@@ -229,4 +229,7 @@
     <string name="journal_plan">Plan</string>
     <string name="journal_repeat">Brew again</string>
     <string name="journal_recipe_missing">Recipe no longer available.</string>
+    <string name="inverted_warning">Inverted method: risk of burns. The manufacturer advises against inverting; the standard method is safer.</string>
+    <string name="parameter_water">water</string>
+    <string name="parameter_yield">yield</string>
 </resources>

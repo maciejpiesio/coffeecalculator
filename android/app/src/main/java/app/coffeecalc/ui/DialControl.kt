@@ -82,7 +82,7 @@ import kotlin.math.sin
 fun DialControl(
     value: Double, base: Double, step: Double, unit: String, label: String, enabled: Boolean,
     minus: String, plus: String, edit: String, onValue: (Double) -> Unit, onInvalid: (Boolean) -> Unit,
-    maxDiameter: Dp = 300.dp,
+    maxDiameter: Dp = 300.dp, valuePrefix: String = "",
 ) {
     val c = LocalSwiss.current
     val fb = rememberFeedback()
@@ -106,7 +106,7 @@ fun DialControl(
     BoxWithConstraints(
         Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = false) {
             contentDescription = label
-            stateDescription = "$shown $unit"
+            stateDescription = "$valuePrefix$shown $unit"
             progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.second.toFloat())
             if (enabled) setProgress { t -> emit(quantize(t.toDouble(), 0.0, step).coerceAtLeast(step)); true }
         },
@@ -162,6 +162,7 @@ fun DialControl(
                 val focus = remember { FocusRequester() }
                 LaunchedEffect(Unit) { focus.requestFocus() }
                 Row(verticalAlignment = Alignment.Bottom) {
+                    Text(valuePrefix, style = Swiss.dialValue, color = c.ink)
                     BasicTextField(
                         text, { t ->
                             text = t
@@ -182,8 +183,8 @@ fun DialControl(
                 }
             } else {
                 TextButton(colors = inkText(), onClick = { editing = true }, enabled = enabled, shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.semantics { contentDescription = "$edit: $label $shown $unit" }) {
-                    Text(shown, style = Swiss.dialValue, color = c.ink)
+                    modifier = Modifier.semantics { contentDescription = "$edit: $label $valuePrefix$shown $unit" }) {
+                    Text(valuePrefix + shown, style = Swiss.dialValue, color = c.ink)
                     Text(unit, Modifier.padding(start = 6.dp), style = unitStyle, color = c.ink)
                 }
             }
