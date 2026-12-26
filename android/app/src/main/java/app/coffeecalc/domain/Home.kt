@@ -4,20 +4,27 @@ import kotlinx.serialization.Serializable
 
 // What the Brew home shows, in order, empty sections left out (UX-002; web home.ts, vectors home-sections.json).
 
-/** A journal entry as the home needs it: exact = has a brew snapshot, available = its recipe still exists. */
+/** How a brew was started: the input field (dose, water, beverage), its exact grams and the exact ratio in force. */
 @Serializable
-data class HomeEntry(val id: String, val recipeId: String, val brewedAt: Long, val beanId: String? = null, val rating: Int? = null, val exact: Boolean, val available: Boolean)
+data class HomeStart(val mode: String, val value: Double, val ratio: Double)
+
+/** A journal entry as the home needs it: exact = has a brew snapshot, available = its recipe still exists, start = the snapshot's input and ratio. */
+@Serializable
+data class HomeEntry(val id: String, val recipeId: String, val brewedAt: Long, val beanId: String? = null, val rating: Int? = null, val exact: Boolean, val available: Boolean, val start: HomeStart? = null)
 
 @Serializable
 data class HomeBean(val id: String, val finished: Boolean? = null)
 
-/** recent: the last started configuration's recipe id, only when available; favorites: available ids in stored order. */
+/** recent: the last started configuration's recipe id, only when available; recentStart: its input and exact ratio in force; favorites: available ids in stored order. */
 @Serializable
-data class HomeInput(val active: Boolean, val journal: Boolean, val entries: List<HomeEntry>, val recent: String?, val beans: List<HomeBean>, val favorites: List<String>, val personal: Boolean)
+data class HomeInput(val active: Boolean, val journal: Boolean, val entries: List<HomeEntry>, val recent: String?, val beans: List<HomeBean>, val favorites: List<String>, val personal: Boolean, val recentStart: HomeStart? = null)
 
 /** kind: active, last (recipe, entry or null for Recent), best (entry, recipe, bean), favorites (ids), gear, catalog. */
 @Serializable
 data class HomeSection(val kind: String, val recipe: String? = null, val entry: String? = null, val bean: String? = null, val ids: List<String>? = null)
+
+private fun near(a: Double, b: Double) = Math.abs(a - b) <= 1e-9
+private fun sameStart(a: HomeStart?, b: HomeStart?) = a != null && b != null && a.mode == b.mode && near(a.value, b.value) && near(a.ratio, b.ratio)
 
 private val newestFirst = compareByDescending<HomeEntry> { it.brewedAt }.thenBy { it.id }
 
@@ -25,10 +32,10 @@ fun homeSections(i: HomeInput): List<HomeSection> {
     val out = mutableListOf<HomeSection>()
     if (i.active) out += HomeSection("active")
     val entries = if (i.journal) i.entries.sortedWith(newestFirst) else emptyList()
-    // The newest entry repeats exactly when Recent is absent or names the same recipe; otherwise Recent is the newer brew.
+    // The newest entry repeats exactly when Recent is absent or is that same start (recipe, input, ratio); otherwise Recent is the newer brew.
     val newest = entries.firstOrNull()
     val last = when {
-        newest != null && newest.exact && (i.recent == null || i.recent == newest.recipeId) -> HomeSection("last", recipe = newest.recipeId, entry = newest.id)
+        newest != null && newest.exact && (i.recent == null || i.recent == newest.recipeId && sameStart(i.recentStart, newest.start)) -> HomeSection("last", recipe = newest.recipeId, entry = newest.id)
         i.recent != null -> HomeSection("last", recipe = i.recent)
         else -> null
     }
