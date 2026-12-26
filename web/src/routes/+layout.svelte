@@ -96,7 +96,7 @@
   /* Phone: fixed bottom tabs, at least 72 px plus the bottom inset. */
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     min-height: calc(var(--nav) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 2px solid var(--line); }
-  .tabs a { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: var(--hit); font-size: 0.75rem; line-height: 1rem; font-weight: 700; }
+  .tabs a { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 4px; min-height: var(--hit); font-size: 0.75rem; line-height: 1rem; font-weight: 700; }
   /* Large text: a long label is cut inside its column instead of widening the page. */
   .tabs a span { max-width: 100%; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabs a[aria-current='page'] { color: var(--accent); }
@@ -105,7 +105,7 @@
   :global(body:has(input:focus, select:focus)) .tabs { display: none; }
   @media (min-width: 840px) {
     .tabs { position: static; display: flex; gap: 24px; min-height: 0; padding: 0; border: 0; background: none; margin-right: 16px; }
-    .tabs a { grid-auto-flow: column; gap: 8px; font-size: 0.9375rem; }
+    .tabs a { grid-template-columns: none; grid-auto-flow: column; gap: 8px; font-size: 0.9375rem; }
     main { padding-bottom: 64px; }
   }
   .resume { width: 100%; text-align: left; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: 8px 0; margin-top: 8px; }
