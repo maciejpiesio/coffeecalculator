@@ -1,5 +1,5 @@
 {
- "$comment": "nextChange(entry, history): rules in docs/superpowers/specs/2026-12-26-beans-insight.md. history: earlier entries of the same recipe and bean, newest first. kind none|keep|grind|temp|ratio; delta: grind steps (negative = finer), °C, or ratio units.",
+ "$comment": "nextChange(entry, history): rules in docs/superpowers/specs/2026-12-26-beans-insight.md. history: earlier entries of the same recipe and bean, newest first. kind none|keep|grind|temp|ratio; delta: grind steps (negative = finer), °C, or ratio units. Rule 8 \"not higher\": an entry without a rating is never higher; a previous entry without a rating counts as 0.",
  "cases": [
   {
    "name": "no taste",
@@ -740,6 +740,110 @@
     "kind": "ratio",
     "delta": -1,
     "reason": "weak"
+   }
+  },
+  {
+   "name": "no switch: previous unrated counts as 0, rating given",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "sour"
+    ],
+    "rating": 4
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "taste": [
+      "sour"
+     ],
+     "rating": null
+    }
+   ],
+   "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   }
+  },
+  {
+   "name": "switch: both unrated",
+   "entry": {
+    "id": "journal-b",
+    "brewedAt": 2000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180,
+    "taste": [
+     "sour"
+    ],
+    "rating": null
+   },
+   "history": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "taste": [
+      "sour"
+     ],
+     "rating": null
+    }
+   ],
+   "expected": {
+    "kind": "temp",
+    "delta": 2,
+    "reason": "switchLever"
    }
   }
  ]
