@@ -90,7 +90,7 @@
   .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
   .recipes button { display: grid; gap: 4px; text-align: left; justify-items: start; font-weight: 400; padding: 12px 16px; }
   .recipes button[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
-  .recipes span:not(.badge) { font-size: 14px; }
+  .recipes span:not(.badge) { font-size: 0.875rem; }
   .inputs { display: grid; }
   .inputs .seg { margin-top: 16px; }
   .inputs input { width: 7em; text-align: right; }
