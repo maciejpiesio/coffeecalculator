@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -108,8 +109,12 @@
   const keepGrinder = $derived(!!snap && !grinderPicked);
   const grinderId = $derived(keepGrinder ? snap!.grinder?.id ?? null : chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
   const grinder = $derived(grinders.find(g => g.id === grinderId));
-  // Stored with the brew only while the change is still applied (and really changed the preview): picking a bean or another grinder drops it.
+  // The input and ratio the "Brew again with this change" preview set; any later mass or ratio edit leaves them.
+  const preview = untrack(() => ({ mode: entry.mode, value: entry.value, ratio: r }));
+  // Stored with the brew only while the change is still applied (and really changed the preview): picking a bean or another grinder,
+  // or editing a mass or the ratio (even back to the original), drops it.
   const suggestion = $derived<Suggestion | null>(repeated && change && repeatGrindActive && !grinderPicked && (!applied || applied.applied) && (change.kind === 'grind' || change.kind === 'temp' || change.kind === 'ratio')
+    && entry.mode === preview.mode && entry.value === preview.value && r === preview.ratio
     ? { kind: change.kind, delta: change.delta, reason: change.reason, from: repeated.id } : null);
   const snapGrind = $derived(keepGrinder && repeatGrindActive ? snap!.grinder?.settingText ?? null : null);
   const repeatedGrind = $derived(snap ? snapGrind : repeatGrindActive && repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0, L) : null);
