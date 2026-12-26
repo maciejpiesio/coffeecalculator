@@ -1,5 +1,5 @@
 {
- "$comment": "diffEntries(a, b), previousEntry(entries, entry), bestFor(entries, recipeId, beanId): rules in docs/superpowers/specs/2026-12-26-beans-insight.md. Rounded values: dose 0.1 g, water 1 g, ratio 0.1, half-up. taste compared as a sorted set; null, absent, \"\" and [] are equal.",
+ "$comment": "diffEntries(a, b), previousEntry(entries, entry), bestFor(entries, recipeId, beanId): rules in docs/superpowers/specs/2026-12-26-beans-insight.md. Rounded values: dose 0.1 g, water 1 g, ratio 0.1, half-up. taste compared as a sorted set; null, absent, \"\" and [] are equal. 1.12.2 (FIX-004): previousEntry of an entry without beanId matches only entries without beanId; bestFor with beanId null is null.",
  "fields": [
   "bean",
   "grinder",
@@ -53,7 +53,7 @@
     "dose": 15,
     "water": 250,
     "ratio": 16.666666666666668,
-    "tempC": 96.0,
+    "tempC": 96,
     "timeSec": 180,
     "actualSec": 190,
     "bean": "Kenia",
@@ -262,7 +262,7 @@
      "dose": 15,
      "water": 250,
      "ratio": 16.666666666666668,
-     "tempC": 96.0,
+     "tempC": 96,
      "timeSec": 180,
      "actualSec": 190,
      "bean": "Kenia",
@@ -279,7 +279,7 @@
    "expected": "journal-a"
   },
   {
-   "name": "no bean: newest earlier of the recipe",
+   "name": "no bean: entries with a bean do not match",
    "entries": [
     {
      "id": "journal-d",
@@ -363,7 +363,7 @@
     }
    ],
    "entry": "journal-c",
-   "expected": "journal-f"
+   "expected": null
   },
   {
    "name": "first entry",
@@ -449,7 +449,7 @@
      "dose": 15,
      "water": 250,
      "ratio": 16.666666666666668,
-     "tempC": 96.0,
+     "tempC": 96,
      "timeSec": 180,
      "actualSec": 190,
      "bean": "Kenia",
@@ -464,6 +464,86 @@
    ],
    "entry": "journal-b",
    "expected": null
+  },
+  {
+   "name": "no bean: newest earlier without a bean",
+   "entries": [
+    {
+     "id": "journal-n",
+     "brewedAt": 800,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenya",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 3,
+     "taste": [
+      "sour"
+     ]
+    },
+    {
+     "id": "journal-f",
+     "brewedAt": 1500,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "beanId": "bean-z",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 3,
+     "taste": [
+      "sour"
+     ]
+    },
+    {
+     "id": "journal-c",
+     "brewedAt": 3000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 3,
+     "taste": [
+      "sour"
+     ]
+    }
+   ],
+   "entry": "journal-c",
+   "expected": "journal-n"
   }
  ],
  "best": [
@@ -508,7 +588,7 @@
      "dose": 15,
      "water": 250,
      "ratio": 16.666666666666668,
-     "tempC": 96.0,
+     "tempC": 96,
      "timeSec": 180,
      "actualSec": 190,
      "bean": "Kenia",
@@ -566,7 +646,7 @@
      "dose": 15,
      "water": 250,
      "ratio": 16.666666666666668,
-     "tempC": 96.0,
+     "tempC": 96,
      "timeSec": 180,
      "actualSec": 190,
      "bean": "Kenia",
@@ -644,7 +724,7 @@
    "expected": null
   },
   {
-   "name": "no bean = entries without bean",
+   "name": "no bean: null (entries without a bean are not one coffee)",
    "entries": [
     {
      "id": "journal-n",
@@ -692,7 +772,7 @@
    ],
    "recipeId": "v60-hoffmann-1cup",
    "beanId": null,
-   "expected": "journal-n"
+   "expected": null
   }
  ]
 }

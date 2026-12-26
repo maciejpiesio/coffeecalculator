@@ -9,7 +9,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.UUID
 
-fun Recipe.valid(methods: List<Method>): Boolean = id.isNotBlank() && methods.any { it.id == method } &&
+fun Recipe.valid(methods: List<Method>): Boolean = methods.any { it.id == method } && validShape()
+
+/** Every recipe rule except catalog membership: a stored brew snapshot may name a method that is gone today. */
+fun Recipe.validShape(): Boolean = id.isNotBlank() &&
     dose.isFinite() && dose > 0 && water.isFinite() && water > 0 && (ice == null || ice.isFinite() && ice >= 0) &&
     listOfNotNull(bypass, targetYield, minDose, maxDose, maxWater).all { it.isFinite() && it >= 0 } &&
     (targetYield == null || targetYield > 0 && targetYield <= water) &&
@@ -55,14 +58,17 @@ fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, ca
  */
 data class BrewPlan(val res: BrewResult, val ok: Boolean, val recipe: Recipe)
 
-fun planBrew(base: Recipe, mode: Mode, value: Double, ratio: Double, absorption: Double, methods: List<Method>): BrewPlan {
-    val res = brewCup(base, mode, value, ratio, absorption)
-    val ret = retention(base, absorption)
+fun planBrew(base: Recipe, mode: Mode, value: Double, ratio: Double, absorption: Double, methods: List<Method>): BrewPlan =
+    planWith(base, mode, value, ratio, retention(base, absorption)) { it.valid(methods) }
+
+/** planBrew with an explicit retention ([ret]) and recipe check, for a snapshot's stored retention (never re-derived from rounded targetYield). */
+fun planWith(base: Recipe, mode: Mode, value: Double, ratio: Double, ret: Double, check: (Recipe) -> Boolean): BrewPlan {
+    val res = brewCup(base, mode, value, ratio, ret, ret)
     // The extract, rounded as the saved copy stores it, before bypass and ice: 0 g is no brew (V60 15 g at 1:2.01).
     val extract = Math.round(res.water - res.dose * ret)
     if (!validBrew(value, ratio, ret) || !(res.dose > 0 && res.water > 0 && extract > 0)) return BrewPlan(res, false, base)
-    val recipe = scaleTo(base, res)
-    return BrewPlan(res, recipe.valid(methods), recipe)
+    val recipe = scaleTo(base, res, ret)
+    return BrewPlan(res, check(recipe), recipe)
 }
 
 /** Called after recipe validation, before either store is changed. */

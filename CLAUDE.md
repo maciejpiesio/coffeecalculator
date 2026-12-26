@@ -44,6 +44,8 @@ The domain logic has a TypeScript copy and a Kotlin copy. They must stay identic
 | Journal (`validEntry`, `sortJournal`, `mergeJournal`, snapshot) | `web/src/lib/journal.ts` | `.../domain/Journal.kt` |
 | Journal vectors | `web/src/lib/journal.test.ts` | `JournalTest.kt` |
 | Schemas, file versions, property vectors | `web/src/lib/schema.test.ts`, `contracts.test.ts`, `properties.test.ts` | `ContractsTest.kt`, `PropertiesTest.kt` |
+| Next-brew suggestion (`nextChange` rules 1–10, `ratioPolicy`, `suggestionOutcome`, `repeatTemps`) | `web/src/lib/insight.ts` | `.../domain/Insight.kt` |
+| Brew snapshot (capture, validate, exact Repeat) | `web/src/lib/snapshot.ts` | `.../domain/Snapshot.kt` |
 
 To change a formula:
 1. Add or adjust a case in `shared/test-vectors/`.
@@ -76,7 +78,7 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 - Catalog description (`shared/data/recipe-descriptions.json`, `description()` in `data.ts`, `Descriptions` on Android): on the recipe screen it is collapsed to 3 lines with the end of the third line fading out (CSS mask / `BlendMode.DstIn`, no ellipsis) and More / Less below, shown only when the text does not fit; a method's list shows 2 lines. It never counts against the dial budget.
 - Field state (`Entry` in `brew.ts` / `Brew.kt`): the field the user last set and its exact grams plan the brew; the Coffee / Water / Cup segment only changes the field the dial shows (`showField`), so switching never changes the recipe. A dial edit makes the shown field the input (`setField`). A ratio edit keeps the input field fixed. `Last` stores the input field and its exact value. `scaleTo` sets the last pour to exactly the water and recomputes `targetYield` with the base retention (WAC 2019 30 g at 1:4 → 80 g concentrate + 120 g bypass = 200 g).
 - Ratio field: untouched, it stands for the restored Recent ratio or the recipe's exact ratio (`ratioInUse`); once edited, the typed number counts, even when it equals the rounded default. `Last.ratio` stores that number (`ratioToKeep`), never the 1-decimal text.
-- Optional recipe fields: `verification` (`primary | secondary | adapted | generic | unverified`, shown as a badge), `bypass`, `targetYield`, and `minDose`/`maxDose`/`maxWater`. The last three only warn, never block. Above `maxWater` (`exceedsCapacity`) the warning says the coffee may overflow the standard server (OXO: 160 ml); the user may put a bigger vessel under it or top up mid-brew, so start and save stay enabled. Steps may carry `tempC`, `valve` (`open | closed`) and `durationSec`.
+- Optional recipe fields: `verification` (`primary | secondary | adapted | generic | unverified`, shown as a badge), `bypass`, `targetYield`, and `minDose`/`maxDose`/`maxWater`. The last three only warn, never block. Above `maxWater` (`exceedsCapacity`) the warning says the chamber is filled past its line and may overflow (OXO: `capacityLimit`, 160 g fill line, not a server capacity); start and save stay enabled. Steps may carry `tempC`, `valve` (`open | closed`) and `durationSec`.
 - `kasuya()` makes 4:6 interactive. The first 40% is split by taste (sweet, balanced or bright first pour). The last 60% is split into 2, 3 or 4 pours by strength. Temperature follows the roast: 93, 88 or 83 °C.
 - Grind: recipes store `grindUm: [min, max]`. Grinder setting is `round(µm / umPerStep)`.
   - Hand grinders use the linear model. Electric grinders with a numbered dial use the dial model (`firstUm`, `numbers`, `subLabels`): step = round((µm − firstUm) / umPerStep) clamped to the dial, label = number + sub-label (Ode Gen 2 "4.2", Opus "6.5"). `grindSetting` gives the step and `grindLabel` the text on both sides; vectors `shared/test-vectors/grinder-dial.json`. Grinders with uneven steps (Encore, Niche, DF64) still need a table model.
@@ -124,7 +126,7 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
   - Holy Water 60/23 is the app creator's preferred water. Its author is unknown: sources credit Michael Cameron or strivefortone, or say the original cannot be traced. So `source.author` is empty and the UI leaves the author out. It is first in `water.json`, and both apps select the first recipe by default.
   - Hendon, Pretty Hard/Light, and copies of Third Wave Water, Lotus, Aquacode and Peak are **not added yet**. They need verified numbers first. The commercial waters also contain calcium, so a two-salt recipe can only match their GH/KH.
 - OXO "SOUP" data came from these sources:
-  - Lance Hedrick's soup shot (22 g / 80 g / 99 °C) and Zuppa Lunga (22 g / 220 g / ~95 °C), via pourist.app and beanbook. Zuppa Lunga deliberately pours past the OXO's 160 ml fill line (video `xrKsjy7nh8Y`), so it has no `maxWater`. Do not scale it down to fit.
+  - Lance Hedrick's soup shot (22 g / 80 g / 99 °C) and Zuppa Lunga (22 g / 220 g / ~95 °C), via pourist.app and beanbook. Zuppa Lunga keeps the sourced 220 g total but is `verified: false` / `adapted` with `maxWater: 160`: the ~160 ml mark is the water chamber's fill line (not a server capacity), and no procedure for delivering 220 g within that line is verified. Do not scale it down to fit. `capacityLimit` (`brew.ts` / `Brew.kt`, vectors `shared/test-vectors/capacity.json`) gives OXO `min(maxWater ?? 160, 160)` (a recipe may lower it, never raise it) and other methods their `maxWater`; it compares planned extraction water only (no bypass, ice or cup) and only warns.
   - Hoffmann (20 g / 93 g / 85 °C, paper sandwich) from video `-TBz5sokkoI`.
   - The OXO manual (hot concentrate 20 g / 160 ml / 94 °C / 2 min; cold concentrate 40 g / 160 ml / 5 min) via shelf.coffee.
   - The EAF guide (espressoaf.com/guides/orb_soup.html) for the ~450 µm grind and the paper/puck-screen notes.
@@ -298,6 +300,12 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
   3. Run `scripts/release.sh`. It tests, builds, verifies the signature of the phone APK and of the bundled watch APK, and runs `gh release create v<version>` with `dial-<version>.apk`.
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
+
+## Journal engine and brew snapshot (1.12.2)
+
+- Suggestion rules: `docs/superpowers/specs/2026-12-26-beans-insight.md` (vectors `next-change.json`, `change-policy.json`, `suggestion-outcome.json`, `repeat-temp.json`). Same coffee = both entries have an equal `beanId`; entries without one never feed recommendations. Every proposed temperature, grind and ratio is checked against the value the apply path produces (≤ 100 °C, grinder range, method ratio policy); nothing is clamped after the fact.
+- `JournalEntry.suggestion` records the change a brew was started with; rule 8 switches the lever only when it was really applied and the rating did not improve. A missing rating is never a failure.
+- `JournalEntry.brewSnapshot` (`shared/schema/brew-snapshot.schema.json`, spec `docs/superpowers/specs/2026-12-26-brew-snapshot.md`, vectors `brew-snapshot.json`) is the immutable start configuration, captured at manual draft or session start. Repeat shows it as stored (no calc/scaleTo/planBrew until a mass or the ratio is edited). Legacy entries get no fabricated snapshot and Repeat says the values come from the current recipe. FILE_VERSION stays 1: an older client drops the snapshot on re-export.
 
 ## Community recipes
 

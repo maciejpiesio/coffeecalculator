@@ -64,13 +64,13 @@ fun retention(r: Recipe, absorption: Double) = r.targetYield?.let { (r.water - i
  * Scale by dose, then stretch the pours so the last one is exactly the new water. A concentrate target follows
  * the water with the base recipe's retention, so the saved copy keeps the cup it showed (WAC 30/120: 80 g, not 60).
  */
-fun scaleTo(recipe: Recipe, res: BrewResult): Recipe {
+fun scaleTo(recipe: Recipe, res: BrewResult, ret: Double = retention(recipe, 0.0)): Recipe {
     if (res.dose <= 0) return recipe
     val s = scale(recipe, res.dose)
     val k = if (s.water > 0) res.water / s.water else 0.0
     val last = s.steps.indexOfLast { it.to != null }
     val steps = s.steps.mapIndexed { i, st -> st.to?.let { st.copy(to = if (i == last) res.water else r0(it * k)) } ?: st }
-    val targetYield = recipe.targetYield?.let { r0(res.water - res.dose * retention(recipe, 0.0)) }
+    val targetYield = recipe.targetYield?.let { r0(res.water - res.dose * ret) }
     return s.copy(water = res.water, targetYield = targetYield, steps = steps)
 }
 
@@ -85,8 +85,13 @@ fun grindLabel(step: Int, grinder: Grinder): String = grinder.subLabels?.let {
     "${1 + step / it.size}${it[step % it.size]}"
 } ?: step.toString()
 
-/** Water above maxWater (e.g. OXO 160 ml standard server) only warns: a bigger vessel or topping up mid-brew is fine. Never blocks. */
-fun exceedsCapacity(r: Recipe, water: Double) = r.maxWater != null && water > r.maxWater
+/** OXO's ~160 ml chamber fill line is a nominal 160 g warning a recipe may lower but never raise; other methods use maxWater. Not a server capacity or a safety bound. */
+const val OXO_LIMIT = 160.0
+fun capacityLimit(r: Recipe): Double? =
+    if (r.method == "oxo") minOf(r.maxWater ?: OXO_LIMIT, OXO_LIMIT) else r.maxWater
+
+/** Planned extraction water (not bypass, ice or cup) above capacityLimit only warns. Never blocks Start or Save. */
+fun exceedsCapacity(r: Recipe, water: Double) = capacityLimit(r)?.let { water > it } ?: false
 
 /** A typed decimal with a comma or a dot; empty or malformed text is null (never 0). */
 fun parseDecimal(text: String): Double? = text.trim().replace(',', '.').takeIf { Regex("-?(\\d+\\.?\\d*|\\.\\d+)").matches(it) }?.toDouble()
@@ -95,8 +100,7 @@ fun validBrew(value: Double, ratio: Double, absorption: Double) =
     value.isFinite() && ratio.isFinite() && absorption.isFinite() && value > 0 && absorption >= 0 && ratio > absorption
 
 // The cup is the sum of the rounded parts a saved copy stores: extract (or concentrate) + bypass + ice.
-fun brewCup(recipe: Recipe, mode: Mode, value: Double, ratio: Double, absorption: Double): BrewResult {
-    val ret = retention(recipe, absorption)
+fun brewCup(recipe: Recipe, mode: Mode, value: Double, ratio: Double, absorption: Double, ret: Double = retention(recipe, absorption)): BrewResult {
     val added = ((recipe.bypass ?: 0.0) + (recipe.ice ?: 0.0)) / recipe.dose
     val r = calc(mode, value, ratio, ret - added) // the cup-mode inverse uses the exact shares
     if (!r.dose.isFinite()) return r

@@ -11,9 +11,14 @@
   import { suggestionText } from '#lib/insight-copy.ts';
   import JournalComparison from '#lib/JournalComparison.svelte';
   import type { JournalEntry } from '#lib/journal.ts';
-  let { entry, available }: { entry: JournalEntry; available: boolean } = $props();
+  import { repeatMode } from '#lib/snapshot.ts';
+  import type { Recipe } from '#lib/data.ts';
+  // recipe: the current recipe for the suggestion's limits (null: gone, or not given).
+  let { entry, available, recipe = null }: { entry: JournalEntry; available: boolean; recipe?: Recipe | null } = $props();
   const L = $derived(settings.lang), U = $derived(settings.units);
-  const change = $derived(nextChange(entry, journal.list));
+  // With a start snapshot Repeat opens that brew and needs no recipe; without one it is a disclosed rebuild (FIX-006).
+  const mode = $derived(repeatMode(entry, available));
+  const change = $derived(nextChange(entry, journal.list, entry.brewSnapshot?.recipe ?? recipe));
   const previous = $derived(previousEntry(journal.list, entry));
   const grinder = $derived(grinders.find(g => g.id === entry.grinderId));
   const yieldBased = $derived(!!methodById(entry.method)?.yieldBased);
@@ -36,12 +41,13 @@
 <p>{suggestionText(entry, change, L, U)}</p>
 {#if previous}<h4>{tr(L, 'changesSince')}</h4><JournalComparison a={previous} b={entry} />{/if}
 <div class="repeat-actions">
-{#if available}
-  <button onclick={() => goto(resolve('/recipe') + '?id=' + encodeURIComponent(entry.recipeId) + '&journal=' + encodeURIComponent(entry.id))}>{tr(L, 'brewAgain')}</button>
-  {#if change.kind !== 'none' && change.kind !== 'keep'}<button onclick={() => goto(resolve('/recipe') + '?id=' + encodeURIComponent(entry.recipeId) + '&journal=' + encodeURIComponent(entry.id) + '&change=1')}>{tr(L, 'brewWithChange')}</button>{/if}
+{#if mode === 'reconstruct'}<p id="legacy-repeat" class="muted">{tr(L, 'legacyRepeat')}</p>{/if}
+{#if mode !== 'unavailable'}
+  <button aria-describedby={mode === 'reconstruct' ? 'legacy-repeat' : undefined} onclick={() => goto(resolve('/recipe') + '?id=' + encodeURIComponent(entry.recipeId) + '&journal=' + encodeURIComponent(entry.id))}>{tr(L, mode === 'exact' ? 'brewAgain' : 'rebuildRecipe')}</button>
+  {#if change.kind !== 'none' && change.kind !== 'keep'}<button aria-describedby={mode === 'reconstruct' ? 'legacy-repeat' : undefined} onclick={() => goto(resolve('/recipe') + '?id=' + encodeURIComponent(entry.recipeId) + '&journal=' + encodeURIComponent(entry.id) + '&change=1')}>{tr(L, 'brewWithChange')}</button>{/if}
 {:else}
   <button disabled aria-describedby="recipe-gone">{tr(L, 'brewAgain')}</button>
-  <p id="recipe-gone" class="muted">{tr(L, 'recipeGone')}</p>
+  <p id="recipe-gone" class="muted">{tr(L, 'legacyGone')}</p>
 {/if}
 </div>
 <style>

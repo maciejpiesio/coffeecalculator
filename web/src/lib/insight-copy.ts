@@ -1,5 +1,5 @@
 import { grinders, type Lang } from './data';
-import type { JournalEntry, Taste } from './journal';
+import { repeatGrind, type JournalEntry, type Taste } from './journal';
 import type { Change, DiffField } from './insight';
 import { tr } from './i18n';
 import { fmt, fmtMass, fmtTemp, fmtTime, type Units } from './units';
@@ -8,7 +8,17 @@ export function suggestionText(entry: JournalEntry, change: Change, lang: Lang, 
   const pl = lang === 'pl';
   if (change.reason === 'noTaste') return pl ? 'Dodaj smak, żeby dostać podpowiedź' : 'Add taste to get a suggestion';
   if (change.kind === 'keep') return pl ? 'Zostaw tak samo' : 'Keep the same settings';
+  if (change.reason === 'atLimit') return pl ? 'Ta zmiana wyszłaby poza bezpieczny zakres; zostaw ustawienia albo zmień je ręcznie' : 'This change would leave the safe range; keep the settings or change them by hand';
+  if (change.reason === 'notAdjustable') return pl ? 'W tej metodzie moc zmienia się dawką lub rozcieńczeniem, nie proporcją' : 'In this method strength comes from the dose or dilution, not the ratio';
+  if (change.reason === 'grindLimit') {
+    const delta = `${change.delta > 0 ? '+' : '−'}${units === 'imperial' ? '3.6°F' : '2°C'}`;
+    return pl ? `Młynek jest na skraju zakresu: zmień temperaturę o ${delta}` : `The grinder is at the end of its range: change the temperature by ${delta}`;
+  }
   if (change.kind === 'none') return pl ? 'Kwaśne i gorzkie naraz: zostaw ustawienia, popraw równomierność zalewania' : 'Sour and bitter together: keep the settings and pour more evenly';
+  if (change.reason === 'best') {
+    const target = repeatGrind(entry, change.delta, lang);
+    return pl ? `Wróć do ${target} z najlepszego parzenia (${change.rating}/5)` : `Go back to ${target} from your best brew (${change.rating}/5)`;
+  }
   let text: string;
   if (change.kind === 'grind') {
     const units = grinders.find(g => g.id === entry.grinderId)?.unit[lang];
@@ -24,6 +34,7 @@ export function suggestionText(entry: JournalEntry, change: Change, lang: Lang, 
     sourFast: ['Kwaśne i za szybkie', 'Sour and too fast'], sourSlow: ['Kwaśne mimo wolnego parzenia', 'Sour despite a slow brew'],
     sourSlowHot: ['Kwaśne, wolne parzenie i wysoka temperatura', 'Sour, slow brew and high temperature'],
     sour: ['Kwaśne lub płaskie', 'Sour or flat'], bitterFast: ['Gorzkie mimo szybkiego parzenia', 'Bitter despite a fast brew'],
+    bitterFastCool: ['Gorzka i za szybko, temperatury nie da się obniżyć', 'Bitter and fast, the temperature cannot go lower'],
     bitterSlow: ['Gorzkie i za wolne', 'Bitter and too slow'], bitter: ['Gorzkie lub cierpkie', 'Bitter or astringent'],
     switchLever: ['Poprzednia zmiana nie pomogła, spróbuj innego parametru', 'The previous change did not help, try a different lever']
   };

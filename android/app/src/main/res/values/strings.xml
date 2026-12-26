@@ -118,7 +118,7 @@
     <string name="decrease">Decrease</string>
     <string name="increase">Increase</string>
     <string name="edit_value">Type a value</string>
-    <string name="capacity">Above %1$s the coffee may overflow the standard server. Use a bigger vessel or top up while brewing.</string>
+    <string name="capacity">Above %1$s of water the chamber is filled past its line and may overflow. Fill only to the line.</string>
     <string name="out_of_range">Outside recipe range. Check brewer capacity.</string>
     <string name="invalid">Enter valid positive values; ratio must exceed absorption.</string>
     <string name="concentrate">Concentrate</string>
@@ -228,7 +228,11 @@
     <string name="journal_unknown_grinder">Unknown grinder</string>
     <string name="journal_plan">Plan</string>
     <string name="journal_repeat">Brew again</string>
-    <string name="journal_recipe_missing">Recipe no longer available.</string>
+    <string name="journal_recipe_missing">Recipe no longer available. This entry was saved before exact repeat, so it cannot be rebuilt.</string>
+    <string name="journal_rebuild_note">This entry has no saved brew plan. Brew again keeps its dose, ratio, temperature, grinder and grind, and takes everything else from the current recipe: steps and times, step temperatures, valves, ice, bypass, concentrate, warnings, name and source. Taste options and the method of that day are not known. Water and cup may be recalculated.</string>
+    <string name="journal_rebuild_continue">Continue with the current recipe</string>
+    <string name="journal_rebuilt">Rebuilt from the current recipe</string>
+    <string name="snapshot_unavailable">%1$s · no longer available</string>
     <string name="inverted_warning">Inverted method: risk of burns. The manufacturer advises against inverting; the standard method is safer.</string>
     <string name="parameter_water">water</string>
     <string name="parameter_yield">yield</string>

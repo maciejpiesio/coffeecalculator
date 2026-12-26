@@ -24,9 +24,24 @@ internal fun tasteName(taste: String, l: String) = when (taste) {
 
 internal fun nextChangeText(e: JournalEntry, change: NextChange, grinder: Grinder?, units: Units, l: String): String {
     val pl = l == "pl"
-    val text = when (change.kind) {
-        "keep" -> if (pl) "Zostaw tak samo" else "Keep the same settings"
-        "grind" -> {
+    fun tempDelta(signed: Boolean): String {
+        val value = num(kotlin.math.abs(change.delta) * if (units == Units.IMPERIAL) 1.8 else 1.0, 1)
+        val sign = if (!signed) "" else if (change.delta > 0) "+" else "−"
+        return "$sign$value${if (units == Units.IMPERIAL) "°F" else "°C"}"
+    }
+    val text = when {
+        change.reason == "grindLimit" -> if (pl) "Młynek jest na skraju zakresu: zmień temperaturę o ${tempDelta(true)}"
+            else "The grinder is at the end of its range: change the temperature by ${tempDelta(true)}"
+        change.reason == "atLimit" -> if (pl) "Ta zmiana wyszłaby poza bezpieczny zakres; zostaw ustawienia albo zmień je ręcznie"
+            else "This change would leave the safe range; keep the settings or change them by hand"
+        change.reason == "notAdjustable" -> if (pl) "W tej metodzie moc zmienia się dawką lub rozcieńczeniem, nie proporcją"
+            else "In this method strength comes from the dose or dilution, not the ratio"
+        change.kind == "keep" -> if (pl) "Zostaw tak samo" else "Keep the same settings"
+        change.kind == "grind" -> if (change.reason == "best" && grinder != null) {
+            val target = e.repeatGrind(grinder, change, l)
+            if (pl) "Wróć do $target z najlepszego parzenia (${change.rating}/5)"
+            else "Go back to $target from your best brew (${change.rating}/5)"
+        } else {
             val setting = e.grind?.takeIf { it.isNotEmpty() } ?: if (pl) "użyte ustawienie" else "the setting used"
             val unit = when (grinder?.unit?.of(l)) {
                 "klików" -> "klik"
@@ -35,23 +50,22 @@ internal fun nextChangeText(e: JournalEntry, change: NextChange, grinder: Grinde
                 "on the dial" -> "step on the dial"
                 else -> if (pl) "krok" else "step"
             }
-            if (pl) "Zmiel o 1 $unit ${if (change.delta < 0) "drobniej" else "grubiej"} niż $setting"
-            else "Grind 1 $unit ${if (change.delta < 0) "finer" else "coarser"} than $setting"
+            val action = if (pl) "Zmiel o 1 $unit ${if (change.delta < 0) "drobniej" else "grubiej"} niż $setting"
+                else "Grind 1 $unit ${if (change.delta < 0) "finer" else "coarser"} than $setting"
+            if (change.reason != "bitterFastCool") action
+            else (if (pl) "Gorzka i za szybko, temperatury nie da się obniżyć: " else "Bitter and fast, the temperature cannot go lower: ") +
+                action.replaceFirstChar { it.lowercase() }
         }
-        "temp" -> {
-            val delta = num(kotlin.math.abs(change.delta.toDouble()) * if (units == Units.IMPERIAL) 1.8 else 1.0, 1)
+        change.kind == "temp" -> {
             val unit = if (units == Units.IMPERIAL) "°F" else "°C"
             val range = e.tempC?.let { " (${num(if (units == Units.IMPERIAL) it * 1.8 + 32 else it, 0)} → ${num(if (units == Units.IMPERIAL) (it + change.delta) * 1.8 + 32 else it + change.delta, 0)}$unit)" }.orEmpty()
-            if (pl) "${if (change.delta > 0) "Podnieś" else "Obniż"} temperaturę o $delta$unit$range"
-            else "${if (change.delta > 0) "Raise" else "Lower"} temperature by $delta$unit$range"
+            if (pl) "${if (change.delta > 0) "Podnieś" else "Obniż"} temperaturę o ${tempDelta(false)}$range"
+            else "${if (change.delta > 0) "Raise" else "Lower"} temperature by ${tempDelta(false)}$range"
         }
-        "ratio" -> "${if (pl) { if (change.delta < 0) "Mocniej" else "Słabiej" } else { if (change.delta < 0) "Stronger" else "Weaker" }}: 1:${num(e.ratio, 1)} → 1:${num(e.ratio + change.delta, 1)}"
-        else -> if (change.reason == "noTaste") {
-            if (pl) "Dodaj smak, żeby dostać podpowiedź" else "Add taste to get a suggestion"
-        } else {
-            if (pl) "Kwaśne i gorzkie naraz: zostaw ustawienia, popraw równomierność zalewania"
+        change.kind == "ratio" -> "${if (pl) { if (change.delta < 0) "Mocniej" else "Słabiej" } else { if (change.delta < 0) "Stronger" else "Weaker" }}: 1:${num(e.ratio, 1)} → 1:${num(e.ratio + change.delta, 1)}"
+        change.reason == "noTaste" -> if (pl) "Dodaj smak, żeby dostać podpowiedź" else "Add taste to get a suggestion"
+        else -> if (pl) "Kwaśne i gorzkie naraz: zostaw ustawienia, popraw równomierność zalewania"
             else "Sour and bitter together: keep the settings and pour more evenly"
-        }
     }
     return if (change.reason != "switchLever") text
     else (if (pl) "Poprzednia zmiana nie pomogła; " else "The previous change did not help; ") + text.replaceFirstChar { it.lowercase() }

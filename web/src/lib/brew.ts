@@ -62,8 +62,13 @@ export function grindLabel(step: number, grinder: Grinder): string {
   return grinder.firstUm == null ? String(step) : `${1 + Math.floor(step / labels!.length)}${labels![step % labels!.length]}`;
 }
 
-/** Water above maxWater (e.g. OXO 160 ml standard server) only warns: a bigger vessel or topping up mid-brew is fine. Never blocks. */
-export const exceedsCapacity = (r: Recipe, water: number) => r.maxWater != null && water > r.maxWater;
+/** OXO's ~160 ml chamber fill line is a nominal 160 g warning a recipe may lower but never raise; other methods use maxWater. Not a server capacity or a safety bound. */
+export const OXO_LIMIT = 160;
+export const capacityLimit = (r: Recipe): number | null =>
+  r.method === 'oxo' ? Math.min(r.maxWater ?? OXO_LIMIT, OXO_LIMIT) : r.maxWater ?? null;
+
+/** Planned extraction water (not bypass, ice or cup) above capacityLimit only warns. Never blocks Start or Save. */
+export const exceedsCapacity = (r: Recipe, water: number) => { const l = capacityLimit(r); return l != null && water > l; };
 
 /** A typed decimal with a comma or a dot; empty or malformed text is null (never 0). */
 export function parseDecimal(text: string): number | null {

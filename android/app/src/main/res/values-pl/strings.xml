@@ -118,7 +118,7 @@
     <string name="decrease">Zmniejsz</string>
     <string name="increase">Zwiększ</string>
     <string name="edit_value">Wpisz wartość</string>
-    <string name="capacity">Powyżej %1$s kawa może się wylać ze standardowego naczynia. Podstaw większe albo dolej w trakcie.</string>
+    <string name="capacity">Powyżej %1$s wody komora jest napełniona ponad linię i może się przelać. Napełniaj tylko do linii.</string>
     <string name="out_of_range">Poza zakresem przepisu. Sprawdź pojemność sprzętu.</string>
     <string name="invalid">Podaj poprawne dodatnie wartości; proporcja musi przekraczać absorpcję.</string>
     <string name="concentrate">Koncentrat</string>
@@ -230,7 +230,11 @@
     <string name="journal_unknown_grinder">Młynek nieznany</string>
     <string name="journal_plan">Plan</string>
     <string name="journal_repeat">Powtórz</string>
-    <string name="journal_recipe_missing">Przepis nie jest już dostępny.</string>
+    <string name="journal_recipe_missing">Przepis nie jest już dostępny. Ten wpis zapisano przed dokładnym powtarzaniem, więc nie da się go odtworzyć.</string>
+    <string name="journal_rebuild_note">Ten wpis nie ma zapisanego planu parzenia. Powtórz zachowa dawkę, proporcję, temperaturę, młynek i mielenie, a resztę weźmie z obecnego przepisu: kroki i czasy, temperatury kroków, zawory, lód, bypass, koncentrat, ostrzeżenia, nazwę i źródło. Opcje smaku i metoda z tamtego dnia nie są znane. Woda i napój mogą zostać przeliczone.</string>
+    <string name="journal_rebuild_continue">Kontynuuj z obecnym przepisem</string>
+    <string name="journal_rebuilt">Odtworzone z obecnego przepisu</string>
+    <string name="snapshot_unavailable">%1$s · obecnie niedostępne</string>
     <string name="inverted_warning">Metoda odwrócona: ryzyko poparzenia. Producent odradza odwracanie; klasyczna metoda jest bezpieczniejsza.</string>
     <string name="parameter_water">wody</string>
     <string name="parameter_yield">uzysku</string>

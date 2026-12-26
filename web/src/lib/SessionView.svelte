@@ -10,6 +10,7 @@
   import Icon from './Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
   import { journal } from '#lib/swiss.svelte.ts';
+  import { keepRepeat } from '#lib/snapshot.ts';
 
   const L = $derived(settings.lang);
   const U = $derived(settings.units);
@@ -83,7 +84,13 @@
     if (intent === 'finish') finishBrew(); // "next" on the last segment: keep the result screen
     else endBrew();
   }
-  function repeat() { const id = s.recipe.id; endBrew(); goto(resolve('/recipe') + '?id=' + encodeURIComponent(id) + '&last=1', { replace: true }); }
+  // The session's own start snapshot, saved or not, never Recent; an old session without one keeps the Recent path.
+  function repeat() {
+    const id = s.recipe.id, start = s.journal?.brewSnapshot;
+    if (start) keepRepeat(start);
+    endBrew();
+    goto(resolve('/recipe') + '?id=' + encodeURIComponent(id) + (start ? '&repeat=1' : '&last=1'), { replace: true });
+  }
   function done() { endBrew(); goto(resolve('/'), { replace: true }); }
 </script>
 

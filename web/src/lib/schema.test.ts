@@ -146,6 +146,27 @@ describe('files the apps write match their schema', () => {
     expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], [{ ...withBean, taste: ['balanced'] }], beans)))).toEqual([]);
     expect(check('journal.schema.json', { ...journal[0], bean: null, grind: null, note: null, rating: null })).toEqual([]);
   });
+  it('brew snapshots: every vector at the schema layer (semantic rejections pass the schema), and written entries', () => {
+    const v = read('test-vectors/brew-snapshot.json');
+    const patch = (value: any, set: Record<string, unknown> = {}, remove: string[] = []) => {
+      const o = structuredClone(value);
+      const at = (p: string, fn: (parent: any, key: string) => void) => { const parts = p.slice(1).split('/'); let x = o; for (const k of parts.slice(0, -1)) x = x[k]; fn(x, parts.at(-1)!); };
+      for (const [p, x] of Object.entries(set)) at(p, (parent, k) => { parent[k] = structuredClone(x); });
+      for (const p of remove) at(p, (parent, k) => { delete parent[k]; });
+      return o;
+    };
+    for (const c of v.validation) {
+      const errs = check('brew-snapshot.schema.json', patch(v.snapshots[c.snapshot], c.set, c.remove));
+      expect(errs.length === 0, c.name).toBe(c.valid || c.layer === 'semantic');
+    }
+    for (const name of Object.keys(v.snapshots)) {
+      const s = v.snapshots[name];
+      const entry = { ...v.journalBase, recipeId: s.recipe.id, recipeName: s.recipe.name, method: s.recipe.method, dose: s.recipe.dose, water: s.recipe.water,
+        ratio: s.ratio, cup: s.cup, tempC: s.recipe.tempC, grindUm: s.recipe.grindUm, timeSec: s.recipe.timeSec, brewSnapshot: s };
+      expect(check('journal.schema.json', entry), name).toEqual([]);
+      expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], [entry]))), name).toEqual([]);
+    }
+  });
   it('favourites and last configuration', () => {
     expect(check('config.schema.json', { v: 1, favorites: ['a'], last: { recipeId: 'v60-hoffmann-ultimate', mode: 'dose', value: 15, ratio: null, kasuya: null } })).toEqual([]);
     expect(check('config.schema.json', { v: 1, favorites: [], last: { recipeId: 'v60-kasuya-46', mode: 'beverage', value: 250, ratio: 16.25, kasuya: { balance: 60, strength: 3, roast: 88 } } })).toEqual([]);

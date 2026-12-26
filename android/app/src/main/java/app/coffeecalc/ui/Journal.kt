@@ -149,22 +149,34 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
             }
         }
         if (expanded) {
-            val change = nextChange(entry, state.journal.toList())
+            val current = state.recipe(entry.recipeId)
+            val change = nextChange(entry, state.journal.toList(), entry.brewSnapshot?.recipe ?: current, state.catalog.grind.grinders)
+            // A snapshot repeats exactly, even with its recipe deleted; a legacy entry is rebuilt only after the disclosure.
+            val source = entry.repeatSource(current)
+            var rebuild by remember(entry.id) { mutableStateOf<Boolean?>(null) }
+            fun repeat(withChange: Boolean) { if (source == RepeatSource.EXACT) onRepeat(withChange) else rebuild = withChange }
             Label(stringResource(R.string.journal_next_time))
             Text(nextChangeText(entry, change, entry.entryGrinder(state.catalog.grind.grinders), state.units, l), style = Swiss.body)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onRepeat(false) }, enabled = state.recipe(entry.recipeId) != null, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.journal_repeat)) }
+                Button(onClick = { repeat(false) }, enabled = source != RepeatSource.UNAVAILABLE, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.journal_repeat)) }
                 if (change.kind !in listOf("none", "keep")) OutlinedButton(
-                    onClick = { onRepeat(true) }, enabled = state.recipe(entry.recipeId) != null,
+                    onClick = { repeat(true) }, enabled = source != RepeatSource.UNAVAILABLE,
                     shapes = ButtonDefaults.shapes(), colors = inkOutlined(),
                 ) { Text(stringResource(R.string.journal_repeat_change)) }
+            }
+            rebuild?.let { withChange ->
+                Text(stringResource(R.string.journal_rebuild_note), style = Swiss.body, color = c.ink)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { rebuild = null; onRepeat(withChange) }) { Text(stringResource(R.string.journal_rebuild_continue)) }
+                    TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { rebuild = null }) { Text(stringResource(R.string.close)) }
+                }
             }
             previousEntry(state.journal.toList(), entry)?.let { previous ->
                 Spacer(Modifier.height(16.dp))
                 Label(stringResource(R.string.journal_changes))
                 JournalComparison(state, previous, entry)
             }
-            if (state.recipe(entry.recipeId) == null) Text(stringResource(R.string.journal_recipe_missing), style = Swiss.body, color = c.secondary)
+            if (source == RepeatSource.UNAVAILABLE) Text(stringResource(R.string.journal_recipe_missing), style = Swiss.body, color = c.secondary)
             JournalParameters(state, entry)
             JournalForm(state, entry, onClose = onClose)
             if (deleting) {

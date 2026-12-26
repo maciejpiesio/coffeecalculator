@@ -74,6 +74,7 @@ import app.coffeecalc.domain.nextNote
 import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.journalSnapshot
+import app.coffeecalc.domain.BrewSnapshot
 import app.coffeecalc.domain.brewCup
 import app.coffeecalc.domain.Mode
 import app.coffeecalc.domain.ratio
@@ -95,13 +96,17 @@ import kotlin.math.sin
 /** Full-screen brew session on black. Back hides it (the session goes on); X asks before ending. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Unit) {
+fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?) -> Unit, onDone: () -> Unit) {
     val s = TimerState.session ?: return
     val c = LocalSwiss.current
     val l = lang()
     val u = state.units
     val fb = rememberFeedback()
-    val method = state.catalog.method(s.recipe.method)
+    // A snapshot session keeps its historical method semantics, also when the method is gone from today's catalog.
+    val method = s.brewSnapshot?.method?.let { m ->
+        (state.catalog.brew.methods.firstOrNull { it.id == m.id } ?: app.coffeecalc.domain.Method(m.id, "", app.coffeecalc.domain.Txt(m.id, m.id), "", 0.0))
+            .copy(absorption = m.absorption, yieldBased = m.yieldBased)
+    } ?: state.catalog.method(s.recipe.method)
     val yieldBased = method.yieldBased
     BackHandler { TimerState.visible = false }
 
@@ -160,7 +165,7 @@ fun SessionScreen(state: AppState, onRepeat: (String) -> Unit, onDone: () -> Uni
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OutlinedButton(colors = inkOutlined(), onClick = { val id = s.recipe.id; TimerState.end(); onRepeat(id) }, shapes = ButtonDefaults.shapes(),
+                    OutlinedButton(colors = inkOutlined(), onClick = { val id = s.recipe.id; val snap = s.brewSnapshot; TimerState.end(); onRepeat(id, snap) }, shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight), border = androidx.compose.foundation.BorderStroke(2.dp, c.ink)) {
                         Text(stringResource(R.string.repeat), style = Swiss.row, color = c.ink)
                     }

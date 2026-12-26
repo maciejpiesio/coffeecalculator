@@ -11,12 +11,66 @@ class InsightTest {
     private fun entry(raw: JsonElement) = json.decodeFromJsonElement<JournalEntry>(raw)
     private val sample get() = entry(vectors("next-change").getValue("cases").jsonArray.first().jsonObject.getValue("entry"))
 
+    private val grinders by lazy {
+        fun read(name: String) = File("../../shared/data/$name.json").readText()
+        Catalog(read("methods"), read("grinders"), read("water")).grind.grinders
+    }
+    private fun recipe(c: JsonObject) = c["recipe"]?.takeUnless { it == JsonNull }?.let { json.decodeFromJsonElement<Recipe>(it) }
+    private fun change(raw: JsonElement?) = raw?.takeUnless { it == JsonNull }?.jsonObject?.let {
+        NextChange(it.getValue("kind").jsonPrimitive.content, it.getValue("delta").jsonPrimitive.double,
+            it.getValue("reason").jsonPrimitive.content, it["rating"]?.jsonPrimitive?.intOrNull)
+    }
+
     @Test fun nextChangeVectors() {
         for (raw in vectors("next-change").getValue("cases").jsonArray) {
             val c = raw.jsonObject
-            val result = nextChange(entry(c.getValue("entry")), c.getValue("history").jsonArray.map(::entry))
-            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("expected"), json.encodeToJsonElement(result))
+            val result = nextChange(entry(c.getValue("entry")), c.getValue("history").jsonArray.map(::entry), recipe(c), grinders)
+            assertEquals(c.getValue("name").jsonPrimitive.content, change(c.getValue("expected")), result)
         }
+    }
+
+    @Test fun ratioPolicyVectors() {
+        for (raw in vectors("change-policy").getValue("cases").jsonArray) {
+            val c = raw.jsonObject
+            val expected = c.getValue("expected").takeUnless { it == JsonNull }?.let { json.decodeFromJsonElement<RatioPolicy>(it) }
+            assertEquals(c.getValue("name").jsonPrimitive.content, expected,
+                ratioPolicy(c.getValue("method").jsonPrimitive.content, c.getValue("ratio").jsonPrimitive.double, recipe(c)))
+        }
+    }
+
+    @Test fun repeatTempVectors() {
+        for (raw in vectors("repeat-temp").getValue("cases").jsonArray) {
+            val c = raw.jsonObject
+            val r = recipe(c)!!
+            val expected = json.decodeFromJsonElement<RepeatTemps>(c.getValue("expected"))
+            val e = entry(c.getValue("entry"))
+            val ch = change(c["change"])
+            assertEquals(c.getValue("name").jsonPrimitive.content, expected, repeatTemps(e, r, ch))
+            val applied = r.forJournalRepeat(e, ch)
+            assertEquals(expected, RepeatTemps(applied.tempC, applied.steps.map { it.tempC }))
+        }
+    }
+
+    @Test fun suggestionOutcomeVectors() {
+        for (raw in vectors("suggestion-outcome").getValue("cases").jsonArray) {
+            val c = raw.jsonObject
+            assertEquals(c.getValue("name").jsonPrimitive.content, json.decodeFromJsonElement<SuggestionOutcome>(c.getValue("expected")),
+                suggestionOutcome(entry(c.getValue("entry")), entry(c.getValue("source")), change(c.getValue("shown"))!!, grinders))
+        }
+    }
+
+    @Test fun suggestionIsRecordedOnlyForALeverAndSurvivesTheJournalFile() {
+        assertNull(NextChange("keep", 0, "balanced").recorded("journal-a"))
+        assertNull(NextChange("none", 0, "atLimit").recorded("journal-a"))
+        val s = NextChange("ratio", -0.5, "weak").recorded("journal-a")!!
+        val e = sample.copy(suggestion = s)
+        assertEquals(e, readJournalEntry(json.encodeToJsonElement(e)))
+        val raw = json.encodeToJsonElement(e).jsonObject
+        val bad = JsonObject(raw + ("suggestion" to JsonObject(raw.getValue("suggestion").jsonObject + ("delta" to JsonPrimitive("1")))))
+        assertNull(readJournalEntry(bad))
+        assertFalse(validEntry(e.copy(suggestion = s.copy(kind = "keep"))))
+        // Saving the tasting fields again never edits the snapshot's suggestion.
+        assertEquals(s, upsertJournal(listOf(e), e.copy(suggestion = null, rating = 4)).single().suggestion)
     }
 
     @Test fun comparisonVectors() {
@@ -35,13 +89,13 @@ class InsightTest {
     }
 
     @Test fun historyFiltersRecipeBeanAndTimeBeforeSwitching() {
-        val current = sample.copy(brewedAt = 5000, taste = listOf("sour"), rating = 2)
-        val old = current.copy(id = "old", brewedAt = 1000)
-        assertEquals("switchLever", nextChange(current, listOf(old)).reason)
-        for (unrelated in listOf(old.copy(recipeId = "other"), old.copy(beanId = "bean-other"), old.copy(brewedAt = 6000))) {
-            assertEquals("sour", nextChange(current, listOf(unrelated)).reason)
+        val current = sample.copy(brewedAt = 5000, taste = listOf("sour"), rating = 2, beanId = "bean-k", grinderId = "c40", grind = "19 klików")
+        val old = current.copy(id = "old", brewedAt = 1000, grind = "20 klików")
+        assertEquals("switchLever", nextChange(current, listOf(old), grinders = grinders).reason)
+        for (unrelated in listOf(old.copy(recipeId = "other"), old.copy(beanId = "bean-other"), old.copy(brewedAt = 6000), old.copy(beanId = null))) {
+            assertEquals("sour", nextChange(current, listOf(unrelated), grinders = grinders).reason)
         }
-        assertEquals("sour", nextChange(current, listOf(old, old.copy(id = "newer", brewedAt = 2000, taste = listOf("bitter")))).reason)
+        assertEquals("sour", nextChange(current, listOf(old, old.copy(id = "newer", brewedAt = 2000, taste = listOf("bitter"))), grinders = grinders).reason)
     }
 
     @Test fun tasteEditsPersistWithoutChangingSnapshot() {

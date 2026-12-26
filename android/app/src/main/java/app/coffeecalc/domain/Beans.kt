@@ -48,7 +48,8 @@ fun mergeBeans(existing: List<Bean>, imported: List<JsonElement>): BeanMerge {
     return BeanMerge(beans.values.toList(), added, rejected)
 }
 
-fun bestFor(entries: List<JournalEntry>, recipeId: String, beanId: String?): JournalEntry? =
+/** Entries without a bean are not one coffee: no best for them. */
+fun bestFor(entries: List<JournalEntry>, recipeId: String, beanId: String?): JournalEntry? = if (beanId == null) null else
     entries.filter { it.recipeId == recipeId && it.beanId == beanId && it.rating != null }
         .maxWithOrNull(compareBy<JournalEntry> { it.rating }.thenBy { it.brewedAt })
 
