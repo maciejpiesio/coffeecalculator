@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/recipe.schema.json",
-  "$comment": "Schema revision 1.",
+  "$comment": "Schema revision 2: inverted.",
   "title": "Recipe",
   "description": "A brew recipe: catalog, own, exported or community. Masses in grams, times in whole seconds. Rules a schema cannot state (validRecipe / Recipe.valid): step at values never decrease and stay within timeSec; cumulative to values never decrease and the last one equals water; targetYield is at most water; grindUm[0] <= grindUm[1]; source.url is empty or https.",
   "type": "object",
@@ -16,6 +16,7 @@
     "ice": { "description": "Ice in the cup, grams. Enters the cup only.", "$ref": "common.schema.json#/$defs/optionalGrams" },
     "bypass": { "description": "Water added after brewing, grams. Enters the cup only.", "$ref": "common.schema.json#/$defs/optionalGrams" },
     "targetYield": { "description": "Concentrate expected from the brew, grams, above 0 and at most water. Fixes the retention per gram: (water - targetYield) / dose.", "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "inverted": { "description": "AeroPress inverted method: the recipe screen warns before Start (burn risk; the maker advises against it). Absent means false.", "type": ["boolean", "null"] },
     "minDose": { "description": "Warns below this dose; never blocks.", "$ref": "common.schema.json#/$defs/optionalGrams" },
     "maxDose": { "description": "Warns above this dose; never blocks.", "$ref": "common.schema.json#/$defs/optionalGrams" },
     "maxWater": { "description": "Warns above this water (vessel capacity); never blocks.", "$ref": "common.schema.json#/$defs/optionalGrams" },

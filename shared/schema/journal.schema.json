@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/journal.schema.json",
-  "$comment": "Schema revision 2.",
+  "$comment": "Schema revision 3: grinderId, grinderName, actualSec.",
   "title": "Brew journal entry (web IndexedDB dial / journal, Android journal, export file journal[])",
   "description": "One brew as it was made. The parameters are a snapshot: editing or deleting the recipe later never changes the entry. Only bean, grind, rating and note are edited afterwards.",
   "type": "object",
@@ -69,6 +69,24 @@
         }
       ]
     },
+    "grinderId": {
+      "description": "Grinder used for this brew (the one chosen at start or in the form). null or absent: unknown (entries before revision 3); the detail then says \"unknown grinder\" and shows µm only, never a setting from the current grinder.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "grinderName": {
+      "description": "Name of that grinder at the time, so the entry still names it if the id leaves grinders.json.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "tempC": {
       "anyOf": [
         {
@@ -80,7 +98,18 @@
       ]
     },
     "timeSec": {
-      "description": "Planned total time of the recipe.",
+      "description": "Planned total time of the recipe (never a measurement).",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/seconds"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "actualSec": {
+      "description": "Measured brew time of a session: running time from start to finish, pauses excluded, whole seconds. null or absent for manual entries and entries before revision 3.",
       "anyOf": [
         {
           "$ref": "common.schema.json#/$defs/seconds"

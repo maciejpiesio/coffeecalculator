@@ -25,6 +25,9 @@ data class JournalEntry(
     val rating: Int? = null,
     val note: String? = null,
     val grind: String? = null,
+    val grinderId: String? = null,
+    val grinderName: String? = null,
+    val actualSec: Int? = null,
 )
 
 fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 &&
@@ -32,7 +35,7 @@ fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 
     listOf(e.dose, e.water, e.ratio).all { it.isFinite() && it > 0 } &&
     (e.cup == null || e.cup.isFinite() && e.cup >= 0) &&
     (e.grindUm == null || e.grindUm.size == 2 && e.grindUm.all { it.isFinite() && it >= 0 }) &&
-    (e.tempC == null || e.tempC.isFinite()) && (e.timeSec == null || e.timeSec >= 0) &&
+    (e.tempC == null || e.tempC.isFinite()) && (e.timeSec == null || e.timeSec >= 0) && (e.actualSec == null || e.actualSec >= 0) &&
     (e.rating == null || e.rating in 1..5)
 
 /** Check JSON types too: serialization otherwise accepts quoted numbers and numbers as strings. */

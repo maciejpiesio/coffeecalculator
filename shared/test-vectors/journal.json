@@ -624,6 +624,99 @@
     "note": "Słodka, czysta"
    },
    "valid": false
+  },
+  {
+   "name": "revision 3 fields",
+   "entry": {
+    "id": "journal-r3",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta",
+    "grinderId": "c40",
+    "grinderName": "Comandante C40",
+    "actualSec": 198
+   },
+   "valid": true
+  },
+  {
+   "name": "revision 3 manual, nulls",
+   "entry": {
+    "id": "journal-r3-manual",
+    "brewedAt": 1766400000000,
+    "origin": "manual",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta",
+    "grinderId": null,
+    "grinderName": null,
+    "actualSec": null
+   },
+   "valid": true
+  },
+  {
+   "name": "negative actualSec",
+   "entry": {
+    "id": "journal-bad-actual",
+    "brewedAt": 1766400000000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta",
+    "grinderId": "c40",
+    "grinderName": "Comandante C40",
+    "actualSec": -1
+   },
+   "valid": false
   }
  ],
  "sort": {

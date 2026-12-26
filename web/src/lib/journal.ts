@@ -6,6 +6,7 @@ export type JournalEntry = {
   id: string; brewedAt: number; origin: 'session' | 'manual'; recipeId: string; recipeName: Text;
   method: string; dose: number; water: number; ratio: number;
   cup?: number | null; grindUm?: [number, number] | null; tempC?: number | null; timeSec?: number | null;
+  grinderId?: string | null; grinderName?: string | null; actualSec?: number | null;
   bean?: string | null; grind?: string | null; rating?: number | null; note?: string | null;
 };
 export type JournalNotes = Pick<JournalEntry, 'bean' | 'grind' | 'rating' | 'note'>;
@@ -20,6 +21,7 @@ export function validEntry(e: any): e is JournalEntry {
     [e.dose, e.water, e.ratio].every(n => finite(n) && n > 0) &&
     (e.cup == null || finite(e.cup) && e.cup >= 0) && (e.tempC == null || finite(e.tempC)) &&
     (e.timeSec == null || Number.isInteger(e.timeSec) && e.timeSec >= 0) &&
+    (e.actualSec == null || Number.isInteger(e.actualSec) && e.actualSec >= 0) &&
     (e.grindUm == null || Array.isArray(e.grindUm) && e.grindUm.length === 2 && e.grindUm.every((n: unknown) => finite(n) && n >= 0)) &&
     (e.rating == null || [1, 2, 3, 4, 5].includes(e.rating)) &&
     [e.bean, e.grind, e.note].every(v => v == null || typeof v === 'string');
