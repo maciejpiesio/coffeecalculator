@@ -12,11 +12,11 @@
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
-  import { swiss, brew, journal, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
+  import { swiss, brew, beans, journal, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
-  import { journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
+  import { bestFor, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
@@ -47,8 +47,8 @@
   const mode = $derived(entry.shown);
   // Untouched, the field stands for the restored or the recipe's exact ratio (30 g → 500 g although it shows 16.7);
   // once edited, the typed number counts. The 1-decimal text is never parsed back into the calculation.
-  const restoredRatio = restore?.ratio ?? null;
-  let ratioText = $state(fmt(original ? ratioShown(original, restoredRatio) : 16, 3).replace(/\s/g, ''));
+  let restoredRatio = $state(restore?.ratio ?? null);
+  let ratioText = $state(fmt(original ? ratioShown(original, restore?.ratio ?? null) : 16, 3).replace(/\s/g, ''));
   let ratioTouched = $state(false);
   const r = $derived(base ? ratioInUse(base, ratioText, ratioTouched, restoredRatio) : NaN);
   let badText = $state(false);
@@ -79,6 +79,22 @@
   const grinder = $derived(grinders.find(g => g.id === grinderId));
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
+  const availableBeans = $derived(beans.list.filter(b => !b.finished));
+  let beanId = $state('');
+  const chosenBean = $derived(availableBeans.find(b => b.id === beanId));
+  const best = $derived(chosenBean && id ? bestFor(journal.list, id, chosenBean.id) : null);
+  function chooseBean(value: string) {
+    beanId = value;
+    const saved = value && id ? bestFor(journal.list, id, value) : null;
+    if (!saved) return;
+    entry = { mode: 'dose', shown: 'dose', value: saved.dose };
+    restoredRatio = saved.ratio;
+    ratioText = fmt(saved.ratio, 3).replace(/\s/g, '');
+    ratioTouched = false;
+    badText = false;
+    chosenGrinder = journalRestore(saved).grinderId;
+  }
+
   function instruction(s: Step, lang: 'pl' | 'en') {
     const valve = lang === 'pl' && s.valve ? (s.valve === 'open' ? 'Otwarty' : 'Zamknięty') : s.valve;
     return [valve, s.tempC == null ? null : fmtTemp(s.tempC, U), s.text[lang], s.durationSec ? s.durationSec + ' s' : null].filter(Boolean).join(' · ');
@@ -100,14 +116,14 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId });
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId, bean: chosenBean ? $state.snapshot(chosenBean) : undefined });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);
   let journalSaved = $state(false);
   function addJournal() {
     if (!canStart || !scaled) return;
-    journalDraft = journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now(), undefined, grinder);
+    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now(), undefined, grinder), beanId: chosenBean?.id, bean: chosenBean?.name };
     journalSaved = false;
   }
   let saveName = $state('');
@@ -213,6 +229,18 @@
         {#each grinders.filter(g => owned.includes(g.id) || g.id === grinderId) as g}<option value={g.id}>{g.name}</option>{/each}
       </select>
     {/if}</span></div>
+
+  {#if availableBeans.length}
+    <label class="sum"><span class="t-summary-key">{tr(L, 'beanPicker')}</span>
+      <select aria-label={tr(L, 'beanPicker')} disabled={!!active} value={chosenBean?.id ?? ''} onchange={e => chooseBean(e.currentTarget.value)}>
+        <option value="">{tr(L, 'noBean')}</option>
+        {#each availableBeans as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+      </select>
+    </label>
+    {#if chosenBean}
+      <p class="t-caption muted" role="status">{#if best}{tr(L, 'bestBean')}: {best.grind || '—'} · {best.rating}/5 · {new Date(best.brewedAt).toLocaleDateString(L === 'pl' ? 'pl-PL' : 'en-GB', { day: '2-digit', month: '2-digit' })}{:else}{tr(L, 'noBeanRating')}{/if}</p>
+    {/if}
+  {/if}
 
   <section class="section">
     <h2>{tr(L, 'steps')}</h2>

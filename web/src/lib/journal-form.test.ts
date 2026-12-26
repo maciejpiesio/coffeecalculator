@@ -2,12 +2,13 @@ import dialVectors from '../../../shared/test-vectors/grinder-dial.json';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import JournalForm from './JournalForm.svelte';
+import { beans } from './swiss.svelte';
 import { settings } from './settings.svelte';
 import { recipes } from './data';
 import { journalSnapshot } from './journal';
 
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, storageStatus: {} }));
-vi.mock('#lib/swiss.svelte.ts', () => ({ saveJournalEntry: vi.fn() }));
+vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, saveJournalEntry: vi.fn() }));
 
 const entry = journalSnapshot(recipes[0], 16, 220, 'session', 123, 'journal-session');
 
@@ -46,3 +47,14 @@ for (const v of dialVectors.suggestions) for (const lang of ['pl', 'en'] as cons
     } }).body;
     for (const text of v.text[lang]) expect(body).toContain(text);
   });
+
+it('offers only unfinished bean choices, and hides choices without beans', () => {
+  beans.list = [];
+  expect(render(JournalForm, { props: { entry, onclose() {} } }).body).not.toContain('bean-choices');
+  beans.list = [{ id: 'bean-active', name: 'Kenya' }, { id: 'bean-finished', name: 'Old bag', finished: true }];
+  const body = render(JournalForm, { props: { entry, onclose() {} } }).body;
+  expect(body).toContain('bean-choices');
+  expect(body).toContain('Kenya');
+  expect(body).not.toContain('Old bag');
+  beans.list = [];
+});

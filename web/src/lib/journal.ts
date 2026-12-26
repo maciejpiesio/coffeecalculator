@@ -12,7 +12,7 @@ export type JournalEntry = {
 };
 export const TASTES = ['sour', 'bitter', 'weak', 'strong', 'astringent', 'flat', 'balanced'] as const;
 export type Taste = typeof TASTES[number];
-export type JournalNotes = Pick<JournalEntry, 'bean' | 'grind' | 'rating' | 'note'>;
+export type JournalNotes = Pick<JournalEntry, 'bean' | 'beanId' | 'taste' | 'grind' | 'rating' | 'note'>;
 const keys = Object.keys(schema.properties);
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const id = (v: unknown) => typeof v === 'string' && v.length > 0;
@@ -25,6 +25,8 @@ export function validEntry(e: any): e is JournalEntry {
     (e.cup == null || finite(e.cup) && e.cup >= 0) && (e.tempC == null || finite(e.tempC)) &&
     (e.timeSec == null || Number.isInteger(e.timeSec) && e.timeSec >= 0) &&
     (e.grinderId == null || id(e.grinderId)) && (e.grinderName == null || typeof e.grinderName === 'string') &&
+    (e.beanId == null || id(e.beanId)) &&
+    (e.taste == null || Array.isArray(e.taste) && e.taste.every((t: unknown) => TASTES.includes(t as Taste)) && new Set(e.taste).size === e.taste.length) &&
     (e.actualSec == null || Number.isInteger(e.actualSec) && e.actualSec >= 0) &&
     (e.grindUm == null || Array.isArray(e.grindUm) && e.grindUm.length === 2 && e.grindUm.every((n: unknown) => finite(n) && n >= 0)) &&
     (e.rating == null || [1, 2, 3, 4, 5].includes(e.rating)) &&
@@ -66,4 +68,9 @@ export function grindSuggestions(grindUm: [number, number], grinder: Grinder): n
 export function journalRestore(entry: JournalEntry) {
   return { recipeId: entry.recipeId, mode: 'dose' as const, value: entry.dose, ratio: entry.ratio, kasuya: null,
     grinderId: grinders.find(g => g.id === entry.grinderId)?.id ?? null };
+}
+
+export function bestFor(entries: JournalEntry[], recipeId: string, beanId: string | null): JournalEntry | null {
+  return entries.filter(e => e.recipeId === recipeId && (e.beanId ?? null) === beanId && e.rating != null)
+    .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt)[0] ?? null;
 }

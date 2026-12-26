@@ -1,5 +1,7 @@
 // Favourites, last started configuration and the brew session, kept above the routes.
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
+import { mergeBeans, validBean, type Bean } from './beans';
+import { listBeans, saveBean, deleteBean } from './db';
 import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
 import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
@@ -85,7 +87,7 @@ export const brew = $state({
 });
 let db: IDBDatabase | null = null;
 let channel: BroadcastChannel | null = null;
-const notify = (kind: 'session' | 'recipes' | 'journal' | 'favorites') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
+const notify = (kind: 'session' | 'recipes' | 'journal' | 'beans' | 'favorites') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
 
 function show(rec: SessionRec) {
   if (rec.rev < brew.rev) return; // an older read finished late
@@ -121,12 +123,12 @@ function send(kind: Kind): Promise<boolean> {
 /** A boundary's identity for the signal: session id + target index, or done. */
 const boundary = (s: Session | null) => (s ? `${s.id}:${s.status === 'done' ? 'done' : s.signaled}` : '');
 
-export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string }) {
+export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string; bean?: Bean }) {
   const now = Date.now(), id = crypto.randomUUID();
   const ratio = snapshot?.ratio ?? last.ratio ?? ratioOf(recipe);
   const cup = snapshot?.cup ?? brewCup(recipe, 'dose', recipe.dose, ratioOf(recipe), methods.find(m => m.id === recipe.method)?.absorption ?? 2).beverage;
   const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : {
-    ...begin(recipe, now, id), grinder: snapshot?.grinder, journal: journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id, grinders.find(g => g.id === snapshot?.grinder))
+    ...begin(recipe, now, id), grinder: snapshot?.grinder, journal: { ...journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id, grinders.find(g => g.id === snapshot?.grinder)), beanId: snapshot?.bean?.id, bean: snapshot?.bean?.name }
   })); // never two clocks
   brew.visible = true;
   if (!started) return false;
@@ -241,9 +243,9 @@ export async function initStorage() {
   }
   if (!db && !storageStatus.reload) storageStatus.temporary = true;
   channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dial');
-  channel?.addEventListener('message', e => { if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
+  channel?.addEventListener('message', e => { if (e.data === 'beans') void refreshBeans(); if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
   useRecipeDb(db, () => notify('recipes'));
-  if (db) { await refreshFavorites(); await refreshMine(); await refreshSession(); await refreshJournal(); }
+  if (db) { await refreshFavorites(); await refreshMine(); await refreshSession(); await refreshJournal(); await refreshBeans(); }
   else {
     mine.list = [...legacyMine];
     show({ rev: 1, s: legacySession });
@@ -255,7 +257,7 @@ export async function initStorage() {
   if (typeof window !== 'undefined') {
     const wake = () => {
       if (document.visibilityState === 'visible' && !owner) void claim(true);
-      void refreshSession(); void refreshMine(); void refreshJournal(); void refreshFavorites(); step(); void syncLock();
+      void refreshSession(); void refreshMine(); void refreshJournal(); void refreshBeans(); void refreshFavorites(); step(); void syncLock();
     };
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);
@@ -303,17 +305,39 @@ export async function removeJournalEntry(id: string): Promise<boolean> {
   try { await deleteJournal(db, id); await refreshJournal(); notify('journal'); return true; }
   catch { storageStatus.failed = true; return false; }
 }
-export async function importRecipeEntries(recipes: Recipe[], imported: unknown[]): Promise<{ added: number; rejected: number } | null> {
+export async function importRecipeEntries(recipes: Recipe[], imported: unknown[], importedBeans: unknown[] = []): Promise<{ added: number; rejected: number; beansAdded?: number; beansRejected?: number } | null> {
   if (storageStatus.reload) return null;
   if (!db) {
     await addMine(...recipes);
     const result = mergeJournal(journal.list, imported); journal.list = result.entries;
+    beans.list = mergeBeans(beans.list, importedBeans).beans;
     return null;
   }
   try {
-    const result = await importRecipeFile(db, recipes, imported);
-    await refreshMine(); await refreshJournal();
-    notify('recipes'); notify('journal');
+    const result = await importRecipeFile(db, recipes, imported, importedBeans);
+    await refreshMine(); await refreshJournal(); await refreshBeans();
+    notify('recipes'); notify('journal'); notify('beans');
     return result;
   } catch { storageStatus.failed = true; return null; }
+}
+
+export const beans = $state({ list: [] as Bean[] });
+async function refreshBeans() {
+  if (!db) return;
+  try { beans.list = await listBeans(db); } catch { storageStatus.failed = true; }
+}
+export async function saveBeanEntry(bean: Bean): Promise<boolean> {
+  if (storageStatus.reload || !validBean(bean)) return false;
+  if (!db) { beans.list = [...beans.list.filter(b => b.id !== bean.id), bean]; return false; }
+  try {
+    const ok = await saveBean(db, bean);
+    if (ok) { await refreshBeans(); notify('beans'); feedback('save'); }
+    return ok;
+  } catch { storageStatus.failed = true; return false; }
+}
+export async function removeBeanEntry(id: string): Promise<boolean> {
+  if (storageStatus.reload) return false;
+  if (!db) { beans.list = beans.list.filter(b => b.id !== id); return false; }
+  try { await deleteBean(db, id); await refreshBeans(); notify('beans'); return true; }
+  catch { storageStatus.failed = true; return false; }
 }

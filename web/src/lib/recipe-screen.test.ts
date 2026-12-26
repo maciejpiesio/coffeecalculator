@@ -4,7 +4,7 @@ import RecipeScreen from '../routes/recipe/+page.svelte';
 import { recipes } from './data';
 import { settings } from './settings.svelte';
 import { page } from '$app/state';
-import { swiss } from './swiss.svelte';
+import { beans, swiss } from './swiss.svelte';
 import { fmtMass, fmtTemp, fmtTime } from './units';
 import { tr } from './i18n';
 
@@ -13,7 +13,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => ({ resolve: (p: string) => p }));
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', units: 'metric', grinders: ['c40'], grinder: 'c40', journal: false }, mine: { list: [] }, storageStatus: {} }));
 vi.mock('#lib/community.svelte.ts', () => ({ community: { list: [] } }));
-vi.mock('#lib/swiss.svelte.ts', () => ({ swiss: { last: null }, brew: { s: null }, isFavorite: () => false, toggleFavorite: vi.fn(), startBrew: vi.fn(), journal: { list: [] } }));
+vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, swiss: { last: null }, brew: { s: null }, isFavorite: () => false, toggleFavorite: vi.fn(), startBrew: vi.fn(), journal: { list: [] } }));
 vi.mock('#lib/sensory.ts', () => ({ feedback: vi.fn() }));
 
 beforeEach(() => {
@@ -23,6 +23,7 @@ beforeEach(() => {
   settings.lang = 'en';
   settings.units = 'metric';
   swiss.last = null;
+  beans.list = [];
 });
 const screen = (id: string, last = false) => {
   page.url = new URL(`https://dial.test/recipe?id=${id}${last ? '&last' : ''}`);
@@ -62,4 +63,18 @@ it('marks the cup dial as approximate and labels generic recipes as Dial startin
   expect(screen('espresso-classic')).toContain('Dial starting point');
   settings.lang = 'pl';
   expect(screen('espresso-classic')).toContain('Punkt startowy Dial');
+});
+
+it('hides the bean row without unfinished beans, and defaults to none when available', () => {
+  const id = recipes[0].id;
+  expect(screen(id)).not.toContain('aria-label="Bean"');
+  beans.list = [{ id: 'bean-old', name: 'Old bag', finished: true }];
+  expect(screen(id)).not.toContain('aria-label="Bean"');
+  beans.list.push({ id: 'bean-active', name: 'Kenya' });
+  const body = screen(id);
+  expect(body).toContain('aria-label="Bean"');
+  expect(body).toContain('Kenya');
+  expect(body).toContain('None');
+  expect(body).not.toContain('Old bag');
+  expect(body).not.toContain('No rated brew');
 });

@@ -139,6 +139,11 @@ describe('files the apps write match their schema', () => {
     const journal = recipes.map(r => ({ ...journalSnapshot(r, r.water / r.dose, 220, 'manual', 123), grind: '23 clicks' }));
     for (const entry of journal) expect(check('journal.schema.json', entry)).toEqual([]);
     expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], journal)))).toEqual([]);
+    const beans = [{ id: 'bean-schema', name: 'Kenya', roast: 'light' as const, roastedOn: '2026-12-01', finished: false }];
+    expect(check('bean.schema.json', beans[0])).toEqual([]);
+    const withBean = { ...journal[0], beanId: beans[0].id, bean: beans[0].name, taste: ['balanced'] as const };
+    expect(check('journal.schema.json', withBean)).toEqual([]);
+    expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], [{ ...withBean, taste: ['balanced'] }], beans)))).toEqual([]);
     expect(check('journal.schema.json', { ...journal[0], bean: null, grind: null, note: null, rating: null })).toEqual([]);
   });
   it('favourites and last configuration', () => {

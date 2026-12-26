@@ -4,13 +4,15 @@
   import { grindLabel } from '#lib/brew.ts';
   import { grindSuggestions } from '#lib/journal.ts';
   import type { JournalEntry } from '#lib/journal.ts';
-  import { saveJournalEntry } from '#lib/swiss.svelte.ts';
+  import { beans, saveJournalEntry } from '#lib/swiss.svelte.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   let { entry, onclose, onsaved = () => {}, finish = false }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void; finish?: boolean } = $props();
   const grinder = $derived(grinders.find(g => g.id === entry.grinderId));
   const L = $derived(settings.lang);
   let bean = $state(untrack(() => entry.bean ?? ''));
+  let beanId = $state<string | null>(untrack(() => entry.beanId ?? null));
+  const availableBeans = $derived(beans.list.filter(b => !b.finished));
   let grind = $state(untrack(() => entry.grind ?? ''));
   const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder).map(n => `${grindLabel(n, grinder)} ${grinder.unit[L]}`) : []);
   let note = $state(untrack(() => entry.note ?? ''));
@@ -20,7 +22,7 @@
     event.preventDefault();
     if (busy) return;
     busy = true;
-    const ok = await saveJournalEntry($state.snapshot(entry), { bean, grind: grind || null, rating, note });
+    const ok = await saveJournalEntry($state.snapshot(entry), { bean, beanId, taste: $state.snapshot(entry.taste), grind: grind || null, rating, note });
     busy = false;
     if (ok) onsaved();
     else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
@@ -35,7 +37,12 @@
         <button type="button" aria-pressed={rating === n} aria-label={`${tr(L, 'rating')} ${n}/5`} class:chosen={rating === n} onclick={() => rating = rating === n ? null : n}>{n}</button>
       {/each}
     </div>
-    <label>{tr(L, 'bean')}<input bind:value={bean} /></label>
+    <label>{tr(L, 'bean')}<input bind:value={bean} oninput={() => beanId = null} /></label>
+    {#if availableBeans.length}
+      <div class="suggestions bean-choices">
+        {#each availableBeans as b (b.id)}<button type="button" aria-pressed={beanId === b.id} onclick={() => { beanId = b.id; bean = b.name; }}>{b.name}</button>{/each}
+      </div>
+    {/if}
     <label>{tr(L, 'grind')}<input bind:value={grind} /></label>
     {#if suggestions.length}
       <div class="suggestions">
@@ -61,5 +68,6 @@
   input, textarea { width: 100%; color: var(--fg); background: var(--bg); border: 1px solid var(--hair); border-radius: 0; padding: 12px; font: inherit; }
   .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
   .suggestions button { min-height: 48px; padding: 8px 12px; color: var(--fg); border: 1px solid var(--fg); border-radius: 0; }
+  .bean-choices button[aria-pressed='true'] { background: var(--button); color: var(--on-button); border-color: var(--button); }
   .buttons { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 </style>
