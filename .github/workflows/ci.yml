@@ -37,9 +37,9 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v6
       # Release (R8) is built too, unsigned, so minification problems fail CI instead of crashing on devices.
-      - run: ./gradlew testDebugUnitTest assembleDebug assembleRelease
+      - run: ./gradlew testGithubDebugUnitTest testPlayDebugUnitTest assembleDebug assembleRelease bundlePlayRelease :wear:bundlePlayRelease
       - uses: actions/upload-artifact@v7
-        with: { name: app-debug, path: android/app/build/outputs/apk/debug/*.apk }
+        with: { name: app-debug, path: android/app/build/outputs/apk/*/debug/*.apk }
 
   pages:
     # Deploys only after both apps build and pass their tests.

@@ -67,6 +67,7 @@
   .entry-copy, .entry-values { display: grid; gap: 8px; min-width: 0; }
   .entry-values { text-align: right; white-space: nowrap; max-width: 50vw; }
   .entry-values > span { overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 16em) { .entry-values { white-space: normal; } } /* large text: wrap the masses, never cut them */
   .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .detail { padding: 16px 0; font-variant-numeric: tabular-nums; }
   .buttons { display: flex; gap: 8px; margin-top: 8px; }

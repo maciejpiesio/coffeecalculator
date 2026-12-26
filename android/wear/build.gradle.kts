@@ -28,6 +28,18 @@ android {
         }
     }
 
+    // Same flavors as :app. play leaves out the installer (Google Play updates the watch app).
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") { dimension = "store" }
+        // Play needs a distinct versionCode per bundle of one package: the watch bundle is dialVersionCode + 1000000.
+        // github keeps dialVersionCode, because the phone's watch auto-update compares the two codes.
+        create("play") {
+            dimension = "store"
+            versionCode = providers.gradleProperty("dialVersionCode").get().toInt() + 1_000_000
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"

@@ -1,0 +1,20 @@
+{
+  "rule": "One starter recipe per chosen method, in the order of the methods given (the user's gear order without hidden methods): the first recipe of that method in catalog order with verified true, else the method's first recipe in catalog order. A method without recipes is skipped. Web web/src/lib/onboarding.ts starterRecipes, Android ui/Onboarding.kt starterRecipes.",
+  "cases": [
+    { "id": "verified-first", "methods": ["v60"],
+      "recipes": [{ "id": "a", "method": "v60", "verified": false }, { "id": "b", "method": "v60", "verified": true }, { "id": "c", "method": "v60", "verified": true }],
+      "expect": ["b"] },
+    { "id": "none-verified-takes-first", "methods": ["oxo"],
+      "recipes": [{ "id": "x", "method": "oxo", "verified": false }, { "id": "y", "method": "oxo", "verified": false }],
+      "expect": ["x"] },
+    { "id": "follows-method-order", "methods": ["b", "a"],
+      "recipes": [{ "id": "ra", "method": "a", "verified": true }, { "id": "rb", "method": "b", "verified": true }],
+      "expect": ["rb", "ra"] },
+    { "id": "method-without-recipe-skipped", "methods": ["a", "z"],
+      "recipes": [{ "id": "ra", "method": "a", "verified": false }, { "id": "rb", "method": "b", "verified": true }],
+      "expect": ["ra"] },
+    { "id": "no-methods", "methods": [],
+      "recipes": [{ "id": "ra", "method": "a", "verified": true }],
+      "expect": [] }
+  ]
+}

@@ -6,7 +6,8 @@
   import { settings, mine } from '#lib/settings.svelte.ts';
   import { tr, recipesN } from '#lib/i18n.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
-  import { swiss, gear } from '#lib/swiss.svelte.ts';
+  import { swiss, gear, brew, journal, beans } from '#lib/swiss.svelte.ts';
+  import { homeSections, recentStart, entryStart } from '#lib/home.ts';
   import { orderGear } from '#lib/gear.ts';
   import { search, normalize } from '#lib/search.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
@@ -30,6 +31,18 @@
   const all = $derived(page.url.searchParams.has('all'));
   const method = $derived(methodId ? methodById(methodId) : undefined);
   const last = $derived(swiss.last && findRecipe(swiss.last.recipeId));
+  // Returning user (UX-002): active brew (the layout's resume row), last brew, best for the bean in use, favourites, gear.
+  const sections = $derived(homeSections({
+    active: !!brew.s, journal: settings.journal, recent: last ? last.id : null, recentStart: last && swiss.last ? recentStart(swiss.last, last) : null, personal,
+    entries: journal.list.map(e => ({ id: e.id, recipeId: e.recipeId, brewedAt: e.brewedAt, beanId: e.beanId, rating: e.rating, exact: !!e.brewSnapshot, available: !!findRecipe(e.recipeId), start: entryStart(e.brewSnapshot) })),
+    beans: beans.list, favorites: swiss.favorites.filter(id => findRecipe(id))
+  }));
+  const section = <K extends string>(kind: K) => sections.find(s => s.kind === kind) as Extract<(typeof sections)[number], { kind: K }> | undefined;
+  const lastSec = $derived(section('last'));
+  const bestSec = $derived(section('best'));
+  const favSec = $derived(section('favorites'));
+  const entryOf = (id: string | null) => journal.list.find(e => e.id === id);
+  const repeatHref = (recipeId: string, entryId: string) => resolve('/recipe') + '?id=' + encodeURIComponent(recipeId) + '&journal=' + encodeURIComponent(entryId);
   const results = $derived(q === null ? [] : search(q, [...catalog, ...mine.list], methods));
 
   let field = $state<HTMLInputElement>();
@@ -97,17 +110,38 @@
 {:else}
   <h1 class="title">{tr(L, 'brew')}</h1>
   <div class="rule"></div>
-  {#if swiss.last && last}
-    <a class="last" href={resolve('/recipe') + '?id=' + encodeURIComponent(last.id) + '&last=1'}>
+  {#if lastSec}
+    {@const e = entryOf(lastSec.entry)}
+    {@const r = findRecipe(lastSec.recipe)}
+    <!-- One target, three lines never cut: device, recipe, author. A journal entry opens its exact Repeat (Start is the second tap). -->
+    <a class="last" href={e ? repeatHref(e.recipeId, e.id) : resolve('/recipe') + '?id=' + encodeURIComponent(lastSec.recipe) + '&last=1'}>
       <span class="grow">
         <span class="t-section accent recent">{tr(L, 'recent')}</span>
-        <span class="t-recent-method muted">{methodById(last.method)?.name[L]}</span>
-        <span class="t-recent-title">{last.name[L]}</span>
-        {#if last.source.author}<span class="t-summary-key muted">{last.source.author}</span>{/if}
+        <span class="t-recent-method muted">{methodById(e?.method ?? r?.method ?? '')?.name[L]}</span>
+        <span class="t-recent-title">{e ? e.recipeName[L] : r?.name[L]}</span>
+        {#if (e?.brewSnapshot?.recipe.source.author ?? r?.source.author)}<span class="t-summary-key muted">{e?.brewSnapshot?.recipe.source.author ?? r?.source.author}</span>{/if}
       </span>
       <span class="go" aria-hidden="true"><Icon name="arrow" /></span>
     </a>
     <div class="rule"></div>
+  {/if}
+  {#if bestSec}
+    {@const e = entryOf(bestSec.entry)!}
+    {@const b = beans.list.find(x => x.id === bestSec.bean)}
+    <a class="last" href={repeatHref(e.recipeId, e.id)}>
+      <span class="grow">
+        <span class="t-section recent">{tr(L, 'homeBest')}</span>
+        <span class="t-recent-method muted">{methodById(e.method)?.name[L]}</span>
+        <span class="t-recent-title">{e.recipeName[L]}</span>
+        <span class="t-summary-key muted tnum">{`${b?.name ?? ''} ${e.rating}/5`}</span>
+      </span>
+      <span class="go quiet" aria-hidden="true"><Icon name="arrow" /></span>
+    </a>
+    <div class="rule"></div>
+  {/if}
+  {#if favSec}
+    <h2 class="gear t-section">{tr(L, 'favorites')}</h2>
+    {#each favSec.ids as id (id)}{@const r = findRecipe(id)}{#if r}<RecipeRow {r} showMethod outside={settings.hidden.includes(r.method)} />{/if}{/each}
   {/if}
   <h2 class="gear t-section">{tr(L, 'myGear')}</h2>
   {#if visible.length === 0}
@@ -133,6 +167,8 @@
   .recent { margin-bottom: 6px; }
   .last { display: flex; align-items: center; gap: 12px; padding: 16px 0; }
   .go { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--button); color: var(--on-button); }
+  .go.quiet { background: none; color: var(--fg); border: 1px solid var(--fg); }
+  .tnum { font-feature-settings: 'tnum' 1; }
   .gear { margin: 24px 0 8px; }
   .group h2 { margin: 24px 0 8px; color: var(--muted); }
   .group:first-of-type h2 { margin-top: 8px; }

@@ -376,7 +376,8 @@
     mask: linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat, linear-gradient(to right, #000 55%, transparent) bottom / 100% 1lh no-repeat;
   }
   .more { border: 0; padding: 0; min-height: var(--hit); color: var(--fg); margin-left: 0; }
-  .note { margin-top: 8px; display: flex; gap: 8px; align-items: baseline; }
+  /* Inline flow: the text wraps under the badge at large text instead of running off the screen. */
+  .note { margin-top: 8px; }
   .note .badge { white-space: nowrap; }
   .parameters { margin: 12px 0 0; font-variant-numeric: tabular-nums; }
   .controls { display: grid; gap: 8px; margin-top: 16px; }
@@ -402,7 +403,9 @@
   .section { margin-top: 24px; }
   .section h2 { padding: 12px 0; }
   .steps { list-style: none; padding: 0; margin: 0; }
-  .steps li { display: grid; grid-template-columns: 56px 72px 1fr; gap: 12px; padding: 12px 0; }
+  .steps li { display: grid; grid-template-columns: 56px 72px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+  /* Large text (a phone under 16 em wide, about 150 %+): time and mass on one line, the instruction below at full width. */
+  @media (max-width: 16em) { .steps li { grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; } .steps li > :last-child { grid-column: 1 / -1; } }
   .steps .t, .steps .w { font-weight: 700; }
   .foot { display: grid; gap: 12px; justify-items: start; }
   .save { display: flex; gap: 8px; width: 100%; }

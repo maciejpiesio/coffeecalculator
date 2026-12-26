@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Community recipes (one small download a day) and installing the watch app over wireless debugging. -->
+    <!-- Community recipes (one small download a day); github builds also install the watch app over wireless debugging. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

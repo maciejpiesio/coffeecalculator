@@ -196,6 +196,7 @@
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="shown_count">Shown: %1$d</string>
+    <string name="watch_play">Install or update Dial from Google Play on the watch.</string>
     <string name="watch_summary">Install and updates</string>
     <string name="timer_channel_open">Brew timer while Dial is open</string>
     <string name="journal">Journal</string>
@@ -269,4 +270,13 @@
     <string name="journal_rating_short">Rating</string>
     <string name="journal_taste_short">Taste</string>
     <string name="grinder_per_step">%1$s µm per step</string>
+    <string name="time_left">left</string>
+    <string name="in_time">in</string>
+    <string name="ob_prefs">Modules and preferences</string>
+    <string name="ob_finish">Finish</string>
+    <string name="ob_open_app">Go to the app</string>
+    <string name="ob_starters">To start with</string>
+    <string name="ob_starters_body">One recommended recipe for each method you chose.</string>
+    <string name="ob_no_starters">No method chosen. Every recipe is in the Brew tab.</string>
+    <string name="home_best">Best with this coffee</string>
 </resources>

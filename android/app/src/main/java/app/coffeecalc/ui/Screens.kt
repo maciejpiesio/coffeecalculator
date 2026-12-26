@@ -4,6 +4,12 @@ package app.coffeecalc.ui
 import app.coffeecalc.ThemeMode
 import app.coffeecalc.Hardness
 import app.coffeecalc.domain.JournalEntry
+import app.coffeecalc.domain.HomeBean
+import app.coffeecalc.domain.HomeEntry
+import app.coffeecalc.domain.HomeInput
+import app.coffeecalc.domain.homeSections
+import app.coffeecalc.domain.recentStart
+import app.coffeecalc.domain.entryStart
 import app.coffeecalc.domain.Units
 
 import app.coffeecalc.domain.ListField
@@ -16,6 +22,7 @@ import app.coffeecalc.feedback.rememberFeedback
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -193,34 +200,65 @@ private fun LazyListScope.grouped(state: AppState, list: List<Method>, l: String
     }
 }
 
+/** Recent / best card: label, device, recipe and a third line on their own lines, never cut; one target, arrow centred on the block. */
 @Composable
-fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -> Unit, onMethod: (Method) -> Unit, onAll: () -> Unit, onSettings: () -> Unit) {
+private fun HomeCard(label: String, labelColor: androidx.compose.ui.graphics.Color, method: String, title: String, third: String, primary: Boolean, onClick: () -> Unit) {
+    val c = LocalSwiss.current
+    Column {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Label(label, Modifier.padding(bottom = 6.dp), color = labelColor, style = Swiss.section)
+                Text(method, style = Swiss.recentMethod, color = c.secondary)
+                Text(title, style = Swiss.recentTitle, color = c.ink)
+                if (third.isNotBlank()) Text(third, style = Swiss.summaryKey.copy(fontFeatureSettings = "tnum"), color = c.secondary)
+            }
+            // One red action per screen: only Recent's arrow is filled.
+            val circle = if (primary) Modifier.background(c.button, CircleShape) else Modifier.border(1.dp, c.ink, CircleShape)
+            Box(Modifier.padding(start = 12.dp).size(48.dp).then(circle), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_sp_arrow), null, tint = if (primary) c.onButton else c.ink)
+            }
+        }
+        Rule()
+    }
+}
+
+@Composable
+fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -> Unit, onRepeat: (JournalEntry) -> Unit, onMethod: (Method) -> Unit, onAll: () -> Unit, onSettings: () -> Unit) {
     val l = lang()
     val c = LocalSwiss.current
     // My gear: the user's order (if any), then the hidden filter.
     val visible = state.gear.filter { it.id !in state.hiddenMethods }
     val personal = state.hiddenMethods.isNotEmpty() || state.gearOrder != null
-    val last = state.last?.let { state.available(it.recipeId) }
+    val recent = state.last?.let { state.available(it.recipeId) }
+    // Returning user (UX-002): active brew (ResumeRow), last brew, best for the bean in use, favourites, gear, catalogue.
+    val sections = homeSections(HomeInput(
+        active = TimerState.session != null, journal = state.journalEnabled, recent = recent?.id, recentStart = recent?.let { r -> state.last?.let { recentStart(it, r) } }, personal = personal,
+        entries = state.journal.map { HomeEntry(it.id, it.recipeId, it.brewedAt, it.beanId, it.rating, it.brewSnapshot != null, state.available(it.recipeId) != null, entryStart(it.brewSnapshot)) },
+        beans = state.beans.map { HomeBean(it.id, it.finished) }, favorites = state.favorites.filter { state.available(it) != null },
+    ))
+    val lastSec = sections.firstOrNull { it.kind == "last" }
+    val bestSec = sections.firstOrNull { it.kind == "best" }
+    val favSec = sections.firstOrNull { it.kind == "favorites" }
+    val entryOf = { id: String? -> state.journal.firstOrNull { it.id == id } }
     TabScaffold { mod ->
         LazyColumn(mod, state = list) {
             item("resume") { ResumeRow() }
             item("title") { ScreenTitle(stringResource(R.string.brew)) }
-            if (last != null) item("recent") {
-                Column {
-                    // One target: device, recipe and author on their own lines, never cut; the arrow centres on the block.
-                    Row(Modifier.fillMaxWidth().clickable { onOpen(last.id, true) }.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Label(stringResource(R.string.recent), Modifier.padding(bottom = 6.dp), color = c.accent, style = Swiss.section)
-                            Text(state.catalog.method(last.method).name.of(l), style = Swiss.recentMethod, color = c.secondary)
-                            Text(last.name.of(l), style = Swiss.recentTitle, color = c.ink)
-                            if (last.source.author.isNotEmpty()) Text(last.source.author, style = Swiss.summaryKey, color = c.secondary)
-                        }
-                        Box(Modifier.padding(start = 12.dp).size(48.dp).background(c.button, CircleShape), contentAlignment = Alignment.Center) {
-                            Icon(painterResource(R.drawable.ic_sp_arrow), null, tint = c.onButton)
-                        }
-                    }
-                    Rule()
-                }
+            if (lastSec != null) item("recent") {
+                val e = entryOf(lastSec.entry)
+                val r = state.available(lastSec.recipe!!)
+                // One target, three lines never cut: device, recipe, author. A journal entry opens its exact Repeat (Start is the second tap).
+                HomeCard(stringResource(R.string.recent), c.accent, state.catalog.method(e?.method ?: r!!.method).name.of(l), e?.recipeName?.of(l) ?: r!!.name.of(l),
+                    e?.brewSnapshot?.recipe?.source?.author ?: r?.source?.author ?: "", primary = true) { if (e != null) onRepeat(e) else onOpen(lastSec.recipe, true) }
+            }
+            if (bestSec != null) item("best") {
+                val e = entryOf(bestSec.entry)!!
+                val bean = state.beans.firstOrNull { it.id == bestSec.bean }?.name ?: ""
+                HomeCard(stringResource(R.string.home_best), c.ink, state.catalog.method(e.method).name.of(l), e.recipeName.of(l), "$bean  ${e.rating}/5", primary = false) { onRepeat(e) }
+            }
+            if (favSec != null) {
+                item("favorites") { Label(stringResource(R.string.favorites), Modifier.padding(top = 24.dp, bottom = 8.dp), style = Swiss.section) }
+                items(favSec.ids!!, key = { "fav-$it" }) { id -> state.available(id)?.let { r -> RecipeRow(r, state, { onOpen(it, false) }, showMethod = true, outside = r.method in state.hiddenMethods) } }
             }
             item("gear") { Label(stringResource(R.string.my_gear), Modifier.padding(top = 24.dp, bottom = 8.dp), style = Swiss.section) }
             val open = { m: Method -> state.listOf(m).let { if (it.size == 1) onOpen(it[0].id, false) else onMethod(m) } }

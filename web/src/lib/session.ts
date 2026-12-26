@@ -1,7 +1,7 @@
 // Brew session model. Mirrors android domain/Session.kt; both pass shared/test-vectors/session.json.
 import type { JournalEntry } from './journal';
 import type { Lang, Recipe, Step, Text } from './data';
-import { fmtMass, type Units } from './units';
+import { fmtMass, fmtTemp, type Units } from './units';
 
 type Timed = { timeSec: number; steps: Pick<Step, 'at' | 'to'>[] };
 export type Frame<S> =
@@ -123,3 +123,35 @@ export function stepCopy(x: Pick<Step, 'text' | 'durationSec'>, lang: Lang, titl
 /** Note under the next target: the next steps' texts without a bare "Pour N" the target already covers. */
 export const nextNote = (next: Pick<Step, 'text'>[], lang: Lang, hasTarget: boolean) =>
   next.map(x => x.text[lang]).filter(t => !(hasTarget && POUR_N.test(t))).join(' ');
+
+export type Change = { kind: 'temp'; tempC: number } | { kind: 'valve'; open: boolean };
+/**
+ * What the current segment changes against everything before it: a step temperature other than the one in use
+ * (the recipe's until a step sets one), and a valve state other than the last one (the first valve step always counts).
+ */
+export function stepChanges(steps: Pick<Step, 'tempC' | 'valve'>[], tempC: number, group: Pick<Step, 'tempC' | 'valve'>[]): Change[] {
+  const start = group.length ? steps.indexOf(group[0]) : -1;
+  const before = start < 0 ? [] : steps.slice(0, start);
+  let t = before.findLast(s => s.tempC != null)?.tempC ?? tempC;
+  let v = before.findLast(s => s.valve != null)?.valve;
+  const out: Change[] = [];
+  for (const s of group) {
+    if (s.tempC != null && s.tempC !== t) out.push({ kind: 'temp', tempC: (t = s.tempC) });
+    if (s.valve != null && s.valve !== v) out.push({ kind: 'valve', open: (v = s.valve) === 'open' });
+  }
+  return out;
+}
+export const changeText = (c: Change, lang: Lang, u: Units) =>
+  c.kind === 'temp' ? (lang === 'pl' ? `Woda ${fmtTemp(c.tempC, u)}` : `Water ${fmtTemp(c.tempC, u)}`)
+    : lang === 'pl' ? (c.open ? 'Otwórz zawór' : 'Zamknij zawór') : c.open ? 'Open the valve' : 'Close the valve';
+/** The water this pour adds, shown next to the cumulative scale target; none for the first pour (both are the same). */
+export const incrementText = (delta: number | null, lang: Lang, u: Units) =>
+  delta == null ? null : lang === 'pl' ? `+${fmtMass(delta, u)} w tym nalewaniu` : `+${fmtMass(delta, u)} this pour`;
+/** The dial's clock: a pour counts up, any other segment counts down the time left (whole seconds rounded up, so 0:00 is the end). */
+export const segmentClock = (f: { elapsed: number; duration: number }, pour: boolean) =>
+  pour ? { ms: f.elapsed, left: false } : { ms: Math.ceil((f.duration - f.elapsed) / 1000) * 1000, left: true };
+/** Ice and bypass never count toward the scale target; one quiet line names them apart. */
+export function extraText(r: { ice?: number; bypass?: number }, lang: Lang, u: Units) {
+  const parts = [r.ice ? (lang === 'pl' ? 'lód ' : 'ice ') + fmtMass(r.ice, u) : '', r.bypass ? 'bypass ' + fmtMass(r.bypass, u) : ''].filter(Boolean);
+  return parts.length ? (lang === 'pl' ? 'Poza celem wagi: ' : 'Not in the scale target: ') + parts.join(' · ') : null;
+}

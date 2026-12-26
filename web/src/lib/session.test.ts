@@ -134,7 +134,7 @@ describe('capacity warning (OXO chamber line)', () => {
 });
 
 import C from '../../../shared/test-vectors/session-copy.json';
-import { stepCopy, nextNote } from './session';
+import { stepCopy, nextNote, stepChanges, changeText, incrementText, segmentClock, extraText, type Change } from './session';
 import { fmtClock } from './units';
 describe('brew screen copy (PL/EN formatter)', () => {
   it.each(C.copy)('$id', c => {
@@ -156,6 +156,25 @@ describe('brew screen copy (PL/EN formatter)', () => {
       step: `${f.index} / ${f.count}`, title, clock: fmtClock(f.elapsed), of: fmtClock(f.duration), target: t && targetText(t, 'pl', 'metric'),
       text: stepCopy(f.current[0], 'pl', title, !!t).text, next: nt ? targetText(nt, 'pl', 'metric') : f.next.map(x => x.text.pl).join(' '), nextNote: nt ? nextNote(f.next, 'pl', true) : ''
     }).toEqual(c.pl);
+  });
+  it.each(C.changes)('changes: $id', c => {
+    const r = recipes.find(x => x.id === c.recipe)!;
+    const f = frame(r, c.ms);
+    if (f.done) throw Error('done');
+    for (const l of ['pl', 'en'] as const) expect({
+      current: stepChanges(r.steps, r.tempC, f.current).map(x => changeText(x, l, 'metric')),
+      next: stepChanges(r.steps, r.tempC, f.next).map(x => changeText(x, l, 'metric'))
+    }, l).toEqual(c.expect[l]);
+  });
+  it.each(C.changeImperial)('change: $id', c => {
+    for (const l of ['pl', 'en'] as const) expect(changeText(c.change as Change, l, 'imperial'), l).toBe(c.expect[l]);
+  });
+  it.each(C.increment)('increment: $id', c => {
+    for (const l of ['pl', 'en'] as const) expect(incrementText(c.delta, l, 'metric'), l).toBe(c.expect[l]);
+  });
+  it.each(C.clock)('clock: $id', c => expect(segmentClock(c, c.pour)).toEqual(c.expect));
+  it.each(C.extra)('extra: $id', c => {
+    for (const l of ['pl', 'en'] as const) expect(extraText(c.recipe, l, 'metric'), l).toBe(c.expect[l]);
   });
 });
 

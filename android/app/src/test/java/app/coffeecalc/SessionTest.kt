@@ -317,6 +317,42 @@ class SessionTest {
         }
     }
 
+    /** Adaptive brew screen copy (changes, increment, clock, extra), shared with web/src/lib/session.test.ts. */
+    @Test fun brewScreenAdaptive() {
+        val c = vectors("test-vectors/session-copy.json")
+        fun strs(e: JsonElement) = e.jsonArray.map { it.jsonPrimitive.content }
+        fun opt(e: JsonElement?) = e?.let { if (it is JsonNull) null else it.jsonPrimitive.content }
+        for (row in c.getValue("changes").jsonArray.map { it.jsonObject }) {
+            val r = catalog.brew.recipes.first { it.id == row.getValue("recipe").jsonPrimitive.content }
+            val f = frame(r, row.getValue("ms").jsonPrimitive.long) as Frame.Running
+            for (l in listOf("pl", "en")) {
+                val e = row.getValue("expect").jsonObject.getValue(l).jsonObject
+                assertEquals("${row["id"]} $l", strs(e.getValue("current")), app.coffeecalc.domain.stepChanges(r.steps, r.tempC, f.current).map { app.coffeecalc.domain.changeText(it, l, Units.METRIC) })
+                assertEquals("${row["id"]} $l next", strs(e.getValue("next")), app.coffeecalc.domain.stepChanges(r.steps, r.tempC, f.next).map { app.coffeecalc.domain.changeText(it, l, Units.METRIC) })
+            }
+        }
+        for (row in c.getValue("changeImperial").jsonArray.map { it.jsonObject }) {
+            val ch = row.getValue("change").jsonObject
+            val change = if (ch.getValue("kind").jsonPrimitive.content == "temp") app.coffeecalc.domain.Change.Temp(ch.getValue("tempC").jsonPrimitive.double)
+                else app.coffeecalc.domain.Change.Valve(ch.getValue("open").jsonPrimitive.content.toBoolean())
+            for (l in listOf("pl", "en")) assertEquals("${row["id"]} $l", row.getValue("expect").jsonObject.getValue(l).jsonPrimitive.content, app.coffeecalc.domain.changeText(change, l, Units.IMPERIAL))
+        }
+        for (row in c.getValue("increment").jsonArray.map { it.jsonObject }) {
+            val delta = row["delta"]?.let { if (it is JsonNull) null else it.jsonPrimitive.double }
+            for (l in listOf("pl", "en")) assertEquals("${row["id"]} $l", opt(row.getValue("expect").jsonObject[l]), app.coffeecalc.domain.incrementText(delta, l, Units.METRIC))
+        }
+        for (row in c.getValue("clock").jsonArray.map { it.jsonObject }) {
+            val e = row.getValue("expect").jsonObject
+            assertEquals("${row["id"]}", app.coffeecalc.domain.SegmentClock(e.getValue("ms").jsonPrimitive.long, e.getValue("left").jsonPrimitive.content.toBoolean()),
+                app.coffeecalc.domain.segmentClock(row.getValue("elapsed").jsonPrimitive.long, row.getValue("duration").jsonPrimitive.long, row.getValue("pour").jsonPrimitive.content.toBoolean()))
+        }
+        for (row in c.getValue("extra").jsonArray.map { it.jsonObject }) {
+            val r = row.getValue("recipe").jsonObject
+            for (l in listOf("pl", "en")) assertEquals("${row["id"]} $l", opt(row.getValue("expect").jsonObject[l]),
+                app.coffeecalc.domain.extraText(r["ice"]?.jsonPrimitive?.double, r["bypass"]?.jsonPrimitive?.double, l, Units.METRIC))
+        }
+    }
+
     /** My gear order, shared with web/src/lib/session.test.ts. */
     @Test fun gearOrder() {
         val g = vectors("test-vectors/gear-order.json")

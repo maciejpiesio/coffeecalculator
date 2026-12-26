@@ -198,6 +198,7 @@
     <string name="on">Włączone</string>
     <string name="off">Wyłączone</string>
     <string name="shown_count">Widoczne: %1$d</string>
+    <string name="watch_play">Zainstaluj lub zaktualizuj Dial z Google Play na zegarku.</string>
     <string name="watch_summary">Instalacja i aktualizacje</string>
     <string name="timer_channel_open">Timer parzenia przy otwartym Dial</string>
     <string name="journal">Dziennik</string>
@@ -271,4 +272,13 @@
     <string name="journal_rating_short">Ocena</string>
     <string name="journal_taste_short">Smak</string>
     <string name="grinder_per_step">%1$s µm na krok</string>
+    <string name="time_left">pozostało</string>
+    <string name="in_time">za</string>
+    <string name="ob_prefs">Moduły i preferencje</string>
+    <string name="ob_finish">Zakończ</string>
+    <string name="ob_open_app">Przejdź do aplikacji</string>
+    <string name="ob_starters">Na początek</string>
+    <string name="ob_starters_body">Jeden polecany przepis na każdą wybraną metodę.</string>
+    <string name="ob_no_starters">Nie wybrano żadnej metody. Wszystkie przepisy są w zakładce Parzenie.</string>
+    <string name="home_best">Najlepsze z tą kawą</string>
 </resources>

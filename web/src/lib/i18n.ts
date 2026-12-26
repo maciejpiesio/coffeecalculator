@@ -215,7 +215,23 @@ const dict = {
   noBean: { pl: 'Bez wyboru', en: 'None' },
   bestBean: { pl: 'Najlepsze', en: 'Best' },
   noBeanRating: { pl: 'Brak ocenionego parzenia tej kawy w tym przepisie.', en: 'No rated brew for this bean and recipe yet.' },
-  pour: { pl: 'Nalewanie', en: 'Pour' }
+  pour: { pl: 'Nalewanie', en: 'Pour' },
+  left: { pl: 'pozostało', en: 'left' },
+  inTime: { pl: 'za', en: 'in' },
+  showIntro: { pl: 'Pokaż wprowadzenie', en: 'Show introduction' },
+  obMethods: { pl: 'Czym parzysz?', en: 'What do you brew with?' },
+  obMethodsHint: { pl: 'Zostaw włączone metody, których używasz. Zmienisz to później w Ustawieniach.', en: 'Keep the methods you use switched on. You can change this later in Settings.' },
+  obGrinder: { pl: 'Twój młynek', en: 'Your grinder' },
+  obGrinderHint: { pl: 'Wybierz młynki, które masz. Przepisy pokażą ustawienie mielenia w klikach lub krokach.', en: 'Choose the grinders you own. Recipes show their grind settings in clicks or steps.' },
+  obPrefs: { pl: 'Moduły i preferencje', en: 'Modules and preferences' },
+  obStarters: { pl: 'Na początek', en: 'To start with' },
+  obStartersHint: { pl: 'Jeden polecany przepis na każdą wybraną metodę.', en: 'One recommended recipe for each method you chose.' },
+  obNoStarters: { pl: 'Nie wybrano żadnej metody. Wszystkie przepisy są w zakładce Parzenie.', en: 'No method chosen. Every recipe is in the Brew tab.' },
+  next: { pl: 'Dalej', en: 'Next' },
+  obFinish: { pl: 'Zakończ', en: 'Finish' },
+  obOpenApp: { pl: 'Przejdź do aplikacji', en: 'Go to the app' },
+  obStep: { pl: 'Krok', en: 'Step' },
+  homeBest: { pl: 'Najlepsze z tą kawą', en: 'Best with this coffee' }
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;

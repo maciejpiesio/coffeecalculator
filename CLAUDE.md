@@ -196,10 +196,11 @@ Other conventions:
   ```
   cd android
   export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
-  ./gradlew testDebugUnitTest assembleDebug      # APK: app/build/outputs/apk/debug/app-debug.apk
+  ./gradlew testGithubDebugUnitTest assembleGithubDebug   # APK: app/build/outputs/apk/github/debug/app-github-debug.apk
   ```
   `local.properties` (gitignored) sets `sdk.dir=/opt/homebrew/share/android-commandlinetools`.
-  Use `testDebugUnitTest`, not `test`: `test` also compiles the release variant (R8), which is slow.
+  Use `test<Flavor>DebugUnitTest` (or `testDebugUnitTest`, an alias in `app/build.gradle.kts` for both flavors), not `test`: `test` also compiles the release variants (R8), which is slow.
+- Store flavors (dimension `store`, both `:app` and `:wear`): `github` (GitHub Releases / Obtainium: bundled watch APK, Kadb, `REQUEST_INSTALL_PACKAGES` on the watch) and `play` (Google Play: none of these; Play installs and updates the watch app). Flavor code lives in `src/github`, `src/play` (`WatchInstall`, wear `Installer`); `BuildConfig.SIDELOAD` gates the watch auto-update. Never add sideloading to `play`.
 - `Notification.Builder.setRequestPromotedOngoing` does not exist in SDK 36/37.1 stubs. The timer sets the extra `android.requestPromotedOngoing` instead, which is what `NotificationCompat` does.
 - The app compiles and the unit tests pass (21). It runs on the user's CPH2581 (Android 16) over wireless ADB; see the verification notes below.
 
@@ -219,7 +220,7 @@ Structure (`app/src/main/java/app/coffeecalc/`):
   - `timer/TimerService.kt` is a foreground service of type `specialUse`, running only while the session runs. It posts an Android 16 **Live Update**: `Notification.ProgressStyle` with one segment per step, `setRequestPromotedOngoing(true)` and `setShortCriticalText`, plus a Pause action. Pausing stops the service and leaves a quiet notification (channel `timer_paused`); `onDestroy` never changes the session. Channels (1.7.3, `timer/TimerChannels.kt`): `timer_live` (LOW) while Dial is on screen and `timer_bg` (DEFAULT, silent) otherwise, picked per post by `timer/AppVisibility.kt`; the old HIGH `timer` channel is migrated (blocked stays blocked, lock-screen visibility kept) and deleted. Never post the running brew on a HIGH channel.
   - `ui/SessionScreen.kt` is the full-screen brew view on black (`CoffeeTheme(brew = true)`); keep-screen-on only while it is visible and running.
   - The Play Store needs a written justification for `specialUse`. The manifest property already contains one.
-- `ui/Onboarding.kt` is the first-run setup: a 6-page `HorizontalPager` (welcome, language + units + hardness, grinder, methods, features (Journal and Water modules), done).
+- `ui/Onboarding.kt` (web `lib/Onboarding.svelte`, logic `lib/onboarding.ts`) is the first-run setup (1.13.0, UX-001): 3 optional screens with Skip (methods, grinders, modules + language/units/hardness), then "To start with": one starter recipe per chosen method (`starterRecipes`: first verified recipe of the method in catalog order, else its first; vectors `shared/test-vectors/starter-recipes.json`). No account, no permission prompt.
   - It shows while the pref `onboarded` is false. The Settings button "Show introduction" opens it again.
   - `Root` in `MainActivity` keeps the flag in `rememberSaveable`, because a language change recreates the activity.
   - Its controls come from `ui/Prefs.kt`, which Settings uses too. Change a preference control there once.
@@ -297,9 +298,15 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 - To release:
   1. Bump `dialVersionCode` and `dialVersionName` in `android/gradle.properties` (shared by `:app` and `:wear`), and add the version's entry at the top of `shared/data/changelog.json` (`items` as `{en, pl}`, user-facing wording, not commit subjects). `ChangelogTest` fails without it.
   2. Commit and push.
-  3. Run `scripts/release.sh`. It tests, builds, verifies the signature of the phone APK and of the bundled watch APK, and runs `gh release create v<version>` with `dial-<version>.apk`.
+  3. Run `scripts/release.sh`. It tests, builds the `github` flavor, verifies the signature of the phone APK and of the bundled watch APK, and runs `gh release create v<version>` with `dial-<version>.apk`.
+  4. Google Play: `scripts/play-bundle.sh` builds the signed `play` bundles (`dist/play/dial-<v>.aab`, `dial-wear-<v>.aab`) and prints their versionCodes; upload both in Play Console. Play needs a distinct versionCode per bundle: phone `dialVersionCode`, watch `dialVersionCode + 1000000` (play flavor only; github keeps `dialVersionCode` for both, the watch auto-update compares them). Play App Signing uses the same `dial-release.jks` key (uploaded with PEPK), so GitHub and Play installs update each other. Listing copy: `docs/play/listing.md`; policy answers: `docs/play/console-answers.md`; privacy policy: `landing/privacy/` (https://dial.piesio.cloud/privacy/).
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
+
+## Home and brew screen (1.13.0)
+
+- Brew home (`homeSections`, `web/src/lib/home.ts` / `domain/Home.kt`, vectors `shared/test-vectors/home-sections.json`): active brew, last brew (newest journal entry with a `brewSnapshot` opens its exact Repeat; otherwise Recent), best with the bean in use (`bestFor`), favourites, my gear, catalogue; empty sections are hidden. Repeat of the last brew is two taps from home.
+- Brew screen (UX-003): during a pour the cumulative target is primary and the step increment is its own line; a segment without a pour target counts down; temperature and valve changes are accent lines; ice and bypass are shown as water outside the scale target. Copy helpers and vectors stay in `session.ts` / `Session.kt` / `session-copy.json`.
 
 ## Journal engine and brew snapshot (1.12.2)
 
@@ -363,7 +370,7 @@ Things that are not built or not verified yet:
 - Lance Hedrick YouTube transcripts were not pulled. Use the `youtube-transcriber` skill to confirm the soup timings.
 - The Android session is restored after process death (same boot) and offered for recovery after a reboot. TalkBack and the system document picker were not exercised on hardware.
 - No Bluetooth scale (out of scope for v1).
-- Google Play needs: a developer account (user-side), release signing config, store listing and the `specialUse` declaration.
+- Google Play: personal developer account exists (2026-12-23); closed test with 12 testers for 14 days is needed before production.
 - Local Git object format is SHA-1 (GitHub Actions checkout fails on SHA-256 repos).
 - `shared/design-tokens.json` from the plan was not created. Colours are duplicated in `web/src/app.css` and `ui/Theme.kt`; keep them in sync by hand.
 - JSON Schema files from the plan were replaced by the data-integrity vitest.

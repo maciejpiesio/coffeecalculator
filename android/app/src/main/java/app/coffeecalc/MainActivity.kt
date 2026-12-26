@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
         TimerService.sync(this)
         setContent { CoffeeTheme(dynamic = state.dynamicColor, palette = state.palette) { Root(state) } }
         // A watch with an older Dial gets this version over the Data Layer (once per version).
-        if (savedInstanceState == null) lifecycleScope.launch { WearUpdate.autoSync(applicationContext) }
+        if (savedInstanceState == null && BuildConfig.SIDELOAD) lifecycleScope.launch { WearUpdate.autoSync(applicationContext) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -162,7 +162,7 @@ fun Root(state: AppState) {
         (fadeIn(motion.slowEffectsSpec()) + scaleIn(motion.slowSpatialSpec(), 1.04f)) togetherWith
             (fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.slowSpatialSpec(), 0.96f))
     }) { show ->
-        if (show) Onboarding(state) { state.finishOnboarding(); onboarding = false }
+        if (show) Onboarding(state) { id -> state.finishOnboarding(); onboarding = false; if (id != null) Launch.recipe = id }
         else App(state) { onboarding = true }
     }
 }
@@ -250,7 +250,7 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
         }) { d ->
             val openRecipe = { id: String -> open(Dest.Recipe(id)); Unit }
             when (d) {
-                Dest.Brew -> BrewScreen(state, home, onOpen = { id, restore -> open(Dest.Recipe(id, restore)) }, onMethod = { open(Dest.Method(it.id)) },
+                Dest.Brew -> BrewScreen(state, home, onOpen = { id, restore -> open(Dest.Recipe(id, restore)) }, onRepeat = { open(Dest.Recipe(it.recipeId, journalId = it.id)) }, onMethod = { open(Dest.Method(it.id)) },
                     onAll = { open(Dest.AllMethods) }, onSettings = { tab(Dest.Settings) })
                 Dest.Water -> WaterScreen(state)
                 Dest.Journal -> JournalScreen(state) { entry, change -> open(Dest.Recipe(entry.recipeId, journalId = entry.id, applyChange = change)) }

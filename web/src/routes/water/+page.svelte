@@ -70,7 +70,7 @@
     <div class="kv"><span>MgSO4·7H2O</span><span class="t-action">{g(d.mgso4G, 3)}</span></div>
     <div class="kv"><span>NaHCO3</span><span class="t-action">{g(d.nahco3G, 3)}</span></div>
     <div class="kv"><span>{tr(L, 'distilled')}</span><span class="t-action accent">{g(Number(liters) * 1000, 0)}</span></div>
-    {#if d.mgso4G < 0.1 || d.nahco3G < 0.1}<p class="warn">{tr(L, 'smallDose')}</p>{/if}
+    {#if d.mgso4G < 0.1 || d.nahco3G < 0.1}<p role="status" class="warn">{tr(L, 'smallDose')}</p>{/if}
   {/if}
 </section>
 
@@ -90,10 +90,10 @@
   .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
   .recipes button { display: grid; gap: 4px; text-align: left; justify-items: start; font-weight: 400; padding: 12px 16px; }
   .recipes button[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
-  .recipes span:not(.badge) { font-size: 14px; }
-  .inputs { display: grid; }
+  .recipes span:not(.badge) { font-size: 0.875rem; }
+  .inputs { display: grid; grid-template-columns: minmax(0, 1fr); }
   .inputs .seg { margin-top: 16px; }
-  .inputs input { width: 7em; text-align: right; }
+  .inputs input { width: 7em; max-width: 50%; text-align: right; } /* large text: the field shrinks, the page never scrolls sideways */
   .kv small { display: block; font-size: 0.875rem; font-weight: 600; }
   .out { display: grid; }
   .accent { color: var(--accent); }

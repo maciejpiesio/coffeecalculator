@@ -8,7 +8,7 @@ import { DEFAULT_LIST_FIELDS, LIST_FIELDS, type ListField } from './listline';
 export type Theme = 'system' | 'light' | 'dark';
 export const palettes = ['swiss', 'gruvbox', 'solarized', 'catppuccin', 'rosepine', 'nord'] as const;
 export type Palette = (typeof palettes)[number];
-type Settings = { lang: Lang; units: Units; grinder: string; grinders: string[]; grinderDefault: string | null; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; journal: boolean; water: boolean; theme: Theme; palette: Palette; listFields: ListField[] } & FeedbackPrefs;
+type Settings = { lang: Lang; units: Units; grinder: string; grinders: string[]; grinderDefault: string | null; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; journal: boolean; water: boolean; theme: Theme; palette: Palette; listFields: ListField[]; onboarded: boolean } & FeedbackPrefs;
 /** Sound and vibration: independent switches; an old profile without them takes these defaults. */
 export const FEEDBACK_KEYS = ['touchHaptics', 'uiSounds', 'dialClicks', 'brewSounds', 'brewVibration'] as const;
 const KEY = 'cc.settings';
@@ -37,7 +37,7 @@ function backup(key: string, raw: string) {
   catch { blocked.add(key); }
 }
 const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', grinders: ['c40'], grinderDefault: null, hardness: 'ppm', hidden: [], community: false, journal: true, water: true, theme: 'system', palette: 'swiss',
-  touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true, listFields: [...DEFAULT_LIST_FIELDS] };
+  touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true, listFields: [...DEFAULT_LIST_FIELDS], onboarded: false };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
@@ -56,7 +56,8 @@ const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   dialClicks: v => typeof v === 'boolean',
   brewSounds: v => typeof v === 'boolean',
   brewVibration: v => typeof v === 'boolean',
-  listFields: v => Array.isArray(v) && v.every(x => (LIST_FIELDS as readonly unknown[]).includes(x))
+  listFields: v => Array.isArray(v) && v.every(x => (LIST_FIELDS as readonly unknown[]).includes(x)),
+  onboarded: v => typeof v === 'boolean'
 };
 // Missing keys (older or newer formats) take defaults silently; only present-but-invalid values count as damage.
 export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
@@ -70,6 +71,7 @@ export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {
     if (k === 'hidden' && allowed[k](v[k])) out.hidden = v[k].filter((id: string) => methods.some(m => m.id === id));
   }
   out.grinders = ownedGrinders('grinders' in v ? out.grinders : [out.grinder]);
+  if (!('onboarded' in v)) out.onboarded = true; // a profile from before first-run setup existed has used the app already
   if (damaged) backup(KEY, raw); // the settings effect then overwrites the bad value, so this happens once
   return out;
 }));
@@ -86,6 +88,14 @@ export const legacyMine: Recipe[] = load(MINE, { list: [] as Recipe[] }, (v, raw
   return { list };
 }).list;
 export const mine: { list: Recipe[] } = $state({ list: [] });
+/** Owned grinder switch (Settings → Grinders and first-run setup): the last one stays on; a new one becomes the current grinder. */
+export function toggleGrinder(id: string, checked: boolean) {
+  const owned = ownedGrinders(settings.grinders);
+  if (!checked && owned.length === 1) return;
+  settings.grinders = ownedGrinders(checked ? [...owned, id] : owned.filter(x => x !== id));
+  if (checked) settings.grinder = id;
+  if (settings.grinderDefault && !settings.grinders.includes(settings.grinderDefault)) settings.grinderDefault = null;
+}
 
 let db: IDBDatabase | null = null;
 let changed: () => void = () => {};

@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.13.0",
+    "date": "2026-12-27",
+    "items": [
+      { "en": "Shorter first start: three optional steps you can skip, then one recommended recipe for each method you chose.", "pl": "Krótszy pierwszy start: trzy opcjonalne kroki, które możesz pominąć, a potem jeden polecany przepis na każdą wybraną metodę." },
+      { "en": "The Brew screen opens with your last brew (repeat it in two taps), your best brew with the coffee in use, then favourites and gear.", "pl": "Ekran Parzenie zaczyna się od ostatniego parzenia (powtórzysz je dwoma dotknięciami), najlepszego z kawą w użyciu, potem ulubione i sprzęt." },
+      { "en": "Brew screen: the scale target stays first with the amount of this pour below it, waits count down, and temperature and valve changes stand out.", "pl": "Ekran parzenia: cel wagi jest na pierwszym planie, pod nim ilość tego nalewania; czekanie odlicza w dół, a zmiany temperatury i zaworu się wyróżniają." },
+      { "en": "Prepared for Google Play: a separate store build with the same signing key; the GitHub build is unchanged.", "pl": "Przygotowanie do Google Play: osobna wersja sklepowa z tym samym kluczem; wersja z GitHuba bez zmian." }
+    ]
+  },
+  {
     "version": "1.12.3",
     "date": "2026-12-27",
     "items": [

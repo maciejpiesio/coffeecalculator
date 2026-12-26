@@ -158,3 +158,13 @@ describe('owned grinders settings', () => {
     for (const p of [a, b, reloaded]) expect(p.st.settings).toMatchObject({ grinders: ['c40', 'k6'], grinderDefault: 'c40', grinder: 'k6' });
   });
 });
+
+describe('first-run setup flag', () => {
+  it('a new profile starts setup; a profile from before setup existed is treated as done; a stored false stays', async () => {
+    expect((await origin().page()).st.settings.onboarded).toBe(false);
+    const old = origin({ lang: 'pl', units: 'metric' });
+    expect((await old.page()).st.settings.onboarded).toBe(true);
+    expect(old.stored().onboarded).toBe(true);
+    expect((await origin({ lang: 'pl', onboarded: false }).page()).st.settings.onboarded).toBe(false);
+  });
+});

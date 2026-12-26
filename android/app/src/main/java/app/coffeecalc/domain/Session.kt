@@ -152,3 +152,46 @@ fun stepCopy(x: Step, lang: String, title: String, hasTarget: Boolean): StepCopy
 /** Note under the next target: the next steps' texts without a bare "Pour N" the target already covers. */
 fun nextNote(next: List<Step>, lang: String, hasTarget: Boolean) =
     next.map { it.text.of(lang) }.filterNot { hasTarget && POUR_N.matches(it) }.joinToString(" ")
+
+sealed interface Change {
+    data class Temp(val tempC: Double) : Change
+    data class Valve(val open: Boolean) : Change
+}
+
+/**
+ * What the current segment changes against everything before it: a step temperature other than the one in use
+ * (the recipe's until a step sets one), and a valve state other than the last one (the first valve step always counts).
+ */
+fun stepChanges(steps: List<Step>, tempC: Double, group: List<Step>): List<Change> {
+    val start = group.firstOrNull()?.let { g -> steps.indexOfFirst { it === g } } ?: -1
+    val before = if (start < 0) emptyList() else steps.subList(0, start)
+    var t = before.lastOrNull { it.tempC != null }?.tempC ?: tempC
+    var v = before.lastOrNull { it.valve != null }?.valve
+    val out = mutableListOf<Change>()
+    for (s in group) {
+        if (s.tempC != null && s.tempC != t) { t = s.tempC; out += Change.Temp(t) }
+        if (s.valve != null && s.valve != v) { v = s.valve; out += Change.Valve(v == "open") }
+    }
+    return out
+}
+
+fun changeText(c: Change, lang: String, u: Units) = when (c) {
+    is Change.Temp -> if (lang == "pl") "Woda ${fmtTemp(c.tempC, u)}" else "Water ${fmtTemp(c.tempC, u)}"
+    is Change.Valve -> if (lang == "pl") (if (c.open) "Otwórz zawór" else "Zamknij zawór") else (if (c.open) "Open the valve" else "Close the valve")
+}
+
+/** The water this pour adds, shown next to the cumulative scale target; none for the first pour (both are the same). */
+fun incrementText(delta: Double?, lang: String, u: Units) =
+    delta?.let { if (lang == "pl") "+${fmtMass(it, u)} w tym nalewaniu" else "+${fmtMass(it, u)} this pour" }
+
+data class SegmentClock(val ms: Long, val left: Boolean)
+
+/** The dial's clock: a pour counts up, any other segment counts down the time left (whole seconds rounded up, so 0:00 is the end). */
+fun segmentClock(elapsed: Long, duration: Long, pour: Boolean) =
+    if (pour) SegmentClock(elapsed, false) else SegmentClock((maxOf(0L, duration - elapsed) + 999) / 1000 * 1000, true)
+
+/** Ice and bypass never count toward the scale target; one quiet line names them apart. */
+fun extraText(ice: Double?, bypass: Double?, lang: String, u: Units): String? {
+    val parts = listOfNotNull(ice?.takeIf { it > 0 }?.let { (if (lang == "pl") "lód " else "ice ") + fmtMass(it, u) }, bypass?.takeIf { it > 0 }?.let { "bypass " + fmtMass(it, u) })
+    return if (parts.isEmpty()) null else (if (lang == "pl") "Poza celem wagi: " else "Not in the scale target: ") + parts.joinToString(" · ")
+}
