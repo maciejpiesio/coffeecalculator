@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.12.1",
+    "date": "2026-12-26",
+    "items": [
+      { "en": "\"Brew again with this change\" now shows the target grind setting next to the previous one and fills it into the journal form.", "pl": "„Powtórz z tą zmianą” pokazuje docelową nastawę mielenia obok poprzedniej i wpisuje ją do formularza dziennika." },
+      { "en": "Ratios in the journal and after brewing again show one decimal (1:3.6); the brew still uses the exact value.", "pl": "Proporcje w dzienniku i po powtórzeniu mają jedno miejsce po przecinku (1:3,6); parzenie dalej liczy się z dokładnej wartości." },
+      { "en": "Shorter field names in the entry comparison, more space under the repeat buttons, and grinder step sizes read \"µm per step\".", "pl": "Krótsze nazwy pól w porównaniu wpisów, więcej miejsca pod przyciskami powtórzenia, a rozmiar kroku młynka to „µm na krok”." }
+    ]
+  },
+  {
     "version": "1.12.0",
     "date": "2026-12-26",
     "items": [
