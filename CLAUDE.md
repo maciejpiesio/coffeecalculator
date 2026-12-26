@@ -44,6 +44,8 @@ The domain logic has a TypeScript copy and a Kotlin copy. They must stay identic
 | Journal (`validEntry`, `sortJournal`, `mergeJournal`, snapshot) | `web/src/lib/journal.ts` | `.../domain/Journal.kt` |
 | Journal vectors | `web/src/lib/journal.test.ts` | `JournalTest.kt` |
 | Schemas, file versions, property vectors | `web/src/lib/schema.test.ts`, `contracts.test.ts`, `properties.test.ts` | `ContractsTest.kt`, `PropertiesTest.kt` |
+| Next-brew suggestion (`nextChange` rules 1–10, `ratioPolicy`, `suggestionOutcome`, `repeatTemps`) | `web/src/lib/insight.ts` | `.../domain/Insight.kt` |
+| Brew snapshot (capture, validate, exact Repeat) | `web/src/lib/snapshot.ts` | `.../domain/Snapshot.kt` |
 
 To change a formula:
 1. Add or adjust a case in `shared/test-vectors/`.
@@ -298,6 +300,12 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
   3. Run `scripts/release.sh`. It tests, builds, verifies the signature of the phone APK and of the bundled watch APK, and runs `gh release create v<version>` with `dial-<version>.apk`.
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
+
+## Journal engine and brew snapshot (1.12.2)
+
+- Suggestion rules: `docs/superpowers/specs/2026-12-26-beans-insight.md` (vectors `next-change.json`, `change-policy.json`, `suggestion-outcome.json`, `repeat-temp.json`). Same coffee = both entries have an equal `beanId`; entries without one never feed recommendations. Every proposed temperature, grind and ratio is checked against the value the apply path produces (≤ 100 °C, grinder range, method ratio policy); nothing is clamped after the fact.
+- `JournalEntry.suggestion` records the change a brew was started with; rule 8 switches the lever only when it was really applied and the rating did not improve. A missing rating is never a failure.
+- `JournalEntry.brewSnapshot` (`shared/schema/brew-snapshot.schema.json`, spec `docs/superpowers/specs/2026-12-26-brew-snapshot.md`, vectors `brew-snapshot.json`) is the immutable start configuration, captured at manual draft or session start. Repeat shows it as stored (no calc/scaleTo/planBrew until a mass or the ratio is edited). Legacy entries get no fabricated snapshot and Repeat says the values come from the current recipe. FILE_VERSION stays 1: an older client drops the snapshot on re-export.
 
 ## Community recipes
 
