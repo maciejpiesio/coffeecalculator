@@ -403,7 +403,9 @@
   .section { margin-top: 24px; }
   .section h2 { padding: 12px 0; }
   .steps { list-style: none; padding: 0; margin: 0; }
-  .steps li { display: grid; grid-template-columns: 56px 72px 1fr; gap: 12px; padding: 12px 0; }
+  .steps li { display: grid; grid-template-columns: 56px 72px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+  /* Large text (a phone under 16 em wide, about 150 %+): time and mass on one line, the instruction below at full width. */
+  @media (max-width: 16em) { .steps li { grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; } .steps li > :last-child { grid-column: 1 / -1; } }
   .steps .t, .steps .w { font-weight: 700; }
   .foot { display: grid; gap: 12px; justify-items: start; }
   .save { display: flex; gap: 8px; width: 100%; }
