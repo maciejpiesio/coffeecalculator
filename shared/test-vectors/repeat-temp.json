@@ -1,0 +1,1115 @@
+{
+ "$comment": "repeatTemps(entry, recipe, change) -> {tempC, steps}: the temperatures 'Brew again' applies. t = (entry.tempC ?? recipe.tempC) + temp delta; every explicit step tempC shifts by t - recipe.tempC (null stays null). Any value above 100 or below 0: drop the change; still out of range: the recipe's own temperatures. Spec docs/superpowers/specs/2026-12-26-beans-insight.md (Limits).",
+ "cases": [
+  {
+   "name": "no change keeps the entry temp",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "v60-hoffmann-1cup",
+    "method": "v60",
+    "verified": true,
+    "name": {
+     "pl": "V60 na 1 filiżankę",
+     "en": "Better 1-cup V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 100,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 180,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      },
+      "durationSec": 15
+     },
+     {
+      "at": 45,
+      "to": 100,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 70,
+      "to": 150,
+      "text": {
+       "pl": "Nalewanie 3",
+       "en": "Pour 3"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 90,
+      "to": 200,
+      "text": {
+       "pl": "Nalewanie 4",
+       "en": "Pour 4"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 110,
+      "to": 250,
+      "text": {
+       "pl": "Nalewanie 5, potem delikatnie zawiruj",
+       "en": "Pour 5, then gently swirl"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "A Better 1 Cup V60 Technique",
+     "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+    }
+   },
+   "change": null,
+   "expected": {
+    "tempC": 96,
+    "steps": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "temp +2",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "v60-hoffmann-1cup",
+    "method": "v60",
+    "verified": true,
+    "name": {
+     "pl": "V60 na 1 filiżankę",
+     "en": "Better 1-cup V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 100,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 180,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      },
+      "durationSec": 15
+     },
+     {
+      "at": 45,
+      "to": 100,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 70,
+      "to": 150,
+      "text": {
+       "pl": "Nalewanie 3",
+       "en": "Pour 3"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 90,
+      "to": 200,
+      "text": {
+       "pl": "Nalewanie 4",
+       "en": "Pour 4"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 110,
+      "to": 250,
+      "text": {
+       "pl": "Nalewanie 5, potem delikatnie zawiruj",
+       "en": "Pour 5, then gently swirl"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "A Better 1 Cup V60 Technique",
+     "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+    }
+   },
+   "change": {
+    "kind": "temp",
+    "delta": 2,
+    "reason": "sourSlow"
+   },
+   "expected": {
+    "tempC": 98,
+    "steps": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "grind change leaves temps",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "v60-hoffmann-1cup",
+    "method": "v60",
+    "verified": true,
+    "name": {
+     "pl": "V60 na 1 filiżankę",
+     "en": "Better 1-cup V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 100,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 180,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      },
+      "durationSec": 15
+     },
+     {
+      "at": 45,
+      "to": 100,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 70,
+      "to": 150,
+      "text": {
+       "pl": "Nalewanie 3",
+       "en": "Pour 3"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 90,
+      "to": 200,
+      "text": {
+       "pl": "Nalewanie 4",
+       "en": "Pour 4"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 110,
+      "to": 250,
+      "text": {
+       "pl": "Nalewanie 5, potem delikatnie zawiruj",
+       "en": "Pour 5, then gently swirl"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "A Better 1 Cup V60 Technique",
+     "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+    }
+   },
+   "change": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "expected": {
+    "tempC": 96,
+    "steps": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "entry without temp uses the recipe",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": null,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "v60-hoffmann-1cup",
+    "method": "v60",
+    "verified": true,
+    "name": {
+     "pl": "V60 na 1 filiżankę",
+     "en": "Better 1-cup V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 100,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 180,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      },
+      "durationSec": 15
+     },
+     {
+      "at": 45,
+      "to": 100,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 70,
+      "to": 150,
+      "text": {
+       "pl": "Nalewanie 3",
+       "en": "Pour 3"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 90,
+      "to": 200,
+      "text": {
+       "pl": "Nalewanie 4",
+       "en": "Pour 4"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 110,
+      "to": 250,
+      "text": {
+       "pl": "Nalewanie 5, potem delikatnie zawiruj",
+       "en": "Pour 5, then gently swirl"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "A Better 1 Cup V60 Technique",
+     "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+    }
+   },
+   "change": null,
+   "expected": {
+    "tempC": 100,
+    "steps": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "steps shift with the delta",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "switch-kasuya-hybrid",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "switch",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 90,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "switch-kasuya-hybrid",
+    "method": "switch",
+    "verified": false,
+    "name": {
+     "pl": "God / Devil Recipe",
+     "en": "God / Devil Recipe"
+    },
+    "dose": 20,
+    "water": 280,
+    "tempC": 90,
+    "grindUm": [
+     700,
+     900
+    ],
+    "timeSec": 180,
+    "verification": "adapted",
+    "maxWater": 300,
+    "steps": [
+     {
+      "at": 0,
+      "to": 60,
+      "text": {
+       "pl": "Nalewanie 1",
+       "en": "Pour 1"
+      },
+      "valve": "open",
+      "tempC": 90
+     },
+     {
+      "at": 30,
+      "to": 120,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "valve": "open",
+      "tempC": 90
+     },
+     {
+      "at": 75,
+      "to": 280,
+      "text": {
+       "pl": "Dolej chłodniejszą wodę",
+       "en": "Add cooler water"
+      },
+      "valve": "closed",
+      "tempC": 70
+     },
+     {
+      "at": 105,
+      "text": {
+       "pl": "Rozpocznij spływ",
+       "en": "Start drawdown"
+      },
+      "valve": "open"
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "Tetsu Kasuya",
+     "title": "Hario Switch hybrid",
+     "url": "https://www.youtube.com/watch?v=gC8K40kZ_6E"
+    }
+   },
+   "change": {
+    "kind": "temp",
+    "delta": 2,
+    "reason": "sourSlow"
+   },
+   "expected": {
+    "tempC": 92,
+    "steps": [
+     92,
+     92,
+     72,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "steps shift by entry minus recipe temp",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "switch-kasuya-hybrid",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "switch",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 88,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "switch-kasuya-hybrid",
+    "method": "switch",
+    "verified": false,
+    "name": {
+     "pl": "God / Devil Recipe",
+     "en": "God / Devil Recipe"
+    },
+    "dose": 20,
+    "water": 280,
+    "tempC": 90,
+    "grindUm": [
+     700,
+     900
+    ],
+    "timeSec": 180,
+    "verification": "adapted",
+    "maxWater": 300,
+    "steps": [
+     {
+      "at": 0,
+      "to": 60,
+      "text": {
+       "pl": "Nalewanie 1",
+       "en": "Pour 1"
+      },
+      "valve": "open",
+      "tempC": 90
+     },
+     {
+      "at": 30,
+      "to": 120,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "valve": "open",
+      "tempC": 90
+     },
+     {
+      "at": 75,
+      "to": 280,
+      "text": {
+       "pl": "Dolej chłodniejszą wodę",
+       "en": "Add cooler water"
+      },
+      "valve": "closed",
+      "tempC": 70
+     },
+     {
+      "at": 105,
+      "text": {
+       "pl": "Rozpocznij spływ",
+       "en": "Start drawdown"
+      },
+      "valve": "open"
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "Tetsu Kasuya",
+     "title": "Hario Switch hybrid",
+     "url": "https://www.youtube.com/watch?v=gC8K40kZ_6E"
+    }
+   },
+   "change": {
+    "kind": "temp",
+    "delta": -2,
+    "reason": "bitterFast"
+   },
+   "expected": {
+    "tempC": 86,
+    "steps": [
+     86,
+     86,
+     66,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "step would pass 100: change dropped",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "mine-steps",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 96,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "mine-steps",
+    "method": "v60",
+    "verified": false,
+    "name": {
+     "pl": "V60 na 1 filiżankę",
+     "en": "Better 1-cup V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 96,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 180,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      },
+      "durationSec": 15
+     },
+     {
+      "at": 45,
+      "to": 100,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "durationSec": 10,
+      "tempC": 99
+     },
+     {
+      "at": 70,
+      "to": 150,
+      "text": {
+       "pl": "Nalewanie 3",
+       "en": "Pour 3"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 90,
+      "to": 200,
+      "text": {
+       "pl": "Nalewanie 4",
+       "en": "Pour 4"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 110,
+      "to": 250,
+      "text": {
+       "pl": "Nalewanie 5, potem delikatnie zawiruj",
+       "en": "Pour 5, then gently swirl"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "A Better 1 Cup V60 Technique",
+     "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+    }
+   },
+   "change": {
+    "kind": "temp",
+    "delta": 2,
+    "reason": "sourSlow"
+   },
+   "expected": {
+    "tempC": 96,
+    "steps": [
+     null,
+     99,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "main would pass 100: change dropped",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 100,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "v60-hoffmann-1cup",
+    "method": "v60",
+    "verified": true,
+    "name": {
+     "pl": "V60 na 1 filiżankę",
+     "en": "Better 1-cup V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 100,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 180,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      },
+      "durationSec": 15
+     },
+     {
+      "at": 45,
+      "to": 100,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 70,
+      "to": 150,
+      "text": {
+       "pl": "Nalewanie 3",
+       "en": "Pour 3"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 90,
+      "to": 200,
+      "text": {
+       "pl": "Nalewanie 4",
+       "en": "Pour 4"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 110,
+      "to": 250,
+      "text": {
+       "pl": "Nalewanie 5, potem delikatnie zawiruj",
+       "en": "Pour 5, then gently swirl"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "A Better 1 Cup V60 Technique",
+     "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+    }
+   },
+   "change": {
+    "kind": "temp",
+    "delta": 2,
+    "reason": "sourSlow"
+   },
+   "expected": {
+    "tempC": 100,
+    "steps": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "stored entry above 100: recipe temps",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann-1cup",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 101,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "v60-hoffmann-1cup",
+    "method": "v60",
+    "verified": true,
+    "name": {
+     "pl": "V60 na 1 filiżankę",
+     "en": "Better 1-cup V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 100,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 180,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      },
+      "durationSec": 15
+     },
+     {
+      "at": 45,
+      "to": 100,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 70,
+      "to": 150,
+      "text": {
+       "pl": "Nalewanie 3",
+       "en": "Pour 3"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 90,
+      "to": 200,
+      "text": {
+       "pl": "Nalewanie 4",
+       "en": "Pour 4"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 110,
+      "to": 250,
+      "text": {
+       "pl": "Nalewanie 5, potem delikatnie zawiruj",
+       "en": "Pour 5, then gently swirl"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "A Better 1 Cup V60 Technique",
+     "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+    }
+   },
+   "change": null,
+   "expected": {
+    "tempC": 100,
+    "steps": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "name": "recipe edited since, step would pass 100: recipe temps",
+   "entry": {
+    "id": "journal-x",
+    "brewedAt": 1000,
+    "origin": "session",
+    "recipeId": "mine-steps",
+    "recipeName": {
+     "pl": "V60",
+     "en": "V60"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "ratio": 16.666666666666668,
+    "tempC": 98,
+    "timeSec": 180,
+    "actualSec": 180
+   },
+   "recipe": {
+    "id": "mine-steps",
+    "method": "v60",
+    "verified": false,
+    "name": {
+     "pl": "V60 na 1 filiżankę",
+     "en": "Better 1-cup V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 96,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 180,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      },
+      "durationSec": 15
+     },
+     {
+      "at": 45,
+      "to": 100,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      },
+      "durationSec": 10,
+      "tempC": 99
+     },
+     {
+      "at": 70,
+      "to": 150,
+      "text": {
+       "pl": "Nalewanie 3",
+       "en": "Pour 3"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 90,
+      "to": 200,
+      "text": {
+       "pl": "Nalewanie 4",
+       "en": "Pour 4"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 110,
+      "to": 250,
+      "text": {
+       "pl": "Nalewanie 5, potem delikatnie zawiruj",
+       "en": "Pour 5, then gently swirl"
+      },
+      "durationSec": 10
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "A Better 1 Cup V60 Technique",
+     "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+    }
+   },
+   "change": null,
+   "expected": {
+    "tempC": 96,
+    "steps": [
+     null,
+     99,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  }
+ ]
+}

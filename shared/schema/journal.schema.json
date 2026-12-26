@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/journal.schema.json",
-  "$comment": "Schema revision 4: beanId, taste.",
+  "$comment": "Schema revision 5: suggestion.",
   "title": "Brew journal entry (web IndexedDB dial / journal, Android journal, export file journal[])",
   "description": "One brew as it was made. The parameters are a snapshot: editing or deleting the recipe later never changes the entry. Only bean, grind, rating and note are edited afterwards.",
   "type": "object",
@@ -189,6 +189,45 @@
       "type": [
         "string",
         "null"
+      ]
+    },
+    "suggestion": {
+      "description": "The next-brew suggestion this brew was started with (\"Powtórz z tą zmianą / Brew again with this change\"), written once by the snapshot and never edited. from: the id of the entry it was computed for. null or absent: none applied (older entries, plain \"Brew again\", a brew set by hand). The engine still checks the parameters before it counts the change as made (suggestionOutcome).",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "grind",
+                "temp",
+                "ratio"
+              ]
+            },
+            "delta": {
+              "description": "Grind steps (negative = finer), °C, or ratio units.",
+              "type": "number"
+            },
+            "reason": {
+              "description": "nextChange reason code at the time.",
+              "type": "string",
+              "minLength": 1
+            },
+            "from": {
+              "$ref": "common.schema.json#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "delta",
+            "reason",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
       ]
     }
   },
