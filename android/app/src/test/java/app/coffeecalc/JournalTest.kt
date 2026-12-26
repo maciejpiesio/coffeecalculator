@@ -23,8 +23,8 @@ class JournalTest {
         val cases = json.parseToJsonElement(File("../../shared/test-vectors/journal-grind.json").readText()).jsonObject.getValue("cases").jsonArray
         for (raw in cases) {
             val c = raw.jsonObject
-            val values = grindSuggestions(c.getValue("grindUm").jsonArray.map { it.jsonPrimitive.double }, c.getValue("umPerStep").jsonPrimitive.double)
-            assertEquals(c.getValue("expected").jsonArray.map { it.jsonPrimitive.long }, values)
+            val values = grindSuggestions(c.getValue("grindUm").jsonArray.map { it.jsonPrimitive.double }, Grinder("linear", "Linear", c.getValue("umPerStep").jsonPrimitive.double, Txt("", ""), false))
+            assertEquals(c.getValue("expected").jsonArray.map { it.jsonPrimitive.int }, values)
             for (language in listOf("pl", "en")) {
                 val unit = c.getValue("unit").jsonObject.getValue(language).jsonPrimitive.content
                 assertEquals(c.getValue("text").jsonObject.getValue(language).jsonArray.map { it.jsonPrimitive.content }, values.map { "$it $unit" })

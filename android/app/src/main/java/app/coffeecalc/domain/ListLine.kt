@@ -17,8 +17,8 @@ enum class ListField { DOSE, WATER, BEVERAGE, RATIO, TIME, GRIND;
 data class ListPart(val field: ListField, val value: Double, val to: Int? = null, val labeled: Boolean = false)
 
 /** In the canonical order; the cup is skipped for yield-based (espresso) recipes, where it equals the yield; grind needs a grinder. */
-fun listParts(r: Recipe, fields: Set<ListField>, absorption: Double, yieldBased: Boolean, umPerStep: Double?): List<ListPart> {
-    val on = ListField.entries.filter { it in fields && !(it == ListField.BEVERAGE && yieldBased) && !(it == ListField.GRIND && umPerStep == null) }
+fun listParts(r: Recipe, fields: Set<ListField>, absorption: Double, yieldBased: Boolean, grinder: Grinder?): List<ListPart> {
+    val on = ListField.entries.filter { it in fields && !(it == ListField.BEVERAGE && yieldBased) && !(it == ListField.GRIND && grinder == null) }
     val labeled = on.count { it.mass } > 1
     return on.map { f ->
         when (f) {
@@ -27,7 +27,7 @@ fun listParts(r: Recipe, fields: Set<ListField>, absorption: Double, yieldBased:
             ListField.BEVERAGE -> ListPart(f, brewCup(r, Mode.DOSE, r.dose, r.ratio, absorption).beverage, labeled = labeled)
             ListField.RATIO -> ListPart(f, r.ratio)
             ListField.TIME -> ListPart(f, r.timeSec.toDouble())
-            ListField.GRIND -> ListPart(f, grindSetting(r.grindUm[0], umPerStep!!).toDouble(), grindSetting(r.grindUm[1], umPerStep))
+            ListField.GRIND -> ListPart(f, grindSetting(r.grindUm[0].toDouble(), grinder!!).toDouble(), grindSetting(r.grindUm[1].toDouble(), grinder))
         }
     }
 }
