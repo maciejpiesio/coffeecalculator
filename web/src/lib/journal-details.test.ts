@@ -232,3 +232,19 @@ it('keeps a missing grinder and a finished bean of a snapshot, marked unavailabl
     expect(body).toContain('280 g');
   } finally { vi.unstubAllGlobals(); }
 });
+
+// Codex 1.12.2 #3: with one owned grinder, a snapshot that recorded another grinder still offers the substitution.
+for (const [name, shown] of [['hybrid', true], ['roundedWater', false]] as const) it(`offers the grinder picker in a ${name} snapshot preview: ${shown}`, () => {
+  const s = structuredClone(vectors.snapshots[name]) as unknown as BrewSnapshot;
+  journal.list = [{ ...structuredClone(vectors.journalBase), ...snapshotSummary(s), id: 'pick', brewSnapshot: s } as any];
+  settings.lang = 'en';
+  settings.grinders = ['c40'];
+  page.url = new URL(`http://localhost/recipe?id=${s.recipe.id}&journal=pick`);
+  vi.stubGlobal('document', { documentElement: {} });
+  vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
+  try {
+    const body = render(RecipePage).body;
+    expect(body.includes('grinder-picker')).toBe(shown);
+    if (shown) expect(body).toMatch(/<option value="c40"[^>]*>Comandante C40<\/option>/);
+  } finally { vi.unstubAllGlobals(); }
+});

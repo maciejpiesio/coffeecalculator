@@ -139,7 +139,10 @@
     ratioText = fmt(saved.ratio, 1).replace(/\s/g, '');
     ratioTouched = false;
     badText = false;
-    chosenGrinder = journalRestore(saved).grinderId;
+    const restored = journalRestore(saved).grinderId;
+    // A snapshot's recorded grinder gives way only to another known grinder of the bean's best brew (as on Android).
+    if (!snap) chosenGrinder = restored;
+    else if (restored && restored !== snap.grinder?.id) { chosenGrinder = restored; grinderPicked = true; }
   }
 
   function instruction(s: Step, lang: 'pl' | 'en') {
@@ -284,7 +287,8 @@
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm{repeatedGrind ? '' : ' ≈'}
     {#if repeatedGrind}<small>{#if repeatedGrind !== wasGrind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {wasGrind}{:else}{repeatedGrind}{/if}{#if keepGrinder && !grinder} · {snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')}){/if}</small>
     {:else}<small class="muted">{descriptor?.text[L]}{#if keepGrinder && !grinder && snap?.grinder?.name} · {snap.grinder.name} ({tr(L, 'unavailable')}){/if}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>{/if}
-    {#if owned.length > 1}
+    <!-- In a snapshot preview one owned grinder other than the recorded one is already a substitution to offer. -->
+    {#if owned.length > 1 || (snap && owned.some(g => g !== snap.grinder?.id))}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId ?? ''}
         onchange={(e) => { grinderPicked = true; chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>
         {#if !grinder}<option value={grinderId ?? ''} disabled>{snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')})</option>{/if}
