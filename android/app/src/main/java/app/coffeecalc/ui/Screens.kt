@@ -89,6 +89,7 @@ import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.fmtTime
 import app.coffeecalc.domain.FILE_VERSION
 import app.coffeecalc.domain.FileError
+import app.coffeecalc.domain.importBeans
 import app.coffeecalc.domain.importJournal
 import app.coffeecalc.domain.sortJournal
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -336,7 +337,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
     }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) work(if (l == "pl") "Wyeksportowano" else "Exported", if (l == "pl") "Błąd eksportu" else "Export failed") {
-            val raw = json.encodeToString(RecipeFile(FILE_VERSION, state.mine.toList(), sortJournal(state.journal.toList())))
+            val raw = json.encodeToString(RecipeFile(FILE_VERSION, state.mine.toList(), sortJournal(state.journal.toList()), state.beans.toList()))
             requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(raw) }
             null
         }
@@ -350,9 +351,10 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
                 val before = state.mine.size
                 val merged = importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)
                 val journal = importJournal(raw, state.journal.toList())
-                check(state.importData(merged, journal.entries))
-                if (merged.size > before || journal.added > 0) fb(FeedbackEvent.SAVE)
-                ctx.getString(R.string.journal_imported, journal.added, journal.rejected)
+                val beans = importBeans(raw, state.beans.toList(), state.deletedBeanIds)
+                check(state.importData(merged, journal.entries, beans.beans))
+                if (merged.size > before || journal.added > 0 || beans.added > 0) fb(FeedbackEvent.SAVE)
+                ctx.getString(R.string.journal_imported, journal.added, journal.rejected) + " · " + ctx.getString(R.string.beans_imported, beans.added, beans.rejected)
             }
         }
     }
@@ -403,6 +405,7 @@ fun JournalScreen(state: AppState, onRepeat: (JournalEntry) -> Unit) {
         LazyColumn(mod) {
             item { ResumeRow() }
             item { ScreenTitle(stringResource(R.string.journal)) }
+            item { BeansSection(state) }
             if (state.journal.isEmpty()) item { Text(stringResource(R.string.journal_empty), style = Swiss.body, color = c.secondary) }
             items(state.journal.toList(), key = { "journal-${it.id}" }) { entry ->
                 JournalRow(state, entry, expandedJournal == entry.id,

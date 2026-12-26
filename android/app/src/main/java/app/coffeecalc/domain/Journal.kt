@@ -38,7 +38,9 @@ fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 
     (e.cup == null || e.cup.isFinite() && e.cup >= 0) &&
     (e.grindUm == null || e.grindUm.size == 2 && e.grindUm.all { it.isFinite() && it >= 0 }) &&
     (e.tempC == null || e.tempC.isFinite()) && (e.timeSec == null || e.timeSec >= 0) && (e.actualSec == null || e.actualSec >= 0) &&
-    (e.rating == null || e.rating in 1..5)
+    (e.rating == null || e.rating in 1..5) &&
+    (e.beanId == null || e.beanId.isNotEmpty()) &&
+    (e.taste == null || e.taste.distinct().size == e.taste.size && e.taste.all { it in listOf("sour", "bitter", "weak", "strong", "astringent", "flat", "balanced") })
 
 /** Check JSON types too: serialization otherwise accepts quoted numbers and numbers as strings. */
 fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
@@ -50,10 +52,11 @@ fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
     val name = o.getValue("recipeName").jsonObject
     require(listOf("pl", "en").all { (name[it] as? JsonPrimitive)?.isString == true })
     for (k in listOf("cup", "tempC", "timeSec", "actualSec", "rating")) if (o[k] != null && o[k] != JsonNull) require(number(k))
-    for (k in listOf("bean", "note", "grind", "grinderId", "grinderName")) if (o[k] != null && o[k] != JsonNull) require(text(k))
+    for (k in listOf("bean", "note", "grind", "grinderId", "grinderName", "beanId")) if (o[k] != null && o[k] != JsonNull) require(text(k))
     o["grindUm"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
         require(it is JsonPrimitive && !it.isString && it.doubleOrNull?.isFinite() == true)
     }
+    o["taste"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach { require(it is JsonPrimitive && it.isString) }
     val normalized = o.toMutableMap()
     for (key in listOf("brewedAt", "timeSec", "actualSec", "rating")) {
         o[key]?.takeUnless { it == JsonNull }?.jsonPrimitive?.let { value ->
@@ -74,7 +77,7 @@ fun sortJournal(entries: List<JournalEntry>) = entries.sortedWith(compareByDesce
 fun upsertJournal(entries: List<JournalEntry>, entry: JournalEntry): List<JournalEntry> {
     require(validEntry(entry))
     val previous = entries.firstOrNull { it.id == entry.id }
-    val saved = previous?.copy(bean = entry.bean, rating = entry.rating, note = entry.note, grind = entry.grind) ?: entry
+    val saved = previous?.copy(bean = entry.bean, rating = entry.rating, note = entry.note, grind = entry.grind, beanId = entry.beanId, taste = entry.taste) ?: entry
     return sortJournal(entries.filterNot { it.id == saved.id } + saved)
 }
 
@@ -149,4 +152,4 @@ fun JournalEntry.restoreGrinder(grinders: List<Grinder>, fallback: String) = ent
 fun Session.journalSnapshot(cup: Double, legacyStart: Long) = journalSnapshot(
     recipe, cup, brewRatio ?: recipe.ratio, "session", brewedAt ?: legacyStart, "journal-$id",
     brewGrinder, brewGrinderName, Math.round(active / 1000.0).toInt(),
-)
+).copy(beanId = brewBeanId, bean = brewBean)

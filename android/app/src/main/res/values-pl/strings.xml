@@ -234,4 +234,27 @@
     <string name="inverted_warning">Metoda odwrócona: ryzyko poparzenia. Producent odradza odwracanie; klasyczna metoda jest bezpieczniejsza.</string>
     <string name="parameter_water">wody</string>
     <string name="parameter_yield">uzysku</string>
+    <string name="beans">Kawy</string>
+    <string name="beans_empty">Nie dodano jeszcze kaw.</string>
+    <string name="bean_add">Dodaj kawę</string>
+    <string name="bean_edit">Edytuj</string>
+    <string name="bean_finished">Skończona</string>
+    <string name="bean_finish">Oznacz jako skończoną</string>
+    <string name="bean_reopen">Użyj ponownie</string>
+    <string name="bean_delete_q">Usunąć tę kawę? Wpisy w dzienniku zachowają jej nazwę.</string>
+    <string name="bean_name">Nazwa</string>
+    <string name="bean_roaster">Palarnia</string>
+    <string name="bean_roast">Palenie</string>
+    <string name="bean_light">Jasne</string>
+    <string name="bean_medium">Średnie</string>
+    <string name="bean_dark">Ciemne</string>
+    <string name="bean_roasted_on">Data palenia (RRRR-MM-DD)</string>
+    <string name="bean_origin">Pochodzenie</string>
+    <string name="bean_process">Obróbka</string>
+    <string name="bean_none">Brak</string>
+    <string name="bean_no_best">Brak ocenionego parzenia dla tej kawy.</string>
+    <string name="bean_best">Najlepsze: %1$s · %2$d/5 · %3$s</string>
+    <string name="beans_imported">Kawy: dodano %1$d, pominięto %2$d</string>
+    <string name="bean_label">Kawa</string>
+    <string name="bean_save">Zapisz kawę</string>
 </resources>

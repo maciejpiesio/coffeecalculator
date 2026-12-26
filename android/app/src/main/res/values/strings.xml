@@ -232,4 +232,27 @@
     <string name="inverted_warning">Inverted method: risk of burns. The manufacturer advises against inverting; the standard method is safer.</string>
     <string name="parameter_water">water</string>
     <string name="parameter_yield">yield</string>
+    <string name="beans">Beans</string>
+    <string name="beans_empty">No coffees yet.</string>
+    <string name="bean_add">Add coffee</string>
+    <string name="bean_edit">Edit</string>
+    <string name="bean_finished">Finished</string>
+    <string name="bean_finish">Mark finished</string>
+    <string name="bean_reopen">Use again</string>
+    <string name="bean_delete_q">Delete this coffee? Journal entries will keep its name.</string>
+    <string name="bean_name">Name</string>
+    <string name="bean_roaster">Roaster</string>
+    <string name="bean_roast">Roast</string>
+    <string name="bean_light">Light</string>
+    <string name="bean_medium">Medium</string>
+    <string name="bean_dark">Dark</string>
+    <string name="bean_roasted_on">Roasted on (YYYY-MM-DD)</string>
+    <string name="bean_origin">Origin</string>
+    <string name="bean_process">Process</string>
+    <string name="bean_none">None</string>
+    <string name="bean_no_best">No rated brew for this coffee yet.</string>
+    <string name="bean_best">Best: %1$s · %2$d/5 · %3$s</string>
+    <string name="beans_imported">Beans: %1$d added, %2$d skipped</string>
+    <string name="bean_label">Bean</string>
+    <string name="bean_save">Save coffee</string>
 </resources>

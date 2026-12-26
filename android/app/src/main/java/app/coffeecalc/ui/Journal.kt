@@ -33,6 +33,7 @@ private fun journalDate(at: Long): String {
 fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = false, onClose: () -> Unit) {
     val c = LocalSwiss.current
     val fb = rememberFeedback()
+    var beanId by rememberSaveable(entry.id) { mutableStateOf(entry.beanId) }
     var bean by rememberSaveable(entry.id) { mutableStateOf(entry.bean.orEmpty()) }
     var grind by rememberSaveable(entry.id) { mutableStateOf(entry.grind.orEmpty()) }
     val grinder = entry.entryGrinder(state.catalog.grind.grinders)
@@ -56,8 +57,9 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
                 ) { Text("$value", style = Swiss.row) }
             }
         }
-        OutlinedTextField(bean, { bean = it }, label = { Text(stringResource(R.string.journal_bean)) },
+        OutlinedTextField(bean, { bean = it; beanId = null }, label = { Text(stringResource(R.string.journal_bean)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
+        BeanChoices(state.beans.toList(), beanId) { beanId = it.id; bean = it.name }
         OutlinedTextField(grind, { grind = it }, label = { Text(stringResource(R.string.grind)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
         if (entry.grindUm != null && grinder != null) {
@@ -77,7 +79,7 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         if (failed) Text(stringResource(R.string.journal_write_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.accent)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(shapes = ButtonDefaults.shapes(), onClick = {
-                if (state.saveJournal(entry.copy(bean = bean, rating = rating, note = note, grind = grind.takeIf { it.isNotEmpty() }))) {
+                if (state.saveJournal(entry.copy(bean = bean, beanId = beanId, rating = rating, note = note, grind = grind.takeIf { it.isNotEmpty() }))) {
                     fb(FeedbackEvent.SAVE)
                     onClose()
                 } else failed = true

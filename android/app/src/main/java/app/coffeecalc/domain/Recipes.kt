@@ -37,7 +37,7 @@ class FileError(val reason: String, val version: Int? = null) :
 fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, catalog: List<Recipe> = emptyList()): List<Recipe> {
     val v = runCatching { json.parseToJsonElement(raw).jsonObject["version"]?.jsonPrimitive?.intOrNull }.getOrElse { throw FileError("invalid") }
     if (v != null && v > FILE_VERSION) throw FileError("newer", v)
-    val file = runCatching { json.decodeFromString<RecipeFile>(JsonObject(json.parseToJsonElement(raw).jsonObject - "journal").toString()) }.getOrElse { throw FileError("invalid") }
+    val file = runCatching { json.decodeFromString<RecipeFile>(JsonObject(json.parseToJsonElement(raw).jsonObject - "journal" - "beans").toString()) }.getOrElse { throw FileError("invalid") }
     if (file.version != FILE_VERSION || !file.recipes.all { it.valid(methods) }) throw FileError("invalid")
     val result = existing.toMutableList()
     for (r in file.recipes) {
@@ -71,4 +71,14 @@ fun importJournal(raw: String, existing: List<JournalEntry>): JournalMerge {
     val entries = root["journal"]?.takeUnless { it is JsonNull } ?: return JournalMerge(sortJournal(existing), 0, 0)
     if (entries !is JsonArray) throw FileError("invalid")
     return mergeJournal(existing, entries)
+}
+
+/** Called after recipe validation, before any store is changed. */
+fun importBeans(raw: String, existing: List<Bean>, deleted: Set<String> = emptySet()): BeanMerge {
+    val root = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrElse { throw FileError("invalid") }
+    val beans = root["beans"]?.takeUnless { it is JsonNull } ?: return BeanMerge(existing, 0, 0)
+    if (beans !is JsonArray) throw FileError("invalid")
+    val merged = mergeBeans(existing, beans)
+    val kept = merged.beans.filterNot { it.id in deleted }
+    return merged.copy(beans = kept, added = kept.size - existing.size)
 }
