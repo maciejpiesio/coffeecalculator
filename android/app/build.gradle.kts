@@ -90,6 +90,9 @@ abstract class CopyFeedbackAudio : DefaultTask() {
 }
 val copyFeedbackAudio = tasks.register<CopyFeedbackAudio>("copyFeedbackAudio") { wavs.from("../../shared/feedback/audio") }
 
+// The flavors made testDebugUnitTest ambiguous; keep the short name for both stores.
+tasks.register("testDebugUnitTest") { dependsOn("testGithubDebugUnitTest", "testPlayDebugUnitTest") }
+
 androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(copyFeedbackAudio, CopyFeedbackAudio::out)

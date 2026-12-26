@@ -199,7 +199,7 @@ Other conventions:
   ./gradlew testGithubDebugUnitTest assembleGithubDebug   # APK: app/build/outputs/apk/github/debug/app-github-debug.apk
   ```
   `local.properties` (gitignored) sets `sdk.dir=/opt/homebrew/share/android-commandlinetools`.
-  Use `test<Flavor>DebugUnitTest`, not `test`: `test` also compiles the release variants (R8), which is slow.
+  Use `test<Flavor>DebugUnitTest` (or `testDebugUnitTest`, an alias in `app/build.gradle.kts` for both flavors), not `test`: `test` also compiles the release variants (R8), which is slow.
 - Store flavors (dimension `store`, both `:app` and `:wear`): `github` (GitHub Releases / Obtainium: bundled watch APK, Kadb, `REQUEST_INSTALL_PACKAGES` on the watch) and `play` (Google Play: none of these; Play installs and updates the watch app). Flavor code lives in `src/github`, `src/play` (`WatchInstall`, wear `Installer`); `BuildConfig.SIDELOAD` gates the watch auto-update. Never add sideloading to `play`.
 - `Notification.Builder.setRequestPromotedOngoing` does not exist in SDK 36/37.1 stubs. The timer sets the extra `android.requestPromotedOngoing` instead, which is what `NotificationCompat` does.
 - The app compiles and the unit tests pass (21). It runs on the user's CPH2581 (Android 16) over wireless ADB; see the verification notes below.
