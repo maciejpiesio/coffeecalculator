@@ -205,6 +205,7 @@
     padding: env(safe-area-inset-top) var(--edge) calc(16px + env(safe-area-inset-bottom)); outline: none; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--bar); margin-right: -12px; }
   header p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .icon-btn { flex-shrink: 0; } /* a long title never narrows Close below 48 px */
   .body { flex: 1; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: var(--max); margin: 0 auto; }
   .body.wide { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; column-gap: 32px; max-width: 960px; align-items: start; }
   .body.wide .head { grid-column: 1 / -1; }
