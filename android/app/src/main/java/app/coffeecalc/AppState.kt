@@ -69,6 +69,8 @@ class AppState(private val context: Context) {
     val catalog = Catalog(asset("methods.json"), asset("grinders.json"), asset("water.json"))
     val water = WaterCalc(catalog.water.molarMass)
     val descriptions = Descriptions(runCatching { asset("recipe-descriptions.json") }.getOrNull(), catalog.brew.recipes.map { it.id }.toSet())
+    /** Dial-in rationale per rule id (shared/data/dial-in-rules.json), shown in Explain; empty when the asset cannot be read. */
+    val ruleRationale: Map<String, app.coffeecalc.domain.Txt> by lazy { runCatching { app.coffeecalc.domain.parseRuleRationale(asset("dial-in-rules.json")) }.getOrDefault(emptyMap()) }
 
     var storageError by mutableStateOf(false)
         private set

@@ -1,5 +1,5 @@
 {
-  "$comment": "recommendationStatus(record, entries) -> {status, outcome} (ENGINE-001, ENGINE-006; spec, Status). record: stored (with events) or computed (events []); entries: the journal (the source is the entry with id record.from). Order: 1 the source's rating, taste, tasteDetail, actualSec (empty list = null = absent) differ from record.inputs -> superseded; 2 last event dismissed -> dismissed; 3 follow-up = the earliest entry whose suggestion.from is record.from, else (source has a beanId) the earliest later entry with the same recipeId and beanId; kind none, keep or revert with a follow-up -> superseded; no follow-up -> accepted with an accepted event, else proposed; 4 outcome = suggestionOutcome(follow-up, source, {kind, delta}) with outcome.entry = the follow-up id (steep: d = timeSec difference; bypass, ice: difference of brewSnapshot.recipe grams, unknown without both snapshots); applied -> the result (improved | unchanged | worsened), applied when the result is unknown; partial or mixed -> inconclusive; ignored -> ignored; unknown -> superseded. outcome null without a follow-up or before step 3.",
+  "$comment": "recommendationStatus(record, entries) -> {status, outcome} (ENGINE-001, ENGINE-006; spec, Status). record: stored (with events) or computed (events []); entries: the journal (the source is the entry with id record.from). Order: 1 the source's rating, taste, tasteDetail, actualSec (tag lists compare as sets; empty list = null = absent) differ from record.inputs -> superseded; 2 last event dismissed -> dismissed; 3 follow-up = the earliest entry whose suggestion.from is record.from, else (source has a beanId) the earliest later entry with the same recipeId and beanId; kind none, keep or revert with a follow-up -> superseded; no follow-up -> accepted with an accepted event, else proposed; 4 outcome = suggestionOutcome(follow-up, source, {kind, delta}) with outcome.entry = the follow-up id (steep: d = timeSec difference; bypass, ice: difference of brewSnapshot.recipe grams, unknown without both snapshots); applied -> the result (improved | unchanged | worsened), applied when the result is unknown; partial or mixed -> inconclusive; ignored -> ignored; unknown -> superseded. outcome null without a follow-up or before step 3.",
   "cases": [
     {
       "name": "computed, nothing after it: proposed",
@@ -81,6 +81,101 @@
           "grind": "20 klików",
           "rating": 3,
           "taste": [
+            "sour"
+          ]
+        }
+      ],
+      "expected": {
+        "status": "proposed",
+        "outcome": null
+      }
+    },
+    {
+      "name": "tags in another order: the record stands",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-a",
+        "from": "journal-a",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "taste",
+            "code": "weak"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour",
+            "weak"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "entries": [
+        {
+          "id": "journal-a",
+          "brewedAt": 500,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-1cup",
+          "recipeName": {
+            "pl": "V60",
+            "en": "V60"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "tempC": 96,
+          "timeSec": 180,
+          "actualSec": 180,
+          "beanId": "bean-k",
+          "grinderId": "c40",
+          "grind": "20 klików",
+          "rating": 3,
+          "taste": [
+            "weak",
             "sour"
           ]
         }

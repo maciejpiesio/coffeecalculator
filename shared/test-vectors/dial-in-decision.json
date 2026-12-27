@@ -2495,6 +2495,94 @@
       }
     },
     {
+      "name": "flat and hollow: unclear, one more brew",
+      "rule": "R11",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "taste": [
+          "flat"
+        ],
+        "tasteDetail": [
+          "hollow"
+        ]
+      },
+      "history": [],
+      "expected": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R11",
+        "kind": "none",
+        "delta": 0,
+        "reason": "unclear",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": "repeat",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "flat"
+          },
+          {
+            "kind": "taste",
+            "code": "hollow"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "flat"
+          ],
+          "tasteDetail": [
+            "hollow"
+          ],
+          "actualSec": 180
+        },
+        "events": []
+      }
+    },
+    {
       "name": "balanced: repeat unchanged",
       "rule": "R2",
       "entry": {
@@ -5806,8 +5894,8 @@
         "origin": "session",
         "recipeId": "mine-concentrate",
         "recipeName": {
-          "pl": "V60",
-          "en": "V60"
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
         },
         "method": "iced",
         "dose": 30,

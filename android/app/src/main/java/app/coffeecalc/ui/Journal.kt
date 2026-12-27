@@ -201,7 +201,9 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
             var rebuild by remember(entry.id) { mutableStateOf<Boolean?>(null) }
             fun repeat(withChange: Boolean) { if (source == RepeatSource.EXACT) onRepeat(withChange) else rebuild = withChange }
             Label(stringResource(R.string.journal_next_time))
-            RecommendationCard(state, entry, source != RepeatSource.UNAVAILABLE, ::repeat, onRepeatOther)
+            // One Repeat: the plain button only when the card does not offer "Repeat unchanged" (no taste, dismissed, recipe gone).
+            if (!RecommendationCard(state, entry, source != RepeatSource.UNAVAILABLE, ::repeat, onRepeatOther))
+                Button(onClick = { repeat(false) }, enabled = source != RepeatSource.UNAVAILABLE, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.journal_repeat)) }
             rebuild?.let { withChange ->
                 Text(stringResource(R.string.journal_rebuild_note), style = Swiss.body, color = c.ink)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -237,9 +239,9 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
     }
 }
 
-/** The dial-in result card (ENGINE-007): Try X / Previously Y / reason / keep the rest, then the actions in contract order. */
+/** The dial-in result card (ENGINE-007): Try X / Previously Y / reason / keep the rest, then the actions in contract order. Returns whether it offered "Repeat unchanged". */
 @Composable
-internal fun RecommendationCard(state: AppState, entry: JournalEntry, canRepeat: Boolean, repeat: (Boolean) -> Unit, onRepeatOther: (JournalEntry) -> Unit) {
+internal fun RecommendationCard(state: AppState, entry: JournalEntry, canRepeat: Boolean, repeat: (Boolean) -> Unit, onRepeatOther: (JournalEntry) -> Unit): Boolean {
     val c = LocalSwiss.current
     val l = lang()
     val journal = state.journal.toList()
@@ -255,19 +257,20 @@ internal fun RecommendationCard(state: AppState, entry: JournalEntry, canRepeat:
     val revertOk = revertTo?.repeatSource(state.recipe(revertTo.recipeId))?.let { it != RepeatSource.UNAVAILABLE } ?: false
     if (status == "dismissed") {
         Text(stringResource(R.string.rec_dismissed), style = Swiss.body, color = c.secondary)
-        Button(onClick = { repeat(false) }, enabled = canRepeat, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.journal_repeat)) }
-        return
+        return false
     }
-    val text = recommendationText(record, l, state.units, grinders)
+    val text = recommendationText(record, l, state.units, grinders, state.ruleRationale)
+    val actions = recommendationActions(record, canRepeat)
     Text(text.title, style = Swiss.row, color = c.ink)
     text.previous?.let { Text(it, style = Swiss.body, color = c.secondary) }
     for (line in listOfNotNull(text.reason, text.keep, text.positives, text.ask)) Text(line, style = Swiss.body, color = c.ink)
     if (explain) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (line in listOfNotNull(text.confidence, text.basis) + text.observations) Text(line, style = Swiss.meta, color = c.secondary)
+        text.rationale?.let { Text(it, style = Swiss.meta, color = c.ink) }
     }
     fun act(status: String) { if (!state.recordRecommendation(record, status)) failed = true }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (action in recommendationActions(record, canRepeat)) when (action) {
+        for (action in actions) when (action) {
             "brewWith" -> Button(shapes = ButtonDefaults.shapes(), enabled = record.kind != "revert" || revertOk, onClick = {
                 act("accepted")
                 if (record.kind == "revert") revertTo?.let(onRepeatOther) else repeat(true)
@@ -279,4 +282,5 @@ internal fun RecommendationCard(state: AppState, entry: JournalEntry, canRepeat:
         }
     }
     if (failed) Text(stringResource(R.string.journal_write_failed), color = c.accent)
+    return "repeat" in actions
 }

@@ -7,10 +7,10 @@ import context from '../../../shared/test-vectors/dial-in-context.json';
 import decision from '../../../shared/test-vectors/dial-in-decision.json';
 import status from '../../../shared/test-vectors/recommendation-status.json';
 import copy from '../../../shared/test-vectors/dial-in-copy.json';
-import rules from '../../../shared/test-vectors/dial-in-rules.json';
+import rules from '../../../shared/data/dial-in-rules.json';
 import { beanAge, comparable, currentRecommendation, withEvent, grindNotch, nextChange, observations, recommend, recommendationStatus, strategyFor, tasteModel, timeSignal, type Recommendation } from './insight';
 import { recommendationActions, recommendationText } from './insight-copy';
-import { validEntry, type JournalEntry } from './journal';
+import { validEntry, validRecommendation, type JournalEntry } from './journal';
 import type { Recipe } from './data';
 import type { Units } from './units';
 
@@ -42,8 +42,9 @@ describe('recommend', () => {
     // nextChange is the change of the record without a bean context.
     const plain = recommend(c.entry as JournalEntry, c.history as JournalEntry[], c.recipe ?? null, null);
     expect(nextChange(c.entry as JournalEntry, c.history as JournalEntry[], c.recipe ?? null)).toEqual({ kind: plain.kind, delta: plain.delta, reason: plain.reason, ...(plain.rating != null ? { rating: plain.rating } : {}) });
-    // A record with an event is a valid stored journal field (of a valid entry: the iced fixture's names differ from its snapshot).
-    if (validEntry(c.entry)) expect(validEntry({ ...c.entry, recommendation: { ...rec, events: [{ status: 'dismissed', at: 1 }] } })).toBe(true);
+    // Every fixture is a valid entry, and the record with an event is a valid stored journal field.
+    expect(validEntry(c.entry)).toBe(true);
+    expect(validEntry({ ...c.entry, recommendation: { ...rec, events: [{ status: 'dismissed', at: 1 }] } })).toBe(true);
   });
   it('a malformed or foreign record rejects the entry', () => {
     const c = decision.cases[0], rec = c.expected as unknown as Recommendation;
@@ -75,7 +76,9 @@ describe('stored record', () => {
 describe('copy', () => {
   for (const v of copy.cases) it(v.name, () => {
     const rec = v.record as unknown as Recommendation;
-    expect(rec).toEqual(decision.cases.find(d => d.name === v.decision)!.expected);
+    // A case names its decision case, or (for paths no decision reaches) carries a valid record of its own.
+    if (v.decision) expect(rec).toEqual(decision.cases.find(d => d.name === v.decision)!.expected);
+    else expect(validRecommendation(rec, rec.from)).toBe(true);
     expect(recommendationText(rec, 'pl', v.units as Units)).toEqual(v.pl);
     expect(recommendationText(rec, 'en', v.units as Units)).toEqual(v.en);
     expect(recommendationActions(rec, v.recipeExists)).toEqual(v.actions);
@@ -89,6 +92,9 @@ describe('copy', () => {
 });
 describe('knowledge base', () => {
   const ids = new Set(rules.rules.map(r => r.id));
+  it('every rule has its rationale in both languages', () => {
+    for (const r of rules.rules) for (const l of ['pl', 'en'] as const) expect(r.rationale[l].length, r.id).toBeGreaterThan(0);
+  });
   it('every decision cites a listed rule', () => {
     for (const v of decision.cases) expect(ids.has(v.rule), v.name).toBe(true);
   });

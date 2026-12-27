@@ -17,6 +17,8 @@ class DialInTest {
     private fun bean(c: JsonObject) = c.opt("bean")?.let { json.decodeFromJsonElement<Bean>(it) }
     private fun num(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
 
+    private val rules by lazy { parseRuleRationale(File("../../shared/data/dial-in-rules.json").readText()) }
+
     private val grinders by lazy {
         fun read(name: String) = File("../../shared/data/$name.json").readText()
         Catalog(read("methods"), read("grinders"), read("water")).grind.grinders
@@ -65,6 +67,7 @@ class DialInTest {
     @Test fun decisionVectors() {
         val failures = mutableListOf<String>()
         for (c in cases("dial-in-decision")) {
+            assertTrue("${c.name()}: the fixture is a valid entry", validEntry(c.getValue("entry")))
             val e = entry(c.getValue("entry"))
             val history = c.getValue("history").jsonArray.map(::entry)
             val record = recommend(e, history, recipe(c), bean(c), grinders)
@@ -88,10 +91,14 @@ class DialInTest {
     }
 
     @Test fun copyVectors() {
+        val decisions = cases("dial-in-decision").associateBy { it.name() }
         for (c in cases("dial-in-copy")) {
             val record = json.decodeFromJsonElement<Recommendation>(c.getValue("record"))
+            // A case names its decision case, or (for paths no decision reaches) carries a valid record of its own.
+            c.opt("decision")?.let { assertSame("${c.name()} record", decisions.getValue(it.jsonPrimitive.content)["expected"], c.getValue("record")) }
+                ?: assertTrue(c.name(), validRecommendation(record))
             val units = if (c.getValue("units").jsonPrimitive.content == "metric") Units.METRIC else Units.IMPERIAL
-            for (l in listOf("pl", "en")) assertSame("${c.name()} $l", c[l], json.encodeToJsonElement(recommendationText(record, l, units, grinders)))
+            for (l in listOf("pl", "en")) assertSame("${c.name()} $l", c[l], json.encodeToJsonElement(recommendationText(record, l, units, grinders, rules)))
             assertEquals(c.name(), c.getValue("actions").jsonArray.map { it.jsonPrimitive.content },
                 recommendationActions(record, c.getValue("recipeExists").jsonPrimitive.boolean))
         }
@@ -110,7 +117,8 @@ class DialInTest {
     }
 
     @Test fun knowledgeBaseListsEveryRuleAndVector() {
-        val rules = vectors("dial-in-rules").getValue("rules").jsonArray.map { it.jsonObject }
+        val rules = json.parseToJsonElement(File("../../shared/data/dial-in-rules.json").readText()).jsonObject.getValue("rules").jsonArray.map { it.jsonObject }
+        for (r in rules) for (l in listOf("pl", "en")) assertTrue(r.getValue("id").toString(), r.getValue("rationale").jsonObject.getValue(l).jsonPrimitive.content.isNotEmpty())
         val ids = rules.map { it.getValue("id").jsonPrimitive.content }.toSet()
         for (c in cases("dial-in-decision")) assertTrue(c.name(), c.getValue("rule").jsonPrimitive.content in ids)
         for (r in rules) for (ref in r.getValue("vectors").jsonArray.map { it.jsonPrimitive.content }) {

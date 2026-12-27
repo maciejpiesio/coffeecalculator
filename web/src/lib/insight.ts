@@ -298,8 +298,8 @@ export function recommend(entry: JournalEntry, history: JournalEntry[] = [], rec
       if (st === 'espresso') return pick([{ lever: 'ratio', delta: -0.2, reason: 'bitterYield', rule: 'R8' }]) ?? exhausted();
       return pick(grind(1, 'bitter', 'R5')) ?? exhausted(); // moka
     }
-    // R11: flat is not under-extraction; hollow has no direction.
-    if (has('flat')) {
+    // R11: flat alone is not under-extraction; hollow (alone or with flat) has no direction.
+    if (defects.length === 1 && has('flat')) {
       const k = kh(entry);
       if (k != null && k > 40) return { kind: 'none', reason: 'flatWater', rule: 'R11' };
       if (age?.code === 'old') return { kind: 'none', reason: 'flatBean', rule: 'R11' };
@@ -461,7 +461,8 @@ export function suggestionOutcome(entry: JournalEntry, source: JournalEntry, sho
   return { applied: exact ? 'applied' : 'partial', result };
 }
 
-const sameList = (a: readonly string[] | null | undefined, b: readonly string[] | null | undefined) => JSON.stringify(a?.length ? a : null) === JSON.stringify(b?.length ? b : null);
+// Tags are sets: order and repeats never change the inputs (same as Android).
+const sameList = (a: readonly string[] | null | undefined, b: readonly string[] | null | undefined) => JSON.stringify([...new Set(a ?? [])].sort()) === JSON.stringify([...new Set(b ?? [])].sort());
 /** The source's editable observations still are the ones the record was computed from. */
 export const sameInputs = (e: JournalEntry, i: Recommendation['inputs']) =>
   (e.rating ?? null) === (i.rating ?? null) && (e.actualSec ?? null) === (i.actualSec ?? null) && sameList(e.taste, i.taste) && sameList(e.tasteDetail, i.tasteDetail);

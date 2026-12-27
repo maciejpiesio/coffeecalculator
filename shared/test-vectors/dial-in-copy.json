@@ -1,5 +1,5 @@
 {
-  "$comment": "recommendationText(record, lang, units) -> {title, previous, reason, keep, positives, ask, confidence, basis, observations} and recommendationActions(record, recipeExists) (ENGINE-007; spec, Result format). record is the expected record of the dial-in-decision.json case named by decision. Strings compare exactly (metric; numbers as fmt with '.'; temperatures via fmtTemp; times via fmtTime). Grind: label of proposed.step and previous.step with the grinder unit; without a proposed step 'Zmiel o 1 {klik|krok} drobniej|grubiej' / 'Grind 1 {click|step} finer|coarser'. Actions in this order: brewWith (kinds grind, temp, ratio, steep, bypass, ice, revert; recipe exists), repeat (recipe exists; not for noTaste), edit, explain (observations not empty), dismiss. labels: button text; brewWith of a revert uses brewWithRevert. reasons, asks, taste, keepPositives: the full copy tables.",
+  "$comment": "recommendationText(record, lang, units) -> {title, previous, reason, keep, positives, ask, confidence, basis, observations} and recommendationActions(record, recipeExists) (ENGINE-007; spec, Result format). record is the expected record of the dial-in-decision.json case named by decision; a case without decision covers a path no decision case reaches and carries a valid record of its own. rationale is the record's rule rationale from shared/data/dial-in-rules.json (Explain). Strings compare exactly (metric; numbers as fmt with '.'; temperatures via fmtTemp; times via fmtTime). Grind: label of proposed.step and previous.step with the grinder unit; without a proposed step 'Zmiel o N {klik|kliki|klików / krok|kroki|kroków} drobniej|grubiej' / 'Grind N {click(s)|step(s)} finer|coarser' (N = |delta|). Steep spans: whole hours 'N h', whole minutes 'N min', else 'N s'. Time: onTarget with 0 'zgodnie z planem / as planned', else 'N s krócej|dłużej niż plan / N s shorter|longer than planned'. Positives ('Zachowaj / Keep') for a lever change or a revert. Actions in this order: brewWith (kinds grind, temp, ratio, steep, bypass, ice, revert; recipe exists), repeat (recipe exists; not for noTaste), edit, explain (observations not empty), dismiss. labels: button text; brewWith of a revert uses brewWithRevert. reasons, asks, taste, keepPositives: the full copy tables.",
   "labels": {
     "pl": {
       "brewWith": "Powtórz z tą zmianą",
@@ -337,7 +337,8 @@
           "Smak: zbyt kwaśny",
           "Czas: 20 s krócej niż plan",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
       },
       "en": {
         "title": "Try 19 clicks",
@@ -352,7 +353,8 @@
           "Taste: too acidic",
           "Time: 20 s shorter than planned",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
       },
       "actions": [
         "brewWith",
@@ -435,7 +437,8 @@
           "Smak: zbyt kwaśny",
           "Czas: zgodnie z planem",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "Temperatura to najsłabsza dźwignia: przy tej samej mocy i ekstrakcji 87–93 °C nie dawało wyraźnej różnicy w smaku."
       },
       "en": {
         "title": "Try 98 °C",
@@ -450,7 +453,8 @@
           "Taste: too acidic",
           "Time: as planned",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "Temperature is the weakest lever: at the same strength and extraction, 87–93 °C made no clear difference in taste."
       },
       "actions": [
         "brewWith",
@@ -528,7 +532,8 @@
           "Smak: zbyt słaby",
           "Czas: zgodnie z planem",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "Moc (TDS) zależy od proporcji i wpływa na kwaśność i goryczkę silniej niż ekstrakcja, więc najpierw zmienia się moc."
       },
       "en": {
         "title": "Try 1:15.7",
@@ -543,7 +548,8 @@
           "Taste: too weak",
           "Time: as planned",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "Strength (TDS) follows the ratio and drives sourness and bitterness more than extraction, so strength comes first."
       },
       "actions": [
         "brewWith",
@@ -627,7 +633,8 @@
           "Smak: zbyt kwaśny",
           "Czas: zgodnie z planem",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
       },
       "en": {
         "title": "Try 57 clicks",
@@ -642,7 +649,8 @@
           "Taste: too acidic",
           "Time: as planned",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
       },
       "actions": [
         "brewWith",
@@ -728,7 +736,8 @@
           "Czas: 20 s krócej niż plan",
           "Ocena: 3/5",
           "Ustawienie młynka zapisane jako tekst: zmień je ręcznie"
-        ]
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
       },
       "en": {
         "title": "Grind 1 click finer",
@@ -744,7 +753,8 @@
           "Time: 20 s shorter than planned",
           "Rating: 3/5",
           "Grind saved as text: turn it by hand"
-        ]
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
       },
       "actions": [
         "brewWith",
@@ -827,7 +837,8 @@
           "Czas: 20 s krócej niż plan",
           "Ocena: 3/5",
           "Brak zapisanego mielenia"
-        ]
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
       },
       "en": {
         "title": "Grind 1 step finer",
@@ -843,7 +854,8 @@
           "Time: 20 s shorter than planned",
           "Rating: 3/5",
           "No grind recorded"
-        ]
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
       },
       "actions": [
         "brewWith",
@@ -915,7 +927,8 @@
         "observations": [
           "Smak: zbyt kwaśny",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "Przed równowagą ekstrakcję ustala czas parzenia. W cold brew mielenie prawie nie ma znaczenia, a po 6–7 godzinach ekstrakcja przestaje rosnąć."
       },
       "en": {
         "title": "Steep 30 s longer: 10:30",
@@ -929,7 +942,8 @@
         "observations": [
           "Taste: too acidic",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "Before equilibrium the steep time sets extraction. In cold brew the grind barely matters, and extraction levels off after 6–7 hours."
       },
       "actions": [
         "brewWith",
@@ -1001,7 +1015,8 @@
         "observations": [
           "Smak: zbyt kwaśny",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "Przed równowagą ekstrakcję ustala czas parzenia. W cold brew mielenie prawie nie ma znaczenia, a po 6–7 godzinach ekstrakcja przestaje rosnąć."
       },
       "en": {
         "title": "Steep 1 h longer: 7:00:00",
@@ -1015,7 +1030,8 @@
         "observations": [
           "Taste: too acidic",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "Before equilibrium the steep time sets extraction. In cold brew the grind barely matters, and extraction levels off after 6–7 hours."
       },
       "actions": [
         "brewWith",
@@ -1087,7 +1103,8 @@
         "observations": [
           "Smak: zbyt słaby",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "Przy wodzie do rozcieńczenia albo lodzie moc to kwestia rozcieńczenia. Krok 10 % to reguła heurystyczna."
       },
       "en": {
         "title": "Try 108 g of bypass water",
@@ -1101,7 +1118,8 @@
         "observations": [
           "Taste: too weak",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "With bypass water or ice, strength is a matter of dilution. The 10 % step is a heuristic."
       },
       "actions": [
         "brewWith",
@@ -1179,7 +1197,8 @@
           "Smak: zbyt słaby",
           "Czas: zgodnie z planem",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "Przy wodzie do rozcieńczenia albo lodzie moc to kwestia rozcieńczenia. Krok 10 % to reguła heurystyczna."
       },
       "en": {
         "title": "Try 180 g of ice",
@@ -1194,7 +1213,8 @@
           "Taste: too weak",
           "Time: as planned",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "With bypass water or ice, strength is a matter of dilution. The 10 % step is a heuristic."
       },
       "actions": [
         "brewWith",
@@ -1285,7 +1305,8 @@
           "Smak: słodki",
           "Czas: zgodnie z planem",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
       },
       "en": {
         "title": "Try 19 clicks",
@@ -1301,7 +1322,8 @@
           "Taste: sweet",
           "Time: as planned",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
       },
       "actions": [
         "brewWith",
@@ -1379,7 +1401,8 @@
           "Smak: zrównoważony",
           "Czas: zgodnie z planem",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "To, co smakuje dobrze, zostaje; zalety smaku nigdy nie wywołują zmiany."
       },
       "en": {
         "title": "Repeat unchanged",
@@ -1394,7 +1417,8 @@
           "Taste: balanced",
           "Time: as planned",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "What tastes good stays; positive tags never trigger a change."
       },
       "actions": [
         "repeat",
@@ -1471,7 +1495,8 @@
           "Smak: zbyt kwaśny",
           "Czas: 20 s dłużej niż plan",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "Kwaśny smak przy wolnym przepływie albo gorzki przy szybkim wskazuje na nierówny przepływ (drobne frakcje, kanały), nie na średnią ekstrakcję; temperatura tego nie naprawi."
       },
       "en": {
         "title": "No change yet",
@@ -1486,7 +1511,8 @@
           "Taste: too acidic",
           "Time: 20 s longer than planned",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "Sour with a slow flow, or bitter with a fast one, points to uneven flow (fines, channeling), not to mean extraction; temperature does not fix it."
       },
       "actions": [
         "repeat",
@@ -1569,7 +1595,8 @@
           "Czas: zgodnie z planem",
           "Ocena: 3/5",
           "Woda: KH 80 ppm (wysoka zasadowość)"
-        ]
+        ],
+        "rationale": "Płaski smak to nie niedoekstrahowanie: mogą go dawać woda o wysokiej zasadowości, stara kawa albo niska moc. Dla pustego smaku nie ma przeczytanego źródła."
       },
       "en": {
         "title": "No change yet",
@@ -1585,7 +1612,8 @@
           "Time: as planned",
           "Rating: 3/5",
           "Water: KH 80 ppm (high alkalinity)"
-        ]
+        ],
+        "rationale": "A flat cup is not under-extraction: high-alkalinity water, old coffee or low strength can cause it. No source was read for a hollow cup."
       },
       "actions": [
         "repeat",
@@ -1685,7 +1713,8 @@
           "Ocena: 3/5",
           "Ta zmiana była już próbowana: 2/5",
           "Najlepsze parzenie tej kawy: 4/5"
-        ]
+        ],
+        "rationale": "Gdy prostych zmian brak, wraca się do najlepiej ocenionego parzenia tej kawy."
       },
       "en": {
         "title": "Go back to your best brew (4/5)",
@@ -1702,7 +1731,8 @@
           "Rating: 3/5",
           "This change was tried before: 2/5",
           "Best brew of this coffee: 4/5"
-        ]
+        ],
+        "rationale": "With no simple change left, go back to the best-rated brew of this coffee."
       },
       "actions": [
         "brewWith",
@@ -1792,7 +1822,8 @@
           "Czas: zgodnie z planem",
           "Ocena: 3/5",
           "To ustawienie dało odwrotny problem: 3/5"
-        ]
+        ],
+        "rationale": "Nie powtarza się ustawienia, które dało gorszą ocenę, ani nie wraca do takiego, które dało odwrotny problem."
       },
       "en": {
         "title": "Try 94 °C",
@@ -1808,7 +1839,8 @@
           "Time: as planned",
           "Rating: 3/5",
           "That setting gave the opposite problem: 3/5"
-        ]
+        ],
+        "rationale": "A setting that rated lower is not repeated, and one that gave the opposite problem is not brought back."
       },
       "actions": [
         "brewWith",
@@ -1898,7 +1930,8 @@
           "Czas: 20 s krócej niż plan",
           "Ocena: 3/5",
           "Świeża kawa (1 dzień od palenia): wynik bywa niestabilny"
-        ]
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
       },
       "en": {
         "title": "Try 19 clicks",
@@ -1914,7 +1947,8 @@
           "Time: 20 s shorter than planned",
           "Rating: 3/5",
           "Fresh coffee (1 day since roast): results can vary"
-        ]
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
       },
       "actions": [
         "brewWith",
@@ -2003,7 +2037,8 @@
           "Czas: 20 s krócej niż plan",
           "Ocena: 3/5",
           "Jasne palenie: kwasowość bywa cechą kawy"
-        ]
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
       },
       "en": {
         "title": "Try 19 clicks",
@@ -2019,7 +2054,8 @@
           "Time: 20 s shorter than planned",
           "Rating: 3/5",
           "Light roast: acidity can be the coffee itself"
-        ]
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
       },
       "actions": [
         "brewWith",
@@ -2090,7 +2126,8 @@
         "observations": [
           "Czas: zgodnie z planem",
           "Ocena: 4/5"
-        ]
+        ],
+        "rationale": "Bez zaznaczonego smaku nie ma na czym oprzeć zmiany."
       },
       "en": {
         "title": "Add taste",
@@ -2104,7 +2141,8 @@
         "observations": [
           "Time: as planned",
           "Rating: 4/5"
-        ]
+        ],
+        "rationale": "Without a tagged taste there is nothing to base a change on."
       },
       "actions": [
         "edit",
@@ -2174,7 +2212,8 @@
         "observations": [
           "Smak: zbyt kwaśny",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "W espresso drobniejsze mielenie poniżej pewnej granicy może obniżyć ekstrakcję; pewniejszą dźwignią jest wydajność. Ognia w kawiarce Dial nie modeluje."
       },
       "en": {
         "title": "No change yet",
@@ -2188,7 +2227,8 @@
         "observations": [
           "Taste: too acidic",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "In espresso a finer grind below a critical size can lower extraction; the yield is the more reliable lever. Dial does not model the heat of a moka pot."
       },
       "actions": [
         "repeat",
@@ -2271,7 +2311,8 @@
           "Smak: zbyt kwaśny",
           "Czas: nie zmierzono",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
       },
       "en": {
         "title": "Try 19 clicks",
@@ -2286,7 +2327,8 @@
           "Taste: too acidic",
           "Time: not measured",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
       },
       "actions": [
         "brewWith",
@@ -2370,7 +2412,8 @@
           "Smak: zbyt kwaśny",
           "Czas: 20 s krócej niż plan",
           "Ocena: 3/5"
-        ]
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
       },
       "en": {
         "title": "Try 19 clicks",
@@ -2385,9 +2428,1043 @@
           "Taste: too acidic",
           "Time: 20 s shorter than planned",
           "Rating: 3/5"
-        ]
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
       },
       "actions": [
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "dark roast",
+      "decision": "bitter with a dark roast: ratio first",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R5",
+        "kind": "ratio",
+        "delta": 1,
+        "reason": "bitterDark",
+        "previous": 16.666666666666668,
+        "proposed": 17.666666666666668,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "heuristic",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "bitter"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "roast",
+            "code": "dark"
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "bitter"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 1:17.7",
+        "previous": "Wcześniej 1:16.7",
+        "reason": "Przy ciemnym paleniu goryczka częściej wynika z mocy niż z mielenia.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Reguła heurystyczna",
+        "observations": [
+          "Smak: zbyt gorzki",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5",
+          "Ciemne palenie: goryczka bywa cechą kawy"
+        ],
+        "rationale": "Goryczka idzie za mocą bardziej niż za ekstrakcją, a przy ciemnym paleniu bywa cechą samej kawy. Grubsze mielenie to reguła heurystyczna."
+      },
+      "en": {
+        "title": "Try 1:17.7",
+        "previous": "Previously 1:16.7",
+        "reason": "With a dark roast, bitterness is more often strength than grind.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Heuristic rule",
+        "observations": [
+          "Taste: too bitter",
+          "Time: as planned",
+          "Rating: 3/5",
+          "Dark roast: bitterness can be the coffee itself"
+        ],
+        "rationale": "Bitterness tracks strength more than extraction, and with a dark roast it can come from the coffee itself. A coarser grind is a heuristic."
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "old bag",
+      "decision": "flat with an old bag: bean hint",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R11",
+        "kind": "none",
+        "delta": 0,
+        "reason": "flatBean",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "flat"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "age",
+            "code": "old",
+            "value": 49
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "flat"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Bez zmiany",
+        "previous": null,
+        "reason": "Płaski smak przy kawie starszej niż 6 tygodni: mielenie tego nie naprawi.",
+        "keep": null,
+        "positives": null,
+        "ask": null,
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Smak: płaski",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5",
+          "Kawa 49 dni od palenia: smak mógł się spłaszczyć"
+        ],
+        "rationale": "Płaski smak to nie niedoekstrahowanie: mogą go dawać woda o wysokiej zasadowości, stara kawa albo niska moc. Dla pustego smaku nie ma przeczytanego źródła."
+      },
+      "en": {
+        "title": "No change yet",
+        "previous": null,
+        "reason": "A flat cup from coffee older than 6 weeks: the grind will not fix it.",
+        "keep": null,
+        "positives": null,
+        "ask": null,
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Taste: flat",
+          "Time: as planned",
+          "Rating: 3/5",
+          "Coffee 49 days since roast: the flavour may have faded"
+        ],
+        "rationale": "A flat cup is not under-extraction: high-alkalinity water, old coffee or low strength can cause it. No source was read for a hollow cup."
+      },
+      "actions": [
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "switch the lever",
+      "decision": "applied grind change did not help: switch to temperature",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "H8",
+        "kind": "temp",
+        "delta": 2,
+        "reason": "switchLever",
+        "previous": 96,
+        "proposed": 98,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "personal",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "history",
+            "code": "switchLever",
+            "entry": "journal-a"
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 98 °C",
+        "previous": "Wcześniej 96 °C",
+        "reason": "Ta sama zmiana już nie pomogła, więc tym razem inny parametr.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Z Twoich parzeń",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5",
+          "Ta sama zmiana nie poprawiła oceny"
+        ],
+        "rationale": "Zmiany, która nie podniosła oceny, nie powtarza się; tym razem inny parametr."
+      },
+      "en": {
+        "title": "Try 98 °C",
+        "previous": "Previously 96 °C",
+        "reason": "The same change did not help before, so a different setting this time.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "From your brews",
+        "observations": [
+          "Taste: too acidic",
+          "Time: as planned",
+          "Rating: 3/5",
+          "The same change did not raise the rating"
+        ],
+        "rationale": "A change that did not raise the rating is not repeated; a different setting this time."
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "best grind",
+      "decision": "best grind of this coffee",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "H9",
+        "kind": "grind",
+        "delta": -3,
+        "reason": "best",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 17,
+          "text": "17"
+        },
+        "revertTo": null,
+        "rating": 5,
+        "ask": null,
+        "confidence": "high",
+        "basis": "personal",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 4
+          },
+          {
+            "kind": "history",
+            "code": "best",
+            "value": 5,
+            "entry": "journal-a"
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 4,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 17 klików",
+        "previous": "Wcześniej 20 klików",
+        "reason": "Wróć do ustawienia z najlepszego parzenia tej kawy.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: wysoka",
+        "basis": "Z Twoich parzeń",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: zgodnie z planem",
+          "Ocena: 4/5",
+          "Najlepsze parzenie tej kawy: 5/5"
+        ],
+        "rationale": "Powrót do najlepiej ocenionego mielenia tej kawy."
+      },
+      "en": {
+        "title": "Try 17 clicks",
+        "previous": "Previously 20 clicks",
+        "reason": "Go back to the setting of your best brew of this coffee.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: high",
+        "basis": "From your brews",
+        "observations": [
+          "Taste: too acidic",
+          "Time: as planned",
+          "Rating: 4/5",
+          "Best brew of this coffee: 5/5"
+        ],
+        "rationale": "Going back to the best-rated grind of this coffee."
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "steep shorter",
+      "decision": "aeropress bitter: steep 30 s shorter",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R10",
+        "kind": "steep",
+        "delta": -30,
+        "reason": "bitterSteep",
+        "previous": 180,
+        "proposed": 150,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "bitter"
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "aeropress",
+          "strategy": "aeropress",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "bitter"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Parz 30 s krócej: 2:30",
+        "previous": "Wcześniej 3:00",
+        "reason": "Ostatnie parzenie było zbyt gorzkie; krótsze parzenie mniej ekstrahuje.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt gorzki",
+          "Ocena: 3/5"
+        ],
+        "rationale": "Przed równowagą ekstrakcję ustala czas parzenia. W cold brew mielenie prawie nie ma znaczenia, a po 6–7 godzinach ekstrakcja przestaje rosnąć."
+      },
+      "en": {
+        "title": "Steep 30 s shorter: 2:30",
+        "previous": "Previously 3:00",
+        "reason": "Your last brew tasted too bitter; a shorter steep extracts less.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too bitter",
+          "Rating: 3/5"
+        ],
+        "rationale": "Before equilibrium the steep time sets extraction. In cold brew the grind barely matters, and extraction levels off after 6–7 hours."
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "flat and hollow",
+      "decision": "flat and hollow: unclear, one more brew",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R11",
+        "kind": "none",
+        "delta": 0,
+        "reason": "unclear",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": "repeat",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "flat"
+          },
+          {
+            "kind": "taste",
+            "code": "hollow"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "flat"
+          ],
+          "tasteDetail": [
+            "hollow"
+          ],
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Bez zmiany",
+        "previous": null,
+        "reason": "Ten opis smaku nie wskazuje jednej zmiany.",
+        "keep": null,
+        "positives": null,
+        "ask": "Zaparz jeszcze raz bez zmian i zaznacz smak.",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Smak: płaski",
+          "Smak: pusty",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5"
+        ],
+        "rationale": "Płaski smak to nie niedoekstrahowanie: mogą go dawać woda o wysokiej zasadowości, stara kawa albo niska moc. Dla pustego smaku nie ma przeczytanego źródła."
+      },
+      "en": {
+        "title": "No change yet",
+        "previous": null,
+        "reason": "This taste does not point to one change.",
+        "keep": null,
+        "positives": null,
+        "ask": "Brew once more unchanged and tag the taste.",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Taste: flat",
+          "Taste: hollow",
+          "Time: as planned",
+          "Rating: 3/5"
+        ],
+        "rationale": "A flat cup is not under-extraction: high-alkalinity water, old coffee or low strength can cause it. No source was read for a hollow cup."
+      },
+      "actions": [
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "grind hint of 3 clicks",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -3,
+        "reason": "sourFast",
+        "previous": {
+          "step": null,
+          "text": "medium-fine"
+        },
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "fast",
+            "value": -20
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "equipment",
+            "code": "grindText"
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "k6",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 160
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Zmiel o 3 kliki drobniej",
+        "previous": "Wcześniej „medium-fine”",
+        "reason": "Ostatnie parzenie skończyło się wcześnie i było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: 20 s krócej niż plan",
+          "Ocena: 3/5",
+          "Ustawienie młynka zapisane jako tekst: zmień je ręcznie"
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
+      },
+      "en": {
+        "title": "Grind 3 clicks finer",
+        "previous": "Previously “medium-fine”",
+        "reason": "Your last brew finished early and tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: 20 s shorter than planned",
+          "Rating: 3/5",
+          "Grind saved as text: turn it by hand"
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "grind hint of 5 steps",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R5",
+        "kind": "grind",
+        "delta": 5,
+        "reason": "bitter",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "heuristic",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "bitter"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "equipment",
+            "code": "noGrind"
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": null,
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "bitter"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Zmiel o 5 kroków grubiej",
+        "previous": null,
+        "reason": "Ostatnie parzenie było zbyt gorzkie.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Reguła heurystyczna",
+        "observations": [
+          "Smak: zbyt gorzki",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5",
+          "Brak zapisanego mielenia"
+        ],
+        "rationale": "Goryczka idzie za mocą bardziej niż za ekstrakcją, a przy ciemnym paleniu bywa cechą samej kawy. Grubsze mielenie to reguła heurystyczna."
+      },
+      "en": {
+        "title": "Grind 5 steps coarser",
+        "previous": null,
+        "reason": "Your last brew tasted too bitter.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Heuristic rule",
+        "observations": [
+          "Taste: too bitter",
+          "Time: as planned",
+          "Rating: 3/5",
+          "No grind recorded"
+        ],
+        "rationale": "Bitterness tracks strength more than extraction, and with a dark roast it can come from the coffee itself. A coarser grind is a heuristic."
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "time within the threshold",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 10
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 190
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 19 klików",
+        "previous": "Wcześniej 20 klików",
+        "reason": "Ostatnie parzenie było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: 10 s dłużej niż plan",
+          "Ocena: 3/5"
+        ],
+        "rationale": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję."
+      },
+      "en": {
+        "title": "Try 19 clicks",
+        "previous": "Previously 20 clicks",
+        "reason": "Your last brew tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: 10 s longer than planned",
+          "Rating: 3/5"
+        ],
+        "rationale": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "revert keeps the sweetness",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "L2",
+        "kind": "revert",
+        "delta": 0,
+        "reason": "revert",
+        "previous": null,
+        "proposed": null,
+        "revertTo": "journal-b",
+        "rating": 4,
+        "ask": null,
+        "confidence": "high",
+        "basis": "personal",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "taste",
+            "code": "sweet"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "history",
+            "code": "tried",
+            "value": 2,
+            "entry": "journal-a"
+          },
+          {
+            "kind": "history",
+            "code": "revert",
+            "value": 4,
+            "entry": "journal-b"
+          }
+        ],
+        "constraints": [
+          {
+            "lever": "grind",
+            "code": "tried"
+          },
+          {
+            "lever": "temp",
+            "code": "range"
+          }
+        ],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": [
+            "sweet"
+          ],
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Wróć do najlepszego parzenia (4/5)",
+        "previous": null,
+        "reason": "Poprzednie zmiany tej kawy nie poprawiły wyniku.",
+        "keep": "Przywraca wszystkie ustawienia tamtego parzenia.",
+        "positives": "Zachowaj: słodycz",
+        "ask": null,
+        "confidence": "Pewność: wysoka",
+        "basis": "Z Twoich parzeń",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Smak: słodki",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5",
+          "Ta zmiana była już próbowana: 2/5",
+          "Najlepsze parzenie tej kawy: 4/5"
+        ],
+        "rationale": "Gdy prostych zmian brak, wraca się do najlepiej ocenionego parzenia tej kawy."
+      },
+      "en": {
+        "title": "Go back to your best brew (4/5)",
+        "previous": null,
+        "reason": "Earlier changes to this coffee did not improve the result.",
+        "keep": "Restores every setting of that brew.",
+        "positives": "Keep: sweetness",
+        "ask": null,
+        "confidence": "Confidence: high",
+        "basis": "From your brews",
+        "observations": [
+          "Taste: too acidic",
+          "Taste: sweet",
+          "Time: as planned",
+          "Rating: 3/5",
+          "This change was tried before: 2/5",
+          "Best brew of this coffee: 4/5"
+        ],
+        "rationale": "With no simple change left, go back to the best-rated brew of this coffee."
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
         "edit",
         "explain",
         "dismiss"

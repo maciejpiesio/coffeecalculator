@@ -27,6 +27,8 @@
   const dismissed = $derived(recommendationStatus(rec, journal.list).status === 'dismissed');
   const text = $derived(recommendationText(rec, L, U));
   const actions = $derived(recommendationActions(rec, mode !== 'unavailable'));
+  // One Repeat: the plain button only when the card does not offer "Repeat unchanged" (no taste, dismissed, recipe gone).
+  const cardRepeats = $derived(!dismissed && actions.includes('repeat'));
   let explain = $state(false);
   const open = (journalId: string, recipeId: string, change = false) =>
     goto(resolve('/recipe') + '?id=' + encodeURIComponent(recipeId) + '&journal=' + encodeURIComponent(journalId) + (change ? '&change=1' : ''));
@@ -89,6 +91,7 @@
     <div id="rec-explain" class="explain">
       {#if text.confidence}<p class="t-caption">{text.confidence} · {text.basis}</p>{/if}
       <ul>{#each text.observations as o}<li class="t-caption">{o}</li>{/each}</ul>
+      {#if text.rationale}<p class="t-caption">{text.rationale}</p>{/if}
     </div>
   {/if}
 </section>
@@ -97,10 +100,9 @@
 {#if otherWater}<h4>{tr(L, 'otherWater')}</h4><JournalComparison a={otherWater.brewedAt < entry.brewedAt ? otherWater : entry} b={otherWater.brewedAt < entry.brewedAt ? entry : otherWater} manual />{/if}
 <div class="repeat-actions">
 {#if mode === 'reconstruct'}<p id="legacy-repeat" class="muted">{tr(L, 'legacyRepeat')}</p>{/if}
-{#if mode !== 'unavailable'}
-  <!-- Plain Repeat stays for every entry (the card offers none without a taste, and none once dismissed). -->
+{#if mode !== 'unavailable' && !cardRepeats}
   <button aria-describedby={mode === 'reconstruct' ? 'legacy-repeat' : undefined} onclick={() => open(entry.id, entry.recipeId)}>{tr(L, mode === 'exact' ? 'brewAgain' : 'rebuildRecipe')}</button>
-{:else}
+{:else if mode === 'unavailable'}
   <button disabled aria-describedby="recipe-gone">{tr(L, 'brewAgain')}</button>
   <p id="recipe-gone" class="muted">{tr(L, 'legacyGone')}</p>
 {/if}

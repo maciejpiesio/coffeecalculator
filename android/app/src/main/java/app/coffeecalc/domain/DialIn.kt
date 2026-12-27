@@ -560,7 +560,26 @@ fun JournalEntry.withRecommendationEvent(computed: Recommendation, status: Strin
 
 @Serializable
 data class RecText(val title: String, val previous: String?, val reason: String?, val keep: String?, val positives: String?,
-    val ask: String?, val confidence: String?, val basis: String?, val observations: List<String>)
+    val ask: String?, val confidence: String?, val basis: String?, val observations: List<String>, val rationale: String? = null)
+
+/** ENGINE-008: rule id -> rationale {pl, en} from the knowledge base (shared/data/dial-in-rules.json, bundled as an asset). */
+fun parseRuleRationale(text: String): Map<String, Txt> =
+    json.parseToJsonElement(text).jsonObject.getValue("rules").jsonArray.associate { r ->
+        val o = r.jsonObject
+        val t = o.getValue("rationale").jsonObject
+        o.getValue("id").jsonPrimitive.content to Txt(t.getValue("pl").jsonPrimitive.content, t.getValue("en").jsonPrimitive.content)
+    }
+
+/** Whole hours "N h", whole minutes "N min", else "N s" (web steepSpan). */
+private fun steepSpan(s: Int) = if (s >= 3600 && s % 3600 == 0) "${s / 3600} h" else if (s >= 60 && s % 60 == 0) "${s / 60} min" else "$s s"
+
+/** "N klik / kliki / klików", "N click(s)" (web countN). */
+private fun countN(l: String, n: Int, pl: List<String>, en: List<String>): String {
+    val a = Math.abs(n)
+    if (l != "pl") return "$n ${if (a == 1) en[0] else en[1]}"
+    val few = a % 10 in 2..4 && (a % 100 < 12 || a % 100 > 14)
+    return "$n ${if (a == 1) pl[0] else if (few) pl[1] else pl[2]}"
+}
 
 private fun dot(x: Double, digits: Int): String {
     val s = String.format(Locale.ROOT, "%.${digits}f", x)
@@ -620,11 +639,6 @@ private val REASONS = mapOf(
     "strongBypass" to Txt("Ostatnie parzenie było zbyt mocne.", "Your last brew tasted too strong."),
     "weakIce" to Txt("Ostatnie parzenie było zbyt słabe.", "Your last brew tasted too weak."),
     "strongIce" to Txt("Ostatnie parzenie było zbyt mocne.", "Your last brew tasted too strong."),
-    // 1.12.2 reasons are no longer produced (R6); their copy stays so a stored suggestion still reads.
-    "sourSlow" to Txt("Ostatnie parzenie trwało długo i było kwaśne.", "Your last brew ran long and tasted sour."),
-    "sourSlowHot" to Txt("Ostatnie parzenie trwało długo i było kwaśne.", "Your last brew ran long and tasted sour."),
-    "bitterFast" to Txt("Ostatnie parzenie skończyło się wcześnie i było gorzkie.", "Your last brew finished early and tasted bitter."),
-    "bitterFastCool" to Txt("Ostatnie parzenie skończyło się wcześnie i było gorzkie.", "Your last brew finished early and tasted bitter."),
 )
 
 private val ASKS = mapOf(
@@ -639,28 +653,35 @@ private fun JsonElement?.num() = (this as? JsonPrimitive)?.takeIf { !it.isString
 private fun JsonElement?.grindStepOf() = ((this as? JsonObject)?.get("step") as? JsonPrimitive)?.intOrNull
 private fun JsonElement?.grindTextOf() = ((this as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull
 
-fun recommendationText(r: Recommendation, l: String, units: Units = Units.METRIC, grinders: List<Grinder> = emptyList()): RecText {
+fun recommendationText(r: Recommendation, l: String, units: Units = Units.METRIC, grinders: List<Grinder> = emptyList(), rules: Map<String, Txt> = emptyMap()): RecText {
     val pl = l == "pl"
     fun t(p: String, e: String) = if (pl) p else e
     fun temp(c: Double) = if (units == Units.METRIC) "${dot(c, 0)} °C" else "${dot(c * 9 / 5 + 32, 0)} °F"
     fun mass(g: Double) = if (units == Units.METRIC) "${dot(g, if (g < 100) 1 else 0)} g" else "${dot(g / 28.3495, 2)} oz"
     fun ratio(x: Double) = "1:${dot(x, 1)}"
     val grinder = grinders.firstOrNull { it.id == r.equipment.grinderId }
-    fun grindSetting(step: Int) = grinder?.let { "${grindLabel(step, it)} ${it.unit.l(l)}" } ?: step.toString()
-    fun seconds(s: Double) = if (Math.abs(s) >= 3600) "${dot(Math.abs(s) / 3600, 1)} h" else "${dot(Math.abs(s), 0)} s"
+    // A recognised step on a known grinder shows its label and unit, else the saved text in quotes (web grindText).
+    fun grindValue(v: JsonElement?): String? {
+        val step = v.grindStepOf()
+        if (step != null && grinder != null) return "${grindLabel(step, grinder)} ${grinder.unit.l(l)}"
+        return (v.grindTextOf() ?: step?.toString())?.let { t("„$it”", "“$it”") }
+    }
+    fun seconds(s: Double) = "${dot(Math.abs(s), 0)} s"
     val prev = r.previous.num()
     val next = r.proposed.num()
     val title = when (r.kind) {
-        "grind" -> r.proposed.grindStepOf()?.let { t("Spróbuj ${grindSetting(it)}", "Try ${grindSetting(it)}") } ?: run {
+        "grind" -> grindValue(r.proposed)?.let { t("Spróbuj $it", "Try $it") } ?: run {
             val click = grinder?.unit?.en == "clicks"
-            val n = Math.abs(Math.round(r.delta)).toString()
-            if (pl) "Zmiel o $n ${if (click) "klik" else "krok"} ${if (r.delta < 0) "drobniej" else "grubiej"}"
-            else "Grind $n ${if (click) "click" else "step"} ${if (r.delta < 0) "finer" else "coarser"}"
+            val n = countN(l, Math.abs(Math.round(r.delta)).toInt(), if (click) listOf("klik", "kliki", "klików") else listOf("krok", "kroki", "kroków"),
+                if (click) listOf("click", "clicks") else listOf("step", "steps"))
+            if (pl) "Zmiel o $n ${if (r.delta < 0) "drobniej" else "grubiej"}"
+            else "Grind $n ${if (r.delta < 0) "finer" else "coarser"}"
         }
         "temp" -> t("Spróbuj ", "Try ") + temp(next ?: 0.0)
         "ratio" -> t("Spróbuj ", "Try ") + ratio(next ?: 0.0)
-        "steep" -> if (r.delta >= 0) t("Parz ${seconds(r.delta)} dłużej: ", "Steep ${seconds(r.delta)} longer: ") + clock((next ?: 0.0).toInt())
-            else t("Parz ${seconds(r.delta)} krócej: ", "Steep ${seconds(r.delta)} shorter: ") + clock((next ?: 0.0).toInt())
+        "steep" -> steepSpan(Math.abs(r.delta).toInt()).let { span ->
+            if (r.delta > 0) t("Parz $span dłużej: ", "Steep $span longer: ") else t("Parz $span krócej: ", "Steep $span shorter: ")
+        } + clock((next ?: 0.0).toInt())
         "bypass" -> t("Spróbuj ${mass(next ?: 0.0)} wody do rozcieńczenia", "Try ${mass(next ?: 0.0)} of bypass water")
         "ice" -> t("Spróbuj ${mass(next ?: 0.0)} lodu", "Try ${mass(next ?: 0.0)} of ice")
         "keep" -> t("Powtórz bez zmian", "Repeat unchanged")
@@ -669,7 +690,7 @@ fun recommendationText(r: Recommendation, l: String, units: Units = Units.METRIC
     }
     val was = t("Wcześniej ", "Previously ")
     val previous = when (r.kind) {
-        "grind" -> r.previous.grindStepOf()?.let { was + grindSetting(it) } ?: r.previous.grindTextOf()?.let { was + t("„$it”", "“$it”") }
+        "grind" -> grindValue(r.previous)?.let { was + it }
         "temp" -> prev?.let { was + temp(it) }
         "ratio" -> prev?.let { was + ratio(it) }
         "steep" -> prev?.let { was + clock(it.toInt()) }
@@ -677,18 +698,20 @@ fun recommendationText(r: Recommendation, l: String, units: Units = Units.METRIC
         else -> null
     }
     val model = tasteModel(r.inputs.taste, r.inputs.tasteDetail)
-    val positives = model.positives.takeIf { r.kind in LEVER_KINDS && it.isNotEmpty() && model.defects.isNotEmpty() }
+    // A lever change or a revert keeps the positives that came with the defect (spec ENGINE-007).
+    val positives = model.positives.takeIf { (r.kind in LEVER_KINDS || r.kind == "revert") && it.isNotEmpty() }
         ?.joinToString(", ") { KEEP_POSITIVES.getValue(it).l(l) }?.let { t("Zachowaj: ", "Keep: ") + it }
     fun days(n: Int) = if (pl) "$n ${if (n == 1) "dzień" else "dni"}" else "$n ${if (n == 1) "day" else "days"}"
     val lines = r.observations.mapNotNull { o ->
         val v = o.value
         when (o.kind) {
             "taste" -> REC_TASTE[o.code]?.let { t("Smak: ", "Taste: ") + it.l(l) }
-            "time" -> when (o.code) {
-                "onTarget" -> t("Czas: zgodnie z planem", "Time: as planned")
-                "fast" -> t("Czas: ${seconds(v ?: 0.0)} krócej niż plan", "Time: ${seconds(v ?: 0.0)} shorter than planned")
-                "slow" -> t("Czas: ${seconds(v ?: 0.0)} dłużej niż plan", "Time: ${seconds(v ?: 0.0)} longer than planned")
-                else -> t("Czas: nie zmierzono", "Time: not measured")
+            // onTarget still says the difference when it is not 0 (within the threshold).
+            "time" -> when {
+                o.code == "unknown" -> t("Czas: nie zmierzono", "Time: not measured")
+                o.code == "onTarget" && (v ?: 0.0) == 0.0 -> t("Czas: zgodnie z planem", "Time: as planned")
+                (v ?: 0.0) < 0 -> t("Czas: ${seconds(v ?: 0.0)} krócej niż plan", "Time: ${seconds(v ?: 0.0)} shorter than planned")
+                else -> t("Czas: ${seconds(v ?: 0.0)} dłużej niż plan", "Time: ${seconds(v ?: 0.0)} longer than planned")
             }
             "rating" -> t("Ocena: ", "Rating: ") + "${dot(v ?: 0.0, 0)}/5"
             "water" -> t("Woda: KH ${dot(v ?: 0.0, 1)} ppm (wysoka zasadowość)", "Water: KH ${dot(v ?: 0.0, 1)} ppm (high alkalinity)")
@@ -696,13 +719,13 @@ fun recommendationText(r: Recommendation, l: String, units: Units = Units.METRIC
                 else t("Ciemne palenie: goryczka bywa cechą kawy", "Dark roast: bitterness can be the coffee itself")
             "age" -> (v ?: 0.0).toInt().let { n ->
                 if (o.code == "fresh") t("Świeża kawa (${days(n)} od palenia): wynik bywa niestabilny", "Fresh coffee (${days(n)} since roast): results can vary")
-                else t("Starsza kawa (${days(n)} od palenia): aromat słabnie", "Older coffee (${days(n)} since roast): the aroma fades")
+                else t("Kawa ${days(n)} od palenia: smak mógł się spłaszczyć", "Coffee ${days(n)} since roast: the flavour may have faded")
             }
             "history" -> when (o.code) {
                 "best", "revert" -> t("Najlepsze parzenie tej kawy: ", "Best brew of this coffee: ") + "${dot(v ?: 0.0, 0)}/5"
                 "tried" -> t("Ta zmiana była już próbowana: ", "This change was tried before: ") + "${dot(v ?: 0.0, 0)}/5"
                 "oscillation" -> t("To ustawienie dało odwrotny problem: ", "That setting gave the opposite problem: ") + "${dot(v ?: 0.0, 0)}/5"
-                "switchLever" -> t("Poprzednia zmiana nie podniosła oceny", "The previous change did not raise the rating")
+                "switchLever" -> t("Ta sama zmiana nie poprawiła oceny", "The same change did not raise the rating")
                 else -> null
             }
             "equipment" -> if (o.code == "noGrind") t("Brak zapisanego mielenia", "No grind recorded")
@@ -728,6 +751,7 @@ fun recommendationText(r: Recommendation, l: String, units: Units = Units.METRIC
             else -> null
         },
         observations = lines,
+        rationale = rules[r.rule]?.l(l),
     )
 }
 

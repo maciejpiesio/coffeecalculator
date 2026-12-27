@@ -9,7 +9,7 @@ import { settings } from './settings.svelte';
 import { journal, swiss } from './swiss.svelte';
 import { grinders, recipes, waterRecipes } from './data';
 import { waterSnapshot } from './waterProfiles';
-import { journalRestore, journalSnapshot, validEntry } from './journal';
+import { journalRestore, journalSnapshot, validEntry, type JournalEntry } from './journal';
 import { begin, finish, next, pause, resume, tick } from './session';
 import { planBrew } from './recipes';
 import { tr } from './i18n';
@@ -269,4 +269,19 @@ for (const [name, shown] of [['hybrid', true], ['roundedWater', false]] as const
     expect(body.includes('grinder-picker')).toBe(shown);
     if (shown) expect(body).toMatch(/<option value="c40"[^>]*>Comandante C40<\/option>/);
   } finally { vi.unstubAllGlobals(); }
+});
+
+// 1.17.0: one Repeat. The plain Repeat button (here a legacy entry: Rebuild) shows only while the card does not offer "Repeat unchanged".
+it('shows one repeat action: the card when it offers one, else the plain button', () => {
+  settings.lang = 'en';
+  const tasted = { ...filterEntry, taste: ['sour'] as JournalEntry['taste'] };
+  journal.list = [tasted];
+  const withCard = render(JournalDetails, { props: { entry: tasted, available: true } }).body;
+  expect(withCard).toContain('Repeat unchanged');
+  expect(withCard).not.toContain('Rebuild from current recipe');
+  journal.list = [filterEntry];
+  const noTaste = render(JournalDetails, { props: { entry: filterEntry, available: true } }).body;
+  expect(noTaste).toContain('Add taste');
+  expect(noTaste).not.toContain('Repeat unchanged');
+  expect(noTaste).toMatch(/<button[^>]*>Rebuild from current recipe<\/button>/);
 });

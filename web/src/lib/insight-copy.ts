@@ -6,6 +6,7 @@ import { countN, tr } from './i18n';
 import { showName } from './grinder-copy';
 import { fmt, fmtClock, fmtMass, fmtTemp, fmtTime, type Units } from './units';
 import { label } from './grinder';
+import rulesJson from '../../../shared/data/dial-in-rules.json';
 
 export function suggestionText(entry: JournalEntry, change: Change, lang: Lang, units: Units): string {
   const pl = lang === 'pl';
@@ -134,6 +135,8 @@ export const KEEP_COPY: Copy = {
 const CONF = { high: ['wysoka', 'high'], medium: ['średnia', 'medium'], low: ['niska', 'low'] } as const;
 const BASIS = { evidence: ['Oparte na badaniach', 'Backed by research'], heuristic: ['Reguła heurystyczna', 'Heuristic rule'], personal: ['Z Twoich parzeń', 'From your brews'] } as const;
 const LEVER_KINDS = ['grind', 'temp', 'ratio', 'steep', 'bypass', 'ice'];
+/** ENGINE-008: the knowledge base's rationale per rule id (shared/data/dial-in-rules.json), shown in Explain. */
+export const RULE_RATIONALE: Copy = Object.fromEntries(rulesJson.rules.map(r => [r.id, r.rationale]));
 const steepSpan = (s: number) => (s >= 3600 && s % 3600 === 0 ? `${s / 3600} h` : s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`);
 const clock = (s: number) => fmtClock(s * 1000);
 
@@ -170,8 +173,8 @@ function observationText(o: Observation, lang: Lang): string {
 }
 
 export type RecommendationText = { title: string; previous: string | null; reason: string | null; keep: string | null; positives: string | null;
-  ask: string | null; confidence: string | null; basis: string | null; observations: string[] };
-/** ENGINE-007: the card (title, previous, reason, keep the rest, positives, ask) and Explain (confidence, basis, observations). */
+  ask: string | null; confidence: string | null; basis: string | null; observations: string[]; rationale: string | null };
+/** ENGINE-007: the card (title, previous, reason, keep the rest, positives, ask) and Explain (confidence, basis, observations, rationale). */
 export function recommendationText(r: Recommendation, lang: Lang, units: Units): RecommendationText {
   const pl = lang === 'pl';
   const g = grinders.find(x => x.id === r.equipment.grinderId);
@@ -203,7 +206,7 @@ export function recommendationText(r: Recommendation, lang: Lang, units: Units):
     title = pl ? `Parz ${span} ${r.delta > 0 ? 'dłużej' : 'krócej'}: ${p}` : `Steep ${span} ${r.delta > 0 ? 'longer' : 'shorter'}: ${p}`;
   } else if (r.kind === 'bypass') title = pl ? `Spróbuj ${p} wody do rozcieńczenia` : `Try ${p} of bypass water`;
   else if (r.kind === 'ice') title = pl ? `Spróbuj ${p} lodu` : `Try ${p} of ice`;
-  else title = tryIt(r.kind === 'grind' ? `${(r.proposed as GrindValue).text} ${unit}` : p!);
+  else title = tryIt(p!);
   const prev = r.kind === 'revert' ? null : value(r.previous);
   const change = LEVER_KINDS.includes(r.kind);
   const positives = change || r.kind === 'revert' ? tasteModel(r.inputs.taste, r.inputs.tasteDetail).positives.map(t => KEEP_COPY[t][lang]) : [];
@@ -217,7 +220,8 @@ export function recommendationText(r: Recommendation, lang: Lang, units: Units):
     ask: r.ask ? ASK_COPY[r.ask][lang] : null,
     confidence: r.confidence ? `${pl ? 'Pewność' : 'Confidence'}: ${CONF[r.confidence][pl ? 0 : 1]}` : null,
     basis: r.basis ? BASIS[r.basis][pl ? 0 : 1] : null,
-    observations: r.observations.map(o => observationText(o, lang))
+    observations: r.observations.map(o => observationText(o, lang)),
+    rationale: RULE_RATIONALE[r.rule]?.[lang] ?? null
   };
 }
 export type RecommendationAction = 'brewWith' | 'repeat' | 'edit' | 'explain' | 'dismiss';
