@@ -1,0 +1,151 @@
+{
+ "$comment": "STATS-006 yearSummary(fixture, year, tz, now) (docs/superpowers/specs/2026-12-30-insights.md). Offered for a past year, or for the current year from Dec 1 (local); else reason early. Needs >= 30 brews in >= 3 months of that year (local dates), else reason few with the counts. Content: brews, days (distinct local dates), coffeeGrams, beans (distinct beanId), recipes (distinct recipeId), methods (overview rule), topRecipe (most brews, ties to the newest, then id), bestBean (overview rule, null below 3 rated), rated, avgRating, spend and unpriced (overview rule, an ESTIMATE), months (all 12 with their brew count), first (local date of the first brew). No streaks, no goals, no comparison with other people.",
+ "fixture": "stats-fixture.json",
+ "cases": [
+  {
+   "name": "2026 on Dec 27: available",
+   "year": 2026,
+   "now": 1798362000000,
+   "expected": {
+    "available": true,
+    "year": 2026,
+    "brews": 32,
+    "days": 32,
+    "coffeeGrams": 635.0,
+    "beans": 3,
+    "recipes": 5,
+    "methods": [
+     {
+      "method": "v60",
+      "brews": 11,
+      "share": 0.34375
+     },
+     {
+      "method": "chemex",
+      "brews": 9,
+      "share": 0.28125
+     },
+     {
+      "method": "oxo",
+      "brews": 7,
+      "share": 0.21875
+     }
+    ],
+    "topRecipe": {
+     "recipeId": "v60-hoffmann-1cup",
+     "name": {
+      "pl": "V60 · Hoffmann, jedna filiżanka",
+      "en": "V60 · Hoffmann one cup"
+     },
+     "brews": 10
+    },
+    "bestBean": {
+     "beanId": "bean-eth",
+     "name": "Etiopia Guji, naturalna",
+     "avgRating": 4.142857142857143,
+     "rated": 7,
+     "brews": 7
+    },
+    "rated": 30,
+    "avgRating": 3.8666666666666667,
+    "spend": [
+     {
+      "currency": "EUR",
+      "amount": 10.5,
+      "brews": 7,
+      "perBrew": 1.5
+     },
+     {
+      "currency": "PLN",
+      "amount": 53.82000000000001,
+      "brews": 12,
+      "perBrew": 4.485
+     }
+    ],
+    "unpriced": 13,
+    "months": [
+     {
+      "month": "2026-01",
+      "brews": 0
+     },
+     {
+      "month": "2026-02",
+      "brews": 0
+     },
+     {
+      "month": "2026-03",
+      "brews": 2
+     },
+     {
+      "month": "2026-04",
+      "brews": 1
+     },
+     {
+      "month": "2026-05",
+      "brews": 2
+     },
+     {
+      "month": "2026-06",
+      "brews": 2
+     },
+     {
+      "month": "2026-07",
+      "brews": 1
+     },
+     {
+      "month": "2026-08",
+      "brews": 2
+     },
+     {
+      "month": "2026-09",
+      "brews": 6
+     },
+     {
+      "month": "2026-10",
+      "brews": 4
+     },
+     {
+      "month": "2026-11",
+      "brews": 3
+     },
+     {
+      "month": "2026-12",
+      "brews": 9
+     }
+    ],
+    "first": "2026-03-15"
+   }
+  },
+  {
+   "name": "2026 on Nov 20: too early",
+   "year": 2026,
+   "now": 1795172400000,
+   "expected": {
+    "available": false,
+    "reason": "early"
+   }
+  },
+  {
+   "name": "2025: one brew, not enough",
+   "year": 2025,
+   "now": 1798362000000,
+   "expected": {
+    "available": false,
+    "reason": "few",
+    "brews": 1,
+    "needed": 30,
+    "months": 1,
+    "monthsNeeded": 3
+   }
+  },
+  {
+   "name": "2027 is in the future",
+   "year": 2027,
+   "now": 1798362000000,
+   "expected": {
+    "available": false,
+    "reason": "early"
+   }
+  }
+ ]
+}

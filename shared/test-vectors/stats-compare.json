@@ -1,0 +1,427 @@
+{
+ "$comment": "STATS-004 comparisons over the fixture (docs/superpowers/specs/2026-12-30-insights.md). comparePair(a, b): older/newer by (brewedAt, id); changed = differences(older, newer): dial-in comparable() except that water is compared by chemistry, in the order recipe, bean, grinder, grind, tempC, ratio (0.1), dose (0.1), water (rounded result GH/KH); confounded = 2 or more changed; outcomes: actualSec, rating, taste (taste + tasteDetail as a sorted set) when they differ. diffEntries and its journal-compare.json rows stay the field-by-field table. lastVsBest(entries, entryId = newest): best = bestFor(entries, recipeId, beanId); reason noBean (entry without beanId), noRated, same (the entry is its own best), else null with changed, confounded, outcomes. groupCompare(entries, mode, arg) over all entries: beanAcrossRecipes(beanId) groups by recipeId (sorted by mean rating desc, unrated last, then n desc, then key), recipeAcrossWater(recipeId) groups by rounded GH/KH of entries with a water snapshot (sorted by gh, kh), methodAcrossGrind([method, grinderKey]) groups by parsed step (ascending; text that does not parse is left out). Group: key, n, rated, avgRating, enough (rated >= 3), newest, name where it has one. shown with >= 2 groups. confounders: parameters other than the grouping and fixed ones (and those a recipe implies: tempC, ratio, dose, when the recipe is fixed or the grouping) that take more than one value among the compared entries.",
+ "fixture": "stats-fixture.json",
+ "pairs": [
+  {
+   "name": "one change: grind only",
+   "a": "journal-k07",
+   "b": "journal-k08",
+   "expected": {
+    "older": "journal-k07",
+    "newer": "journal-k08",
+    "changed": [
+     "grind"
+    ],
+    "confounded": false,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 192,
+      "b": 186
+     },
+     {
+      "field": "rating",
+      "a": 3,
+      "b": 4
+     },
+     {
+      "field": "taste",
+      "a": [
+       "astringent",
+       "bitter"
+      ],
+      "b": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "water and temperature: confounded",
+   "a": "journal-k05",
+   "b": "journal-k06",
+   "expected": {
+    "older": "journal-k05",
+    "newer": "journal-k06",
+    "changed": [
+     "tempC",
+     "water"
+    ],
+    "confounded": true,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 178,
+      "b": 190
+     },
+     {
+      "field": "rating",
+      "a": 4,
+      "b": 3
+     },
+     {
+      "field": "taste",
+      "a": [],
+      "b": [
+       "bitter"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "different recipe, bean, grinder and more",
+   "a": "journal-e01",
+   "b": "journal-c01",
+   "expected": {
+    "older": "journal-c01",
+    "newer": "journal-e01",
+    "changed": [
+     "recipe",
+     "bean",
+     "grinder",
+     "grind",
+     "tempC",
+     "ratio",
+     "dose"
+    ],
+    "confounded": true,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 290,
+      "b": 92
+     },
+     {
+      "field": "rating",
+      "a": 3,
+      "b": 4
+     }
+    ]
+   }
+  },
+  {
+   "name": "order of the arguments does not matter",
+   "a": "journal-k08",
+   "b": "journal-k07",
+   "expected": {
+    "older": "journal-k07",
+    "newer": "journal-k08",
+    "changed": [
+     "grind"
+    ],
+    "confounded": false,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 192,
+      "b": 186
+     },
+     {
+      "field": "rating",
+      "a": 3,
+      "b": 4
+     },
+     {
+      "field": "taste",
+      "a": [
+       "astringent",
+       "bitter"
+      ],
+      "b": []
+     }
+    ]
+   }
+  }
+ ],
+ "lastVsBest": [
+  {
+   "name": "newest entry has no bean",
+   "entryId": null,
+   "expected": {
+    "last": "journal-a03",
+    "best": null,
+    "reason": "noBean"
+   }
+  },
+  {
+   "name": "Kenya V60: best is k03, grind and water differ",
+   "entryId": "journal-k10",
+   "expected": {
+    "last": "journal-k10",
+    "best": "journal-k03",
+    "reason": null,
+    "changed": [
+     "grind",
+     "water"
+    ],
+    "confounded": true,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 185,
+      "b": 183
+     },
+     {
+      "field": "rating",
+      "a": 5,
+      "b": 4
+     },
+     {
+      "field": "taste",
+      "a": [
+       "balanced",
+       "clean",
+       "sweet"
+      ],
+      "b": [
+       "balanced",
+       "sweet"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "Ethiopia OXO: the last brew is the best (tie to the newest)",
+   "entryId": "journal-e07",
+   "expected": {
+    "last": "journal-e07",
+    "best": "journal-e07",
+    "reason": "same"
+   }
+  },
+  {
+   "name": "Colombia Chemex: best is c07, grind differs",
+   "entryId": "journal-c05",
+   "expected": {
+    "last": "journal-c05",
+    "best": "journal-c07",
+    "reason": null,
+    "changed": [
+     "grind"
+    ],
+    "confounded": false,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 272,
+      "b": 266
+     },
+     {
+      "field": "rating",
+      "a": 5,
+      "b": 4
+     }
+    ]
+   }
+  }
+ ],
+ "groups": [
+  {
+   "name": "Kenya across recipes",
+   "mode": "beanAcrossRecipes",
+   "arg": "bean-kenya",
+   "expected": {
+    "shown": true,
+    "groups": [
+     {
+      "key": "v60-hoffmann-1cup",
+      "n": 10,
+      "rated": 10,
+      "avgRating": 3.9,
+      "enough": true,
+      "newest": "journal-k10",
+      "name": {
+       "pl": "V60 · Hoffmann, jedna filiżanka",
+       "en": "V60 · Hoffmann one cup"
+      }
+     },
+     {
+      "key": "chemex-hoffmann",
+      "n": 1,
+      "rated": 1,
+      "avgRating": 3.0,
+      "enough": false,
+      "newest": "journal-k12",
+      "name": {
+       "pl": "Chemex · Hoffmann",
+       "en": "Chemex · Hoffmann"
+      }
+     },
+     {
+      "key": "v60-kasuya-46",
+      "n": 1,
+      "rated": 1,
+      "avgRating": 4.0,
+      "enough": false,
+      "newest": "journal-k11",
+      "name": {
+       "pl": "V60 · Kasuya 4:6",
+       "en": "V60 · Kasuya 4:6"
+      }
+     }
+    ],
+    "confounders": [
+     "grind",
+     "water"
+    ]
+   }
+  },
+  {
+   "name": "one recipe only: not shown",
+   "mode": "beanAcrossRecipes",
+   "arg": "bean-col",
+   "expected": {
+    "shown": false,
+    "groups": [
+     {
+      "key": "chemex-hoffmann",
+      "n": 8,
+      "rated": 8,
+      "avgRating": 3.875,
+      "enough": true,
+      "newest": "journal-c05",
+      "name": {
+       "pl": "Chemex · Hoffmann",
+       "en": "Chemex · Hoffmann"
+      }
+     }
+    ],
+    "confounders": []
+   }
+  },
+  {
+   "name": "V60 one cup across waters",
+   "mode": "recipeAcrossWater",
+   "arg": "v60-hoffmann-1cup",
+   "expected": {
+    "shown": true,
+    "groups": [
+     {
+      "key": "40/20",
+      "n": 5,
+      "rated": 5,
+      "avgRating": 4.2,
+      "enough": true,
+      "newest": "journal-k05",
+      "name": "Miękka"
+     },
+     {
+      "key": "62/23",
+      "n": 5,
+      "rated": 5,
+      "avgRating": 3.6,
+      "enough": true,
+      "newest": "journal-k10",
+      "name": "Holy Water"
+     }
+    ],
+    "confounders": [
+     "grind",
+     "tempC"
+    ]
+   }
+  },
+  {
+   "name": "no water picked: nothing",
+   "mode": "recipeAcrossWater",
+   "arg": "oxo-soup-hoffmann",
+   "expected": {
+    "shown": false,
+    "groups": [],
+    "confounders": []
+   }
+  },
+  {
+   "name": "V60 on the C40 across settings",
+   "mode": "methodAcrossGrind",
+   "arg": [
+    "v60",
+    "c40"
+   ],
+   "expected": {
+    "shown": true,
+    "groups": [
+     {
+      "key": "22",
+      "n": 3,
+      "rated": 3,
+      "avgRating": 4.0,
+      "enough": true,
+      "newest": "journal-k10"
+     },
+     {
+      "key": "23",
+      "n": 7,
+      "rated": 7,
+      "avgRating": 3.857142857142857,
+      "enough": true,
+      "newest": "journal-k07"
+     },
+     {
+      "key": "24",
+      "n": 2,
+      "rated": 2,
+      "avgRating": 4.0,
+      "enough": false,
+      "newest": "journal-k11"
+     }
+    ],
+    "confounders": [
+     "recipe",
+     "bean",
+     "tempC",
+     "ratio",
+     "dose",
+     "water"
+    ]
+   }
+  },
+  {
+   "name": "Chemex on the K6: free text left out",
+   "mode": "methodAcrossGrind",
+   "arg": [
+    "chemex",
+    "t-k6"
+   ],
+   "expected": {
+    "shown": true,
+    "groups": [
+     {
+      "key": "58",
+      "n": 2,
+      "rated": 2,
+      "avgRating": 4.0,
+      "enough": false,
+      "newest": "journal-c02"
+     },
+     {
+      "key": "60",
+      "n": 3,
+      "rated": 3,
+      "avgRating": 3.6666666666666665,
+      "enough": true,
+      "newest": "journal-c08"
+     },
+     {
+      "key": "62",
+      "n": 1,
+      "rated": 1,
+      "avgRating": 5.0,
+      "enough": false,
+      "newest": "journal-c07"
+     },
+     {
+      "key": "64",
+      "n": 1,
+      "rated": 1,
+      "avgRating": 3.0,
+      "enough": false,
+      "newest": "journal-c04"
+     }
+    ],
+    "confounders": []
+   }
+  }
+ ]
+}
