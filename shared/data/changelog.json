@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.19.1",
+    "date": "2026-12-27",
+    "items": [
+      { "en": "Statistics open much faster with a long journal.", "pl": "Statystyki otwierają się znacznie szybciej przy długim dzienniku." },
+      { "en": "Android: the spending and methods rows in Statistics show their names again.", "pl": "Android: wiersze wydatków i metod w Statystykach znów mają nazwy." },
+      { "en": "Updated privacy policy (bean photos, share links, brew cards, CSV exports) and documentation.", "pl": "Zaktualizowana polityka prywatności (zdjęcia kaw, linki, karty parzenia, eksport CSV) i dokumentacja." }
+    ]
+  },
+  {
     "version": "1.19.0",
     "date": "2026-12-27",
     "items": [
