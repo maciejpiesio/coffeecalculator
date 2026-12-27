@@ -2,6 +2,7 @@ import { grinders, type Grinder, type Recipe, type Text } from './data';
 import { grindSetting, grindLabel } from './brew';
 import schema from '../../../shared/schema/journal.schema.json';
 import { normalizeSnapshot, summaryMatches, validSnapshot, type BrewSnapshot } from './snapshot';
+import { validWaterSnapshot, type WaterSnapshot } from './waterProfiles';
 
 export type JournalEntry = {
   id: string; brewedAt: number; origin: 'session' | 'manual'; recipeId: string; recipeName: Text;
@@ -14,6 +15,8 @@ export type JournalEntry = {
   suggestion?: { kind: 'grind' | 'temp' | 'ratio'; delta: number; reason: string; from: string } | null;
   /** Revision 6: the immutable start configuration (snapshot.ts). null or absent: a legacy entry. */
   brewSnapshot?: BrewSnapshot | null;
+  /** Revision 7: the water the brew was planned with (waterProfiles.ts). null or absent: no water picked. Not `water` (grams). */
+  waterSnapshot?: WaterSnapshot | null;
 };
 export const TASTES = ['sour', 'bitter', 'weak', 'strong', 'astringent', 'flat', 'balanced'] as const;
 export type Taste = typeof TASTES[number];
@@ -42,7 +45,8 @@ export function validEntry(e: any): e is JournalEntry {
       finite(e.suggestion.delta) && id(e.suggestion.reason) && id(e.suggestion.from)) &&
     [e.bean, e.grind, e.note].every(v => v == null || typeof v === 'string') &&
     // A supplied snapshot is valid as a unit and agrees with the summary; a bad one rejects the entry, never makes it legacy.
-    (e.brewSnapshot == null || validSnapshot(e.brewSnapshot) && summaryMatches(e, e.brewSnapshot));
+    (e.brewSnapshot == null || validSnapshot(e.brewSnapshot) && summaryMatches(e, e.brewSnapshot)) &&
+    (e.waterSnapshot == null || validWaterSnapshot(e.waterSnapshot));
 }
 /** Readers drop unknown fields, like recipe imports; writers keep the contract's shape. */
 export function normalizeEntry(value: unknown): unknown {

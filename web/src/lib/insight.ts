@@ -1,6 +1,7 @@
 import { grinders, type Recipe } from './data';
 import { grindStep, sortJournal, type JournalEntry } from './journal';
 import { replanSnapshot } from './snapshot';
+import { waterDiff, WATER_FIELDS, type WaterField } from './waterProfiles';
 // Moved to snapshot.ts so snapshot.ts never imports insight.ts (no cycle); re-exported for callers.
 export { repeatTemps } from './snapshot';
 
@@ -160,8 +161,11 @@ export function diffEntries(a: JournalEntry, b: JournalEntry) {
     if (field === 'water') return Math.round(v as number);
     return v;
   };
-  return DIFF_FIELDS.flatMap(field => {
+  const rows: { field: DiffField | WaterField; a: unknown; b: unknown }[] = DIFF_FIELDS.flatMap(field => {
     const av = value(a, field), bv = value(b, field);
     return JSON.stringify(av) === JSON.stringify(bv) ? [] : [{ field, a: av, b: bv }];
   });
+  return [...rows, ...waterDiff(a.waterSnapshot, b.waterSnapshot)];
 }
+/** The fields a comparison looks at: the water rows only when either entry recorded a water. */
+export const comparedFields = (a: JournalEntry, b: JournalEntry) => (a.waterSnapshot || b.waterSnapshot ? DIFF_FIELDS.length + WATER_FIELDS.length : DIFF_FIELDS.length);

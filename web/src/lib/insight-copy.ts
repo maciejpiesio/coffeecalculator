@@ -1,6 +1,7 @@
 import { grinders, type Lang } from './data';
 import { repeatGrind, type JournalEntry, type Taste } from './journal';
 import type { Change, DiffField } from './insight';
+import type { WaterField } from './waterProfiles';
 import { tr } from './i18n';
 import { fmt, fmtMass, fmtTemp, fmtTime, type Units } from './units';
 
@@ -41,9 +42,12 @@ export function suggestionText(entry: JournalEntry, change: Change, lang: Lang, 
   const reason = reasons[change.reason];
   return reason ? `${reason[pl ? 0 : 1]}: ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
 }
-export const fieldLabel = (field: DiffField, lang: Lang) => tr(lang, ({ bean: 'coffee', grinder: 'grinder', grind: 'grind', dose: 'coffee', water: 'waterIn', ratio: 'ratio', tempC: 'temp', actualSec: 'time', rating: 'rating', taste: 'taste' } as const)[field]);
-export function diffValue(field: DiffField, value: string | number | string[] | null, entry: JournalEntry, lang: Lang, units: Units): string {
+export const fieldLabel = (field: DiffField | WaterField, lang: Lang) => tr(lang, ({ bean: 'coffee', grinder: 'grinder', grind: 'grind', dose: 'coffee', water: 'waterIn', ratio: 'ratio', tempC: 'temp', actualSec: 'time', rating: 'rating', taste: 'taste',
+  waterProfile: 'waterProfileField', waterGh: 'waterGhField', waterKh: 'waterKhField' } as const)[field]);
+export function diffValue(field: DiffField | WaterField, value: unknown, entry: JournalEntry, lang: Lang, units: Units): string {
   if (value == null) return '—';
+  if (field === 'waterProfile') { const v = value as { name: string; revision: number }; return v.revision ? `${v.name} · r${v.revision}` : v.name; }
+  if (field === 'waterGh' || field === 'waterKh') return `${fmt(value as number, 1)} ppm`;
   if (field === 'bean') return entry.bean || String(value);
   if (field === 'grinder') return entry.grinderName || grinders.find(g => g.id === value)?.name || String(value);
   if (field === 'taste') return (value as Taste[]).map(t => tr(lang, t)).join(', ');
