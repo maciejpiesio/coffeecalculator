@@ -1,52 +1,54 @@
 # Progress
 
-Updated: 2026-12-26 (Phase 0 discovery).
+Updated: 2026-12-27 (final pre-2.0 audit). The Phase 0 discovery state of 2026-12-26 is kept in git history and in [pre-2.0.md](pre-2.0.md).
 
 ## Current version
 
-- Released: **v1.12.1** (`android/gradle.properties`: `dialVersionCode=22`, `dialVersionName=1.12.1`; tag `v1.12.1` = `origin/main` = `343328b`, PR #29). Web deployed to coffee.piesio.cloud and dial.piesio.cloud.
-- Next: **1.12.2** (P0 correctness). Version not bumped; top `changelog.json` entry is still 1.12.1.
-- Local `main` is stale (`b6d8d17`, v1.11.0); use `origin/main`.
+- Released: **v1.19.0** (`android/gradle.properties`: `dialVersionCode=31`, `dialVersionName=1.19.0`; tag `v1.19.0` = `790dc8b`, PR #41, GitHub release 2026-12-27).
+- Every program release from 1.12.2 to 1.19.0 is merged and tagged (table below). There are no open PRs for the program.
+- Next: no 2.0 work has started (program §18: "Do not start version 2.0 automatically"). Proposed next step: 1.19.1 hardening, then a device pass ([2.0-recommendations.md](2.0-recommendations.md)).
 
-## Changes after v1.12.1 (on `feat/best-grind`, not merged, not pushed as a PR)
+## Releases in the program
 
-`git log --oneline v1.12.1..1c21a8c`:
-- `c8f1aba` spec: best-grind suggestion rule and vectors (1.12.2)
-- `10ad2e5` feat(web): best-grind suggestion (rule 9) and no ≈ beside the repeat grind
-- `1c21a8c` feat(android): best-grind suggestion (rule 9) and no ≈ on a repeat grind
+| Version | Date (GitHub release) | PR | Tag commit | versionCode | Tasks |
+|---|---|---|---|---|---|
+| 1.12.2 | 2026-12-26 | #30 | `2941039` | 23 | FIX-001..008, EXTRA-001 |
+| 1.12.3 | 2026-12-26 | #31 | `e9709ad` | 24 | FIX-001 follow-up, Android snapshot import |
+| 1.13.0 | 2026-12-26 | #32 (+ landing #33, #34) | `f5f2712` | 25 | DIST-001..003, UX-001..004 |
+| 1.14.0 | 2026-12-27 | #35 | `8f98b28` | 26 | BEAN-001..005 |
+| 1.15.0 | 2026-12-27 | #36 (+ landing #37) | `fb98107` | 27 | WATER-001..007 |
+| 1.16.0 | 2026-12-27 | #38 | `b4e8358` | 28 | GRIND-001..006 |
+| 1.17.0 | 2026-12-27 | #39 | `0b175d8` | 29 | ENGINE-001..008 |
+| 1.18.0 | 2026-12-27 | #40 | `c46c46e` | 30 | SHARE-001..005 |
+| 1.19.0 | 2026-12-27 | #41 | `790dc8b` | 31 | STATS-001..006 |
 
-## Branches
+The versionCodes come from `android/gradle.properties` at each tag. 148 commits from `v1.12.1` to `v1.19.0`. `changelog.json` dates 1.15.0–1.19.0 later than these release dates (RI-05).
 
-| Branch | State |
+## Verification state (final audit, 2026-12-27, at `790dc8b`)
+
+- Web: `npm test` 37 files, 3372 passed; `npm run check` 0 errors; `npm run build` OK (duplicate precache warning, RI-11).
+- Android: `testDebugUnitTest` 237 × 2 flavors passed; `:wear` 8 × 2 passed (run separately); `assembleGithubDebug assembleGithubRelease bundlePlayRelease` OK (unsigned in the worktree).
+- `node scripts/landing-check.mjs` OK.
+- Devices: none in the program. Every PR from #30 to #41 lists device checks as not done. The list: UV-01..12 in [remaining-issues.md](remaining-issues.md).
+
+## Open workstreams
+
+| Track | State |
 |---|---|
-| `feat/best-grind` | 1c21a8c, base of the director worktrees; holds EXTRA-001 |
-| `director/discovery` | this phase (docs/roadmap only) |
-| `director/engine-spec` | FIX-001..004, at base, no commits yet |
-| `director/oxo-audit` | FIX-005, at base, no commits yet |
-| `director/repeat-audit` | FIX-006, at base, no commits yet |
-| `director/best-web` | ancestor of base, nothing unique (superseded) |
-| `director/best-android` | one commit `5b20b1a`, same subject as `1c21a8c`; superseded by base, safe to drop after a check |
-| `feat/play-store` | `17dc2a0` (2026-12-23): Play/GitHub flavors, play bundle script, privacy page, listing and console answers. Unmerged, forked at PR #13 (~1.7.1), 79 commits behind base. Input for DIST-001/002 |
-| `origin/feat/fix-1.12.1` | merged in PR #29 (remote leftover) |
-| others on remote | `feat/next`, `feat/fellow`, `feat/journal-list`, `feat/journal` merged leftovers (memory note) |
+| Recipe quality (DATA-001..005) | not started; 5 / 57 recipes verified |
+| Design (DESIGN-001..004) | web a11y matrix only; tokens still duplicated |
+| Wear (WEAR-001) | blocked on a real watch |
+| Quality (QA-001..005) | unit and vector tests strong; no e2e, no instrumentation, no real legacy fixtures, no device baselines |
+| Google Play | `play` flavor builds; console answers and listing describe 1.12.3; no screenshots, FGS video or closed test |
+| Proposed 1.19.1 | HARD-001..005, DEVICE-001 in [backlog.md](backlog.md) |
 
-Open PRs: none (`gh pr list --state open` → `[]`).
+## Final audit outputs
 
-## In flight (wave 1 of 1.12.2)
-
-- engine-spec: FIX-001, FIX-002, FIX-003, FIX-004.
-- oxo-audit: FIX-005.
-- repeat-audit: FIX-006.
-- FIX-008 (`director/docs-fix`): README and landing describe 1.12.x (journal, beans, Fellow dial grinders, Wear OS); `scripts/catalog-counts.mjs --check` (run by `landing-check.mjs`) checks the catalogue numbers.
-- GRIND-001 (`director/grind-data`): `grinders.json` revision 3 fields on all entries; K6 verified (kingrinder.com); K4, 1Zpresso JE, JE-Plus and Wilfa Uniform (dial) added, 23 grinders.
-- Next waves: FIX-007 + FIX-008, then REL-1.12.2. See [backlog.md](backlog.md).
+- [pre-2.0-final-audit.md](pre-2.0-final-audit.md)
+- [remaining-issues.md](remaining-issues.md)
+- [2.0-recommendations.md](2.0-recommendations.md)
+- [compatibility-matrix.md](compatibility-matrix.md)
 
 ## Earlier roadmap
 
-`docs/Dial-Roadmap.md` + `docs/roadmap-progress.md`: PR 01–05 delivered (v1.6.0–1.7.x). PR 06–17 were paused by the owner; their topics are now covered by this program (PR 06 CI/e2e → QA-001, PR 07 Wear → WEAR-001, PR 08 recipes/grinders → DATA-*/GRIND-*, PR 09 backup → QA-004/BEAN-005, PR 14 share → SHARE-*, PR 15 Water Lab → WATER-*, PR 16 beans → BEAN-*). PR 17 Bluetooth scale is out of scope before 2.0.
-
-## Test baseline (counted, not run in this phase)
-
-- Android: 21 test classes in `android/app/src/test/java/app/coffeecalc/`, 141 `@Test` (`grep -rc '@Test' android/app/src/test android/wear/src/test`).
-- Web: 24 test files in `web/src/lib/`, ~188 `it(`/`test(` calls (grep count; parametrised cases add more).
-- CI (`.github/workflows/ci.yml`): web `npm test`, `npm run check`, `npm run build`; Android `testDebugUnitTest assembleDebug assembleRelease`; Pages deploy on main.
+`docs/Dial-Roadmap.md` + `docs/roadmap-progress.md`: PR 01–05 were delivered (v1.6.0–1.7.x). PR 06–17 were superseded by this program (D-24). PR 17 (Bluetooth scale) stays out of scope before 2.0.
