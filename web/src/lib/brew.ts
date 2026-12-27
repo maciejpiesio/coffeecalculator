@@ -1,4 +1,5 @@
 import type { Grinder, Recipe } from './data';
+import { label, stepFor } from './grinder';
 
 /**
  * Version of the brew math (calc, brewCup, scaleTo, planBrew). Bump it, here and in Brew.kt, when the same input gives another
@@ -52,15 +53,9 @@ export function scale(recipe: Recipe, dose: number): Recipe {
 
 export const ratioOf = (r: Recipe) => r.water / r.dose;
 
-export function grindSetting(um: number, grinder: Grinder) {
-  const step = Math.round((um - (grinder.firstUm ?? 0)) / grinder.umPerStep);
-  return grinder.firstUm == null ? step : Math.max(0, Math.min(step, (grinder.numbers! - 1) * grinder.subLabels!.length));
-}
-
-export function grindLabel(step: number, grinder: Grinder): string {
-  const labels = grinder.subLabels;
-  return grinder.firstUm == null ? String(step) : `${1 + Math.floor(step / labels!.length)}${labels![step % labels!.length]}`;
-}
+/** The grinder step for µm (grinder.ts stepFor); null on a notation-only model. */
+export const grindSetting = (um: number, grinder: Grinder): number | null => stepFor(grinder, um).step;
+export const grindLabel = (step: number, grinder: Grinder): string => label(grinder, step);
 
 /** OXO's ~160 ml chamber fill line is a nominal 160 g warning a recipe may lower but never raise; other methods use maxWater. Not a server capacity or a safety bound. */
 export const OXO_LIMIT = 160;

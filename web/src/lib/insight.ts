@@ -1,4 +1,5 @@
 import { grinders, type Recipe } from './data';
+import { maxStep } from './grinder';
 import { grindStep, sortJournal, type JournalEntry } from './journal';
 import { replanSnapshot } from './snapshot';
 import { waterDiff, WATER_FIELDS, type WaterField } from './waterProfiles';
@@ -38,7 +39,7 @@ function grindValid(entry: JournalEntry, delta: number): boolean {
   const step = grindStep(entry.grind, entry.grinderId);
   if (step == null) return true; // free text: a hint turned by hand
   const g = grinders.find(x => x.id === entry.grinderId)!;
-  return step + delta >= 0 && (g.firstUm == null || step + delta <= (g.numbers! - 1) * g.subLabels!.length);
+  return step + delta >= 0 && step + delta <= (maxStep(g) ?? Infinity);
 }
 const EPS = 1e-9; // float tolerance, same as Android (1.2 - 0.2 must reach 1)
 const outside = (r: number, p: RatioPolicy) => { const d = Math.max(p.min - r, 0, r - p.max); return d <= EPS ? 0 : d; };

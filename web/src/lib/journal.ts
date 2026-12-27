@@ -1,5 +1,6 @@
 import { grinders, type Grinder, type Recipe, type Text } from './data';
 import { grindSetting, grindLabel } from './brew';
+import { maxStep, parseSetting } from './grinder';
 import schema from '../../../shared/schema/journal.schema.json';
 import { normalizeSnapshot, summaryMatches, validSnapshot, type BrewSnapshot } from './snapshot';
 import { normalizeWaterSnapshot, validWaterSnapshot, type WaterSnapshot } from './waterProfiles';
@@ -78,6 +79,7 @@ export function journalSnapshot(recipe: Recipe, ratio: number, cup: number, orig
 
 export function grindSuggestions(grindUm: [number, number], grinder: Grinder): number[] {
   const lo = grindSetting(grindUm[0], grinder), hi = grindSetting(grindUm[1], grinder);
+  if (lo == null || hi == null) return []; // notation-only: the recipe's µm name no setting
   const count = Math.min(5, hi - lo + 1);
   return [...new Set(Array.from({ length: count }, (_, i) => lo + Math.round(i * (hi - lo) / Math.max(1, count - 1))))];
 }
@@ -97,11 +99,7 @@ export function bestFor(entries: JournalEntry[], recipeId: string, beanId: strin
 /** The grinder step a free-text grind names for that grinder ("20 klików" on a C40, "4.2" on an Ode), else null. */
 export function grindStep(grind: string | null | undefined, grinderId: string | null | undefined): number | null {
   const grinder = grinders.find(g => g.id === grinderId);
-  if (!grinder || !grind) return null;
-  const label = grind.trim().split(/\s+/)[0];
-  if (grinder.firstUm == null) return /^\d+$/.test(label) ? Number(label) : null;
-  const max = (grinder.numbers! - 1) * grinder.subLabels!.length;
-  return Array.from({ length: max + 1 }, (_, n) => n).find(n => grindLabel(n, grinder) === label) ?? null;
+  return grinder ? parseSetting(grinder, grind) : null;
 }
 
 /** Free-text settings are adjusted only when they identify a step of the recorded grinder. */
@@ -110,7 +108,7 @@ export function repeatGrind(entry: JournalEntry, delta = 0, lang: keyof Text = '
   const step = grindStep(entry.grind, entry.grinderId);
   if (step == null || !Number.isInteger(step) || step < 0) return entry.grind ?? null;
   const grinder = grinders.find(g => g.id === entry.grinderId)!;
-  const max = grinder.firstUm == null ? Infinity : (grinder.numbers! - 1) * grinder.subLabels!.length;
+  const max = maxStep(grinder) ?? Infinity;
   const target = Math.max(0, Math.min(step + delta, max));
   return `${grindLabel(target, grinder)} ${grinder.unit[lang]}`;
 }

@@ -4,6 +4,7 @@ import waterV from '../../../shared/test-vectors/water.json';
 import { brewCup, kasuya, calc, scale } from './brew';
 import { concentrate, direct, ppmToDh, ppmToGpg, saltPerLitre } from './water';
 import { methods, recipes, grinders, waterRecipes } from './data';
+import { grinderErrors } from './grinder';
 
 describe('brew vectors', () => {
   it.each(brewV.calc)('calc $mode $value', (c) => {
@@ -61,10 +62,9 @@ describe('data integrity', () => {
     for (const m of methods) expect(m.icon, m.id).toMatch(/^M[\d\sMLHVCSQTAZmlhvcsqtaz.,-]+$/);
     expect(grinders.length).toBeGreaterThan(0);
     expect(new Set(grinders.map(g => g.id)).size).toBe(grinders.length);
-    expect(grinders.every(g => g.umPerStep > 0 && g.unit.pl && g.unit.en)).toBe(true);
+    expect(grinders.every(g => g.unit.pl && g.unit.en)).toBe(true);
     for (const g of grinders) {
-      const fields = [g.firstUm, g.numbers, g.subLabels];
-      expect(fields.every(v => v == null) || fields.every(v => v != null), g.id).toBe(true);
+      expect(grinderErrors(g), g.id).toEqual({ layer: null, errors: [] }); // Grinder Lab validGrinder on every catalog entry
       if (g.subLabels) expect(g.subLabels[0], g.id).toBe('');
     }
     expect(grinders.filter(g => g.id.startsWith('fellow-')).map(g => g.id)).toEqual(['fellow-ode2', 'fellow-opus']);

@@ -1,4 +1,5 @@
 import { grinders } from './data';
+import { ownedIds, type GrinderInstance } from './grinder';
 
 // My gear order. Mirrors android domain/Gear.kt; vectors in shared/test-vectors/gear-order.json.
 /** Stored ids first (unknown and repeated ids dropped), then methods not in it, in catalog order. null = catalog order. */
@@ -16,10 +17,12 @@ export function moveGear(ids: string[], id: string, by: -1 | 1): string[] {
   return out;
 }
 
-/** Known, unique ids in catalog order; at least the catalog default. */
-export function ownedGrinders(ids: readonly string[]): string[] {
-  const owned = grinders.filter(g => ids.includes(g.id)).map(g => g.id);
-  return owned.length ? owned : ['c40'];
+/**
+ * Known catalog ids in catalog order, then known non-archived grinder instances in instance order (grinder.ts ownedIds);
+ * at least the catalog default. Without instances (settings load) instance ids are kept as stored.
+ */
+export function ownedGrinders(ids: readonly string[], instances?: readonly GrinderInstance[]): string[] {
+  return ownedIds(grinders, ids, instances);
 }
 export function pickGrinder(owned: readonly string[], fallback: string | null, last: string | null): string {
   const ids = ownedGrinders(owned);
