@@ -241,9 +241,11 @@ export async function listBeans(db: IDBDatabase): Promise<Bean[]> {
  * Saves a profile edit. The ledger is append-only: events stored by another tab are kept (union by id), and a bean saved
  * without stock keeps the stored stock, so a stale form never drops inventory history; one that starts tracking
  * again (another `since`) is refused.
+ * image: a new picture stored under bean.image.id, or 'remove'. It is written in the same transaction as the bean, and the
+ * stored picture it replaces is deleted only there, so a refused or failed save keeps the old picture.
  */
-export function saveBean(db: IDBDatabase, bean: Bean): Promise<boolean> {
-  return tx(db, ['beans'], 'readwrite', async t => {
+export function saveBean(db: IDBDatabase, bean: Bean, image?: Blob | 'remove'): Promise<boolean> {
+  return tx(db, ['beans', 'images'], 'readwrite', async t => {
     if (!validBean(bean)) return false;
     const store = t.objectStore('beans');
     const cur = await req(store.get(bean.id)) as BeanRec | undefined;
@@ -258,6 +260,9 @@ export function saveBean(db: IDBDatabase, bean: Bean): Promise<boolean> {
     }
     if (!validBean(next)) return false;
     await req(store.put({ id: bean.id, rev: (cur?.rev ?? 0) + 1, deleted: false, bean: next } satisfies BeanRec));
+    const images = t.objectStore('images'), old = cur?.bean?.image?.id;
+    if (image instanceof Blob && next.image) await req(images.put(image, next.image.id));
+    if (image && old && old !== next.image?.id) await req(images.delete(old));
     return true;
   });
 }
@@ -307,15 +312,4 @@ async function importBeansIn(store: IDBObjectStore, imageStore: IDBObjectStore, 
 
 export async function getImage(db: IDBDatabase, id: string): Promise<Blob | null> {
   return (await tx(db, ['images'], 'readonly', t => req(t.objectStore('images').get(id)))) ?? null;
-}
-/** Stores a new picture and removes the one it replaces. */
-export function putImage(db: IDBDatabase, id: string, blob: Blob, replaces?: string | null): Promise<void> {
-  return tx(db, ['images'], 'readwrite', async t => {
-    const store = t.objectStore('images');
-    if (replaces && replaces !== id) await req(store.delete(replaces));
-    await req(store.put(blob, id));
-  });
-}
-export function deleteImage(db: IDBDatabase, id: string): Promise<void> {
-  return tx(db, ['images'], 'readwrite', async t => { await req(t.objectStore('images').delete(id)); });
 }

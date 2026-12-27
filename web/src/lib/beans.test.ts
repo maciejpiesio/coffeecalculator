@@ -7,7 +7,7 @@ import stats from '../../../shared/test-vectors/bean-stats.json';
 import exported from '../../../shared/test-vectors/bean-export.json';
 import { bestFor, journalSnapshot, normalizeEntry, mergeJournal, validEntry, type JournalEntry } from './journal';
 import { base64Length, beanLedger, beanStats, mergeBeans, normalizeBean, remainingAfter, validBean, type Bean, type FileImages } from './beans';
-import { DB, openDb, listBeans, saveBean, deleteBean, importRecipeFile, listJournal, saveJournal, listRecipes, tx, addBeanEvents, getImage, putImage } from './db';
+import { DB, openDb, listBeans, saveBean, deleteBean, importRecipeFile, listJournal, saveJournal, listRecipes, tx, addBeanEvents, getImage } from './db';
 import { recipes } from './data';
 import { exportRecipes, FileError, readRecipeFile } from './recipes';
 
@@ -179,8 +179,34 @@ describe('bean storage and files', () => {
     expect(await getImage(db, 'img-1')).toBeNull();
     expect(await importRecipeFile(db, [], [], [pictured], images)).toMatchObject({ beansAdded: 0 });
     expect((await listBeans(db)).map(b => b.id)).toEqual(['bean-j']);
-    await putImage(db, 'img-3', new Blob([new Uint8Array([1])]), null);
-    await putImage(db, 'img-4', new Blob([new Uint8Array([2])]), 'img-3');
+  });
+  it('replaces a picture together with the bean; a refused save keeps the old picture', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = await open();
+    const bytes = async (id: string) => { const b = await getImage(db, id); return b && [...new Uint8Array(await b.arrayBuffer())]; };
+    const img = (id: string) => ({ id, type: 'image/jpeg' as const, bytes: 1 });
+    const tracked: Bean = { id: 'bean-p', name: 'P', image: img('img-3'), stock: { since: 1, grams: 250, events: [] } };
+    expect(await saveBean(db, tracked, new Blob([new Uint8Array([1])]))).toBe(true);
+    // A stale Track form (another `since`) with a new picture: refused, the stored bean and its picture stay.
+    expect(await saveBean(db, { ...tracked, image: img('img-4'), stock: { since: 2, grams: 250, events: [] } }, new Blob([new Uint8Array([2])]))).toBe(false);
+    expect(await bytes('img-3')).toEqual([1]);
+    expect(await getImage(db, 'img-4')).toBeNull();
+    expect((await listBeans(db))[0].image?.id).toBe('img-3');
+    // A write that fails inside the transaction rolls the picture back too.
+    const put = IDBObjectStore.prototype.put;
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...a: Parameters<typeof put>) {
+      if (this.name === 'images') throw new Error('quota');
+      return put.apply(this, a);
+    });
+    await expect(saveBean(db, { ...tracked, image: img('img-4') }, new Blob([new Uint8Array([2])]))).rejects.toThrow();
+    vi.restoreAllMocks();
+    expect(await bytes('img-3')).toEqual([1]);
+    expect((await listBeans(db))[0].image?.id).toBe('img-3');
+    expect(await saveBean(db, { ...tracked, image: img('img-4') }, new Blob([new Uint8Array([2])]))).toBe(true);
     expect(await getImage(db, 'img-3')).toBeNull();
+    expect(await bytes('img-4')).toEqual([2]);
+    const { image: _, ...plain } = tracked;
+    expect(await saveBean(db, plain, 'remove')).toBe(true);
+    expect(await getImage(db, 'img-4')).toBeNull();
   });
 });

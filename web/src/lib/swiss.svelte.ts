@@ -1,7 +1,7 @@
 // Favourites, last started configuration and the brew session, kept above the routes.
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
 import { beanLedger, eventId, mergeBeans, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
-import { listBeans, saveBean, deleteBean, addBeanEvents, getImage, putImage, deleteImage, type ImportResult } from './db';
+import { listBeans, saveBean, deleteBean, addBeanEvents, getImage, type ImportResult } from './db';
 import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
 import type { Suggestion } from './insight';
@@ -351,12 +351,9 @@ async function refreshBeans() {
  */
 export async function saveBeanEntry(bean: Bean, image?: Blob | 'remove'): Promise<boolean> {
   if (storageStatus.reload || !validBean(bean)) return false;
-  const old = beans.list.find(b => b.id === bean.id)?.image?.id ?? null;
   if (!db) { beans.list = [...beans.list.filter(b => b.id !== bean.id), bean]; return false; }
   try {
-    if (image instanceof Blob && bean.image) await putImage(db, bean.image.id, image, old);
-    const ok = await saveBean(db, bean);
-    if (ok && image === 'remove' && old) await deleteImage(db, old);
+    const ok = await saveBean(db, bean, image);
     if (ok) { await refreshBeans(); notify('beans'); feedback('save'); }
     return ok;
   } catch { storageStatus.failed = true; return false; }
