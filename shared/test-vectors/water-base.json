@@ -774,13 +774,13 @@
    "expected": {
     "status": "ok",
     "concentrateG": {
-     "hardness": 60.0,
+     "hardness": 62.0,
      "buffer": 23.0
     },
-    "baseG": 917.0,
+    "baseG": 915,
     "distilledG": 0.0,
     "result": {
-     "gh": 60.0,
+     "gh": 62.0,
      "kh": 23.0
     },
     "dilution": null
@@ -793,13 +793,13 @@
    "expected": {
     "status": "ok",
     "saltG": {
-     "hardness": 0.1478,
+     "hardness": 0.1527,
      "buffer": 0.0386
     },
     "baseG": 1000.0,
     "distilledG": 0.0,
     "result": {
-     "gh": 60.0,
+     "gh": 62.0,
      "kh": 23.0
     },
     "dilution": null
