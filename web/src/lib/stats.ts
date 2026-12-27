@@ -214,7 +214,7 @@ export function trends(entries: JournalEntry[], beans: readonly Bean[], range: R
   const gran = granularity(range, es, now, tz) ?? 'day';
   const events = es.flatMap(e => {
     const prev = previousEntry(entries, e);
-    const params = prev ? differences(grinders, prev, e).filter(p => p !== 'recipe' && p !== 'bean') : [];
+    const params: Param[] = prev ? differences(grinders, prev, e).filter(p => p !== 'recipe' && p !== 'bean') : [];
     return prev && params.length ? [{ entryId: e.id, previousId: prev.id, params }] : [];
   });
   const beanBuckets = new Map<string, { t: number; n: number }>();
