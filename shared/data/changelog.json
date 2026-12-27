@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.15.0",
+    "date": "2026-12-28",
+    "items": [
+      { "en": "Water Lab: save your own water profiles, start from distilled, RO, filtered or bottled water (from its label), and see when a target needs dilution.", "pl": "Water Lab: zapisuj własne profile wody, zaczynaj od wody destylowanej, RO, filtrowanej albo butelkowanej (z etykiety) i zobacz, kiedy cel wymaga rozcieńczenia." },
+      { "en": "Blend two known waters, and choose calcium chloride dihydrate or potassium bicarbonate besides Epsom salt and baking soda; one bottle per salt.", "pl": "Mieszaj dwie znane wody i wybieraj chlorek wapnia dwuwodny lub wodorowęglan potasu obok soli Epsom i sody; każda sól w osobnej butelce." },
+      { "en": "Warnings when your scale cannot weigh an amount accurately, with a concentrate alternative; ppm, mg/L, °dH and gpg.", "pl": "Ostrzeżenie, gdy waga nie odważy ilości dokładnie, z propozycją koncentratu; ppm, mg/L, °dH i gpg." },
+      { "en": "Pick the water when planning a brew: the journal keeps it, and the comparison shows water differences.", "pl": "Wybierz wodę przy planowaniu parzenia: dziennik ją zapamiętuje, a porównanie pokazuje różnice wody." },
+      { "en": "Holy Water is now GH 62 / KH 23.", "pl": "Holy Water ma teraz GH 62 / KH 23." }
+    ]
+  },
+  {
     "version": "1.14.0",
     "date": "2026-12-27",
     "items": [

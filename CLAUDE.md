@@ -97,7 +97,7 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 - Concentrate mode: `hardnessG = GH × L`, `bufferG = KH × L`, `distilled = 1000·L − both`. Shown in g and in ml (assumes 1 g/ml).
 - Direct mode: `salt g = ppm × L × saltPerLitre / 1000`. Below 0.1 g, the UI warns that a 0.01 g scale is needed.
 - Unit conversions: °dH = ppm / 17.848, gpg = ppm / 17.118.
-- Salts in v1: NaHCO3 and MgSO4·7H2O only, because these are what the user owns. Adding KHCO3 or CaCl2 means:
+- Salts in v1 were NaHCO3 and MgSO4·7H2O only; 1.15.0 adds KHCO3 and CaCl2·2H2O (see Water Lab). Adding KHCO3 or CaCl2 means:
   1. Add the molar mass and concentrate to `water.json`.
   2. Add the math on both sides.
   3. Add vectors.
@@ -302,6 +302,13 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
   4. Google Play: `scripts/play-bundle.sh` builds the signed `play` bundles (`dist/play/dial-<v>.aab`, `dial-wear-<v>.aab`) and prints their versionCodes; upload both in Play Console. Play needs a distinct versionCode per bundle: phone `dialVersionCode`, watch `dialVersionCode + 1000000` (play flavor only; github keeps `dialVersionCode` for both, the watch auto-update compares them). Play App Signing uses the same `dial-release.jks` key (uploaded with PEPK), so GitHub and Play installs update each other. Listing copy: `docs/play/listing.md`; policy answers: `docs/play/console-answers.md`; privacy policy: `landing/privacy/` (https://dial.piesio.cloud/privacy/).
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
+
+## Water Lab (1.15.0)
+
+- Spec `docs/superpowers/specs/2026-12-28-water-lab.md`, chemistry review `docs/superpowers/specs` findings summarised there; schema `water-profile.schema.json`, journal `waterSnapshot`, export `water[]`; vectors `water-base.json`, `water-blend.json`, `water-brew.json`, `water-profile.json`, `water-units.json` (web `lib/water*.ts`, Android `domain/WaterLab.kt`).
+- Salts go through one table: MgSO4·7H2O and CaCl2·2H2O (hardness), NaHCO3 and KHCO3 (alkalinity). Dihydrate CaCl2 only (anhydrous is a different salt, ~32 % more calcium). One concentrate bottle per salt; never premix calcium with bicarbonate. A new salt needs a chemistry review first.
+- Base water: `prepareWater` is an exact mass balance; a target below the base is reached by dilution and says so; salt grams are never negative. Labels: GH = 2.4973·Ca + 4.1179·Mg, KH = 0.82016·HCO3 (mg/L); nothing is inferred from TDS alone.
+- No machine targets ship; the optional machine spec check is arithmetic only and points to the manufacturer's documentation.
 
 ## Coffees and stock (1.14.0)
 
