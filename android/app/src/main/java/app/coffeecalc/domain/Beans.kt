@@ -330,3 +330,6 @@ class BeanImageStore(private val dir: File) {
     fun delete(id: String) { runCatching { file(id).delete() } }
     fun ids(): Set<String> = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }?.map { it.name }?.toSet() ?: emptySet()
 }
+
+/** A brew just deducted from a tracked bean: the notice after Save. */
+data class Deduction(val beanId: String, val beanName: String, val entryId: String, val grams: Double, val remaining: Double, val negative: Boolean)

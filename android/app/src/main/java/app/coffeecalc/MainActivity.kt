@@ -80,6 +80,8 @@ import app.coffeecalc.ui.RecipeScreen
 import app.coffeecalc.ui.SettingsScreen
 import app.coffeecalc.ui.SettingsPage
 import app.coffeecalc.ui.WaterScreen
+import app.coffeecalc.ui.BeanScreen
+import app.coffeecalc.ui.DeductionNotice
 
 /** Navigation keys. The back stack is a plain list (same model as Navigation 3). */
 sealed interface Dest {
@@ -92,6 +94,7 @@ sealed interface Dest {
     data object AllMethods : Dest
     data class Method(val id: String) : Dest
     data class SettingsPage(val id: String) : Dest
+    data class Bean(val id: String) : Dest
     data class Recipe(val id: String, val restore: Boolean = false, val journalId: String? = null, val applyChange: Boolean = false,
         /** Session-completion Repeat: the finished session's start snapshot as JSON (FIX-006), never Recent. */
         val snapshot: String? = null) : Dest
@@ -187,6 +190,7 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
     val home = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val methodLists = remember { mutableMapOf<String, LazyListState>() }
     val settingsLists = remember { mutableMapOf<String, LazyListState>() }
+    val beanLists = remember { mutableMapOf<String, LazyListState>() }
     val allList = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val searchList = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     var query by rememberSaveable { mutableStateOf("") }
@@ -213,6 +217,7 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
                 exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec()),
             ) {
                 Column {
+                    if (top !is Dest.Recipe) DeductionNotice(state)
                     HorizontalDivider(thickness = Swiss.rule, color = c.ink)
                     ShortNavigationBar(containerColor = c.bg, modifier = Modifier.heightIn(min = Swiss.nav)) {
                         tabs.forEach { (d, label, icon) ->
@@ -239,8 +244,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
         AnimatedContent(top, Modifier.padding(bottom = pad.calculateBottomPadding()).background(c.bg), label = "nav", transitionSpec = {
             // Short, functional transitions: open 200 ms, fade 120 ms (system animation scale applies).
             val from = initialState; val to = targetState
-            val push = to is Dest.Recipe || to is Dest.Method || to is Dest.AllMethods || to is Dest.Search || to is Dest.SettingsPage
-            val pop = from is Dest.Recipe || from is Dest.Method || from is Dest.AllMethods || from is Dest.Search || from is Dest.SettingsPage
+            val push = to is Dest.Recipe || to is Dest.Method || to is Dest.AllMethods || to is Dest.Search || to is Dest.SettingsPage || to is Dest.Bean
+            val pop = from is Dest.Recipe || from is Dest.Method || from is Dest.AllMethods || from is Dest.Search || from is Dest.SettingsPage || from is Dest.Bean
             when {
                 push && !pop || to is Dest.Recipe && from !is Dest.Recipe ->
                     (slideInHorizontally(tween(200)) { it / 4 } + fadeIn(tween(200))) togetherWith fadeOut(tween(120))
@@ -253,7 +258,9 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
                 Dest.Brew -> BrewScreen(state, home, onOpen = { id, restore -> open(Dest.Recipe(id, restore)) }, onRepeat = { open(Dest.Recipe(it.recipeId, journalId = it.id)) }, onMethod = { open(Dest.Method(it.id)) },
                     onAll = { open(Dest.AllMethods) }, onSettings = { tab(Dest.Settings) })
                 Dest.Water -> WaterScreen(state)
-                Dest.Journal -> JournalScreen(state) { entry, change -> open(Dest.Recipe(entry.recipeId, journalId = entry.id, applyChange = change)) }
+                is Dest.Bean -> BeanScreen(state, d.id, beanLists.getOrPut(d.id) { LazyListState() }, { stack.removeAt(stack.lastIndex) },
+                    onRepeat = { open(Dest.Recipe(it.recipeId, journalId = it.id)) }, onBrew = { tab(Dest.Brew) })
+                Dest.Journal -> JournalScreen(state, onBean = { open(Dest.Bean(it)) }) { entry, change -> open(Dest.Recipe(entry.recipeId, journalId = entry.id, applyChange = change)) }
                 Dest.Mine -> MineScreen(state, openRecipe) { tab(Dest.Brew); open(Dest.Search) }
                 Dest.Settings -> SettingsScreen(state, onOnboarding) { open(Dest.SettingsPage(it)) }
                 is Dest.SettingsPage -> SettingsPage(state, d.id, settingsLists.getOrPut(d.id) { LazyListState() }) { stack.removeAt(stack.lastIndex) }
@@ -286,18 +293,18 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
 private val DestSaver = listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Dest>, String>(
     save = { list -> list.map { d -> when (d) {
         Dest.Brew -> "brew"; Dest.Water -> "water"; Dest.Journal -> "journal"; Dest.Mine -> "mine"; Dest.Settings -> "settings"; Dest.Search -> "search"; Dest.AllMethods -> "all"
-        is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Recipe -> d.snapshot?.let { "x:${android.net.Uri.encode(d.id)}:${android.net.Uri.encode(it)}" } ?: d.journalId?.let { "${if (d.applyChange) "jc" else "j"}:${android.net.Uri.encode(d.id)}:$it" } ?: "r:${if (d.restore) 1 else 0}:${d.id}"
+        is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Bean -> "b:${d.id}"; is Dest.Recipe -> d.snapshot?.let { "x:${android.net.Uri.encode(d.id)}:${android.net.Uri.encode(it)}" } ?: d.journalId?.let { "${if (d.applyChange) "jc" else "j"}:${android.net.Uri.encode(d.id)}:$it" } ?: "r:${if (d.restore) 1 else 0}:${d.id}"
     } } },
     restore = { saved -> mutableStateListOf<Dest>().apply { saved.forEach { k -> add(when {
         k == "water" -> Dest.Water; k == "journal" -> Dest.Journal; k == "mine" -> Dest.Mine; k == "settings" -> Dest.Settings; k == "search" -> Dest.Search; k == "all" -> Dest.AllMethods
         k.startsWith("x:") -> Dest.Recipe(android.net.Uri.decode(k.drop(2).substringBefore(':')), restore = true, snapshot = android.net.Uri.decode(k.drop(2).substringAfter(':')))
         k.startsWith("jc:") -> Dest.Recipe(android.net.Uri.decode(k.drop(3).substringBefore(':')), journalId = k.drop(3).substringAfter(':'), applyChange = true)
-        k.startsWith("j:") -> Dest.Recipe(android.net.Uri.decode(k.drop(2).substringBefore(':')), journalId = k.drop(2).substringAfter(':')); k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("s:") -> Dest.SettingsPage(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew
+        k.startsWith("j:") -> Dest.Recipe(android.net.Uri.decode(k.drop(2).substringBefore(':')), journalId = k.drop(2).substringAfter(':')); k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("b:") -> Dest.Bean(k.drop(2)); k.startsWith("s:") -> Dest.SettingsPage(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew
     }) } } },
 )
 
 internal fun Dest.enabled(journal: Boolean, water: Boolean): Boolean = when (this) {
-    Dest.Journal -> journal
+    Dest.Journal, is Dest.Bean -> journal
     Dest.Water -> water
     else -> true
 }

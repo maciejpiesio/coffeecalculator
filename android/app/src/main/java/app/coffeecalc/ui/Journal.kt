@@ -67,6 +67,7 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         OutlinedTextField(bean, { bean = it; beanId = null }, label = { Text(stringResource(R.string.journal_bean)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
         BeanChoices(state.beans.toList(), beanId) { beanId = it.id; bean = it.name }
+        RemainingPreview(state, entry, beanId)
         OutlinedTextField(grind, { grind = it }, label = { Text(stringResource(R.string.grind)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
         if (entry.grindUm != null && grinder != null) {
