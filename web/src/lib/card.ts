@@ -86,8 +86,11 @@ function build(m: ShareModel, format: CardFormat, measure: Measure, start: numbe
     const h = v.length > 1 ? 2 * ROW : ROW;
     rects.push({ x: M, y, w: inner, h: HAIR, fill: 'hair' });
     const box = (ROW - HAIR - 64) / 2;
-    texts.push({ x: M, y: base(y + HAIR + box, 64, 32), text: r.label, weight: 600, size: 32, fill: 'muted' });
-    v.forEach((line, i) => texts.push({ x: W - M, y: base(y + HAIR + box + i * ROW, 64, vs), text: line, weight: 700, size: vs, fill: 'fg', end: true, tnum: true }));
+    // Two lines keep the value's 56/64 leading, centred in the two rows; the label sits on the first line's baseline.
+    const vLine = v.length > 1 ? Math.round((vs * 64) / 56) : 64;
+    const vTop = v.length > 1 ? y + HAIR + (h - HAIR - 2 * vLine) / 2 : y + HAIR + box;
+    texts.push({ x: M, y: v.length > 1 ? base(vTop, vLine, vs) : base(y + HAIR + box, 64, 32), text: r.label, weight: 600, size: 32, fill: 'muted' });
+    v.forEach((line, i) => texts.push({ x: W - M, y: base(vTop + i * vLine, vLine, vs), text: line, weight: 700, size: vs, fill: 'fg', end: true, tnum: true }));
     y += h;
   }
   if (y > footer - (m.brand ? GRID : 0)) overflow = true;

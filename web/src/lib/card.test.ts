@@ -26,7 +26,10 @@ describe('card layout', () => {
     const m = { title: 'X', subtitle: '', rows: [{ key: 'grinder', label: 'Młynek', value: 'Comandante C40 · ' + 'bardzo długie ustawienie '.repeat(3) }], brand: false };
     const values = layoutCard(m, 'story', measure).texts.filter(t => t.weight === 700);
     expect(values).toHaveLength(2);
-    expect(values[1].y - values[0].y).toBeCloseTo(96, 6);
+    const pitch = Math.round((values[0].size * 64) / 56);
+    expect(values[1].y - values[0].y).toBeCloseTo(pitch, 6);
+    const label = layoutCard(m, 'story', measure).texts.find(t => t.text === 'Młynek')!;
+    expect(label.y).toBeCloseTo(values[0].y, 6);
   });
   it('text is escaped and red appears only in the mark', () => {
     const m = { title: '<script>&"', subtitle: '', rows: [], brand: true };
