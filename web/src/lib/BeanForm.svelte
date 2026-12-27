@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { activeEvents, currentBag, eventId, normalizeBean, validBean, type BagEvent, type Bean, type BeanImage as Img, type StockEvent } from '#lib/beans.ts';
+  import { activeEvents, bagCorrection, currentBag, normalizeBean, validBean, type BagEvent, type Bean, type BeanImage as Img, type StockEvent } from '#lib/beans.ts';
   import { addBeanEventEntry, saveBeanEntry } from '#lib/swiss.svelte.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { downscale } from '#lib/image.ts';
@@ -55,15 +55,7 @@
     if (!bagEvent) Object.assign(next, bagFields);
     if (!start.stock && grams != null) next.stock = { since: Date.now(), grams, events: [] };
     else if (start.stock && !bagEvent && grams != null) next.stock = { ...start.stock, grams };
-    else if (bagEvent && grams != null) {
-      // A bag event is never edited in place: a correction is an undo plus a new bag event.
-      const was = { grams: bagEvent.grams, roastedOn: bagEvent.roastedOn ?? null, purchasedOn: bagEvent.purchasedOn ?? null, openedOn: bagEvent.openedOn ?? null, price: bagEvent.price ?? null, currency: bagEvent.price == null ? null : bagEvent.currency ?? null };
-      const now = { grams, ...bagFields };
-      if (JSON.stringify(was) !== JSON.stringify(now)) {
-        const at = Date.now();
-        events.push({ id: eventId(), at, kind: 'undo', target: bagEvent.id }, normalizeBean({ id: eventId(), at, kind: 'bag', ...now }) as BagEvent);
-      }
-    }
+    else if (bagEvent && grams != null) events.push(...bagCorrection(bagEvent, { grams, ...bagFields }, Date.now()));
     const bean = normalizeBean(next) as Bean;
     if (!validBean(bean)) { message = tr(L, 'journalFailed'); return; }
     busy = true;

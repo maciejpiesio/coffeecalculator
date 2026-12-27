@@ -215,6 +215,26 @@ export function setRemaining(bean: Bean, entries: JournalEntry[], to: number, at
   const delta = grams(tenths(to) - tenths(left));
   return delta === 0 ? null : { id: eventId(), at, kind: 'adjust', grams: delta };
 }
+/** Drops null fields of a stock event; unlike normalizeBean it keeps the event's own keys. */
+export function normalizeEvent<E extends StockEvent>(e: E): E {
+  return Object.fromEntries(Object.entries(e).filter(([, v]) => v != null)) as E;
+}
+export type StockInput = { grams: number; note?: string | null; roastedOn?: string | null; purchasedOn?: string | null; openedOn?: string | null; price?: number | null; currency?: string | null };
+/** The events (and, for Track, the stock patch) one stock action records; null when there is nothing to record. */
+export function stockAction(mode: 'bag' | 'set' | 'waste' | 'track', bean: Bean, entries: JournalEntry[], v: StockInput, at: number): { events: StockEvent[]; patch: Partial<Bean> } | null {
+  if (mode === 'track') return { events: [], patch: { stock: { since: at, grams: v.grams, events: [] } } };
+  if (mode === 'waste') return { events: [normalizeEvent({ id: eventId(), at, kind: 'waste', grams: v.grams, note: v.note })], patch: {} };
+  if (mode === 'bag') return { events: [normalizeEvent({ id: eventId(), at, kind: 'bag', grams: v.grams, roastedOn: v.roastedOn, purchasedOn: v.purchasedOn, openedOn: v.openedOn, price: v.price, currency: v.price == null ? null : v.currency })], patch: {} };
+  const e = setRemaining(bean, entries, v.grams, at);
+  return e ? { events: [e], patch: {} } : null;
+}
+/** A bag event is never edited in place: a changed bag is an undo plus a new bag event; none when nothing changed. */
+export function bagCorrection(bag: BagEvent, v: StockInput, at: number): StockEvent[] {
+  const was = { grams: bag.grams, roastedOn: bag.roastedOn ?? null, purchasedOn: bag.purchasedOn ?? null, openedOn: bag.openedOn ?? null, price: bag.price ?? null, currency: bag.price == null ? null : bag.currency ?? null };
+  const now = { grams: v.grams, roastedOn: v.roastedOn ?? null, purchasedOn: v.purchasedOn ?? null, openedOn: v.openedOn ?? null, price: v.price ?? null, currency: v.price == null ? null : v.currency ?? null };
+  if (JSON.stringify(was) === JSON.stringify(now)) return [];
+  return [{ id: eventId(), at, kind: 'undo', target: bag.id }, normalizeEvent({ id: eventId(), at, kind: 'bag', ...now })];
+}
 /** Adds events to the ledger; a bag clears finished and archived. */
 export function withEvents(bean: Bean, events: StockEvent[]): Bean {
   if (!bean.stock) return bean;

@@ -78,3 +78,55 @@ it('refreshes beans on broadcasts, carries the bean snapshot through session fin
   expect(runtime.journal.list[0]).toMatchObject({ beanId: bean.id, bean: 'Kenya', taste: ['balanced'] });
   expect(runtime.brew.s?.journal).toMatchObject({ beanId: bean.id, bean: 'Kenya' });
 });
+it('every stock action and the form bag correction save through the runtime and show in the ledger', async () => {
+  const { stockAction, bagCorrection, activeEvents, currentBag } = await import('./beans');
+  const rt = await boot();
+  const bean = { id: 'bean-actions', name: 'Kenya' };
+  expect(await rt.saveBeanEntry(bean)).toBe(true);
+  const cur = () => rt.beans.list.find(b => b.id === bean.id)!;
+  let at = 1000;
+  const act = async (mode: 'track' | 'waste' | 'bag' | 'set', v: Parameters<typeof stockAction>[3]) => {
+    const a = stockAction(mode, cur(), rt.journal.list, v, at += 1000)!;
+    return rt.addBeanEventEntry(bean.id, a.events, a.patch);
+  };
+  expect(await act('track', { grams: 250 })).toBe(true);
+  expect(beanLedger(cur(), rt.journal.list).remaining).toBe(250);
+  expect(await act('waste', { grams: 12.5, note: null })).toBe(true);
+  expect(beanLedger(cur(), rt.journal.list).remaining).toBe(237.5);
+  expect(await act('waste', { grams: 2, note: 'spilled' })).toBe(true);
+  expect(await act('bag', { grams: 1000, roastedOn: '2026-12-01', purchasedOn: null, openedOn: null, price: 89, currency: 'PLN' })).toBe(true);
+  expect(beanLedger(cur(), rt.journal.list).remaining).toBe(1235.5);
+  expect(await act('set', { grams: 200 })).toBe(true);
+  expect(beanLedger(cur(), rt.journal.list).remaining).toBe(200);
+  expect(stockAction('set', cur(), rt.journal.list, { grams: 200 }, Date.now())).toBeNull();
+  expect(activeEvents(cur()).map(e => e.kind)).toEqual(['waste', 'waste', 'bag', 'adjust']);
+  // BeanForm: a changed bag is saved as an undo plus a new bag event, after the profile save.
+  const bag = activeEvents(cur()).find(e => e.kind === 'bag')!;
+  const fix = bagCorrection(bag as any, { grams: 900, roastedOn: '2026-12-01', purchasedOn: null, openedOn: '2026-12-20', price: 89, currency: 'PLN' }, at += 1000);
+  expect(fix.map(e => e.kind)).toEqual(['undo', 'bag']);
+  expect(await rt.saveBeanEntry({ ...cur(), roaster: 'Roaster' })).toBe(true);
+  expect(await rt.addBeanEventEntry(bean.id, fix)).toBe(true);
+  expect(currentBag(cur())).toMatchObject({ grams: 900, openedOn: '2026-12-20', price: 89, currency: 'PLN' });
+  expect(beanLedger(cur(), rt.journal.list).remaining).toBe(100);
+  expect(bagCorrection(fix[1] as any, { grams: 900, roastedOn: '2026-12-01', purchasedOn: null, openedOn: '2026-12-20', price: 89, currency: 'PLN' }, Date.now())).toEqual([]);
+});
+it('a stale Track from a second tab leaves the first tab stock and events intact', async () => {
+  const { stockAction } = await import('./beans');
+  const rt = await boot();
+  const bean = { id: 'bean-stale', name: 'Kenya' };
+  expect(await rt.saveBeanEntry(bean)).toBe(true);
+  const stale = rt.beans.list[0]; // the second tab opened Track while the bean was untracked
+  remote = await openDb(() => {});
+  const first = stockAction('track', stale, [], { grams: 250 }, 1000)!;
+  const { addBeanEvents, listBeans } = await import('./db');
+  expect(await addBeanEvents(remote!, bean.id, first.events, first.patch)).toBe(true);
+  const waste = stockAction('waste', (await listBeans(remote!))[0], [], { grams: 10 }, 2000)!;
+  expect(await addBeanEvents(remote!, bean.id, waste.events)).toBe(true);
+  const before = (await listBeans(remote!))[0].stock;
+  const second = stockAction('track', stale, rt.journal.list, { grams: 500 }, Date.now())!;
+  expect(await rt.addBeanEventEntry(bean.id, second.events, second.patch)).toBe(false);
+  // The BeanForm Track path (profile save with a fresh stock) is refused the same way.
+  expect(await rt.saveBeanEntry({ ...stale, stock: { since: Date.now(), grams: 500, events: [] } })).toBe(false);
+  expect((await listBeans(remote!))[0].stock).toEqual(before);
+  expect(before).toMatchObject({ since: 1000, grams: 250, events: [{ kind: 'waste', grams: 10 }] });
+});

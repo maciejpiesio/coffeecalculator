@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { beanLedger, eventId, normalizeBean, setRemaining, type BagEvent, type Bean, type StockEvent } from '#lib/beans.ts';
+  import { beanLedger, stockAction, type Bean } from '#lib/beans.ts';
   import { addBeanEventEntry, journal } from '#lib/swiss.svelte.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { gramsText, tr } from '#lib/i18n.ts';
@@ -24,14 +24,10 @@
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (!ok || busy) return;
-    const at = Date.now();
-    let events: StockEvent[] = [], patch: Partial<Bean> = {};
-    if (mode === 'track') patch = { stock: { since: at, grams: g!, events: [] } };
-    else if (mode === 'waste') events = [normalizeBean({ id: eventId(), at, kind: 'waste', grams: g!, note: note.trim() || null }) as StockEvent];
-    else if (mode === 'bag') events = [normalizeBean({ id: eventId(), at, kind: 'bag', grams: g!, roastedOn: roastedOn || null, purchasedOn: purchasedOn || null, openedOn: openedOn || null, price: p, currency: p == null ? null : currency }) as BagEvent];
-    else { const e = setRemaining(bean, journal.list, g!, at); if (!e) { onclose(); return; } events = [e]; }
+    const action = stockAction(mode, bean, journal.list, { grams: g!, note: note.trim() || null, roastedOn: roastedOn || null, purchasedOn: purchasedOn || null, openedOn: openedOn || null, price: p, currency }, Date.now());
+    if (!action) { onclose(); return; }
     busy = true;
-    const done = await addBeanEventEntry(bean.id, events, patch);
+    const done = await addBeanEventEntry(bean.id, action.events, action.patch);
     busy = false;
     if (done) onclose();
     else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');

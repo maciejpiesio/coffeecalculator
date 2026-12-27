@@ -239,7 +239,8 @@ export async function listBeans(db: IDBDatabase): Promise<Bean[]> {
 }
 /**
  * Saves a profile edit. The ledger is append-only: events stored by another tab are kept (union by id), and a bean saved
- * without stock keeps the stored stock, so a stale form never drops inventory history.
+ * without stock keeps the stored stock, so a stale form never drops inventory history; one that starts tracking
+ * again (another `since`) is refused.
  */
 export function saveBean(db: IDBDatabase, bean: Bean): Promise<boolean> {
   return tx(db, ['beans'], 'readwrite', async t => {
@@ -251,6 +252,7 @@ export function saveBean(db: IDBDatabase, bean: Bean): Promise<boolean> {
     let next = bean;
     if (stored && !bean.stock) next = { ...bean, stock: stored };
     else if (stored && bean.stock) {
+      if (bean.stock.since !== stored.since) return false; // a stale Track form: tracking already started elsewhere
       const have = new Set(bean.stock.events.map(e => e.id));
       next = { ...bean, stock: { ...bean.stock, events: [...bean.stock.events, ...stored.events.filter(e => !have.has(e.id))] } };
     }
@@ -259,14 +261,17 @@ export function saveBean(db: IDBDatabase, bean: Bean): Promise<boolean> {
     return true;
   });
 }
-/** Appends ledger events to the stored bean (never this tab's copy); false when the bean is gone or untracked. */
+/**
+ * Appends ledger events to the stored bean (never this tab's copy); false when the bean is gone or untracked.
+ * A stock patch (Track) only starts tracking: when the stored bean already has stock, the request is stale and refused.
+ */
 export function addBeanEvents(db: IDBDatabase, id: string, events: StockEvent[], patch: Partial<Bean> = {}): Promise<boolean> {
   return tx(db, ['beans'], 'readwrite', async t => {
     const store = t.objectStore('beans');
     const cur = await req(store.get(id)) as BeanRec | undefined;
     const bean = cur?.bean && !cur.deleted ? normalizeBean(cur.bean) as Bean : null;
-    if (!bean?.stock && !patch.stock) return false;
-    const next = withEvents({ ...bean!, ...patch }, events);
+    if (!bean || (patch.stock ? bean.stock : !bean.stock)) return false;
+    const next = withEvents({ ...bean, ...patch }, events);
     if (!validBean(next)) return false;
     await req(store.put({ id, rev: cur!.rev + 1, deleted: false, bean: next } satisfies BeanRec));
     return true;
