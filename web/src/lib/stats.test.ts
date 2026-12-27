@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import fixture from '../../../shared/test-vectors/stats-fixture.json';
+import periodV from '../../../shared/test-vectors/stats-period.json';
+import overviewV from '../../../shared/test-vectors/stats-overview.json';
+import trendsV from '../../../shared/test-vectors/stats-trends.json';
+import insightsV from '../../../shared/test-vectors/stats-insights.json';
+import compareV from '../../../shared/test-vectors/stats-compare.json';
+import exportV from '../../../shared/test-vectors/stats-export.json';
+import yearV from '../../../shared/test-vectors/stats-year.json';
+import { validEntry, sortJournal, type JournalEntry } from './journal';
+import { validBean, type Bean } from './beans';
+import type { Grinder } from './data';
+import { methods } from './data';
+import {
+  beansCsv, comparePair, csvName, csvNum, csvText, granularity, grinderCsv, groupCompare, historyCsv, inRange, insights, insightText, journalCsv,
+  lastVsBest, overview, PARAM_NAMES, period, trends, yearSummary, type CompareMode, type Range
+} from './stats';
+
+const entries = fixture.entries as unknown as JournalEntry[], beans = fixture.beans as unknown as Bean[], grinders = fixture.grinders as unknown as Grinder[];
+const { tz, now } = fixture;
+
+/** Deep equality with numbers within 1e-9. */
+function close(actual: unknown, expected: unknown, path = '$'): void {
+  if (typeof expected === 'number' && typeof actual === 'number') {
+    if (Math.abs(actual - expected) > 1e-9) throw new Error(`${path}: ${actual} != ${expected}`);
+    return;
+  }
+  if (Array.isArray(expected)) {
+    expect(Array.isArray(actual), path).toBe(true);
+    expect((actual as unknown[]).length, path).toBe(expected.length);
+    expected.forEach((x, i) => close((actual as unknown[])[i], x, `${path}[${i}]`));
+    return;
+  }
+  if (expected && typeof expected === 'object') {
+    expect(actual && typeof actual === 'object', path).toBeTruthy();
+    expect(Object.keys(actual as object).sort(), path).toEqual(Object.keys(expected).sort());
+    for (const k of Object.keys(expected)) close((actual as any)[k], (expected as any)[k], `${path}.${k}`);
+    return;
+  }
+  expect(actual, path).toEqual(expected);
+}
+
+describe('stats fixture', () => {
+  it('every entry and bean is valid', () => {
+    for (const e of entries) expect(validEntry(e), e.id).toBe(true);
+    for (const b of beans) expect(validBean(b), b.id).toBe(true);
+  });
+});
+
+describe('stats-period', () => {
+  const es = periodV.entries as unknown as JournalEntry[];
+  it.each(periodV.cases)('$name', (c: any) => {
+    const r = period(c.kind, c.now, c.tz, c.custom);
+    if ('error' in c.expected) return expect(r).toEqual(c.expected);
+    const range = r as Range, inside = sortJournal(es.filter(e => inRange(e, range, c.tz)));
+    expect({ from: range.from, to: range.to, entries: inside.map(e => e.id), granularity: granularity(range, inside, c.now, c.tz) }).toEqual(c.expected);
+  });
+});
+
+describe('stats-overview', () => {
+  it.each(overviewV.cases)('$name', (c: any) => {
+    const r = period(c.kind, now, tz, c.custom) as Range;
+    expect(r).toEqual(c.range);
+    close(overview(entries, beans, r, tz), c.expected);
+  });
+});
+
+describe('stats-trends', () => {
+  it.each(trendsV.cases)('$name', (c: any) => close(trends(entries, beans, c.range, tz, now, grinders), c.expected));
+});
+
+describe('stats-insights', () => {
+  const name = (id: string) => (insightsV.methodNames as any)[id];
+  it('param names match the vectors', () => expect(PARAM_NAMES).toEqual(insightsV.paramNames));
+  it.each(insightsV.cases)('$name', (c: any) => {
+    const list = insights(entries, beans, c.range, tz, grinders);
+    close(list, c.expected);
+    expect(list.map(i => ({ pl: insightText(i, 'pl', id => name(id).pl), en: insightText(i, 'en', id => name(id).en) }))).toEqual(c.text);
+  });
+  it('no generated text uses a banned word', () => {
+    const variants = insightsV.cases.flatMap(c => insights(entries, beans, c.range, tz, grinders))
+      .flatMap(i => [i, { ...i, small: !i.small }, ...(i.kind === 'grindChange' ? [{ ...i, direction: 'lower' as const }] : []), ...(i.kind === 'waterBean' ? [{ ...i, hardness: 'harder' as const, confounders: [] }] : [])]);
+    for (const i of variants) for (const lang of ['pl', 'en'] as const) {
+      const text = insightText(i as any, lang, id => methods.find(m => m.id === id)?.name[lang] ?? id).toLowerCase();
+      for (const w of (insightsV.bannedWords as any)[lang]) expect(text.includes(w), `${text} has "${w}"`).toBe(false);
+    }
+  });
+});
+
+describe('stats-compare', () => {
+  const byId = (id: string) => entries.find(e => e.id === id)!;
+  it.each(compareV.pairs)('$name', (c: any) => close(comparePair(grinders, byId(c.a), byId(c.b)), c.expected));
+  it.each(compareV.lastVsBest)('$name', (c: any) => close(lastVsBest(grinders, entries, c.entryId), c.expected));
+  it.each(compareV.groups)('$name', (c: any) => close(groupCompare(grinders, entries, c.mode as CompareMode, c.arg), c.expected));
+});
+
+describe('stats-export', () => {
+  it.each(exportV.num)('num($x, $d)', c => expect(csvNum(c.x, c.d)).toBe(c.expected));
+  it.each(exportV.text)('text $s', c => expect(csvText(c.s)).toBe(c.expected));
+  const pick = (ids: string[] | 'all') => (ids === 'all' ? entries : entries.filter(e => ids.includes(e.id)));
+  const files = exportV.files as Record<string, { name: string; entries: string[] | 'all'; expected: string }>;
+  const make: Record<string, (es: JournalEntry[]) => [string, string]> = {
+    journal: es => [csvName('journal', now, tz), journalCsv(es, tz)],
+    journalAll: es => [csvName('journal', now, tz), journalCsv(es, tz)],
+    empty: es => [csvName('journal', now, tz), journalCsv(es, tz)],
+    history: es => [csvName('history', now, tz), historyCsv(es, beans, grinders, tz)],
+    beans: es => [csvName('beans', now, tz), beansCsv(beans, es)],
+    grinder: es => [csvName('grinder-observations', now, tz), grinderCsv(es, beans, grinders, [], tz)]
+  };
+  it.each(Object.keys(files))('%s', k => {
+    const [name, text] = make[k](pick(files[k].entries));
+    expect(name).toBe(files[k].name);
+    expect(text).toBe(files[k].expected);
+    expect(new TextEncoder().encode(text)).toEqual(new TextEncoder().encode(files[k].expected));
+  });
+});
+
+describe('stats-year', () => {
+  it.each(yearV.cases)('$name', (c: any) => close(yearSummary(entries, beans, c.year, tz, c.now), c.expected));
+});
