@@ -1,0 +1,974 @@
+{
+ "$comment": "WATER-006. snapshot: waterSnapshot(profile) or waterSnapshot of a water.json built-in, taken when the brew is planned (manual draft or session start) and written to JournalEntry.waterSnapshot once (JournalEntry.water stays the brew water in grams); result = the GH/KH the plan reaches (prepareWater result; blend: blendWater/blendFor result). diff: water rows that diffEntries appends after its existing fields: waterProfile when (profileId, revision) differ, value {name, revision} or null; waterGh, waterKh when result rounded to 0.1 ppm half-up differ, value or null. Absent and null waterSnapshot are equal. repeat: repeatWater(entry.waterSnapshot, profiles) against the built-in ids of water.json: pick = profile id to preselect or null; note same | changed (revision differs) | archived | missing | null. otherWater: sameBeanOtherWater(entries, entry) = ids of entries with the same non-null beanId and a water whose rounded result GH/KH differs, newest first (ties by id); [] when the entry has no beanId or no water. Entries without water never count.",
+ "snapshot": [
+  {
+   "name": "built-in Holy Water",
+   "builtin": "holy-water",
+   "expected": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "name": "user concentrate profile on RO",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "expected": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   }
+  },
+  {
+   "name": "direct with dilution: result is the target",
+   "profile": {
+    "id": "water-b",
+    "name": "Mineral",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "bottled",
+     "name": "Example spring",
+     "gh": 120,
+     "kh": 20
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "direct",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "expected": {
+    "version": 1,
+    "profileId": "water-b",
+    "builtin": false,
+    "revision": 1,
+    "name": "Mineral",
+    "method": "direct",
+    "base": {
+     "kind": "bottled",
+     "name": "Example spring",
+     "gh": 120,
+     "kh": 20
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   }
+  },
+  {
+   "name": "blend solved from target",
+   "profile": {
+    "id": "water-c",
+    "name": "Tap + distilled",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "filtered",
+     "gh": 160,
+     "kh": 80
+    },
+    "target": {
+     "gh": 80,
+     "kh": 40
+    },
+    "method": "blend",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "blend": {
+     "with": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "fractionBase": null
+    }
+   },
+   "expected": {
+    "version": 1,
+    "profileId": "water-c",
+    "builtin": false,
+    "revision": 1,
+    "name": "Tap + distilled",
+    "method": "blend",
+    "base": {
+     "kind": "filtered",
+     "gh": 160,
+     "kh": 80
+    },
+    "target": {
+     "gh": 80,
+     "kh": 40
+    },
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "blend": {
+     "with": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "fractionBase": null
+    }
+   }
+  }
+ ],
+ "diff": [
+  {
+   "name": "no water on either side: no rows (legacy entries unchanged)",
+   "a": null,
+   "b": null,
+   "expected": []
+  },
+  {
+   "name": "one side without water",
+   "a": null,
+   "b": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60,
+     "kh": 23
+    }
+   },
+   "expected": [
+    {
+     "field": "waterProfile",
+     "a": null,
+     "b": {
+      "name": "Holy Water",
+      "revision": 0
+     }
+    },
+    {
+     "field": "waterGh",
+     "a": null,
+     "b": 60.0
+    },
+    {
+     "field": "waterKh",
+     "a": null,
+     "b": 23.0
+    }
+   ]
+  },
+  {
+   "name": "same profile, edited target: revision and KH/GH rows",
+   "a": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   },
+   "b": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 2,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 65,
+     "kh": 25
+    },
+    "result": {
+     "gh": 65.0,
+     "kh": 25.0
+    }
+   },
+   "expected": [
+    {
+     "field": "waterProfile",
+     "a": {
+      "name": "Holy na RO",
+      "revision": 1
+     },
+     "b": {
+      "name": "Holy na RO",
+      "revision": 2
+     }
+    },
+    {
+     "field": "waterGh",
+     "a": 60.0,
+     "b": 65.0
+    },
+    {
+     "field": "waterKh",
+     "a": 23.0,
+     "b": 25.0
+    }
+   ]
+  },
+  {
+   "name": "built-in vs user profile",
+   "a": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60,
+     "kh": 23
+    }
+   },
+   "b": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   },
+   "expected": [
+    {
+     "field": "waterProfile",
+     "a": {
+      "name": "Holy Water",
+      "revision": 0
+     },
+     "b": {
+      "name": "Holy na RO",
+      "revision": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "same snapshot: no rows",
+   "a": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   },
+   "b": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   },
+   "expected": []
+  }
+ ],
+ "repeat": [
+  {
+   "name": "no water recorded: nothing picked, no note",
+   "water": null,
+   "profiles": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "expected": {
+    "pick": null,
+    "note": null
+   }
+  },
+  {
+   "name": "built-in still shipped",
+   "water": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60,
+     "kh": 23
+    }
+   },
+   "profiles": [],
+   "expected": {
+    "pick": "holy-water",
+    "note": "same"
+   }
+  },
+  {
+   "name": "profile at the same revision",
+   "water": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   },
+   "profiles": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "expected": {
+    "pick": "water-a",
+    "note": "same"
+   }
+  },
+  {
+   "name": "profile edited since",
+   "water": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   },
+   "profiles": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 2,
+     "createdAt": 1000,
+     "updatedAt": 2000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 65,
+      "kh": 25
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "expected": {
+    "pick": "water-a",
+    "note": "changed"
+   }
+  },
+  {
+   "name": "profile archived",
+   "water": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   },
+   "profiles": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 4000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni",
+     "archived": true
+    }
+   ],
+   "expected": {
+    "pick": null,
+    "note": "archived"
+   }
+  },
+  {
+   "name": "profile gone",
+   "water": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   },
+   "profiles": [],
+   "expected": {
+    "pick": null,
+    "note": "missing"
+   }
+  },
+  {
+   "name": "built-in id no longer shipped",
+   "water": {
+    "version": 1,
+    "profileId": "gone-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60,
+     "kh": 23
+    }
+   },
+   "profiles": [],
+   "expected": {
+    "pick": null,
+    "note": "missing"
+   }
+  }
+ ],
+ "entries": [
+  {
+   "id": "journal-1",
+   "brewedAt": 1000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60",
+    "en": "V60"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "beanId": "bean-k",
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "id": "journal-2",
+   "brewedAt": 2000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60",
+    "en": "V60"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "beanId": "bean-k",
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   }
+  },
+  {
+   "id": "journal-3",
+   "brewedAt": 3000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60",
+    "en": "V60"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "beanId": "bean-k",
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "id": "journal-4",
+   "brewedAt": 4000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60",
+    "en": "V60"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "beanId": "bean-x",
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   }
+  },
+  {
+   "id": "journal-5",
+   "brewedAt": 5000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60",
+    "en": "V60"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "beanId": "bean-k"
+  },
+  {
+   "id": "journal-6",
+   "brewedAt": 6000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60",
+    "en": "V60"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "beanId": "bean-k",
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 2,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 65,
+     "kh": 25
+    },
+    "result": {
+     "gh": 65.0,
+     "kh": 25.0
+    }
+   }
+  },
+  {
+   "id": "journal-7",
+   "brewedAt": 7000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60",
+    "en": "V60"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "beanId": null,
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Holy na RO",
+    "method": "concentrate",
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    }
+   }
+  }
+ ],
+ "otherWater": [
+  {
+   "name": "Holy brew: other waters of the same bean, newest first; other bean, same-chemistry and water-less entries skipped",
+   "entry": "journal-3",
+   "expected": [
+    "journal-6"
+   ]
+  },
+  {
+   "name": "RO profile brew: the built-in reaches the same 60/23, so only the edited revision counts",
+   "entry": "journal-2",
+   "expected": [
+    "journal-6"
+   ]
+  },
+  {
+   "name": "entry without water: none",
+   "entry": "journal-5",
+   "expected": []
+  },
+  {
+   "name": "entry without bean: none",
+   "entry": "journal-7",
+   "expected": []
+  }
+ ]
+}

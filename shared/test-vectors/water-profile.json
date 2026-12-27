@@ -1,0 +1,1804 @@
+{
+ "$comment": "WATER-001. validation: validWaterProfile after the schema (water-profile.schema.json); layer schema = the schema refuses it, semantic = the schema passes and validWaterProfile refuses it with these error codes (sorted). lifecycle: editProfile(profile, patch, now) bumps revision and sets updatedAt only when a content field changes (everything except id, revision, createdAt, updatedAt, archived, from); duplicateProfile(profile, newId, now, lang) -> name + \" (kopia)\" / \" (copy)\", revision 1, createdAt = updatedAt = now, from = source id, archived removed; archiveProfile(profile, archived, now) changes archived and updatedAt, never revision; profileFromBuiltin(water.json id, newId, now, lang) = duplicate of the built-in seen as a distilled 1 L concentrate profile. merge: mergeWaterProfiles(existing, imported) on import; imported replaces existing with the same id only when its revision is higher, or equal with a newer updatedAt; invalid imported profiles count in rejected. Output keeps existing order, new ids appended in file order.",
+ "validation": [
+  {
+   "name": "full profile",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": true
+  },
+  {
+   "name": "minimal: distilled concentrate",
+   "profile": {
+    "id": "water-min",
+    "name": "Min",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": true
+  },
+  {
+   "name": "direct with bottled base and TDS",
+   "profile": {
+    "id": "water-b",
+    "name": "Mineral",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "bottled",
+     "name": "Example spring",
+     "gh": 40,
+     "kh": 30,
+     "tds": 95
+    },
+    "target": {
+     "gh": 68,
+     "kh": 40
+    },
+    "method": "direct",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": true
+  },
+  {
+   "name": "blend, ratio solved from target",
+   "profile": {
+    "id": "water-c",
+    "name": "Tap + distilled",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "filtered",
+     "gh": 160,
+     "kh": 80
+    },
+    "target": {
+     "gh": 80,
+     "kh": 40
+    },
+    "method": "blend",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "blend": {
+     "with": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "fractionBase": null
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "blend, fixed ratio",
+   "profile": {
+    "id": "water-d",
+    "name": "Mix",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "filtered",
+     "gh": 160,
+     "kh": 80
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "blend",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "blend": {
+     "with": {
+      "kind": "bottled",
+      "gh": 30,
+      "kh": 20
+     },
+     "fractionBase": 0.4
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "archived, from built-in, null notes",
+   "profile": {
+    "id": "water-e",
+    "name": "Holy (kopia)",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "archived": true,
+    "from": "holy-water",
+    "notes": null
+   },
+   "valid": true
+  },
+  {
+   "name": "id without water- prefix",
+   "profile": {
+    "id": "holy-water",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "empty name",
+   "profile": {
+    "id": "water-f",
+    "name": "",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "blank name",
+   "profile": {
+    "id": "water-f",
+    "name": "   ",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "name"
+   ]
+  },
+  {
+   "name": "revision 0",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 0,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "calcium chloride dihydrate and potassium bicarbonate",
+   "profile": {
+    "id": "water-g",
+    "name": "Ca + K",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 4,
+     "kh": 2,
+     "basis": "measured"
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "CaCl2_2H2O",
+     "buffer": "KHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": true
+  },
+  {
+   "name": "anhydrous CaCl2 is not offered",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "CaCl2",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "a buffer salt on the hardness axis",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "KHCO3",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "unknown basis",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 4,
+     "kh": 2,
+     "basis": "guess"
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "unknown method",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "boil",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "unknown field",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "tdsTarget": 100
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "negative base",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "custom",
+     "gh": -2,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "target above 1000 ppm",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 1500,
+     "kh": 0
+    },
+    "method": "direct",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "ppm"
+   ]
+  },
+  {
+   "name": "distilled with minerals",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 3,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "distilledNotZero"
+   ]
+  },
+  {
+   "name": "batch 0.01 L below 0.05",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 0.01
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "batch"
+   ]
+  },
+  {
+   "name": "concentrate strength 20000 ppm",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 20000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "concentrate"
+   ]
+  },
+  {
+   "name": "concentrate target too strong",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 700,
+     "kh": 400
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "concentrateFull"
+   ]
+  },
+  {
+   "name": "blend method without blend",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "blend",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "blendMissing"
+   ]
+  },
+  {
+   "name": "blend object on a concentrate profile",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "blend": {
+     "with": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "fractionBase": 0.5
+    }
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "blendUnexpected"
+   ]
+  },
+  {
+   "name": "fractionBase 1.2",
+   "profile": {
+    "id": "water-f",
+    "name": "X",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "filtered",
+     "gh": 160,
+     "kh": 80
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "blend",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "blend": {
+     "with": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "fractionBase": 1.2
+    }
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "fraction"
+   ]
+  }
+ ],
+ "lifecycle": [
+  {
+   "name": "edit target: revision + 1, updatedAt",
+   "op": "edit",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "patch": {
+    "target": {
+     "gh": 65,
+     "kh": 25
+    }
+   },
+   "now": 2000,
+   "expected": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 2,
+    "createdAt": 1000,
+    "updatedAt": 2000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 65,
+     "kh": 25
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   }
+  },
+  {
+   "name": "save with no change: same profile, same revision",
+   "op": "edit",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "patch": {
+    "name": "Holy na RO"
+   },
+   "now": 2000,
+   "expected": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   }
+  },
+  {
+   "name": "rename counts as a change",
+   "op": "edit",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "patch": {
+    "name": "Holy RO"
+   },
+   "now": 2000,
+   "expected": {
+    "id": "water-a",
+    "name": "Holy RO",
+    "revision": 2,
+    "createdAt": 1000,
+    "updatedAt": 2000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   }
+  },
+  {
+   "name": "duplicate (pl): new id, revision 1, from, not archived",
+   "op": "duplicate",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 4,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni",
+    "archived": true
+   },
+   "newId": "water-z",
+   "now": 3000,
+   "lang": "pl",
+   "expected": {
+    "id": "water-z",
+    "name": "Holy na RO (kopia)",
+    "revision": 1,
+    "createdAt": 3000,
+    "updatedAt": 3000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni",
+    "from": "water-a"
+   }
+  },
+  {
+   "name": "archive: updatedAt only, revision unchanged",
+   "op": "archive",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "archived": true,
+   "now": 4000,
+   "expected": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 4000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni",
+    "archived": true
+   }
+  },
+  {
+   "name": "archive an archived profile: unchanged",
+   "op": "archive",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 4000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni",
+    "archived": true
+   },
+   "archived": true,
+   "now": 5000,
+   "expected": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 4000,
+    "base": {
+     "kind": "ro",
+     "gh": 5,
+     "kh": 3
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni",
+    "archived": true
+   }
+  },
+  {
+   "name": "from built-in Holy Water (en)",
+   "op": "fromBuiltin",
+   "builtin": "holy-water",
+   "newId": "water-h",
+   "now": 6000,
+   "lang": "en",
+   "expected": {
+    "id": "water-h",
+    "name": "Holy Water (copy)",
+    "revision": 1,
+    "createdAt": 6000,
+    "updatedAt": 6000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "from": "holy-water"
+   }
+  }
+ ],
+ "merge": [
+  {
+   "name": "new id added",
+   "existing": [],
+   "imported": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "expected": {
+    "profiles": [
+     {
+      "id": "water-a",
+      "name": "Holy na RO",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+       "kind": "ro",
+       "gh": 5,
+       "kh": 3
+      },
+      "target": {
+       "gh": 60,
+       "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+       "hardness": "MgSO4_7H2O",
+       "buffer": "NaHCO3"
+      },
+      "concentrates": {
+       "hardness": 1000,
+       "buffer": 1000
+      },
+      "liters": 1,
+      "notes": "RO z kuchni"
+     }
+    ],
+    "added": 1,
+    "replaced": 0,
+    "kept": 0,
+    "rejected": 0
+   }
+  },
+  {
+   "name": "higher revision replaces",
+   "existing": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "imported": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 2,
+     "createdAt": 1000,
+     "updatedAt": 2000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 65,
+      "kh": 25
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "expected": {
+    "profiles": [
+     {
+      "id": "water-a",
+      "name": "Holy na RO",
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 2000,
+      "base": {
+       "kind": "ro",
+       "gh": 5,
+       "kh": 3
+      },
+      "target": {
+       "gh": 65,
+       "kh": 25
+      },
+      "method": "concentrate",
+      "salts": {
+       "hardness": "MgSO4_7H2O",
+       "buffer": "NaHCO3"
+      },
+      "concentrates": {
+       "hardness": 1000,
+       "buffer": 1000
+      },
+      "liters": 1,
+      "notes": "RO z kuchni"
+     }
+    ],
+    "added": 0,
+    "replaced": 1,
+    "kept": 0,
+    "rejected": 0
+   }
+  },
+  {
+   "name": "lower revision kept",
+   "existing": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 2,
+     "createdAt": 1000,
+     "updatedAt": 2000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 65,
+      "kh": 25
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "imported": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "expected": {
+    "profiles": [
+     {
+      "id": "water-a",
+      "name": "Holy na RO",
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 2000,
+      "base": {
+       "kind": "ro",
+       "gh": 5,
+       "kh": 3
+      },
+      "target": {
+       "gh": 65,
+       "kh": 25
+      },
+      "method": "concentrate",
+      "salts": {
+       "hardness": "MgSO4_7H2O",
+       "buffer": "NaHCO3"
+      },
+      "concentrates": {
+       "hardness": 1000,
+       "buffer": 1000
+      },
+      "liters": 1,
+      "notes": "RO z kuchni"
+     }
+    ],
+    "added": 0,
+    "replaced": 0,
+    "kept": 1,
+    "rejected": 0
+   }
+  },
+  {
+   "name": "same revision, newer updatedAt (archive) replaces",
+   "existing": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "imported": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 4000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni",
+     "archived": true
+    }
+   ],
+   "expected": {
+    "profiles": [
+     {
+      "id": "water-a",
+      "name": "Holy na RO",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 4000,
+      "base": {
+       "kind": "ro",
+       "gh": 5,
+       "kh": 3
+      },
+      "target": {
+       "gh": 60,
+       "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+       "hardness": "MgSO4_7H2O",
+       "buffer": "NaHCO3"
+      },
+      "concentrates": {
+       "hardness": 1000,
+       "buffer": 1000
+      },
+      "liters": 1,
+      "notes": "RO z kuchni",
+      "archived": true
+     }
+    ],
+    "added": 0,
+    "replaced": 1,
+    "kept": 0,
+    "rejected": 0
+   }
+  },
+  {
+   "name": "same revision, same updatedAt kept",
+   "existing": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "imported": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "expected": {
+    "profiles": [
+     {
+      "id": "water-a",
+      "name": "Holy na RO",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+       "kind": "ro",
+       "gh": 5,
+       "kh": 3
+      },
+      "target": {
+       "gh": 60,
+       "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+       "hardness": "MgSO4_7H2O",
+       "buffer": "NaHCO3"
+      },
+      "concentrates": {
+       "hardness": 1000,
+       "buffer": 1000
+      },
+      "liters": 1,
+      "notes": "RO z kuchni"
+     }
+    ],
+    "added": 0,
+    "replaced": 0,
+    "kept": 1,
+    "rejected": 0
+   }
+  },
+  {
+   "name": "invalid profile rejected, never stored",
+   "existing": [
+    {
+     "id": "water-a",
+     "name": "Holy na RO",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 1,
+     "notes": "RO z kuchni"
+    }
+   ],
+   "imported": [
+    {
+     "id": "water-bad",
+     "name": "Bad",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "target": {
+      "gh": 60,
+      "kh": 23
+     },
+     "method": "concentrate",
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "liters": 0.01
+    }
+   ],
+   "expected": {
+    "profiles": [
+     {
+      "id": "water-a",
+      "name": "Holy na RO",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+       "kind": "ro",
+       "gh": 5,
+       "kh": 3
+      },
+      "target": {
+       "gh": 60,
+       "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+       "hardness": "MgSO4_7H2O",
+       "buffer": "NaHCO3"
+      },
+      "concentrates": {
+       "hardness": 1000,
+       "buffer": 1000
+      },
+      "liters": 1,
+      "notes": "RO z kuchni"
+     }
+    ],
+    "added": 0,
+    "replaced": 0,
+    "kept": 0,
+    "rejected": 1
+   }
+  }
+ ]
+}

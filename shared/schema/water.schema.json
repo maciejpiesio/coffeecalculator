@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/water.schema.json",
-  "$comment": "Schema revision 1.",
+  "$comment": "Schema revision 2: optional molar masses for the 1.15.0 Water Lab salts and ions.",
   "title": "Water (shared/data/water.json)",
   "description": "GH and KH in ppm as CaCO3. Concentrates are 1000 ppm: 1 g of concentrate per 1 L of finished water adds 1 ppm.",
   "type": "object",
   "properties": {
     "_note": { "type": "string" },
-    "molarMass": { "description": "g/mol.", "type": "object", "properties": { "NaHCO3": { "type": "number" }, "MgSO4_7H2O": { "type": "number" }, "CaCO3": { "type": "number" } }, "required": ["NaHCO3", "MgSO4_7H2O", "CaCO3"], "additionalProperties": false },
+    "molarMass": { "description": "g/mol. NaHCO3, MgSO4_7H2O and CaCO3 are required; the salts KHCO3 and CaCl2_2H2O and the ions (label input, added ions) are optional until the 1.15.0 implementation adds them (values: shared/test-vectors/water-units.json constants).", "type": "object", "properties": { "NaHCO3": { "type": "number" }, "MgSO4_7H2O": { "type": "number" }, "CaCO3": { "type": "number" }, "KHCO3": { "type": "number" }, "CaCl2_2H2O": { "type": "number" }, "Ca": { "type": "number" }, "Mg": { "type": "number" }, "Na": { "type": "number" }, "K": { "type": "number" }, "Cl": { "type": "number" }, "HCO3": { "type": "number" }, "CO3": { "type": "number" }, "SO4": { "type": "number" } }, "required": ["NaHCO3", "MgSO4_7H2O", "CaCO3"], "additionalProperties": false },
     "concentrates": { "type": "object", "properties": { "buffer": { "$ref": "#/$defs/concentrate" }, "hardness": { "$ref": "#/$defs/concentrate" } }, "required": ["buffer", "hardness"], "additionalProperties": false },
     "recipes": { "type": "array", "items": { "$ref": "#/$defs/recipe" } }
   },

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/journal.schema.json",
-  "$comment": "Schema revision 6: optional immutable brewSnapshot (FILE_VERSION stays 1).",
+  "$comment": "Schema revision 7: optional immutable waterSnapshot (FILE_VERSION stays 1).",
   "title": "Brew journal entry (web IndexedDB dial / journal, Android journal, export file journal[])",
   "description": "One brew as it was made. Brew scalars and optional brewSnapshot never change when the recipe is edited or deleted. bean, beanId, grind, rating, taste and note are editable observations; brewSnapshot preserves the separate immutable start configuration. Legacy entries have no fabricated brewSnapshot.",
   "type": "object",
@@ -231,6 +231,17 @@
             "from"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "waterSnapshot": {
+      "description": "The water the brew was planned with (water-profile.schema.json snapshot), written once when the brew is planned (manual draft or session start, or in the form before the first save) and never edited. null or absent: no water picked (legacy and every brew without a pick); nothing is fabricated. Not the brew water mass: that is water.",
+      "anyOf": [
+        {
+          "$ref": "water-profile.schema.json#/$defs/snapshot"
         },
         {
           "type": "null"

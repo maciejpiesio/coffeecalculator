@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/water-profile.schema.json",
+  "$comment": "Schema revision 1 (1.15.0 Water Lab).",
+  "title": "Water profile (web IndexedDB dial / water, Android filesDir/water-profiles.json, export file water[])",
+  "description": "A user's named water: the base water, the target GH/KH, how it is made and the batch. Every hardness number is ppm as CaCO3 (= mg/L as CaCO3); other units exist only on screen. The built-in recipes of water.json are not stored as profiles: they are shown first, read-only, and become a profile only through duplicate. Rules no schema can state (validWaterProfile, docs/superpowers/specs/2026-12-28-water-lab.md, vectors water-profile.json): trimmed name not empty; every ppm value at most 1000; distilled base has gh = kh = 0; liters 0.05 to 100; concentrate strengths 100 to 10000 ppm; concentrate method: target.gh/hardness + target.kh/buffer <= 1 and base.gh/hardness + base.kh/buffer < 1; blend present exactly when method is blend; fractionBase 0 to 1.",
+  "type": "object",
+  "properties": {
+    "id": { "description": "water-<uuid>. Never a water.json id.", "type": "string", "pattern": "^water-." },
+    "name": { "type": "string", "minLength": 1 },
+    "revision": { "description": "1 when created or duplicated; +1 on every saved change of a content field (everything except id, revision, createdAt, updatedAt, archived, from). Journal snapshots record it.", "type": "integer", "minimum": 1 },
+    "createdAt": { "description": "Unix ms.", "type": "integer", "minimum": 0 },
+    "updatedAt": { "description": "Unix ms of the last saved change, archive included. Import merge: higher revision wins, then newer updatedAt.", "type": "integer", "minimum": 0 },
+    "archived": { "description": "Hidden from the water list and the brew picker, shown under Archived. Never changes revision. Journal snapshots keep their values.", "type": ["boolean", "null"] },
+    "from": { "description": "The profile or water.json built-in id this one was duplicated from; null or absent: made from scratch. Information only.", "anyOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "type": "null" }] },
+    "notes": { "type": ["string", "null"] },
+    "base": { "description": "The water the salts go into (concentrate and direct) or source A (blend).", "$ref": "#/$defs/source" },
+    "target": { "$ref": "#/$defs/hardness" },
+    "method": { "description": "concentrate: one bottle per salt (concentrates ppm), made with distilled water and dosed into the base; a calcium bottle is never premixed with a bicarbonate one; direct: salts weighed straight into the base; blend: base mixed with blend.with, no salts.", "enum": ["concentrate", "direct", "blend"] },
+    "salts": {
+      "description": "One salt per axis, each in its own concentrate bottle. Extension point: a further salt is added only after a chemistry review, to these enums, to water.json molarMass and to the SALTS table on both sides in one change (spec, Salts).",
+      "type": "object",
+      "properties": {
+        "hardness": { "description": "MgSO4_7H2O (Epsom, food grade E518) or CaCl2_2H2O (calcium chloride dihydrate, E509). Anhydrous CaCl2 is a different salt and is not offered: dosed as the dihydrate it gives about 32 % too much calcium.", "enum": ["MgSO4_7H2O", "CaCl2_2H2O"] },
+        "buffer": { "description": "NaHCO3 (baking soda, not baking powder) or KHCO3 (potassium bicarbonate, E501ii).", "enum": ["NaHCO3", "KHCO3"] }
+      },
+      "required": ["hardness", "buffer"],
+      "additionalProperties": false
+    },
+    "concentrates": {
+      "description": "Strength of each concentrate bottle in ppm as CaCO3 (default 1000: 1 g per L of finished water adds 1 ppm). Kept for direct and blend profiles too, so switching the method keeps the value. The two salts are never mixed in one bottle.",
+      "type": "object",
+      "properties": {
+        "hardness": { "type": "number", "exclusiveMinimum": 0 },
+        "buffer": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "required": ["hardness", "buffer"],
+      "additionalProperties": false
+    },
+    "liters": { "description": "Batch of finished water in litres.", "type": "number", "exclusiveMinimum": 0 },
+    "blend": {
+      "description": "Only with method blend: source B and the share of the base by mass (= volume). fractionBase null: solved from target (blendFor).",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "with": { "$ref": "#/$defs/source" },
+            "fractionBase": { "type": ["number", "null"], "minimum": 0 }
+          },
+          "required": ["with"],
+          "additionalProperties": false
+        },
+        { "type": "null" }
+      ]
+    }
+  },
+  "required": ["id", "name", "revision", "createdAt", "updatedAt", "base", "target", "method", "salts", "concentrates", "liters"],
+  "additionalProperties": false,
+  "$defs": {
+    "hardness": {
+      "description": "General hardness and alkalinity (carbonate hardness) in ppm as CaCO3. Never TDS.",
+      "type": "object",
+      "properties": {
+        "gh": { "type": "number", "minimum": 0 },
+        "kh": { "type": "number", "minimum": 0 }
+      },
+      "required": ["gh", "kh"],
+      "additionalProperties": false
+    },
+    "source": {
+      "description": "A known water. distilled is 0/0; ro, filtered, bottled and custom carry the values the user measured or read from a label (no defaults are invented). tds is the number a TDS meter shows, stored and shown only (a label's dry residue at 180 °C is not TDS): no calculation reads it, and GH/KH are never derived from it.",
+      "type": "object",
+      "properties": {
+        "kind": { "enum": ["distilled", "ro", "filtered", "bottled", "custom"] },
+        "name": { "description": "Brand or tap name, free text.", "type": ["string", "null"] },
+        "gh": { "type": "number", "minimum": 0 },
+        "kh": { "type": "number", "minimum": 0 },
+        "tds": { "type": ["number", "null"], "minimum": 0 },
+        "basis": { "description": "Where gh/kh come from: measured (test kit), label (bottle or utility), estimate. The screen names it; label and estimate values are never shown as measured. null or absent: not given.", "anyOf": [{ "enum": ["measured", "label", "estimate"] }, { "type": "null" }] }
+      },
+      "required": ["kind", "gh", "kh"],
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "description": "Immutable copy of the water a brew used (JournalEntry.waterSnapshot), version 1. Taken when the brew is planned; editing, archiving or losing the profile never changes it. builtin: a water.json recipe (revision 0, distilled base, no method). result: the GH/KH the plan reaches.",
+      "type": "object",
+      "properties": {
+        "version": { "const": 1 },
+        "profileId": { "$ref": "common.schema.json#/$defs/id" },
+        "builtin": { "type": "boolean" },
+        "revision": { "type": "integer", "minimum": 0 },
+        "name": { "type": "string" },
+        "method": { "anyOf": [{ "enum": ["concentrate", "direct", "blend"] }, { "type": "null" }] },
+        "base": { "$ref": "#/$defs/source" },
+        "target": { "$ref": "#/$defs/hardness" },
+        "result": { "$ref": "#/$defs/hardness" },
+        "blend": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "with": { "$ref": "#/$defs/source" },
+                "fractionBase": { "type": ["number", "null"], "minimum": 0 }
+              },
+              "required": ["with"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": ["version", "profileId", "builtin", "revision", "name", "base", "target", "result"],
+      "additionalProperties": false
+    }
+  }
+}
