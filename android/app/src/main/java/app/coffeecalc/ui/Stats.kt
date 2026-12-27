@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -82,10 +83,8 @@ fun StatsScreen(state: AppState, list: LazyListState, onBack: () -> Unit) {
                 }
                 if (kind == "custom") {
                     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(fromText, { fromText = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.stats_from)) }, singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = customTry?.error != null)
-                        OutlinedTextField(toText, { toText = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.stats_to)) }, singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = customTry?.error != null)
+                        DateField(fromText, { fromText = it }, stringResource(R.string.stats_from), customTry?.error != null, Modifier.weight(1f))
+                        DateField(toText, { toText = it }, stringResource(R.string.stats_to), customTry?.error != null, Modifier.weight(1f))
                     }
                     customTry?.error?.let { e ->
                         if (fromText.isNotBlank() || toText.isNotBlank())
@@ -100,6 +99,38 @@ fun StatsScreen(state: AppState, list: LazyListState, onBack: () -> Unit) {
             item { TrendsSection(state, tr, entries, grinders, l) }
             item { InsightsSection(state, ins, l) }
         }
+    }
+}
+
+/** Picker millis (UTC midnight) for a typed YYYY-MM-DD, null when it does not parse. */
+internal fun pickerMillis(text: String): Long? = runCatching { LocalDate.parse(text.trim()).toEpochDay() * 86_400_000L }.getOrNull()
+
+/** The YYYY-MM-DD the date picker's UTC millis stand for. */
+internal fun pickerDate(ms: Long): String = LocalDate.ofEpochDay(Math.floorDiv(ms, 86_400_000L)).toString()
+
+/** A YYYY-MM-DD field: a text keyboard (numeric ones may lack "-") plus the platform date picker behind the trailing button. */
+@Composable
+private fun DateField(text: String, onText: (String) -> Unit, label: String, isError: Boolean, modifier: Modifier) {
+    var picking by remember { mutableStateOf(false) }
+    OutlinedTextField(text, onText, modifier, label = { Text(label) }, singleLine = true, isError = isError,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+        trailingIcon = {
+            IconButton(onClick = { picking = true }, shapes = IconButtonDefaults.shapes()) {
+                Icon(painterResource(R.drawable.ic_sp_down), label)
+            }
+        })
+    if (picking) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = pickerMillis(text))
+        DatePickerDialog(onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
+                    picker.selectedDateMillis?.let { onText(pickerDate(it)) }
+                    picking = false
+                }) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { picking = false }) { Text(stringResource(R.string.close)) }
+            }) { DatePicker(picker) }
     }
 }
 
@@ -392,7 +423,7 @@ internal fun PairCompareView(state: AppState, a: JournalEntry, b: JournalEntry) 
     val p = comparePair(a, b, state.catalog.grind.grinders)
     if (p.confounded) Text(stringResource(R.string.stats_confounded), Modifier.padding(vertical = 8.dp), style = Swiss.body, color = c.accent)
     val (first, second) = if (p.older == a.id) a to b else b to a
-    JournalComparison(state, first, second, manual = true)
+    JournalComparison(state, first, second, manual = true, skip = OUTCOME_FIELDS)
     if (p.outcomes.isNotEmpty()) {
         Label(stringResource(R.string.stats_outcome), Modifier.padding(top = 8.dp))
         val byId = mapOf(a.id to a, b.id to b)
