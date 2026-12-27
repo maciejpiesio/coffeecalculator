@@ -303,6 +303,12 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
 
+## Coffees and stock (1.14.0)
+
+- Spec `docs/superpowers/specs/2026-12-27-beans-inventory.md`; bean schema revision 2; vectors `bean-profile.json`, `bean-inventory.json`, `bean-stats.json`, `bean-export.json` (web `beans.ts`, Android `domain/Beans.kt`). Every new field is optional; a name-only bean is valid.
+- Stock is an append-only event list (bag, adjust, waste, skip, undo); consumption is derived from journal entries by entry id, so a save, restore or import twice deducts once, a dose edit adjusts and a delete reverses. Remaining is computed in integer tenths; negative is flagged, never clamped. An abandoned timer never deducts.
+- Package images live locally (web IndexedDB store `images`, Android `filesDir/bean-images`); export leaves them out unless the user includes them (size shown first); import keeps a bean whose image is missing. Beans stay in the Journal tab.
+
 ## Home and brew screen (1.13.0)
 
 - Brew home (`homeSections`, `web/src/lib/home.ts` / `domain/Home.kt`, vectors `shared/test-vectors/home-sections.json`): active brew, last brew (newest journal entry with a `brewSnapshot` opens its exact Repeat; otherwise Recent), best with the bean in use (`bestFor`), favourites, my gear, catalogue; empty sections are hidden. Repeat of the last brew is two taps from home.

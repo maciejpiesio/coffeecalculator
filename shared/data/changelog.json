@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.14.0",
+    "date": "2026-12-27",
+    "items": [
+      { "en": "Coffees get an optional profile: roaster, origin, process, roast and opening dates, price, notes and a package photo. A name alone is still enough.", "pl": "Kawy mają opcjonalny profil: palarnia, pochodzenie, obróbka, daty palenia i otwarcia, cena, notatki i zdjęcie opakowania. Sama nazwa nadal wystarczy." },
+      { "en": "Optional stock: a saved journal entry takes its dose from the bag once, editing or deleting the entry corrects it, and new bags, waste and corrections are kept as a history you can undo.", "pl": "Opcjonalny zapas: zapisany wpis dziennika odejmuje dawkę raz, edycja lub usunięcie wpisu to poprawia, a nowe opakowania, straty i korekty zostają w historii z cofaniem." },
+      { "en": "A coffee screen with what is left, estimated brews and cost, days since roasting and opening, the best brew with Repeat best, and the brew history.", "pl": "Ekran kawy: ile zostało, szacowana liczba parzeń i koszt, dni od palenia i otwarcia, najlepsze parzenie z „Powtórz najlepsze” i historia parzeń." },
+      { "en": "Export leaves photos out unless you choose to include them, and shows the file size first.", "pl": "Eksport pomija zdjęcia, chyba że je dołączysz; najpierw pokazuje rozmiar pliku." }
+    ]
+  },
+  {
     "version": "1.13.0",
     "date": "2026-12-27",
     "items": [
