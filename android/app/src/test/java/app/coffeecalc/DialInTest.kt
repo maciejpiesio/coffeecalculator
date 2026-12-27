@@ -155,6 +155,26 @@ class DialInTest {
         assertNotNull(readJournalEntry(JsonObject(raw + ("recommendation" to JsonNull))))
     }
 
+    @Test fun brewWithAppliesTheStoredRecordTheCardShows() {
+        val e = entry(cases("dial-in-decision").first().getValue("entry"))
+        val computed = recommend(e, emptyList(), null, null, grinders)
+        // The stored (accepted) record differs from a fresh recompute, e.g. after the bean's roast changed.
+        val other = computed.copy(kind = if (computed.kind == "ratio") "grind" else "ratio", delta = 1.0)
+        val stored = recordRecommendation(listOf(e), other, "accepted", 500).single()
+        assertEquals(other.change, currentRecommendation(stored, computed, listOf(stored), grinders).change)
+        // Once the source's inputs change, the stored record is superseded and the fresh one counts.
+        val rerated = stored.copy(rating = (stored.rating ?: 3) % 5 + 1)
+        assertEquals(computed, currentRecommendation(rerated, computed, listOf(rerated), grinders))
+    }
+
+    @Test fun revertIsOnlyActionableWhileItsTargetExists() {
+        val e = entry(cases("dial-in-decision").first().getValue("entry"))
+        val best = e.copy(id = "j-best", rating = 5)
+        val rec = recommend(e, emptyList(), null, null, grinders).copy(kind = "revert", reason = "revert", revertTo = best.id, rating = 5)
+        assertEquals(best, revertTarget(rec, listOf(e, best)))
+        assertNull(revertTarget(rec, listOf(e)))
+    }
+
     @Test fun tasteDetailIsValidatedAndEditable() {
         val e = entry(cases("dial-in-decision").first().getValue("entry"))
         assertTrue(validEntry(e.copy(tasteDetail = listOf("sweet", "acidity"))))

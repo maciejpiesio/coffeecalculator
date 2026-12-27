@@ -246,14 +246,12 @@ internal fun RecommendationCard(state: AppState, entry: JournalEntry, canRepeat:
     val l = lang()
     val journal = state.journal.toList()
     val grinders = state.catalog.grind.grinders
-    val computed = state.recommendationFor(entry)
     // A stored record stands while its inputs hold; otherwise a fresh one is computed (status superseded).
-    val stored = entry.recommendation?.takeIf { recommendationStatus(it, journal, grinders).status != "superseded" }
-    val record = stored ?: computed
+    val record = state.currentRecommendationFor(entry)
     val status = recommendationStatus(record, journal, grinders).status
     var explain by rememberSaveable(entry.id) { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    val revertTo = record.revertTo?.let { id -> journal.firstOrNull { it.id == id } }
+    val revertTo = revertTarget(record, journal)
     val revertOk = revertTo?.repeatSource(state.recipe(revertTo.recipeId))?.let { it != RepeatSource.UNAVAILABLE } ?: false
     if (status == "dismissed") {
         Text(stringResource(R.string.rec_dismissed), style = Swiss.body, color = c.secondary)
@@ -281,6 +279,7 @@ internal fun RecommendationCard(state: AppState, entry: JournalEntry, canRepeat:
             "dismiss" -> TextButton(onClick = { act("dismissed") }, shapes = ButtonDefaults.shapes(), colors = inkText()) { Text(stringResource(R.string.rec_dismiss)) }
         }
     }
+    if (record.kind == "revert" && "brewWith" in actions && !revertOk) Text(stringResource(R.string.rec_revert_gone), style = Swiss.meta, color = c.secondary)
     if (failed) Text(stringResource(R.string.journal_write_failed), color = c.accent)
     return "repeat" in actions
 }

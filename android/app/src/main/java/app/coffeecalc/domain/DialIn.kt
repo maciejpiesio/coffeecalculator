@@ -550,6 +550,14 @@ fun recommendationStatus(record: Recommendation, entries: List<JournalEntry>, gr
     return RecStatus(status, RecOutcome(o.applied, o.result, follow.id))
 }
 
+/** The record the card shows and "Brew with this" applies: the stored one while its inputs hold, else [computed]. */
+fun currentRecommendation(entry: JournalEntry, computed: Recommendation, entries: List<JournalEntry>, grinders: List<Grinder> = emptyList()): Recommendation =
+    entry.recommendation?.takeIf { recommendationStatus(it, entries, grinders).status != "superseded" } ?: computed
+
+/** The brew a revert record goes back to, or null when that entry was deleted (the action is then disabled). */
+fun revertTarget(record: Recommendation, entries: List<JournalEntry>): JournalEntry? =
+    record.revertTo?.let { id -> entries.firstOrNull { it.id == id } }
+
 /** Appends a user action (accepted: Brew with this; dismissed) to the entry's stored record, computing [computed] first time. */
 fun JournalEntry.withRecommendationEvent(computed: Recommendation, status: String, at: Long): JournalEntry {
     val kept = recommendation?.takeIf { it.id == computed.id && it.inputs == computed.inputs } ?: computed.copy(events = emptyList())

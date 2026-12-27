@@ -539,6 +539,7 @@
     <!-- 1.17.0 dial-in recommendation card (labels from shared/test-vectors/dial-in-copy.json) -->
     <string name="rec_brew_with">Brew again with this change</string>
     <string name="rec_brew_with_revert">Brew that again</string>
+    <string name="rec_revert_gone">The best brew was deleted</string>
     <string name="rec_repeat">Repeat unchanged</string>
     <string name="rec_edit">Edit manually</string>
     <string name="rec_explain">Explain</string>
