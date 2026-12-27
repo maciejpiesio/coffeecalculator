@@ -1,0 +1,159 @@
+package app.coffeecalc
+
+import app.coffeecalc.domain.*
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+/** 1.17.0 dial-in engine vectors (spec docs/superpowers/specs/2026-12-29-dial-in-engine.md). Mirrors the web tests. */
+class DialInTest {
+    private fun vectors(name: String) = json.parseToJsonElement(File("../../shared/test-vectors/$name.json").readText()).jsonObject
+    private fun cases(name: String, key: String = "cases") = vectors(name).getValue(key).jsonArray.map { it.jsonObject }
+    private fun entry(raw: JsonElement) = json.decodeFromJsonElement<JournalEntry>(raw)
+    private fun JsonObject.name() = getValue("name").jsonPrimitive.content
+    private fun JsonObject.opt(k: String) = this[k]?.takeUnless { it == JsonNull }
+    private fun recipe(c: JsonObject) = c.opt("recipe")?.let { json.decodeFromJsonElement<Recipe>(it) }
+    private fun bean(c: JsonObject) = c.opt("bean")?.let { json.decodeFromJsonElement<Bean>(it) }
+    private fun num(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+
+    private val grinders by lazy {
+        fun read(name: String) = File("../../shared/data/$name.json").readText()
+        Catalog(read("methods"), read("grinders"), read("water")).grind.grinders
+    }
+
+    /** Numbers within 1e-9, null and absent the same, everything else exact. */
+    private fun same(a: JsonElement?, b: JsonElement?): Boolean {
+        val x = a ?: JsonNull
+        val y = b ?: JsonNull
+        if (num(x) != null && num(y) != null) return Math.abs(num(x)!! - num(y)!!) <= 1e-9
+        return when {
+            x is JsonObject && y is JsonObject -> (x.keys + y.keys).all { same(x[it], y[it]) }
+            x is JsonArray && y is JsonArray -> x.size == y.size && x.indices.all { same(x[it], y[it]) }
+            else -> x == y
+        }
+    }
+    private fun assertSame(what: String, expected: JsonElement?, actual: JsonElement) =
+        assertTrue("$what\nexpected $expected\nactual   $actual", same(expected, actual))
+
+    @Test fun strategyVectors() {
+        for (c in cases("dial-in-strategy")) assertSame(c.name(), c["expected"],
+            json.encodeToJsonElement(strategyFor(c.getValue("method").jsonPrimitive.content, num(c["bypass"]), num(c["ice"]))))
+    }
+
+    @Test fun tasteModelVectors() {
+        fun tags(k: String, c: JsonObject) = c.opt(k)?.jsonArray?.map { it.jsonPrimitive.content }
+        for (c in cases("taste-model")) assertSame(c.name(), c["expected"], json.encodeToJsonElement(tasteModel(tags("taste", c), tags("tasteDetail", c))))
+    }
+
+    @Test fun contextVectors() {
+        val base = cases("dial-in-context", "comparable").first().getValue("a").jsonObject
+        for (c in cases("dial-in-context", "timeSignal")) {
+            val e = entry(JsonObject(base + mapOf("method" to c.getValue("method"), "timeSec" to c.getValue("timeSec"), "actualSec" to c.getValue("actualSec"))))
+            assertSame(c.name(), c["expected"], json.encodeToJsonElement(timeSignal(e, strategyFor(e.method, null, null))))
+        }
+        for (c in cases("dial-in-context", "beanAge")) assertSame(c.name(), c["expected"],
+            json.encodeToJsonElement(beanAge(c.getValue("brewedAt").jsonPrimitive.long, c.opt("roastedOn")?.jsonPrimitive?.content)))
+        for (c in cases("dial-in-context", "comparable")) assertSame(c.name(), c["expected"],
+            json.encodeToJsonElement(comparable(entry(c.getValue("a")), entry(c.getValue("b")), grinders)))
+        for (c in cases("dial-in-context", "grindNotch"))
+            assertEquals(c.name(), c.getValue("expected").jsonPrimitive.int, grindNotch(entry(c.getValue("entry")), grinders))
+        for (c in cases("dial-in-context", "observations")) assertSame(c.name(), c["expected"],
+            json.encodeToJsonElement(observations(entry(c.getValue("entry")), bean(c))))
+    }
+
+    @Test fun decisionVectors() {
+        val failures = mutableListOf<String>()
+        for (c in cases("dial-in-decision")) {
+            val e = entry(c.getValue("entry"))
+            val history = c.getValue("history").jsonArray.map(::entry)
+            val record = recommend(e, history, recipe(c), bean(c), grinders)
+            val actual = json.encodeToJsonElement(record)
+            if (!same(c["expected"], actual)) failures += "${c.name()}\n  expected ${c["expected"]}\n  actual   $actual"
+            assertEquals(c.name(), c.getValue("rule").jsonPrimitive.content, record.rule)
+            // nextChange is the record's change without the bean.
+            val plain = recommend(e, history, recipe(c), null, grinders)
+            assertEquals(c.name(), plain.change, nextChange(e, history, recipe(c), grinders))
+            assertTrue(c.name(), validRecommendation(record))
+            assertEquals(c.name(), record, readRecommendation(actual))
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test fun statusVectors() {
+        for (c in cases("recommendation-status")) {
+            val record = json.decodeFromJsonElement<Recommendation>(c.getValue("record"))
+            assertSame(c.name(), c["expected"], json.encodeToJsonElement(recommendationStatus(record, c.getValue("entries").jsonArray.map(::entry), grinders)))
+        }
+    }
+
+    @Test fun copyVectors() {
+        for (c in cases("dial-in-copy")) {
+            val record = json.decodeFromJsonElement<Recommendation>(c.getValue("record"))
+            val units = if (c.getValue("units").jsonPrimitive.content == "metric") Units.METRIC else Units.IMPERIAL
+            for (l in listOf("pl", "en")) assertSame("${c.name()} $l", c[l], json.encodeToJsonElement(recommendationText(record, l, units, grinders)))
+            assertEquals(c.name(), c.getValue("actions").jsonArray.map { it.jsonPrimitive.content },
+                recommendationActions(record, c.getValue("recipeExists").jsonPrimitive.boolean))
+        }
+    }
+
+    @Test fun copyCoversEveryReasonAskAndTag() {
+        val v = vectors("dial-in-copy")
+        val sample = json.decodeFromJsonElement<Recommendation>(cases("dial-in-copy").first().getValue("record"))
+        for ((reason, text) in v.getValue("reasons").jsonObject) for (l in listOf("pl", "en"))
+            assertEquals(reason, text.jsonObject.getValue(l).jsonPrimitive.content,
+                recommendationText(sample.copy(kind = "none", reason = reason), l, Units.METRIC, grinders).reason)
+        for ((ask, text) in v.getValue("asks").jsonObject) for (l in listOf("pl", "en"))
+            assertEquals(ask, text.jsonObject.getValue(l).jsonPrimitive.content, recommendationText(sample.copy(ask = ask), l, Units.METRIC, grinders).ask)
+        for ((tag, text) in v.getValue("taste").jsonObject) for (l in listOf("pl", "en"))
+            assertEquals(tag, text.jsonObject.getValue(l).jsonPrimitive.content, REC_TASTE.getValue(tag).let { if (l == "pl") it.pl else it.en })
+    }
+
+    @Test fun knowledgeBaseListsEveryRuleAndVector() {
+        val rules = vectors("dial-in-rules").getValue("rules").jsonArray.map { it.jsonObject }
+        val ids = rules.map { it.getValue("id").jsonPrimitive.content }.toSet()
+        for (c in cases("dial-in-decision")) assertTrue(c.name(), c.getValue("rule").jsonPrimitive.content in ids)
+        for (r in rules) for (ref in r.getValue("vectors").jsonArray.map { it.jsonPrimitive.content }) {
+            val (file, case) = ref.split('#', limit = 2).let { it[0] to it.getOrNull(1) }
+            val f = File("../../shared/test-vectors/$file")
+            assertTrue(ref, f.exists())
+            if (case != null) {
+                val o = json.parseToJsonElement(f.readText()).jsonObject
+                val found = o[case] != null || o.values.any { v -> v is JsonArray && v.any { (it as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull == case } }
+                assertTrue(ref, found)
+            }
+        }
+    }
+
+    @Test fun recordIsStoredOnlyByAnActionAndKeepsTheBrewValues() {
+        val c = cases("dial-in-decision").first()
+        val e = entry(c.getValue("entry"))
+        val rec = recommend(e, emptyList(), null, null, grinders)
+        val stored = recordRecommendation(listOf(e), rec, "dismissed", 600).single()
+        assertEquals(listOf(RecEvent("dismissed", 600)), stored.recommendation!!.events)
+        assertEquals(e.copy(recommendation = null), stored.copy(recommendation = null))
+        assertEquals(stored, readJournalEntry(json.encodeToJsonElement(stored)))
+        // A form save never touches the record; a second action appends.
+        val edited = upsertJournal(listOf(stored), e.copy(note = "x"))
+        assertEquals(stored.recommendation, edited.single().recommendation)
+        val twice = recordRecommendation(listOf(stored), rec, "accepted", 700).single()
+        assertEquals(listOf("dismissed", "accepted"), twice.recommendation!!.events.map { it.status })
+        // A malformed record rejects the entry; absent or null is valid.
+        val raw = json.encodeToJsonElement(stored).jsonObject
+        val bad = JsonObject(raw + ("recommendation" to JsonObject(raw.getValue("recommendation").jsonObject + ("kind" to JsonPrimitive("maybe")))))
+        assertNull(readJournalEntry(bad))
+        val quoted = JsonObject(raw + ("recommendation" to JsonObject(raw.getValue("recommendation").jsonObject + ("delta" to JsonPrimitive("-1")))))
+        assertNull(readJournalEntry(quoted))
+        assertNotNull(readJournalEntry(JsonObject(raw + ("recommendation" to JsonNull))))
+    }
+
+    @Test fun tasteDetailIsValidatedAndEditable() {
+        val e = entry(cases("dial-in-decision").first().getValue("entry"))
+        assertTrue(validEntry(e.copy(tasteDetail = listOf("sweet", "acidity"))))
+        assertFalse(validEntry(e.copy(tasteDetail = listOf("sour"))))
+        assertFalse(validEntry(e.copy(tasteDetail = listOf("sweet", "sweet"))))
+        assertEquals(listOf("clean"), upsertJournal(listOf(e), e.copy(tasteDetail = listOf("clean"))).single().tasteDetail)
+        val raw = json.encodeToJsonElement(e).jsonObject
+        assertNull(readJournalEntry(JsonObject(raw + ("tasteDetail" to JsonArray(listOf(JsonPrimitive("smoky")))))))
+    }
+}

@@ -27,7 +27,8 @@ private val IMMERSION = setOf("aeropress", "frenchpress", "clever", "switch", "s
 /** Heuristic ratio lever per method (spec, Ratio policy); null = not adjustable. */
 fun ratioPolicy(method: String, ratio: Double, recipe: Recipe?): RatioPolicy? {
     if ((recipe?.bypass ?: 0.0) > 0 || (recipe?.ice ?: 0.0) > 0) return null
-    val step = if (ratio < 10) 0.5 else 1.0
+    // R3 (1.17.0): about 6 % of the current ratio, at least 0.1.
+    val step = maxOf(0.1, Math.round(ratio * 0.6) / 10.0)
     return when (method) {
         in POUR_OVER -> RatioPolicy(step, 12.0, 20.0)
         in IMMERSION -> RatioPolicy(step, 3.0, 20.0)
@@ -40,81 +41,10 @@ fun ratioPolicy(method: String, ratio: Double, recipe: Recipe?): RatioPolicy? {
 
 private const val EPS = 1e-9
 
-/** Rule 10: every value the apply path would produce stays within limits; nothing is clamped afterwards. */
-private fun valid(entry: JournalEntry, change: NextChange, recipe: Recipe?, grinders: List<Grinder>): Boolean = when (change.kind) {
-    "temp" -> entry.tempC != null && entry.tempC >= 50 && (entry.tempC + change.delta).let { t ->
-        t in 70.0 - EPS..100.0 + EPS && (recipe == null || recipe.steps.all { s -> s.tempC == null || s.tempC + t - recipe.tempC in 0.0 - EPS..100.0 + EPS })
-    }
-    "grind" -> {
-        val grinder = entry.entryGrinder(grinders)
-        val step = grinder?.let { grindStep(entry.grind, it) }
-        if (grinder == null || step == null) true
-        else (step + Math.round(change.delta).toInt()).let { it >= 0 && it <= (maxStep(grinder) ?: Int.MAX_VALUE) }
-    }
-    "ratio" -> ratioPolicy(entry.method, entry.ratio, recipe)?.let { p ->
-        fun distance(r: Double) = maxOf(0.0, p.min - r, r - p.max)
-        val next = entry.ratio + change.delta
-        val inRange = distance(next) <= EPS || distance(next) < distance(entry.ratio)
-        // The planned water is what the apply path produces: a snapshot replans with its input mode fixed (dose may move).
-        val snap = entry.brewSnapshot
-        val water = if (snap == null) Math.round(entry.dose * next).toDouble()
-        else snap.replan(snap.recipe, snap.input.brewMode, snap.input.value, next).takeIf { it.ok }?.recipe?.water
-        inRange && water != null && (recipe?.maxWater == null || water <= recipe.maxWater + EPS)
-    } ?: false
-    else -> true
-}
-
-/** Same coffee: both have a beanId and the ids are equal; without one an entry has no history. */
-private fun sameCoffee(entry: JournalEntry, history: List<JournalEntry>) = if (entry.beanId == null) emptyList() else sortJournal(history.filter {
-    it.brewedAt < entry.brewedAt && it.recipeId == entry.recipeId && it.beanId == entry.beanId
-})
-
-/** Rules 1–7 and 10 (spec, Next-brew suggestion). */
-private fun baseChange(entry: JournalEntry, recipe: Recipe?, grinders: List<Grinder>): NextChange {
-    val taste = entry.taste.orEmpty()
-    val elapsed = if (entry.actualSec != null && entry.timeSec != null) entry.actualSec.toLong() - entry.timeSec else 0L
-    val under = taste.any { it == "sour" || it == "flat" }
-    val over = taste.any { it == "bitter" || it == "astringent" }
-    fun ok(c: NextChange) = valid(entry, c, recipe, grinders)
-    val change = when {
-        taste.isEmpty() -> return NextChange("none", 0, "noTaste")
-        taste == listOf("balanced") -> return NextChange("keep", 0, "balanced")
-        under && over -> return NextChange("none", 0, "mixed")
-        under && elapsed >= 15 -> NextChange("temp", 2, "sourSlow").takeIf(::ok) ?: NextChange("grind", -1, "sourSlowHot")
-        under -> NextChange("grind", -1, if (elapsed <= -15) "sourFast" else "sour")
-        over && elapsed <= -15 -> NextChange("temp", -2, "bitterFast").takeIf(::ok) ?: NextChange("grind", 1, "bitterFastCool")
-        over -> NextChange("grind", 1, if (elapsed >= 15) "bitterSlow" else "bitter")
-        ("weak" in taste) != ("strong" in taste) -> {
-            val policy = ratioPolicy(entry.method, entry.ratio, recipe) ?: return NextChange("none", 0, "notAdjustable")
-            if ("weak" in taste) NextChange("ratio", -policy.step, "weak") else NextChange("ratio", policy.step, "strong")
-        }
-        else -> return NextChange("none", 0, "mixed")
-    }
-    if (ok(change)) return change
-    if (change.kind == "grind" && change.reason !in listOf("sourSlowHot", "bitterFastCool"))
-        NextChange("temp", if (change.delta < 0) 2 else -2, "grindLimit").takeIf(::ok)?.let { return it }
-    return NextChange("none", 0, "atLimit")
-}
-
 /** [recipe]: the current recipe of the entry, or null when it no longer exists (limits on its steps and maxWater skipped).
- *  [grinders] from grinders.json enable rule 9 and the grind limits. */
-fun nextChange(entry: JournalEntry, history: List<JournalEntry> = emptyList(), recipe: Recipe? = null, grinders: List<Grinder> = emptyList()): NextChange {
-    val change = baseChange(entry, recipe, grinders)
-    if (change.kind !in listOf("grind", "temp")) return change
-    val earlier = sameCoffee(entry, history)
-    if (change.kind == "grind") bestGrind(entry, earlier, change.delta, grinders)?.let { return it }
-    // Rule 8: switch the lever only when the earlier suggestion was made as shown and the rating did not rise.
-    val recorded = entry.suggestion
-    val source = if (recorded != null) earlier.firstOrNull { it.id == recorded.from } else earlier.firstOrNull()
-    source ?: return change
-    val shown = recorded?.let { NextChange(it.kind, it.delta, it.reason) } ?: nextChange(source, emptyList(), recipe, grinders)
-    if (shown.kind != change.kind || Math.signum(shown.delta) != Math.signum(change.delta)) return change
-    val outcome = suggestionOutcome(entry, source, shown, grinders)
-    if (outcome.applied != "applied" || outcome.result !in listOf("unchanged", "worsened")) return change
-    val switched = if (change.kind == "grind") NextChange("temp", if (change.delta < 0) 2 else -2, "switchLever")
-        else NextChange("grind", if (change.delta > 0) -1 else 1, "switchLever")
-    return if (valid(entry, switched, recipe, grinders)) switched else change
-}
+ *  [grinders] from grinders.json enable rule 9 and the grind limits. The change of [recommend] without a bean (1.17.0). */
+fun nextChange(entry: JournalEntry, history: List<JournalEntry> = emptyList(), recipe: Recipe? = null, grinders: List<Grinder> = emptyList()): NextChange =
+    recommend(entry, history, recipe, null, grinders).change
 
 @Serializable
 data class SuggestionOutcome(val applied: String, val result: String)
@@ -127,6 +57,9 @@ fun suggestionOutcome(entry: JournalEntry, source: JournalEntry, shown: NextChan
         "grind" -> steps()?.toDouble()
         "temp" -> if (entry.tempC != null && source.tempC != null) entry.tempC - source.tempC else null
         "ratio" -> entry.ratio - source.ratio
+        "steep" -> if (entry.timeSec != null && source.timeSec != null) (entry.timeSec - source.timeSec).toDouble() else null
+        "bypass" -> entry.brewSnapshot?.recipe?.let { a -> source.brewSnapshot?.recipe?.let { b -> (a.bypass ?: 0.0) - (b.bypass ?: 0.0) } }
+        "ice" -> entry.brewSnapshot?.recipe?.let { a -> source.brewSnapshot?.recipe?.let { b -> (a.ice ?: 0.0) - (b.ice ?: 0.0) } }
         else -> null
     }
     fun r1(x: Double) = Math.round(x * 10)
@@ -148,18 +81,6 @@ fun suggestionOutcome(entry: JournalEntry, source: JournalEntry, shown: NextChan
     val result = if (entry.rating == null || source.rating == null) "unknown"
         else if (entry.rating > source.rating) "improved" else if (entry.rating == source.rating) "unchanged" else "worsened"
     return SuggestionOutcome(applied, result)
-}
-
-/** Rule 9: the highest-rated earlier brew (newest on a tie, [earlier] is newest first) with the entry's grinder. */
-private fun bestGrind(entry: JournalEntry, earlier: List<JournalEntry>, delta: Double, grinders: List<Grinder>): NextChange? {
-    val grinder = entry.entryGrinder(grinders) ?: return null
-    val step = grindStep(entry.grind, grinder) ?: return null
-    val own = entry.rating ?: 0
-    val best = earlier.filter { (it.rating ?: 0) > own && (it.grinderId == null || it.grinderId == grinder.id) }
-        .mapNotNull { e -> grindStep(e.grind, grinder)?.let { e to it } }
-        .maxByOrNull { it.first.rating ?: 0 } ?: return null
-    val diff = best.second - step
-    return if (diff != 0 && (diff > 0) == (delta > 0)) NextChange("grind", diff, "best", best.first.rating) else null
 }
 
 /** Descriptive, never a recommendation: the same bean state (the same beanId, or none on both). */

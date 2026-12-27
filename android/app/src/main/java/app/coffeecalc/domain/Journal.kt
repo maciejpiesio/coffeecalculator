@@ -39,6 +39,10 @@ data class JournalEntry(
     /** Revision 8: the user's grinder (GrinderInstance id) and its calibration revision at brew start; never rewritten. */
     val grinderInstanceId: String? = null,
     val calibrationRev: Int? = null,
+    /** Revision 9: the 1.17.0 taste tags (hollow, heavy, sweet, clean, acidity), apart from [taste] so a revision 8 reader keeps the entry. */
+    val tasteDetail: List<String>? = null,
+    /** Revision 9: the dial-in record for this entry, stored once the user acted on it; only its events change. */
+    val recommendation: Recommendation? = null,
 )
 
 @Serializable
@@ -58,7 +62,9 @@ fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 
     (e.brewSnapshot == null || e.brewSnapshot.valid() && e.agreesWithSnapshot()) &&
     (e.waterSnapshot == null || validWaterSnapshot(e.waterSnapshot)) &&
     (e.grinderInstanceId == null || e.grinderInstanceId.startsWith("grinder-") && e.grinderInstanceId.length > 8) &&
-    (e.calibrationRev == null || e.calibrationRev >= 1)
+    (e.calibrationRev == null || e.calibrationRev >= 1) &&
+    (e.tasteDetail == null || e.tasteDetail.all { it in TASTE_DETAILS } && e.tasteDetail.distinct().size == e.tasteDetail.size) &&
+    (e.recommendation == null || validRecommendation(e.recommendation) && e.recommendation.from == e.id)
 
 /** Check JSON types too: serialization otherwise accepts quoted numbers and numbers as strings. */
 fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
@@ -77,12 +83,16 @@ fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
     o["taste"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
         require(it is JsonPrimitive && it.isString && it.content in TASTES)
     }
+    o["tasteDetail"]?.takeUnless { it == JsonNull }?.jsonArray?.forEach {
+        require(it is JsonPrimitive && it.isString && it.content in TASTE_DETAILS)
+    }
     o["suggestion"]?.takeUnless { it == JsonNull }?.jsonObject?.let { sg ->
         require(listOf("kind", "reason", "from").all { (sg[it] as? JsonPrimitive)?.isString == true })
         require((sg["delta"] as? JsonPrimitive)?.let { !it.isString && it.doubleOrNull?.isFinite() == true } == true)
     }
     // A supplied snapshot that fails is a rejected entry, never quietly a legacy one.
     o["brewSnapshot"]?.takeUnless { it == JsonNull }?.let { require(readBrewSnapshot(it) != null) }
+    o["recommendation"]?.takeUnless { it == JsonNull }?.let { require(readRecommendation(it) != null) }
     val normalized = o.toMutableMap()
     o["waterSnapshot"]?.takeUnless { it == JsonNull }?.let { normalized["waterSnapshot"] = requireNotNull(readWaterSnapshot(it)).let { s -> json.encodeToJsonElement(s) } }
     for (key in listOf("brewedAt", "timeSec", "actualSec", "rating", "calibrationRev")) {
@@ -103,7 +113,15 @@ fun sortJournal(entries: List<JournalEntry>) = entries.sortedWith(compareByDesce
 /** Saving again edits only the tasting fields, never the brew scalars or brewSnapshot, even when a stale caller sends another snapshot. */
 fun upsertJournal(entries: List<JournalEntry>, entry: JournalEntry): List<JournalEntry> {
     val previous = entries.firstOrNull { it.id == entry.id }
-    val saved = previous?.copy(bean = entry.bean, rating = entry.rating, note = entry.note, grind = entry.grind, beanId = entry.beanId, taste = entry.taste) ?: entry
+    val saved = previous?.copy(bean = entry.bean, rating = entry.rating, note = entry.note, grind = entry.grind, beanId = entry.beanId, taste = entry.taste, tasteDetail = entry.tasteDetail) ?: entry
+    require(validEntry(saved))
+    return sortJournal(entries.filterNot { it.id == saved.id } + saved)
+}
+
+/** Accept or dismiss (ENGINE-001): appends one event to the source entry's stored record; its brew values never change. */
+fun recordRecommendation(entries: List<JournalEntry>, computed: Recommendation, status: String, at: Long): List<JournalEntry> {
+    val source = entries.firstOrNull { it.id == computed.from } ?: return entries
+    val saved = source.withRecommendationEvent(computed, status, at)
     require(validEntry(saved))
     return sortJournal(entries.filterNot { it.id == saved.id } + saved)
 }

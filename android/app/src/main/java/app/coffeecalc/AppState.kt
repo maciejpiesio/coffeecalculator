@@ -212,6 +212,9 @@ class AppState(private val context: Context) {
     /** The last deduction, shown once after Save ("−15 g from Kenya · Undo"); null when dismissed. */
     var deduction by mutableStateOf<Deduction?>(null)
     fun deleteJournal(id: String) = replaceJournal(journal.filterNot { it.id == id })
+    /** Brew with this (accepted) or Dismiss (dismissed) on a recommendation card. */
+    fun recordRecommendation(computed: app.coffeecalc.domain.Recommendation, status: String): Boolean = replaceJournal(
+        runCatching { app.coffeecalc.domain.recordRecommendation(journal.toList(), computed, status, System.currentTimeMillis()) }.getOrElse { return false })
 
     private var beansBlocked = importStore.pending
     private var beanRecords = try {
