@@ -2,12 +2,43 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { getSession, listJournal, openDb, saveBean } from './db';
 import { recipes } from './data';
+import { journalSnapshot } from './journal';
+import { beanLedger } from './beans';
 
 vi.mock('./sensory', () => ({ feedback: vi.fn() }));
 let runtime: typeof import('./swiss.svelte.ts') | undefined;
 let remote: IDBDatabase | null = null;
 afterEach(() => { runtime?.closeTab(); remote?.close(); vi.unstubAllGlobals(); vi.resetModules(); });
 
+async function boot() {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const memory = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => memory.set(key, value), removeItem: (key: string) => memory.delete(key) });
+  vi.stubGlobal('navigator', { language: 'en' });
+  vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'hidden' }));
+  vi.stubGlobal('BroadcastChannel', class extends EventTarget { postMessage = vi.fn(); close() {} });
+  runtime = await import('./swiss.svelte.ts');
+  await runtime.initStorage();
+  return runtime;
+}
+it('a saved brew deducts once, shows the notice, and Undo records a skip that keeps the brew', async () => {
+  const rt = await boot();
+  const bean = { id: 'bean-stock', name: 'Kenya', stock: { since: 0, grams: 30, events: [] } };
+  expect(await rt.saveBeanEntry(bean)).toBe(true);
+  const entry = { ...journalSnapshot(recipes[0], 16, 220, 'manual', Date.now(), 'journal-stock'), beanId: bean.id, bean: bean.name };
+  const notes = { bean: bean.name, beanId: bean.id, grind: null, rating: null, note: null };
+  expect(await rt.saveJournalEntry(entry, notes)).toBe(true);
+  expect(rt.beanNotice.n).toMatchObject({ beanId: bean.id, entryId: entry.id, dose: entry.dose });
+  rt.beanNotice.n = null;
+  expect(await rt.saveJournalEntry(entry, { ...notes, rating: 5 })).toBe(true); // saved again: still one deduction, no second notice
+  expect(rt.beanNotice.n).toBeNull();
+  expect(beanLedger(rt.beans.list[0], rt.journal.list).counted).toEqual([entry.id]);
+  rt.beanNotice.n = { beanId: bean.id, entryId: entry.id, dose: entry.dose, name: bean.name, remaining: 0 };
+  expect(await rt.undoDeduction()).toBe(true);
+  expect(beanLedger(rt.beans.list[0], rt.journal.list)).toMatchObject({ remaining: 30, skipped: [entry.id] });
+  expect(rt.journal.list).toHaveLength(1);
+});
 it('refreshes beans on broadcasts, carries the bean snapshot through session finish, and restores after reload', async () => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   const memory = new Map<string, string>();

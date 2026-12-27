@@ -13,7 +13,7 @@ export type HomeInput = {
   recent: string | null;
   /** Recent's input mode, exact value and exact ratio in force (the recipe's ratio when untouched). */
   recentStart?: HomeStart | null;
-  beans: { id: string; finished?: boolean | null }[];
+  beans: { id: string; finished?: boolean | null; archived?: boolean | null }[];
   /** Favourite recipe ids that are available, in the stored order. */
   favorites: string[];
   personal: boolean;
@@ -53,7 +53,7 @@ export function homeSections(i: HomeInput): HomeSection[] {
     ? { kind: 'last', recipe: newest.recipeId, entry: newest.id }
     : i.recent != null ? { kind: 'last', recipe: i.recent, entry: null } : null;
   if (last) out.push(last);
-  const open = new Set(i.beans.filter(b => !b.finished).map(b => b.id));
+  const open = new Set(i.beans.filter(b => !b.finished && !b.archived).map(b => b.id));
   const bean = entries.find(e => e.beanId != null && open.has(e.beanId))?.beanId;
   const best = bean == null ? undefined : entries
     .filter(e => e.beanId === bean && e.rating != null && (e.exact || e.available))
