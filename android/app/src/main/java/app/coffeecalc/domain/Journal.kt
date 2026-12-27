@@ -112,9 +112,11 @@ fun upsertJournal(entries: List<JournalEntry>, entry: JournalEntry): List<Journa
 fun grindSuggestions(grindUm: List<Double>, grinder: Grinder): List<Int> {
     val lo = grindSetting(grindUm[0], grinder) ?: return emptyList()
     val hi = grindSetting(grindUm[1], grinder) ?: return emptyList()
-    return if (hi - lo + 1 <= 5) (lo..hi).toList()
-    else (0..4).map { lo + Math.round(it * (hi - lo) / 4.0).toInt() }.distinct()
+    return spreadSettings(lo, hi)
 }
+
+internal fun spreadSettings(lo: Int, hi: Int): List<Int> = if (hi - lo + 1 <= 5) (lo..hi).toList()
+    else (0..4).map { lo + Math.round(it * (hi - lo) / 4.0).toInt() }.distinct()
 
 data class JournalMerge(val entries: List<JournalEntry>, val added: Int, val rejected: Int)
 
@@ -176,11 +178,14 @@ fun JournalEntry.entryGrinder(grinders: List<Grinder>) = grinders.firstOrNull { 
 
 fun JournalEntry.showCup(yieldBased: Boolean) = !yieldBased && cup != null
 
-fun JournalEntry.restoreGrinder(grinders: List<Grinder>, fallback: String) = entryGrinder(grinders)?.id ?: fallback
+/** The grinder a Repeat restores: the entry's own instance while it is still in use, else its model, else [fallback]. */
+fun JournalEntry.restoreGrinder(grinders: List<Grinder>, fallback: String, instances: List<GrinderInstance> = emptyList()) =
+    grinderInstanceId?.takeIf { id -> instances.any { it.id == id && it.archived != true } } ?: entryGrinder(grinders)?.id ?: fallback
 
 /** The entry of a finished session: from the snapshot captured at Start when there is one (never recaptured here). */
-fun Session.journalSnapshot(cup: Double, legacyStart: Long) = brewSnapshot?.journal("session", brewedAt ?: legacyStart, "journal-$id",
+fun Session.journalSnapshot(cup: Double, legacyStart: Long) = (brewSnapshot?.journal("session", brewedAt ?: legacyStart, "journal-$id",
     Math.round(active / 1000.0).toInt(), brewSuggestion)?.copy(waterSnapshot = brewWater) ?: journalSnapshot(
     recipe, cup, brewRatio ?: recipe.ratio, "session", brewedAt ?: legacyStart, "journal-$id",
     brewGrinder, brewGrinderName, Math.round(active / 1000.0).toInt(),
-).copy(beanId = brewBeanId, bean = brewBean, grind = brewGrind, suggestion = brewSuggestion, waterSnapshot = brewWater)
+).copy(beanId = brewBeanId, bean = brewBean, grind = brewGrind, suggestion = brewSuggestion, waterSnapshot = brewWater))
+    .copy(grinderInstanceId = brewGrinderInstance, calibrationRev = brewCalibrationRev)

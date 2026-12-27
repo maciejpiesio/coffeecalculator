@@ -166,7 +166,10 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
         if (snap == null) null to false else if (ratioChange) snap to true else snap.repeat(change, state.catalog.grind.grinders, l)
     }
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
-    val repeatGrinder = if (start != null) start.grinder?.id.orEmpty() else journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder)
+    // A brew on one of the user's grinders restores that grinder (while it is in use); the snapshot itself records its model.
+    val ownInstance = journalEntry?.grinderInstanceId?.takeIf { i -> state.grinderInstance(i)?.let { it.archived != true && it.model == (start?.grinder?.id ?: journalEntry.grinderId) } == true }
+    val repeatGrinder = if (start != null) ownInstance ?: start.grinder?.id.orEmpty()
+        else journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder, state.grinderInstances)
     var selectedGrinder by rememberSaveable(id) { mutableStateOf(repeatGrinder ?: state.recipeGrinder) }
     var selectedBeanId by rememberSaveable(id) { mutableStateOf(repeatBeanId(start, journalEntry)) }
     // Water (1.15.0): None by default (pref water.brew); a Repeat preselects the recorded water while it still exists.
@@ -250,7 +253,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val grinderChanged = start != null && selectedGrinder != repeatGrinder
     val beanChanged = start != null && selectedBeanId != start.bean?.id
     val repeatGrind = if (start != null) start.grinder?.settingText?.takeIf { !grinderChanged && !beanPicked }
-        else journalEntry?.repeatGrindFor(state.catalog.grind.grinders, selectedGrinder, change, l, beanPicked)
+        else journalEntry?.repeatGrindFor(state.catalog.grind.grinders, selectedGrinder, change, l, beanPicked, state.grinderInstances)
     // Recorded only while the change is still applied: a bean pick (its best brew), another grinder, or a ratio or mass edit drops it.
     val suggestion = journalEntry?.let { e -> change?.takeIf { !beanPicked && selectedGrinder == repeatGrinder && (start == null || applied) &&
         suggestionApplies(last, massEdited, inputMode, valueG, ratioTouched) }?.recorded(e.id) }
@@ -259,8 +262,10 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
     /** The start configuration of what the screen shows; captured once, at Start or when the journal draft is made. */
     fun snapshotNow(): BrewSnapshot {
-        val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
-        val grinder = capturedGrinder(start?.grinder, start != null, selectedGrinder, g?.name, repeatGrind)
+        // The snapshot and grinderId keep the model; the instance and its calibration revision go to the entry (journal revision 8).
+        val ref = state.grinderRef(selectedGrinder)
+        val grinder = capturedGrinder(start?.grinder, start != null, if (start != null && !grinderChanged) start.grinder?.id.orEmpty() else ref.grinderId.orEmpty(),
+            ref.grinderName, repeatGrind)
         val bean = if (start != null && !beanChanged) start.bean else selectedBean?.let { SnapBean(it.id, it.name) }
         return when {
             start == null -> BrewSnapshot.capture(base, plan, r, inputMode, valueG, method, kasuyaNow, grinder, bean)
@@ -271,7 +276,9 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
         val s = snapshotNow()
-        if (TimerState.start(s.recipe, s.ratio, s.grinder?.id, s.grinder?.name, s.bean?.id, s.bean?.name, s.grinder?.settingText, suggestion, s, state.waterSnapshot(brewWaterId))) {
+        val ref = state.grinderRef(selectedGrinder).takeIf { it.grinderId == s.grinder?.id }
+        if (TimerState.start(s.recipe, s.ratio, s.grinder?.id, s.grinder?.name, s.bean?.id, s.bean?.name, s.grinder?.settingText, suggestion, s, state.waterSnapshot(brewWaterId),
+                ref?.grinderInstanceId, ref?.calibrationRev)) {
             fb(FeedbackEvent.START) // a session was really created: one start
             state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
                 kasuyaNow))
@@ -433,7 +440,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                                 inputMode = Mode.DOSE; mode = Mode.DOSE; valueG = best.dose
                                 restoredRatio = best.ratio; ratioText = num(ratioShown(original, best.ratio), 1)
                                 ratioTouched = false; badText = false
-                                selectedGrinder = best.restoreGrinder(state.catalog.grind.grinders, selectedGrinder)
+                                selectedGrinder = best.restoreGrinder(state.catalog.grind.grinders, selectedGrinder, state.grinderInstances)
                             }
                             fb(FeedbackEvent.SELECT)
                         }, label = { Text(bean.name) }, modifier = Modifier.heightIn(min = Swiss.hit))
@@ -473,35 +480,33 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             start?.grinder?.takeIf { !grinderChanged && state.catalog.grind.grinders.none { g -> g.id == it.id } }?.let { gr ->
                 SumRow(stringResource(R.string.grinder), stringResource(R.string.snapshot_unavailable, gr.name ?: "—"), note = gr.settingText)
             }
-            val g = state.catalog.grind.grinders.firstOrNull { it.id == selectedGrinder }
-            val ownedIds = state.catalog.grind.grinders.filter { it.id in state.grinders }.map { it.id }
+            val ownedIds = state.grinders
             if (showGrinderPicker(ownedIds, start != null, repeatGrinder)) {
-                val owned = state.catalog.grind.grinders.filter { it.id in state.grinders || it.id == selectedGrinder }
+                val owned = (ownedIds + listOf(selectedGrinder).filter { state.grinderModel(it) != null }).distinct()
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.grinder), Modifier.weight(1f), style = Swiss.summaryKey)
                     Box(Modifier.weight(2f)) {
                         // A recorded grinder gone from the catalog has no option: "—" until one is picked (its row above names it).
-                        Dropdown<Grinder?>(null, owned, owned.firstOrNull { it.id == selectedGrinder }, { it?.name ?: "—" }, { it?.let {
-                            state.updateGrinder(it.id)
-                            if (state.grinder == it.id) selectedGrinder = it.id
+                        Dropdown<String?>(null, owned, selectedGrinder.takeIf { it in owned }, { it?.let { state.grinderName(it) } ?: "—" }, { it?.let {
+                            state.updateGrinder(it)
+                            if (state.grinder == it) selectedGrinder = it
                         } })
                     }
                 }
             }
             if (change?.kind == "grind" && !beanPicked) Text(
                 nextChangeText(journalEntry, change, journalEntry.entryGrinder(state.catalog.grind.grinders), u, l), style = Swiss.body)
-            SumRow(stringResource(R.string.grind), "${base.grindUm[0]}–${base.grindUm[1]} µm" + if (repeatGrind == null) " ≈" else "",
-                note = repeatGrind?.let { target ->
-                    val was = snap?.grinder?.settingText ?: journalEntry?.grind
-                    if (change?.kind == "grind" && target != was)
-                        if (l == "pl") "Cel: $target · było $was" else "Target: $target · was $was"
-                    else target
-                } ?: (state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
-                    (g?.let { gr -> grindRangeLabel(base.grindUm, gr)?.let { " · ${gr.name}: $it ${gr.unit.of(l)}" } } ?: "")))
+            val was = snap?.grinder?.settingText ?: journalEntry?.grind
+            GrindPanel(state, selectedGrinder, base, selectedBeanId, repeatGrind,
+                repeatGrind?.takeIf { change?.kind == "grind" && it != was }?.let { if (l == "pl") "było $was" else "was $was" },
+                calibrationHint(state, journalEntry?.takeIf { selectedGrinder == it.grinderInstanceId || it.grinderInstanceId != null && selectedGrinder == ownInstance }))
 
             if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
-                onClick = { journalDraft = json.encodeToString(snapshotNow().journal("manual", System.currentTimeMillis(), "journal-${java.util.UUID.randomUUID()}", suggestion = suggestion)
-                    .copy(waterSnapshot = state.waterSnapshot(brewWaterId))) }) {
+                onClick = {
+                    val s = snapshotNow()
+                    val ref = state.grinderRef(selectedGrinder).takeIf { it.grinderId == s.grinder?.id }
+                    journalDraft = json.encodeToString(s.journal("manual", System.currentTimeMillis(), "journal-${java.util.UUID.randomUUID()}", suggestion = suggestion)
+                        .copy(waterSnapshot = state.waterSnapshot(brewWaterId), grinderInstanceId = ref?.grinderInstanceId, calibrationRev = ref?.calibrationRev)) }) {
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->

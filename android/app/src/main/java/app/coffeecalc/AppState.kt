@@ -1,6 +1,12 @@
 package app.coffeecalc
 
 import app.coffeecalc.domain.FeedbackPrefs
+import app.coffeecalc.domain.Grinder
+import app.coffeecalc.domain.GrinderInstance
+import app.coffeecalc.domain.validGrinderInstance
+import app.coffeecalc.domain.newGrinderInstance
+import app.coffeecalc.domain.modelOf
+import app.coffeecalc.domain.grinderRef
 import app.coffeecalc.domain.Descriptions
 import app.coffeecalc.domain.ListField
 
@@ -82,17 +88,18 @@ class AppState(private val context: Context) {
     }
     var units by mutableStateOf(setting("units", Units.METRIC) { Units.valueOf(prefs.getString("units", "METRIC")!!) })
         private set
-    var grinder by mutableStateOf(setting("grinder", "c40") { prefs.getString("grinder", "c40")!!.also { id -> require(catalog.grind.grinders.any { it.id == id }) } })
+    // An owned id is a catalog id or one of the user's grinders (grinder-<uuid>, 1.16.0); instances load after the import recovery,
+    // so the stored ids are kept as written and resolved against them when read.
+    private fun grinderIdOk(id: String) = catalog.grind.grinders.any { it.id == id } || id.startsWith("grinder-")
+    var grinder by mutableStateOf(setting("grinder", "c40") { prefs.getString("grinder", "c40")!!.also { require(grinderIdOk(it)) } })
         private set
-    var grinders by mutableStateOf(setting("grinders", listOf(grinder)) {
-        ownedGrinders(catalog.grind.grinders, prefs.getString("grinders", grinder)!!.split(","))
+    private var ownedIds by mutableStateOf(setting("grinders", listOf(grinder)) {
+        prefs.getString("grinders", grinder)!!.split(",").filter { it.isNotEmpty() && grinderIdOk(it) }
     })
-        private set
-    var grinderDefault by mutableStateOf(setting<String?>("grinder.default", null) {
-        prefs.getString("grinder.default", "")?.takeIf { it in grinders }
-    })
-        private set
-    val recipeGrinder: String get() = pickGrinder(catalog.grind.grinders, grinders, grinderDefault, grinder)
+    val grinders: List<String> get() = ownedGrinders(catalog.grind.grinders, ownedIds, grinderInstances)
+    private var defaultId by mutableStateOf(setting<String?>("grinder.default", null) { prefs.getString("grinder.default", "")?.ifEmpty { null } })
+    val grinderDefault: String? get() = defaultId?.takeIf { it in grinders }
+    val recipeGrinder: String get() = pickGrinder(catalog.grind.grinders, grinders, grinderDefault, grinder, grinderInstances)
     var hardness by mutableStateOf(setting("hardness", Hardness.PPM) { Hardness.valueOf(prefs.getString("hardness", "PPM")!!) })
         private set
     var themeMode by mutableStateOf(setting("theme", ThemeMode.SYSTEM) { ThemeMode.valueOf(prefs.getString("theme", "SYSTEM")!!) })
@@ -149,12 +156,14 @@ class AppState(private val context: Context) {
     private val beanStore = BeanStore(java.io.File(context.filesDir, "beans.json"))
     private val importStore = ImportStore(java.io.File(context.filesDir, "import.json"))
     private val waterStore = app.coffeecalc.domain.WaterStore(java.io.File(context.filesDir, "water-profiles.json"))
+    private val grinderStore = app.coffeecalc.domain.GrinderStore(java.io.File(context.filesDir, "grinders.json"))
     private fun applyImport(data: ImportedData) {
         require(data.recipes.all { it.valid(catalog.brew.methods) })
         require(data.journal.all(::validEntry))
         journalStore.write(data.journal)
         beanStore.write(data.beans)
         data.water?.let(waterStore::write)
+        data.grinders?.let(grinderStore::write)
         check(prefs.edit().putString("mine", json.encodeToString(data.recipes)).commit())
     }
     init {
@@ -277,6 +286,39 @@ class AppState(private val context: Context) {
         return ok
     }
     fun newWaterId() = "water-${java.util.UUID.randomUUID()}"
+
+    // Grinder Lab (1.16.0): the user's physical grinders in filesDir/grinders.json; catalog models are never stored.
+    private var grindersBlocked = importStore.pending
+    val grinderInstances = mutableStateListOf<GrinderInstance>().apply {
+        try {
+            val (list, damaged) = grinderStore.load()
+            addAll(list)
+            if (damaged) storageError = true
+        } catch (_: Exception) { storageError = true; grindersBlocked = true }
+    }
+    /** Adds or replaces one grinder in place; refuses an invalid one. */
+    fun saveGrinderInstance(i: GrinderInstance): Boolean {
+        if (validGrinderInstance(i).isNotEmpty()) return false
+        val at = grinderInstances.indexOfFirst { it.id == i.id }
+        val next = grinderInstances.toMutableList().apply { if (at < 0) add(i) else set(at, i) }
+        val ok = !grindersBlocked && runCatching { grinderStore.write(next) }.isSuccess
+        if (ok) { grinderInstances.clear(); grinderInstances.addAll(next) } else storageError = true
+        return ok
+    }
+    /** "Add as my grinder": legacy (older entries of the model count as its revision 1) when the model has none yet; owned at once. */
+    fun addGrinderInstance(model: Grinder, name: String): GrinderInstance? {
+        val legacy = grinderInstances.none { it.model == model.id && it.legacy == true }
+        val i = newGrinderInstance("grinder-${java.util.UUID.randomUUID()}", model, name.trim(), System.currentTimeMillis(), legacy)
+        if (!saveGrinderInstance(i)) return null
+        updateGrinders(grinders + i.id)
+        return i
+    }
+    fun grinderInstance(id: String?) = grinderInstances.firstOrNull { it.id == id }
+    /** The model behind an owned id (catalog or instance). */
+    fun grinderModel(id: String?) = modelOf(catalog.grind.grinders, grinderInstances, id)
+    fun grinderName(id: String?) = grinderInstance(id)?.name ?: catalog.grind.grinders.firstOrNull { it.id == id }?.name
+    /** What a brew records for the picked grinder (journal revision 8). */
+    fun grinderRef(id: String?) = grinderRef(catalog.grind.grinders, grinderInstances, id)
     /** Water screen selection (pref water.profile): a built-in or profile id; unknown or archived: the first built-in. */
     var waterPick by mutableStateOf(setting("water.profile", null as String?) { prefs.getString("water.profile", null) })
         private set
@@ -306,8 +348,9 @@ class AppState(private val context: Context) {
 
     /** Publish only after every write succeeds; restore the previous files when a later write fails. */
     fun importData(recipes: List<Recipe>, entries: List<JournalEntry>, importedBeans: List<Bean> = beans.toList(), images: Map<String, String> = emptyMap(),
-        water: List<app.coffeecalc.domain.WaterProfile> = waterProfiles.toList()): Boolean {
-        if (blocked || journalBlocked || beansBlocked || waterBlocked) { storageError = true; return false }
+        water: List<app.coffeecalc.domain.WaterProfile> = waterProfiles.toList(), grinderList: List<GrinderInstance> = grinderInstances.toList()): Boolean {
+        if (blocked || journalBlocked || beansBlocked || waterBlocked || grindersBlocked) { storageError = true; return false }
+        val beforeGrinders = grinderInstances.toList()
         val beforeWater = waterProfiles.toList()
         val beforeJournal = journal.toList()
         val beforeBeans = beanRecords
@@ -320,10 +363,10 @@ class AppState(private val context: Context) {
         val records = beanRecords.map { r -> merged[r.id]?.takeIf { r.bean != null && it != r.bean }?.let { BeanRecord(r.id, r.revision + 1, it) } ?: r } +
             importedBeans.filter { bean -> beanRecords.none { it.id == bean.id } }.map { BeanRecord(it.id, 1, it) }
         val ok = runCatching {
-            importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans, beforeWater), ImportedData(recipes, entries, records, water), ::applyImport)
+            importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans, beforeWater, beforeGrinders), ImportedData(recipes, entries, records, water, grinderList), ::applyImport)
         }.isSuccess
         if (!ok) {
-            if (importStore.pending) { blocked = true; journalBlocked = true; beansBlocked = true; waterBlocked = true }
+            if (importStore.pending) { blocked = true; journalBlocked = true; beansBlocked = true; waterBlocked = true; grindersBlocked = true }
             storageError = true
             return false
         }
@@ -331,21 +374,22 @@ class AppState(private val context: Context) {
         journal.clear(); journal.addAll(sortJournal(entries))
         publishBeans(records)
         waterProfiles.clear(); waterProfiles.addAll(water)
+        grinderInstances.clear(); grinderInstances.addAll(grinderList)
         return true
     }
 
     fun updateUnits(v: Units) { if (saveSetting("units", v.name)) units = v }
     fun updateGrinder(v: String) { if (v in grinders && saveSetting("grinder", v)) grinder = v }
     fun updateGrinders(ids: List<String>) {
-        val clean = ownedGrinders(catalog.grind.grinders, ids)
+        val clean = ownedGrinders(catalog.grind.grinders, ids, grinderInstances)
         if (!saveSetting("grinders", clean.joinToString(","))) return
-        grinders = clean
+        ownedIds = clean
         // A removed default falls back to Last used for good, so re-adding the grinder never revives it.
-        if (grinderDefault != null && grinderDefault !in clean && saveSetting("grinder.default", "")) grinderDefault = null
+        if (defaultId != null && defaultId !in clean && saveSetting("grinder.default", "")) defaultId = null
     }
     fun updateGrinderDefault(v: String?) {
         if ((v == null || v in grinders) && saveSetting("grinder.default", v.orEmpty())) {
-            grinderDefault = v
+            defaultId = v
             if (v != null) updateGrinder(v)
         }
     }

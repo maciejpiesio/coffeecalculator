@@ -107,10 +107,9 @@ fun GrinderList(state: AppState) {
 @Composable
 fun GrinderDefaultChoice(state: AppState) {
     val last = stringResource(R.string.grinder_last_used)
-    val list = state.catalog.grind.grinders.filter { it.id in state.grinders }
-    Dropdown(stringResource(R.string.grinder_for_recipes), listOf<String?>(null) + list.map { it.id },
+    Dropdown(stringResource(R.string.grinder_for_recipes), listOf<String?>(null) + state.grinders,
         state.grinderDefault?.takeIf { it in state.grinders },
-        { id -> list.firstOrNull { it.id == id }?.name ?: last }, state::updateGrinderDefault)
+        { id -> id?.let { state.grinderName(it) } ?: last }, state::updateGrinderDefault)
 }
 
 @Composable
@@ -265,10 +264,12 @@ fun MachineSpecEditor(state: AppState) {
     }
 }
 
-/** One line per model: the notation, and µm only as a labelled burr travel estimate. */
+/** One line per model: the notation, and µm only as a labelled burr travel estimate (none for a notation-only model). */
 @Composable
-fun grinderSummary(g: app.coffeecalc.domain.Grinder, l: String): String {
+fun grinderSummary(g: app.coffeecalc.domain.Grinder, l: String): String = grinderSummary(g, l, LocalContext.current.resources)
+
+fun grinderSummary(g: app.coffeecalc.domain.Grinder, l: String, res: android.content.res.Resources): String {
     val range = app.coffeecalc.domain.maxStep(g)?.let { "${app.coffeecalc.domain.grindLabel(0, g)}–${app.coffeecalc.domain.grindLabel(it, g)} ${g.unit.of(l)}" }
-    val um = g.umPerStep?.takeIf { app.coffeecalc.domain.mechanism(g) != "dial" }?.let { stringResource(R.string.grinder_per_step, num(it, 1)) }
+    val um = g.umPerStep?.takeIf { app.coffeecalc.domain.mechanism(g) != "dial" }?.let { res.getString(R.string.grinder_per_step, num(it, 1)) }
     return listOfNotNull(range, um).joinToString(" · ").ifEmpty { g.unit.of(l) }
 }

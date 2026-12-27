@@ -404,6 +404,24 @@ fun grinderRef(grinders: List<Grinder>, instances: List<GrinderInstance>, id: St
 fun modelOf(grinders: List<Grinder>, instances: List<GrinderInstance>, id: String?): Grinder? =
     grinders.firstOrNull { it.id == id } ?: instances.firstOrNull { it.id == id }?.let { i -> grinders.firstOrNull { it.id == i.model } }
 
+/** A recipe's grindUm as settings on [g] read through calibration [cal] (null = the model), with the burr travel estimate behind them. */
+data class GrindAdvice(val lo: Int, val hi: Int, val um: List<Double>?, val basis: String?, val confidence: String?, val extrapolated: Boolean)
+
+fun grindAdvice(g: Grinder, cal: Calibration?, grindUm: List<Number>): GrindAdvice? {
+    val c = cal ?: Calibration(1, 0)
+    val lo = calibratedStep(g, c, grindUm[0].toDouble())?.step ?: return null
+    val hi = calibratedStep(g, c, grindUm[1].toDouble())?.step ?: return null
+    val a = calibratedUm(g, c, lo.toDouble())
+    val b = calibratedUm(g, c, hi.toDouble())
+    if (a == null || b == null) return GrindAdvice(lo, hi, null, null, null, false)
+    return GrindAdvice(lo, hi, listOf(a.um, b.um), if (a.basis == "personal" || b.basis == "personal") "personal" else "model",
+        minConfidence(a.confidence, b.confidence), a.extrapolated || b.extrapolated)
+}
+
+/** grindSuggestions on a calibration (an instance's reading); the model's when [cal] is null. */
+fun calibratedSuggestions(grindUm: List<Double>, g: Grinder, cal: Calibration?): List<Int> =
+    if (cal == null) grindSuggestions(grindUm, g) else grindAdvice(g, cal, grindUm)?.let { spreadSettings(it.lo, it.hi) }.orEmpty()
+
 // --- Observed personal range (GRIND-004) ---------------------------------------------------------------------------------------
 
 data class ObservedQuery(val grinderId: String, val instanceId: String? = null, val calibrationRev: Int? = null, val method: String,

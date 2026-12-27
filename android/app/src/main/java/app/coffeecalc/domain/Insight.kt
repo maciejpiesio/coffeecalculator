@@ -214,9 +214,10 @@ fun Recipe.forJournalRepeat(entry: JournalEntry, change: NextChange? = null): Re
 
 /** The grind a repeat carries into the recipe screen, its journal form and the session: only for the entry's own
  *  grinder, and none once the user picked a bean (that bean's best brew replaces the repeated one). */
-fun JournalEntry.repeatGrindFor(grinders: List<Grinder>, selected: String, change: NextChange?, l: String, beanPicked: Boolean): String? =
-    if (beanPicked || entryGrinder(grinders)?.id != selected) null
-    else repeatGrind(grinders.firstOrNull { it.id == selected }, change, l)
+fun JournalEntry.repeatGrindFor(grinders: List<Grinder>, selected: String, change: NextChange?, l: String, beanPicked: Boolean,
+    instances: List<GrinderInstance> = emptyList()): String? =
+    if (beanPicked || restoreGrinder(grinders, "", instances) != selected) null
+    else repeatGrind(modelOf(grinders, instances, selected), change, l)
 
 /** Unknown free text stays intact; numeric settings move by the grinder's actual step. */
 fun JournalEntry.repeatGrind(grinder: Grinder?, change: NextChange? = null, l: String): String? = shiftGrind(grind, grinder, change, l)
