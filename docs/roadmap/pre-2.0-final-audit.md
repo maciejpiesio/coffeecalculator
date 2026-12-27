@@ -20,7 +20,7 @@ The program's own definition of done (section 16) is **not met** for the whole p
 2. **Recipe quality track (DATA-001 to DATA-005):** not started. 5 of 57 recipes are `verified: true`, and no per-recipe audit file exists.
 3. **Design track:** DESIGN-002 has no token parity check. Colours are still duplicated by hand in `app.css`, `Theme.kt` and `landing/style.css`.
 4. **One measured performance defect:** the Statistics trends take 4.4 s for 10,000 journal entries on the web (section 6.10).
-5. **Google Play documents are stale** at 1.12.3. Sharing (1.18) and bean photos (1.14) change answers in `docs/play/console-answers.md`.
+5. ~~**Google Play documents are stale** at 1.12.3.~~ Done after 1.19.1 (RI-02): `docs/play/console-answers.md` and `listing.md` describe 1.19.1; the owner decided the IARC answer is that users can share content.
 
 Recommendation: do not start 2.0 features yet. First run a short **1.19.x hardening release** with the P0/P1 items in [remaining-issues.md](remaining-issues.md), then the device pass. Sections 2 and 4 of [2.0-recommendations.md](2.0-recommendations.md) give the order.
 
@@ -93,12 +93,13 @@ Read on 2026-12-27. Each line names only what the page says. "Not stated" means 
 | Shelf.coffee | https://shelf.coffee/en/, https://shelf.coffee/en/oxo-rapid-brewer/ (read) | Web app (installable) | 13 methods, 49 recipes; guided timer; ratio tool; journal with repeat; catalogue subtracting doses from stock; grind guide; accounts with cross-device sync; Google Analytics (optional cookie); free plan + Pro; PT/EN | Accounts and sync (Dial has none by design). Dial cites shelf.coffee for 2 OXO recipes. |
 | BeanBook | https://beanbook.app/ (read; linked tools pages not read) | iOS; Android beta sign-up | Brew calculator, brew log with photo and score, remaining coffee per bag, grinder dial per brewer, Water Map, year in review, rest reminders | Similar journal/stock/year-review set. Dial adds water mixing math and guided timer (BeanBook's page states no timer). |
 | Aeromatic | https://aeromatic.app/ (read) | iOS, Android | AeroPress only; "60+ curated recipes"; step-by-step, stopwatch, videos; notes, own recipes, bean tracking | Single-method app with a larger AeroPress library than Dial's 10 AeroPress recipes. |
-| BrewPrint | https://brewprint.app/ (read) | iPhone | A caffeine tracker ("Caffeine Tracker & Sleep Cutoff"), not a brewing app; "No account, no cloud, no analytics", "Data Not Collected" | Not a competitor for brewing. Its privacy wording is the closest to Dial's. The program may have meant another product; none found under that name. |
 | jayarr.coffee water | https://jayarr.coffee/blog/coffee-water-recipes-compared/ (read; the Builder tool at /deep-brew/water/ not read) | Web | Two salts (Epsom, baking soda), 1000 ppm bottles, tap GH/KH input, GH ≈ 2.5·Ca + 4.1·Mg, KH ≈ 0.82·HCO3; espresso machines: follow the maker's spec | Dial's Water Lab uses the same conversions (2.4973 / 4.1179 / 0.82016) and adds KHCO3, CaCl2·2H2O, dilution and blends. |
 | Barista Hustle water | https://www.baristahustle.com/diy-water-recipes-the-world-in-two-bottles/ **failed (HTTP 402)** | — | not read | Dial's `bh4` record links this page while its numbers came from jayarr.coffee (issue RI-10). |
 | Honest Coffee Guide | https://honestcoffeeguide.com/coffee-grind-size-chart/ (read; per-grinder pages not read) | Web | Chart for "over 200 coffee grinders", µm ranges per method; warns ranges "are not definite" and units "not universally acknowledged"; no grinder conversion | Dial covers 34 grinders, 24 with µm, and offers conversion with a confidence label. HCG is the source of Dial's notation-only entries. |
 | 1Zpresso grind setting | https://1zpresso.coffee/grind-setting/ (read) | Web | Numbers, rotations, clicks; mm per click table (e.g. K-Ultra 0.02, J-Ultra 0.008) | Primary source for Dial's 15 1Zpresso entries. |
 | Generic water calculators | https://www.watercalculator.coffee/, https://coffeewatercalculator.com/ **failed (DNS)** | — | not read | — |
+
+BrewPrint (https://brewprint.app/) is left out of the table: it is a caffeine tracker, not a brewing app (owner confirmed, 2026-12-27).
 
 Where Dial stands, from the reading above:
 - **Same as most:** guided timer, ratio calculator, journal, bean stock, statistics.
@@ -159,7 +160,7 @@ Swiss tokens and 6 palettes are duplicated by hand in 3 files with no parity tes
 ### 6.12 Google Play readiness
 - Ready: the `play` flavor builds signed-ready AABs (8.0 MiB phone, 2.6 MiB watch) without Kadb or `REQUEST_INSTALL_PACKAGES` (that permission is only in `wear/src/github`). The watch versionCode offset is in place, and the privacy policy is live at `landing/privacy/`.
 - Not ready:
-  - `docs/play/console-answers.md` and `listing.md` describe 1.12.3. The IARC answer "users cannot communicate or share content in the app" needs a recheck after Brew cards, links and Passport (1.18).
+  - ~~`docs/play/console-answers.md` and `listing.md` describe 1.12.3.~~ Done (RI-02, 2026-12-27): both describe 1.19.1; IARC now answers that users can share content (links, brew cards, Passport), owner decision.
   - The FGS demo video `docs/play/media/fgs-demo.mp4` does not exist.
   - There are no phone or Wear screenshots for the listing.
   - The 12-tester / 14-day closed test has not started (D-12).
