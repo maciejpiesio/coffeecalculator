@@ -16,12 +16,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function seedJournal(lang) {
   const pl = lang === 'pl';
   const bean = { id: 'bean-demo', name: 'Etiopia Guji', roaster: null, roast: 'light', roastedOn: '2026-12-12', origin: pl ? 'Etiopia' : 'Ethiopia', process: pl ? 'myta' : 'washed', finished: false };
+  const clicks = n => `${n} ${pl ? 'klików' : 'clicks'}`; // C40 unit, as grindSuggestions buttons write it
   const day = (d, h) => Date.UTC(2026, 11, d, h - 1, 10);
   const v60 = { recipeId: 'v60-hoffmann-ultimate', recipeName: { pl: 'Ultimate V60', en: 'Ultimate V60' }, method: 'v60', dose: 15, water: 250, cup: 220, ratio: 50 / 3, grindUm: [500, 700], tempC: 100, timeSec: 210, grinderId: 'c40', grinderName: 'Comandante C40' };
   const entries = [
-    { ...v60, id: 'journal-demo-3', brewedAt: day(26, 8), actualSec: 214, grind: '20', rating: 5, taste: ['balanced'], note: pl ? 'Słodka, czysta, morela' : 'Sweet and clean, apricot' },
-    { ...v60, id: 'journal-demo-2', brewedAt: day(24, 9), actualSec: 236, grind: '19', rating: 3, taste: ['bitter'], note: pl ? 'Za długo, lekko gorzka' : 'Ran long, a little bitter' },
-    { id: 'journal-demo-1', brewedAt: day(22, 7), recipeId: 'oxo-soup-hedrick', recipeName: { pl: 'SOUP shot', en: 'SOUP shot' }, method: 'oxo', dose: 22, water: 80, ratio: 80 / 22, grindUm: [400, 500], tempC: 99, timeSec: 40, actualSec: 42, grinderId: 'c40', grinderName: 'Comandante C40', grind: '15', rating: 4, taste: ['strong'], note: pl ? 'Gęsta, czekolada' : 'Thick, chocolate' },
+    { ...v60, id: 'journal-demo-3', brewedAt: day(26, 8), actualSec: 214, grind: clicks(20), rating: 5, taste: ['balanced'], note: pl ? 'Słodka, czysta, morela' : 'Sweet and clean, apricot' },
+    { ...v60, id: 'journal-demo-2', brewedAt: day(24, 9), actualSec: 236, grind: clicks(19), rating: 3, taste: ['bitter'], note: pl ? 'Za długo, lekko gorzka' : 'Ran long, a little bitter' },
+    { id: 'journal-demo-1', brewedAt: day(22, 7), recipeId: 'oxo-soup-hedrick', recipeName: { pl: 'SOUP shot', en: 'SOUP shot' }, method: 'oxo', dose: 22, water: 80, ratio: 80 / 22, grindUm: [400, 500], tempC: 99, timeSec: 40, actualSec: 42, grinderId: 'c40', grinderName: 'Comandante C40', grind: clicks(15), rating: 4, taste: ['strong'], note: pl ? 'Gęsta, czekolada' : 'Thick, chocolate' },
   ].map(e => ({ ...e, origin: 'session', bean: bean.name, beanId: bean.id }));
   return `new Promise((res, rej) => { const r = indexedDB.open('dial'); r.onerror = rej; r.onsuccess = () => {
     const t = r.result.transaction(['journal', 'beans'], 'readwrite');
@@ -33,7 +34,7 @@ function seedJournal(lang) {
 async function session(lang, theme) {
   const profile = mkdtempSync(join(tmpdir(), 'dial-shots-'));
   const port = 9300 + Math.floor(Math.random() * 500);
-  const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--lang=${lang === 'pl' ? 'pl-PL' : 'en-GB'}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
   let tab;
   for (let i = 0; i < 50 && !tab; i++) {
     await sleep(200);
@@ -49,6 +50,8 @@ async function session(lang, theme) {
     ws.send(JSON.stringify({ id: n, method, params }));
   });
   const js = expression => send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }).then(r => r.result.value);
+  // fmt() formats numbers with the browser locale, so PL shots need a Polish one (1:16,7)
+  await send('Emulation.setLocaleOverride', { locale: lang === 'pl' ? 'pl-PL' : 'en-GB' });
   await send('Emulation.setDeviceMetricsOverride', { width: 412, height: 915, deviceScaleFactor: 3, mobile: true });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
   const go = async path => { await send('Page.navigate', { url: base + path }); await sleep(2500); };
