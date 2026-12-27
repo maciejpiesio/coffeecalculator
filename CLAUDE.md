@@ -84,9 +84,11 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
   - Hand grinders use the linear model. Electric grinders with a numbered dial use the dial model (`firstUm`, `numbers`, `subLabels`): step = round((µm − firstUm) / umPerStep) clamped to the dial, label = number + sub-label (Ode Gen 2 "4.2", Opus "6.5"). `grindSetting` gives the step and `grindLabel` the text on both sides; vectors `shared/test-vectors/grinder-dial.json`. Grinders with uneven steps (Encore, Niche, DF64) still need a table model.
   - The default grinder is the Comandante C40 at 30 µm/click.
   - Several grinders: the user picks the ones they own (web `settings.grinders`, Android pref `grinders`; Settings → Grinders and the Android onboarding grinder page) and a grinder for recipes (`settings.grinderDefault` / pref `grinder.default`, null or empty = last used). `grinder` keeps the last grinder chosen; the recipe screen has a dropdown of the owned grinders when there is more than one. `ownedGrinders` and `pickGrinder` (`gear.ts` / `Gear.kt`, vectors `shared/test-vectors/grinders-owned.json`) pick the grinder that recipes, lists and the journal show.
-  - `grinders.json` holds 17 hand grinders and 2 Fellow dial grinders (Ode Gen 2, Opus; `verified: false`, ranges from Honest Coffee Guide). Each has a `source` URL, which the apps ignore.
-    - The 1Zpresso values come from the manufacturer's table (https://1zpresso.coffee/grind-setting/) and are `verified: true`.
-    - Comandante, KINGrinder K6 and Timemore S3 come from retailers or reviews and are `verified: false`.
+  - `grinders.json` (schema revision 3) holds 20 hand grinders and 3 dial grinders (Fellow Ode Gen 2, Opus, Wilfa Uniform; `verified: false`, basis `estimate`: coefficients derived from Honest Coffee Guide ranges). Each entry carries `manufacturer`, `model`, `mechanism`, `basis`, `confidence` and `measure: gap` (every figure is burr travel as the source states it, never a particle size) and a `source` URL, which the apps ignore.
+    - The 1Zpresso values (15 models, including JE 25 µm and JE-Plus 12.5 µm) come from the manufacturer's table (https://1zpresso.coffee/grind-setting/) and are `verified: true`. Names stay as they are; the table lists J-Max, JX-Pro and X-Pro as "S" models and does not name Q2/Q Air, so those 5 have confidence `medium`, the rest `high`.
+    - KINGrinder K6 (16 µm, 60 clicks/turn) comes from kingrinder.com/exterior-adjustment and is `verified: true`.
+    - Comandante C40, Red Clix (maxicoffee.com), KINGrinder K4 (16 µm per HCG) and Timemore S3 come from retailers or reviews and are `verified: false`.
+    - Not added yet: Comandante C60 (only a search snippet was seen), Fellow Ode Gen 1 and notation-only models (no µm; need client support for entries without `umPerStep`). Research: `.director/runs/grind-research/findings.md`.
   - Timemore C2/C3 are left out: sources give 83 µm/click, which does not fit typical pour-over click counts.
 
 ### Water (all values in ppm as CaCO3)
@@ -178,7 +180,7 @@ Other conventions:
 - Theme: System / Light / Dark (`dial.site.theme`, `data-theme` on `<html>`). The colour tokens are copied from `web/src/app.css` (Swiss palette only); keep them in sync by hand.
 - Screenshots: `node scripts/landing-shots.mjs` captures them from the live web app into `landing/assets/shots/<screen>-<lang>-<theme>.webp` (needs Chrome and `cwebp`). `main.js` loads only the variant shown. Recapture after a visible UI change.
 - `node scripts/landing-check.mjs` checks the pl/en pairs, ids, anchors, assets and alt texts; `deploy.sh` runs it.
-- The numbers on the page (57 recipes, 18 methods, 19 grinders, 5 water recipes) are written by hand. Update them when the catalogue changes.
+- The numbers on the page (57 recipes, 18 methods, 23 grinders, 5 water recipes) are written by hand. Update them when the catalogue changes.
 - Served by the same `coffee` container: `deploy/Caddyfile` has a host-matched `http://dial.piesio.cloud` block (own 404, no SPA fallback) next to the app's `:80`. DNS: A `dial` → 179.67.213.209 in the `piesio.cloud` zone.
 
 ## Android (android/)
