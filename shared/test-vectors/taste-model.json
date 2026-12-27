@@ -1,0 +1,261 @@
+{
+  "$comment": "tasteModel(taste, tasteDetail) (ENGINE-003, science review 2026-12-29). Defects in the order sour, flat, bitter, astringent, weak, strong, hollow, heavy; positives balanced, sweet, clean, acidity (pleasant acidity). extraction from sour and bitter only: under, over, mixed, none (flat and astringent have their own rules, R7 and R11). strength: strong (strong or heavy), weak, mixed, none. Unknown and repeated tags are ignored. taste keeps the 1.12.2 enum and meaning; tasteDetail holds the 1.17.0 tags.",
+  "cases": [
+    {
+      "name": "nothing",
+      "taste": null,
+      "tasteDetail": null,
+      "expected": {
+        "defects": [],
+        "positives": [],
+        "extraction": "none",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "sour is a defect",
+      "taste": [
+        "sour"
+      ],
+      "tasteDetail": null,
+      "expected": {
+        "defects": [
+          "sour"
+        ],
+        "positives": [],
+        "extraction": "under",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "flat is not under-extraction",
+      "taste": [
+        "flat"
+      ],
+      "tasteDetail": null,
+      "expected": {
+        "defects": [
+          "flat"
+        ],
+        "positives": [],
+        "extraction": "none",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "bitter",
+      "taste": [
+        "bitter"
+      ],
+      "tasteDetail": null,
+      "expected": {
+        "defects": [
+          "bitter"
+        ],
+        "positives": [],
+        "extraction": "over",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "astringent is not over-extraction",
+      "taste": [
+        "astringent"
+      ],
+      "tasteDetail": null,
+      "expected": {
+        "defects": [
+          "astringent"
+        ],
+        "positives": [],
+        "extraction": "none",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "sour and bitter: mixed extraction",
+      "taste": [
+        "sour",
+        "bitter"
+      ],
+      "tasteDetail": null,
+      "expected": {
+        "defects": [
+          "sour",
+          "bitter"
+        ],
+        "positives": [],
+        "extraction": "mixed",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "weak",
+      "taste": [
+        "weak"
+      ],
+      "tasteDetail": null,
+      "expected": {
+        "defects": [
+          "weak"
+        ],
+        "positives": [],
+        "extraction": "none",
+        "strength": "weak"
+      }
+    },
+    {
+      "name": "heavy counts as strong",
+      "taste": null,
+      "tasteDetail": [
+        "heavy"
+      ],
+      "expected": {
+        "defects": [
+          "heavy"
+        ],
+        "positives": [],
+        "extraction": "none",
+        "strength": "strong"
+      }
+    },
+    {
+      "name": "weak and heavy: mixed strength",
+      "taste": [
+        "weak"
+      ],
+      "tasteDetail": [
+        "heavy"
+      ],
+      "expected": {
+        "defects": [
+          "weak",
+          "heavy"
+        ],
+        "positives": [],
+        "extraction": "none",
+        "strength": "mixed"
+      }
+    },
+    {
+      "name": "strength next to extraction",
+      "taste": [
+        "sour",
+        "strong"
+      ],
+      "tasteDetail": null,
+      "expected": {
+        "defects": [
+          "sour",
+          "strong"
+        ],
+        "positives": [],
+        "extraction": "under",
+        "strength": "strong"
+      }
+    },
+    {
+      "name": "balanced is positive",
+      "taste": [
+        "balanced"
+      ],
+      "tasteDetail": null,
+      "expected": {
+        "defects": [],
+        "positives": [
+          "balanced"
+        ],
+        "extraction": "none",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "pleasant acidity is positive, never under",
+      "taste": null,
+      "tasteDetail": [
+        "acidity"
+      ],
+      "expected": {
+        "defects": [],
+        "positives": [
+          "acidity"
+        ],
+        "extraction": "none",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "sweet and clean are positive",
+      "taste": null,
+      "tasteDetail": [
+        "clean",
+        "sweet"
+      ],
+      "expected": {
+        "defects": [],
+        "positives": [
+          "sweet",
+          "clean"
+        ],
+        "extraction": "none",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "hollow is a defect without a direction",
+      "taste": null,
+      "tasteDetail": [
+        "hollow"
+      ],
+      "expected": {
+        "defects": [
+          "hollow"
+        ],
+        "positives": [],
+        "extraction": "none",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "too acidic next to pleasant acidity keeps both",
+      "taste": [
+        "sour"
+      ],
+      "tasteDetail": [
+        "acidity"
+      ],
+      "expected": {
+        "defects": [
+          "sour"
+        ],
+        "positives": [
+          "acidity"
+        ],
+        "extraction": "under",
+        "strength": "none"
+      }
+    },
+    {
+      "name": "duplicates and unknown tags are dropped",
+      "taste": [
+        "sour",
+        "sour",
+        "smoky"
+      ],
+      "tasteDetail": [
+        "sweet",
+        "fruity"
+      ],
+      "expected": {
+        "defects": [
+          "sour"
+        ],
+        "positives": [
+          "sweet"
+        ],
+        "extraction": "under",
+        "strength": "none"
+      }
+    }
+  ]
+}

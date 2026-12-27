@@ -1,0 +1,1425 @@
+{
+  "$comment": "ENGINE-004 context. timeSignal(entry, strategy) -> {code: slow | fast | onTarget | unknown | none, value: actualSec - timeSec or null}; thresholds from dial-in-strategy.json (inclusive). beanAge(brewedAt, roastedOn) -> {days, code: fresh (<= 3) | old (>= 42) | null} or null: whole UTC days from roastedOn 00:00 UTC to brewedAt (floor); null for no date, a malformed date or a date after the brew. comparable(a, b) -> the significant parameters that differ, in the order recipe, bean, grinder, grind (step when both parse for a's grinder, else trimmed text; another grinder always differs in grind too), tempC, ratio (0.1), dose (0.1), water (waterSnapshot profileId + revision; both absent = equal); a pair is comparable when at most one differs; water mass, time, rating and taste are outcomes, not parameters. grindNotch(entry) -> steps: max(1, round half-up(target / umPerStep)), target 40 µm (15 µm espresso), with the points table's mean slope when there is no umPerStep; 1 for free text, an unknown grinder or a notation-only model. observations(entry, bean): taste defects, taste positives, time (not for signal none), rating, water (KH > 40 ppm), roast (light or dark), age; the bean counts only when bean.id equals entry.beanId. No observation is a causal claim.",
+  "timeSignal": [
+    {
+      "name": "pour-over 3:00 plan: slow from +18 s (10 %)",
+      "method": "v60",
+      "timeSec": 180,
+      "actualSec": 198,
+      "expected": {
+        "code": "slow",
+        "value": 18
+      }
+    },
+    {
+      "name": "pour-over +17 s is on target",
+      "method": "v60",
+      "timeSec": 180,
+      "actualSec": 197,
+      "expected": {
+        "code": "onTarget",
+        "value": 17
+      }
+    },
+    {
+      "name": "pour-over fast at -18 s",
+      "method": "v60",
+      "timeSec": 180,
+      "actualSec": 162,
+      "expected": {
+        "code": "fast",
+        "value": -18
+      }
+    },
+    {
+      "name": "pour-over -15 s is on target (1.12.2 boundary moved)",
+      "method": "v60",
+      "timeSec": 180,
+      "actualSec": 165,
+      "expected": {
+        "code": "onTarget",
+        "value": -15
+      }
+    },
+    {
+      "name": "short plan keeps the 15 s floor",
+      "method": "v60",
+      "timeSec": 120,
+      "actualSec": 135,
+      "expected": {
+        "code": "slow",
+        "value": 15
+      }
+    },
+    {
+      "name": "hybrid 4:00 plan: 24 s",
+      "method": "clever",
+      "timeSec": 240,
+      "actualSec": 264,
+      "expected": {
+        "code": "slow",
+        "value": 24
+      }
+    },
+    {
+      "name": "oxo total time",
+      "method": "oxo",
+      "timeSec": 170,
+      "actualSec": 140,
+      "expected": {
+        "code": "fast",
+        "value": -30
+      }
+    },
+    {
+      "name": "espresso shot: 5 s, a note only",
+      "method": "espresso",
+      "timeSec": 28,
+      "actualSec": 33,
+      "expected": {
+        "code": "slow",
+        "value": 5
+      }
+    },
+    {
+      "name": "espresso -4 s",
+      "method": "espresso",
+      "timeSec": 28,
+      "actualSec": 24,
+      "expected": {
+        "code": "onTarget",
+        "value": -4
+      }
+    },
+    {
+      "name": "aeropress: no signal",
+      "method": "aeropress",
+      "timeSec": 120,
+      "actualSec": 126,
+      "expected": {
+        "code": "none",
+        "value": null
+      }
+    },
+    {
+      "name": "french press: no signal",
+      "method": "frenchpress",
+      "timeSec": 240,
+      "actualSec": 300,
+      "expected": {
+        "code": "none",
+        "value": null
+      }
+    },
+    {
+      "name": "moka: no signal",
+      "method": "moka",
+      "timeSec": 300,
+      "actualSec": 400,
+      "expected": {
+        "code": "none",
+        "value": null
+      }
+    },
+    {
+      "name": "cold brew: no signal",
+      "method": "coldbrew",
+      "timeSec": 57600,
+      "actualSec": 50000,
+      "expected": {
+        "code": "none",
+        "value": null
+      }
+    },
+    {
+      "name": "missing measured time",
+      "method": "v60",
+      "timeSec": 180,
+      "actualSec": null,
+      "expected": {
+        "code": "unknown",
+        "value": null
+      }
+    },
+    {
+      "name": "missing planned time",
+      "method": "v60",
+      "timeSec": null,
+      "actualSec": 180,
+      "expected": {
+        "code": "unknown",
+        "value": null
+      }
+    }
+  ],
+  "beanAge": [
+    {
+      "name": "3 days: fresh",
+      "brewedAt": 1797753600000,
+      "roastedOn": "2026-12-17",
+      "expected": {
+        "days": 3,
+        "code": "fresh"
+      }
+    },
+    {
+      "name": "4 days: no observation",
+      "brewedAt": 1797840000000,
+      "roastedOn": "2026-12-17",
+      "expected": {
+        "days": 4,
+        "code": null
+      }
+    },
+    {
+      "name": "41 days: no observation",
+      "brewedAt": 1797753600000,
+      "roastedOn": "2026-11-09",
+      "expected": {
+        "days": 41,
+        "code": null
+      }
+    },
+    {
+      "name": "42 days: old",
+      "brewedAt": 1797840000000,
+      "roastedOn": "2026-11-09",
+      "expected": {
+        "days": 42,
+        "code": "old"
+      }
+    },
+    {
+      "name": "roasted the same day",
+      "brewedAt": 1797807600000,
+      "roastedOn": "2026-12-20",
+      "expected": {
+        "days": 0,
+        "code": "fresh"
+      }
+    },
+    {
+      "name": "no roast date",
+      "brewedAt": 1797753600000,
+      "roastedOn": null,
+      "expected": null
+    },
+    {
+      "name": "roast date after the brew is ignored",
+      "brewedAt": 1797753600000,
+      "roastedOn": "2026-12-22",
+      "expected": null
+    },
+    {
+      "name": "malformed date is ignored",
+      "brewedAt": 1797753600000,
+      "roastedOn": "2026-13-01",
+      "expected": null
+    }
+  ],
+  "comparable": [
+    {
+      "name": "only the grind",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "19 klików",
+        "rating": 3
+      },
+      "expected": [
+        "grind"
+      ]
+    },
+    {
+      "name": "grind and temperature: not comparable",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 94,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "19 klików",
+        "rating": 3
+      },
+      "expected": [
+        "grind",
+        "tempC"
+      ]
+    },
+    {
+      "name": "ratio within 0.1 is equal",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.66,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.7,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "expected": []
+    },
+    {
+      "name": "dose within 0.1 is equal, water mass is not compared",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15.04,
+        "water": 251,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "expected": []
+    },
+    {
+      "name": "grind compared by step when both are recognised",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20",
+        "rating": 3
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "expected": []
+    },
+    {
+      "name": "grind compared by text otherwise",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "medium",
+        "rating": 3
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "Medium",
+        "rating": 3
+      },
+      "expected": [
+        "grind"
+      ]
+    },
+    {
+      "name": "another grinder",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "k6",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "expected": [
+        "grinder",
+        "grind"
+      ]
+    },
+    {
+      "name": "water profile changed",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "waterSnapshot": {
+          "version": 1,
+          "profileId": "water-a",
+          "builtin": false,
+          "revision": 2,
+          "name": "Moja woda",
+          "base": {
+            "kind": "distilled",
+            "gh": 0,
+            "kh": 0
+          },
+          "target": {
+            "gh": 62,
+            "kh": 23
+          },
+          "result": {
+            "gh": 62,
+            "kh": 23
+          }
+        }
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "waterSnapshot": {
+          "version": 1,
+          "profileId": "water-a",
+          "builtin": false,
+          "revision": 1,
+          "name": "Moja woda",
+          "base": {
+            "kind": "distilled",
+            "gh": 0,
+            "kh": 0
+          },
+          "target": {
+            "gh": 62,
+            "kh": 23
+          },
+          "result": {
+            "gh": 62,
+            "kh": 23
+          }
+        }
+      },
+      "expected": [
+        "water"
+      ]
+    },
+    {
+      "name": "same water profile revision is equal",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "waterSnapshot": {
+          "version": 1,
+          "profileId": "water-a",
+          "builtin": false,
+          "revision": 1,
+          "name": "Moja woda",
+          "base": {
+            "kind": "distilled",
+            "gh": 0,
+            "kh": 0
+          },
+          "target": {
+            "gh": 62,
+            "kh": 23
+          },
+          "result": {
+            "gh": 62,
+            "kh": 23
+          }
+        }
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "waterSnapshot": {
+          "version": 1,
+          "profileId": "water-a",
+          "builtin": false,
+          "revision": 1,
+          "name": "Moja woda",
+          "base": {
+            "kind": "distilled",
+            "gh": 0,
+            "kh": 0
+          },
+          "target": {
+            "gh": 62,
+            "kh": 23
+          },
+          "result": {
+            "gh": 62,
+            "kh": 23
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "water picked on one side only",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "waterSnapshot": {
+          "version": 1,
+          "profileId": "water-a",
+          "builtin": false,
+          "revision": 1,
+          "name": "Moja woda",
+          "base": {
+            "kind": "distilled",
+            "gh": 0,
+            "kh": 0
+          },
+          "target": {
+            "gh": 62,
+            "kh": 23
+          },
+          "result": {
+            "gh": 62,
+            "kh": 23
+          }
+        }
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "expected": [
+        "water"
+      ]
+    },
+    {
+      "name": "another bean and another recipe",
+      "a": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "b": {
+        "id": "journal-a",
+        "brewedAt": 500,
+        "origin": "session",
+        "recipeId": "v60-other",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-z",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "expected": [
+        "recipe",
+        "bean"
+      ]
+    }
+  ],
+  "grindNotch": [
+    {
+      "name": "C40 30 µm: 40 µm is 1 click",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "expected": 1
+    },
+    {
+      "name": "K6 16 µm: 40 µm is 3 clicks (2.5 rounds up)",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "k6",
+        "grind": "60",
+        "rating": 3
+      },
+      "expected": 3
+    },
+    {
+      "name": "JE-Plus 12.5 µm: 3 clicks",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "jeplus",
+        "grind": "40",
+        "rating": 3
+      },
+      "expected": 3
+    },
+    {
+      "name": "Ode Gen 2 29.5 µm: 1 step",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "fellow-ode2",
+        "grind": "4.2",
+        "rating": 3
+      },
+      "expected": 1
+    },
+    {
+      "name": "espresso target 15 µm on the K6: 1 click",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "espresso-classic",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "espresso",
+        "dose": 18,
+        "water": 36,
+        "ratio": 2,
+        "tempC": 93,
+        "timeSec": 28,
+        "actualSec": 28,
+        "beanId": "bean-k",
+        "grinderId": "k6",
+        "grind": "20",
+        "rating": 3
+      },
+      "expected": 1
+    },
+    {
+      "name": "espresso on the JE-Plus: 1 click",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "espresso-classic",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "espresso",
+        "dose": 18,
+        "water": 36,
+        "ratio": 2,
+        "tempC": 93,
+        "timeSec": 28,
+        "actualSec": 28,
+        "beanId": "bean-k",
+        "grinderId": "jeplus",
+        "grind": "20",
+        "rating": 3
+      },
+      "expected": 1
+    },
+    {
+      "name": "free-text grind: 1 step",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "k6",
+        "grind": "fine",
+        "rating": 3
+      },
+      "expected": 1
+    },
+    {
+      "name": "unknown grinder: 1 step",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "gone",
+        "grind": "20 klików",
+        "rating": 3
+      },
+      "expected": 1
+    },
+    {
+      "name": "notation-only grinder: 1 step",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "timemore-c2",
+        "grind": "14",
+        "rating": 3
+      },
+      "expected": 1
+    }
+  ],
+  "observations": [
+    {
+      "name": "taste, time and rating",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 160,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "taste": [
+          "sour"
+        ]
+      },
+      "bean": null,
+      "expected": [
+        {
+          "kind": "taste",
+          "code": "sour"
+        },
+        {
+          "kind": "time",
+          "code": "fast",
+          "value": -20
+        },
+        {
+          "kind": "rating",
+          "code": "rating",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "name": "positives after defects, no rating",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "taste": [
+          "bitter"
+        ],
+        "tasteDetail": [
+          "sweet"
+        ]
+      },
+      "bean": null,
+      "expected": [
+        {
+          "kind": "taste",
+          "code": "bitter"
+        },
+        {
+          "kind": "taste",
+          "code": "sweet"
+        },
+        {
+          "kind": "time",
+          "code": "onTarget",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "light roast and a fresh bag",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1797753600000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "taste": [
+          "sour"
+        ]
+      },
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya",
+        "roast": "light",
+        "roastedOn": "2026-12-18"
+      },
+      "expected": [
+        {
+          "kind": "taste",
+          "code": "sour"
+        },
+        {
+          "kind": "time",
+          "code": "onTarget",
+          "value": 0
+        },
+        {
+          "kind": "rating",
+          "code": "rating",
+          "value": 3
+        },
+        {
+          "kind": "roast",
+          "code": "light"
+        },
+        {
+          "kind": "age",
+          "code": "fresh",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "name": "medium roast says nothing; moka has no time observation",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "moka",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 300,
+        "actualSec": 420,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "taste": [
+          "bitter"
+        ]
+      },
+      "bean": {
+        "id": "bean-k",
+        "name": "Brazil",
+        "roast": "medium"
+      },
+      "expected": [
+        {
+          "kind": "taste",
+          "code": "bitter"
+        },
+        {
+          "kind": "rating",
+          "code": "rating",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "name": "espresso shot time is shown as a note",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "espresso-classic",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "espresso",
+        "dose": 18,
+        "water": 36,
+        "ratio": 2,
+        "tempC": 93,
+        "timeSec": 28,
+        "actualSec": 34,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "10 klików",
+        "rating": 3,
+        "taste": [
+          "sour"
+        ]
+      },
+      "bean": null,
+      "expected": [
+        {
+          "kind": "taste",
+          "code": "sour"
+        },
+        {
+          "kind": "time",
+          "code": "slow",
+          "value": 6
+        },
+        {
+          "kind": "rating",
+          "code": "rating",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "name": "high-alkalinity water",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "taste": [
+          "flat"
+        ],
+        "waterSnapshot": {
+          "version": 1,
+          "profileId": "water-a",
+          "builtin": false,
+          "revision": 1,
+          "name": "Moja woda",
+          "base": {
+            "kind": "distilled",
+            "gh": 0,
+            "kh": 0
+          },
+          "target": {
+            "gh": 62,
+            "kh": 80
+          },
+          "result": {
+            "gh": 62,
+            "kh": 80
+          }
+        }
+      },
+      "bean": null,
+      "expected": [
+        {
+          "kind": "taste",
+          "code": "flat"
+        },
+        {
+          "kind": "time",
+          "code": "onTarget",
+          "value": 0
+        },
+        {
+          "kind": "rating",
+          "code": "rating",
+          "value": 3
+        },
+        {
+          "kind": "water",
+          "code": "highKh",
+          "value": 80
+        }
+      ]
+    },
+    {
+      "name": "bean of another id is ignored",
+      "entry": {
+        "id": "journal-x",
+        "brewedAt": 1000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "tempC": 96,
+        "timeSec": 180,
+        "actualSec": 180,
+        "beanId": "bean-k",
+        "grinderId": "c40",
+        "grind": "20 klików",
+        "rating": 3,
+        "taste": [
+          "sour"
+        ]
+      },
+      "bean": {
+        "id": "bean-z",
+        "name": "Other",
+        "roast": "dark"
+      },
+      "expected": [
+        {
+          "kind": "taste",
+          "code": "sour"
+        },
+        {
+          "kind": "time",
+          "code": "onTarget",
+          "value": 0
+        },
+        {
+          "kind": "rating",
+          "code": "rating",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

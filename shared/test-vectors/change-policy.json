@@ -1,5 +1,5 @@
 {
- "$comment": "ratioPolicy(method, ratio, recipe) -> {step, min, max} or null (ratio not adjustable). Heuristic table in docs/superpowers/specs/2026-12-26-beans-insight.md (Ratio policy). ratio: the entry's current ratio (step 0.5 below 10, else 1; espresso 0.2). recipe: full recipe or absent = null; bypass > 0 or ice > 0 makes it null.",
+ "$comment": "ratioPolicy(method, ratio, recipe) -> {step, min, max} or null (ratio not adjustable). 1.17.0 (R3, science review 2026-12-29): step = max(0.1, Math.round(ratio x 0.6) / 10), about 6 % of the entry's current ratio; espresso 0.2. Ranges unchanged from the 1.12.2 table (docs/superpowers/specs/2026-12-26-beans-insight.md). recipe: full recipe or absent = null; bypass > 0 or ice > 0 gives null (the strength lever is then bypass or ice from the brew snapshot, dial-in-strategy.json). Cases with since 1.17.0 changed deliberately: was is the 1.12.2 expectation.",
  "cases": [
   {
    "name": "v60-hoffmann-ultimate",
@@ -241,10 +241,17 @@
     }
    },
    "expected": {
+    "step": 0.9,
+    "min": 12,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 12,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "v60-rao",
@@ -629,10 +636,17 @@
     }
    },
    "expected": {
+    "step": 0.9,
+    "min": 12,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 12,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "melitta-generic",
@@ -752,10 +766,17 @@
     }
    },
    "expected": {
+    "step": 1.1,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "aeropress-wendelboe",
@@ -810,10 +831,17 @@
     }
    },
    "expected": {
+    "step": 0.9,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "frenchpress-hoffmann",
@@ -1012,10 +1040,17 @@
     }
    },
    "expected": {
+    "step": 0.8,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "siphon-generic",
@@ -1069,10 +1104,17 @@
     }
    },
    "expected": {
+    "step": 0.9,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "phin-traditional",
@@ -1127,10 +1169,17 @@
     }
    },
    "expected": {
+    "step": 0.3,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 0.5,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "oxo-soup-hedrick",
@@ -1192,10 +1241,17 @@
     }
    },
    "expected": {
+    "step": 0.2,
+    "min": 3,
+    "max": 12
+   },
+   "was": {
     "step": 0.5,
     "min": 3,
     "max": 12
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "oxo-zuppa-lunga",
@@ -1249,10 +1305,17 @@
     "verification": "secondary"
    },
    "expected": {
+    "step": 0.6,
+    "min": 3,
+    "max": 12
+   },
+   "was": {
     "step": 1,
     "min": 3,
     "max": 12
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "oxo-soup-hoffmann",
@@ -1307,10 +1370,17 @@
     }
    },
    "expected": {
+    "step": 0.3,
+    "min": 3,
+    "max": 12
+   },
+   "was": {
     "step": 0.5,
     "min": 3,
     "max": 12
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "oxo-hot-concentrate",
@@ -1423,10 +1493,17 @@
     }
    },
    "expected": {
+    "step": 0.2,
+    "min": 3,
+    "max": 12
+   },
+   "was": {
     "step": 0.5,
     "min": 3,
     "max": 12
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "espresso-classic",
@@ -2160,10 +2237,17 @@
     }
    },
    "expected": {
+    "step": 0.9,
+    "min": 12,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 12,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "iced-hedrick-flash",
@@ -2365,10 +2449,17 @@
     }
    },
    "expected": {
+    "step": 0.6,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "aeropress-gagne",
@@ -2430,10 +2521,17 @@
     }
    },
    "expected": {
+    "step": 0.9,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "aeropress-wac-2019",
@@ -2559,10 +2657,17 @@
     }
    },
    "expected": {
+    "step": 0.3,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 0.5,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "switch-chronicler",
@@ -2865,10 +2970,17 @@
     }
    },
    "expected": {
+    "step": 0.7,
+    "min": 12,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 12,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "v60-osmotic",
@@ -2932,10 +3044,17 @@
     }
    },
    "expected": {
+    "step": 0.9,
+    "min": 12,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 12,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "v60-winton",
@@ -3015,10 +3134,17 @@
     }
    },
    "expected": {
+    "step": 0.9,
+    "min": 12,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 12,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "v60-rao-updated",
@@ -3147,10 +3273,17 @@
     }
    },
    "expected": {
+    "step": 0.4,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 0.5,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "aeropress-hoffmann-espresso",
@@ -3213,10 +3346,17 @@
     }
    },
    "expected": {
+    "step": 0.3,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 0.5,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "aeropress-wac-2017",
@@ -3350,10 +3490,17 @@
     }
    },
    "expected": {
+    "step": 1.2,
+    "min": 12,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 12,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "april-obata",
@@ -3408,10 +3555,17 @@
     }
    },
    "expected": {
+    "step": 0.9,
+    "min": 12,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 12,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "iced-immersion",
@@ -3609,20 +3763,34 @@
    "method": "aeropress",
    "ratio": 10,
    "expected": {
+    "step": 0.6,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 1,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "no recipe: band below 10",
    "method": "aeropress",
    "ratio": 9.99,
    "expected": {
+    "step": 0.6,
+    "min": 3,
+    "max": 20
+   },
+   "was": {
     "step": 0.5,
     "min": 3,
     "max": 20
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "unknown method",

@@ -1,0 +1,2397 @@
+{
+  "$comment": "recommendationText(record, lang, units) -> {title, previous, reason, keep, positives, ask, confidence, basis, observations} and recommendationActions(record, recipeExists) (ENGINE-007; spec, Result format). record is the expected record of the dial-in-decision.json case named by decision. Strings compare exactly (metric; numbers as fmt with '.'; temperatures via fmtTemp; times via fmtTime). Grind: label of proposed.step and previous.step with the grinder unit; without a proposed step 'Zmiel o 1 {klik|krok} drobniej|grubiej' / 'Grind 1 {click|step} finer|coarser'. Actions in this order: brewWith (kinds grind, temp, ratio, steep, bypass, ice, revert; recipe exists), repeat (recipe exists; not for noTaste), edit, explain (observations not empty), dismiss. labels: button text; brewWith of a revert uses brewWithRevert. reasons, asks, taste, keepPositives: the full copy tables.",
+  "labels": {
+    "pl": {
+      "brewWith": "Powtórz z tą zmianą",
+      "brewWithRevert": "Wróć do tego parzenia",
+      "repeat": "Powtórz bez zmian",
+      "edit": "Zmień ręcznie",
+      "explain": "Dlaczego?",
+      "dismiss": "Odrzuć"
+    },
+    "en": {
+      "brewWith": "Brew again with this change",
+      "brewWithRevert": "Brew that again",
+      "repeat": "Repeat unchanged",
+      "edit": "Edit manually",
+      "explain": "Explain",
+      "dismiss": "Dismiss"
+    }
+  },
+  "reasons": {
+    "sour": {
+      "pl": "Ostatnie parzenie było zbyt kwaśne.",
+      "en": "Your last brew tasted too acidic."
+    },
+    "sourFast": {
+      "pl": "Ostatnie parzenie skończyło się wcześnie i było zbyt kwaśne.",
+      "en": "Your last brew finished early and tasted too acidic."
+    },
+    "sourSteep": {
+      "pl": "Ostatnie parzenie było zbyt kwaśne; dłuższe parzenie więcej ekstrahuje.",
+      "en": "Your last brew tasted too acidic; a longer steep extracts more."
+    },
+    "sourYield": {
+      "pl": "Espresso było zbyt kwaśne; dłuższa wydajność zwykle pomaga bardziej niż drobniejsze mielenie.",
+      "en": "The shot tasted too acidic; a longer yield usually helps more than a finer grind."
+    },
+    "bitter": {
+      "pl": "Ostatnie parzenie było zbyt gorzkie.",
+      "en": "Your last brew tasted too bitter."
+    },
+    "bitterSlow": {
+      "pl": "Ostatnie parzenie trwało dłużej niż plan i było zbyt gorzkie.",
+      "en": "Your last brew ran longer than planned and tasted too bitter."
+    },
+    "bitterDark": {
+      "pl": "Przy ciemnym paleniu goryczka częściej wynika z mocy niż z mielenia.",
+      "en": "With a dark roast, bitterness is more often strength than grind."
+    },
+    "bitterRatio": {
+      "pl": "Ostatnie parzenie było zbyt gorzkie; więcej wody obniża moc.",
+      "en": "Your last brew tasted too bitter; more water lowers the strength."
+    },
+    "bitterSteep": {
+      "pl": "Ostatnie parzenie było zbyt gorzkie; krótsze parzenie mniej ekstrahuje.",
+      "en": "Your last brew tasted too bitter; a shorter steep extracts less."
+    },
+    "bitterYield": {
+      "pl": "Espresso było zbyt gorzkie; spróbuj krótszej wydajności.",
+      "en": "The shot tasted too bitter; try a shorter yield."
+    },
+    "weak": {
+      "pl": "Ostatnie parzenie było zbyt słabe.",
+      "en": "Your last brew tasted too weak."
+    },
+    "strong": {
+      "pl": "Ostatnie parzenie było zbyt mocne.",
+      "en": "Your last brew tasted too strong."
+    },
+    "astringent": {
+      "pl": "Cierpkość to zwykle drobne frakcje lub kanały, nie za długie parzenie.",
+      "en": "Astringency usually comes from fines or channeling, not from brewing too long."
+    },
+    "astringentBean": {
+      "pl": "Przy zaparzaniu cierpkość rzadko wynika z parzenia; sprawdź palenie lub ziarno.",
+      "en": "In immersion, astringency rarely comes from brewing; look at the roast or the bean."
+    },
+    "uneven": {
+      "pl": "Ten smak przy tym czasie wskazuje raczej na nierówny przepływ niż na jedno ustawienie.",
+      "en": "This taste with this time points to uneven flow rather than one setting."
+    },
+    "mixed": {
+      "pl": "Sygnały smaku są sprzeczne.",
+      "en": "The taste signals contradict each other."
+    },
+    "mixedAcidity": {
+      "pl": "Zaznaczono naraz zbyt kwaśny smak i przyjemną kwasowość.",
+      "en": "Both too acidic and pleasant acidity were tagged."
+    },
+    "flat": {
+      "pl": "Płaski smak ma kilka przyczyn: wodę, wiek kawy albo moc.",
+      "en": "A flat cup has several causes: water, bean age or strength."
+    },
+    "flatWater": {
+      "pl": "Płaski smak przy wysokiej zasadowości wody: spróbuj wody o niższym KH.",
+      "en": "A flat cup with high-alkalinity water: try water with a lower KH."
+    },
+    "flatBean": {
+      "pl": "Płaski smak przy kawie starszej niż 6 tygodni: mielenie tego nie naprawi.",
+      "en": "A flat cup from coffee older than 6 weeks: the grind will not fix it."
+    },
+    "unclear": {
+      "pl": "Ten opis smaku nie wskazuje jednej zmiany.",
+      "en": "This taste does not point to one change."
+    },
+    "balanced": {
+      "pl": "Ostatnie parzenie było zrównoważone.",
+      "en": "Your last brew was balanced."
+    },
+    "positive": {
+      "pl": "Ostatnie parzenie smakowało dobrze.",
+      "en": "Your last brew tasted good."
+    },
+    "grindLimit": {
+      "pl": "Młynek jest na skraju zakresu, więc zostaje temperatura.",
+      "en": "The grinder is at the end of its range, so the temperature is left."
+    },
+    "atLimit": {
+      "pl": "Ta zmiana wyszłaby poza bezpieczny zakres; zostaw ustawienia albo zmień je ręcznie.",
+      "en": "This change would leave the safe range; keep the settings or change them by hand."
+    },
+    "notAdjustable": {
+      "pl": "W tej metodzie moc zmienia się dawką lub rozcieńczeniem, nie proporcją.",
+      "en": "In this method strength comes from the dose or dilution, not the ratio."
+    },
+    "notModelled": {
+      "pl": "W kawiarce kwaśność zależy od ognia i wody na starcie; Dial tego nie modeluje.",
+      "en": "In a moka pot sourness depends on the heat and the starting water; Dial does not model them."
+    },
+    "atEquilibrium": {
+      "pl": "Po 7 godzinach dłuższe parzenie cold brew już nic nie zmienia.",
+      "en": "After 7 hours, a longer cold brew steep changes nothing."
+    },
+    "best": {
+      "pl": "Wróć do ustawienia z najlepszego parzenia tej kawy.",
+      "en": "Go back to the setting of your best brew of this coffee."
+    },
+    "switchLever": {
+      "pl": "Ta sama zmiana już nie pomogła, więc tym razem inny parametr.",
+      "en": "The same change did not help before, so a different setting this time."
+    },
+    "tried": {
+      "pl": "To ustawienie było już gorsze, więc tym razem inny parametr.",
+      "en": "That setting was worse before, so a different setting this time."
+    },
+    "oscillation": {
+      "pl": "Powrót do tamtego ustawienia dawał odwrotny problem, więc tym razem inny parametr.",
+      "en": "Going back gave the opposite problem, so a different setting this time."
+    },
+    "revert": {
+      "pl": "Poprzednie zmiany tej kawy nie poprawiły wyniku.",
+      "en": "Earlier changes to this coffee did not improve the result."
+    },
+    "explored": {
+      "pl": "Proste zmiany tej kawy są wyczerpane.",
+      "en": "The simple changes for this coffee are used up."
+    },
+    "weakBypass": {
+      "pl": "Ostatnie parzenie było zbyt słabe.",
+      "en": "Your last brew tasted too weak."
+    },
+    "strongBypass": {
+      "pl": "Ostatnie parzenie było zbyt mocne.",
+      "en": "Your last brew tasted too strong."
+    },
+    "weakIce": {
+      "pl": "Ostatnie parzenie było zbyt słabe.",
+      "en": "Your last brew tasted too weak."
+    },
+    "strongIce": {
+      "pl": "Ostatnie parzenie było zbyt mocne.",
+      "en": "Your last brew tasted too strong."
+    }
+  },
+  "asks": {
+    "taste": {
+      "pl": "Zaznacz smak, żeby dostać podpowiedź.",
+      "en": "Tag the taste to get a suggestion."
+    },
+    "time": {
+      "pl": "Następnym razem zmierz czas parzenia.",
+      "en": "Next time, time the brew."
+    },
+    "rating": {
+      "pl": "Oceń to parzenie, żeby Dial wiedział, czy zmiana pomogła.",
+      "en": "Rate this brew so Dial can tell whether the change helped."
+    },
+    "repeat": {
+      "pl": "Zaparz jeszcze raz bez zmian i zaznacz smak.",
+      "en": "Brew once more unchanged and tag the taste."
+    },
+    "flow": {
+      "pl": "Następnym razem sprawdź, czy złoże jest płaskie i czy woda spływa równo.",
+      "en": "Next time, check that the bed is flat and the water drains evenly."
+    }
+  },
+  "taste": {
+    "sour": {
+      "pl": "zbyt kwaśny",
+      "en": "too acidic"
+    },
+    "flat": {
+      "pl": "płaski",
+      "en": "flat"
+    },
+    "bitter": {
+      "pl": "zbyt gorzki",
+      "en": "too bitter"
+    },
+    "astringent": {
+      "pl": "cierpki",
+      "en": "astringent"
+    },
+    "weak": {
+      "pl": "zbyt słaby",
+      "en": "too weak"
+    },
+    "strong": {
+      "pl": "zbyt mocny",
+      "en": "too strong"
+    },
+    "hollow": {
+      "pl": "pusty",
+      "en": "hollow"
+    },
+    "heavy": {
+      "pl": "zbyt ciężki",
+      "en": "too heavy"
+    },
+    "balanced": {
+      "pl": "zrównoważony",
+      "en": "balanced"
+    },
+    "sweet": {
+      "pl": "słodki",
+      "en": "sweet"
+    },
+    "clean": {
+      "pl": "czysty",
+      "en": "clean"
+    },
+    "acidity": {
+      "pl": "z przyjemną kwasowością",
+      "en": "pleasant acidity"
+    }
+  },
+  "keepPositives": {
+    "balanced": {
+      "pl": "równowagę",
+      "en": "balance"
+    },
+    "sweet": {
+      "pl": "słodycz",
+      "en": "sweetness"
+    },
+    "clean": {
+      "pl": "czystość",
+      "en": "clean cup"
+    },
+    "acidity": {
+      "pl": "przyjemną kwasowość",
+      "en": "pleasant acidity"
+    }
+  },
+  "cases": [
+    {
+      "name": "program example",
+      "decision": "program example: early and too acidic, try 19 clicks",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "fast",
+            "value": -20
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 160
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 19 klików",
+        "previous": "Wcześniej 20 klików",
+        "reason": "Ostatnie parzenie skończyło się wcześnie i było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: 20 s krócej niż plan",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 19 clicks",
+        "previous": "Previously 20 clicks",
+        "reason": "Your last brew finished early and tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: 20 s shorter than planned",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "temperature at the grinder limit",
+      "decision": "C40 finest click: temperature (grindLimit)",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R12",
+        "kind": "temp",
+        "delta": 2,
+        "reason": "grindLimit",
+        "previous": 96,
+        "proposed": 98,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "heuristic",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [
+          {
+            "lever": "grind",
+            "code": "range"
+          }
+        ],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 98 °C",
+        "previous": "Wcześniej 96 °C",
+        "reason": "Młynek jest na skraju zakresu, więc zostaje temperatura.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Reguła heurystyczna",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 98 °C",
+        "previous": "Previously 96 °C",
+        "reason": "The grinder is at the end of its range, so the temperature is left.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Heuristic rule",
+        "observations": [
+          "Taste: too acidic",
+          "Time: as planned",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "ratio",
+      "decision": "weak: one ratio notch stronger",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R3",
+        "kind": "ratio",
+        "delta": -1.0,
+        "reason": "weak",
+        "previous": 16.666666666666668,
+        "proposed": 15.666666666666668,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "weak"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "weak"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 1:15.7",
+        "previous": "Wcześniej 1:16.7",
+        "reason": "Ostatnie parzenie było zbyt słabe.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt słaby",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 1:15.7",
+        "previous": "Previously 1:16.7",
+        "reason": "Your last brew tasted too weak.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too weak",
+          "Time: as planned",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "three-click notch on the K6",
+      "decision": "K6: the notch is 3 clicks",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -3,
+        "reason": "sour",
+        "previous": {
+          "step": 60,
+          "text": "60"
+        },
+        "proposed": {
+          "step": 57,
+          "text": "57"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "k6",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 57 klików",
+        "previous": "Wcześniej 60 klików",
+        "reason": "Ostatnie parzenie było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 57 clicks",
+        "previous": "Previously 60 clicks",
+        "reason": "Your last brew tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: as planned",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "free-text grind",
+      "decision": "free-text grind: a hint, lower confidence",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast",
+        "previous": {
+          "step": null,
+          "text": "medium-fine"
+        },
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "fast",
+            "value": -20
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "equipment",
+            "code": "grindText"
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 160
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Zmiel o 1 klik drobniej",
+        "previous": "Wcześniej „medium-fine”",
+        "reason": "Ostatnie parzenie skończyło się wcześnie i było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: 20 s krócej niż plan",
+          "Ocena: 3/5",
+          "Ustawienie młynka zapisane jako tekst: zmień je ręcznie"
+        ]
+      },
+      "en": {
+        "title": "Grind 1 click finer",
+        "previous": "Previously “medium-fine”",
+        "reason": "Your last brew finished early and tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: 20 s shorter than planned",
+          "Rating: 3/5",
+          "Grind saved as text: turn it by hand"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "no grind recorded",
+      "decision": "no grinder and no grind text",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "fast",
+            "value": -20
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "equipment",
+            "code": "noGrind"
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": null,
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 160
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Zmiel o 1 krok drobniej",
+        "previous": null,
+        "reason": "Ostatnie parzenie skończyło się wcześnie i było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: 20 s krócej niż plan",
+          "Ocena: 3/5",
+          "Brak zapisanego mielenia"
+        ]
+      },
+      "en": {
+        "title": "Grind 1 step finer",
+        "previous": null,
+        "reason": "Your last brew finished early and tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: 20 s shorter than planned",
+          "Rating: 3/5",
+          "No grind recorded"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "steep seconds",
+      "decision": "french press sour: steep 30 s longer",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R10",
+        "kind": "steep",
+        "delta": 30,
+        "reason": "sourSteep",
+        "previous": 600,
+        "proposed": 630,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "frenchpress",
+          "strategy": "immersion",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 600
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Parz 30 s dłużej: 10:30",
+        "previous": "Wcześniej 10:00",
+        "reason": "Ostatnie parzenie było zbyt kwaśne; dłuższe parzenie więcej ekstrahuje.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Steep 30 s longer: 10:30",
+        "previous": "Previously 10:00",
+        "reason": "Your last brew tasted too acidic; a longer steep extracts more.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "steep hours",
+      "decision": "cold brew sour at 6 h: one hour longer",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R10",
+        "kind": "steep",
+        "delta": 3600,
+        "reason": "sourSteep",
+        "previous": 21600,
+        "proposed": 25200,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "coldbrew",
+          "strategy": "coldBrew",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 21600
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Parz 1 h dłużej: 7:00:00",
+        "previous": "Wcześniej 6:00:00",
+        "reason": "Ostatnie parzenie było zbyt kwaśne; dłuższe parzenie więcej ekstrahuje.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Steep 1 h longer: 7:00:00",
+        "previous": "Previously 6:00:00",
+        "reason": "Your last brew tasted too acidic; a longer steep extracts more.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "bypass",
+      "decision": "bypass weak: 10 % less bypass",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R9",
+        "kind": "bypass",
+        "delta": -12,
+        "reason": "weakBypass",
+        "previous": 120,
+        "proposed": 108,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "heuristic",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "weak"
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "aeropress",
+          "strategy": "aeropress",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "weak"
+          ],
+          "tasteDetail": null,
+          "actualSec": 120
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 108 g wody do rozcieńczenia",
+        "previous": "Wcześniej 120 g",
+        "reason": "Ostatnie parzenie było zbyt słabe.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Reguła heurystyczna",
+        "observations": [
+          "Smak: zbyt słaby",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 108 g of bypass water",
+        "previous": "Previously 120 g",
+        "reason": "Your last brew tasted too weak.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Heuristic rule",
+        "observations": [
+          "Taste: too weak",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "ice",
+      "decision": "iced weak with captured ice: 10 % less ice",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R9",
+        "kind": "ice",
+        "delta": -20,
+        "reason": "weakIce",
+        "previous": 200,
+        "proposed": 180,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "heuristic",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "weak"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "iced",
+          "strategy": "iced",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "weak"
+          ],
+          "tasteDetail": null,
+          "actualSec": 120
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 180 g lodu",
+        "previous": "Wcześniej 200 g",
+        "reason": "Ostatnie parzenie było zbyt słabe.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Reguła heurystyczna",
+        "observations": [
+          "Smak: zbyt słaby",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 180 g of ice",
+        "previous": "Previously 200 g",
+        "reason": "Your last brew tasted too weak.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Heuristic rule",
+        "observations": [
+          "Taste: too weak",
+          "Time: as planned",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "keep the sweetness",
+      "decision": "sweet and too acidic: act on the defect, keep the sweetness",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "taste",
+            "code": "sweet"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": [
+            "sweet"
+          ],
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 19 klików",
+        "previous": "Wcześniej 20 klików",
+        "reason": "Ostatnie parzenie było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": "Zachowaj: słodycz",
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Smak: słodki",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 19 clicks",
+        "previous": "Previously 20 clicks",
+        "reason": "Your last brew tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": "Keep: sweetness",
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Taste: sweet",
+          "Time: as planned",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "repeat unchanged",
+      "decision": "balanced: repeat unchanged",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R2",
+        "kind": "keep",
+        "delta": 0,
+        "reason": "balanced",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "heuristic",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "balanced"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "balanced"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Powtórz bez zmian",
+        "previous": null,
+        "reason": "Ostatnie parzenie było zrównoważone.",
+        "keep": null,
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Reguła heurystyczna",
+        "observations": [
+          "Smak: zrównoważony",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Repeat unchanged",
+        "previous": null,
+        "reason": "Your last brew was balanced.",
+        "keep": null,
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Heuristic rule",
+        "observations": [
+          "Taste: balanced",
+          "Time: as planned",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "uneven flow asks about the bed",
+      "decision": "too acidic and slow: uneven flow, ask about the bed",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R6",
+        "kind": "none",
+        "delta": 0,
+        "reason": "uneven",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": "flow",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "slow",
+            "value": 20
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 200
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Bez zmiany",
+        "previous": null,
+        "reason": "Ten smak przy tym czasie wskazuje raczej na nierówny przepływ niż na jedno ustawienie.",
+        "keep": null,
+        "positives": null,
+        "ask": "Następnym razem sprawdź, czy złoże jest płaskie i czy woda spływa równo.",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: 20 s dłużej niż plan",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "No change yet",
+        "previous": null,
+        "reason": "This taste with this time points to uneven flow rather than one setting.",
+        "keep": null,
+        "positives": null,
+        "ask": "Next time, check that the bed is flat and the water drains evenly.",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Taste: too acidic",
+          "Time: 20 s longer than planned",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "flat with hard water",
+      "decision": "flat with high-alkalinity water: water hint",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R11",
+        "kind": "none",
+        "delta": 0,
+        "reason": "flatWater",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "flat"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "water",
+            "code": "highKh",
+            "value": 80
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "flat"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Bez zmiany",
+        "previous": null,
+        "reason": "Płaski smak przy wysokiej zasadowości wody: spróbuj wody o niższym KH.",
+        "keep": null,
+        "positives": null,
+        "ask": null,
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Smak: płaski",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5",
+          "Woda: KH 80 ppm (wysoka zasadowość)"
+        ]
+      },
+      "en": {
+        "title": "No change yet",
+        "previous": null,
+        "reason": "A flat cup with high-alkalinity water: try water with a lower KH.",
+        "keep": null,
+        "positives": null,
+        "ask": null,
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Taste: flat",
+          "Time: as planned",
+          "Rating: 3/5",
+          "Water: KH 80 ppm (high alkalinity)"
+        ]
+      },
+      "actions": [
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "go back to the best brew",
+      "decision": "tried and no other lever: go back to the best brew",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "L2",
+        "kind": "revert",
+        "delta": 0,
+        "reason": "revert",
+        "previous": null,
+        "proposed": null,
+        "revertTo": "journal-b",
+        "rating": 4,
+        "ask": null,
+        "confidence": "high",
+        "basis": "personal",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "history",
+            "code": "tried",
+            "value": 2,
+            "entry": "journal-a"
+          },
+          {
+            "kind": "history",
+            "code": "revert",
+            "value": 4,
+            "entry": "journal-b"
+          }
+        ],
+        "constraints": [
+          {
+            "lever": "grind",
+            "code": "tried"
+          },
+          {
+            "lever": "temp",
+            "code": "range"
+          }
+        ],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Wróć do najlepszego parzenia (4/5)",
+        "previous": null,
+        "reason": "Poprzednie zmiany tej kawy nie poprawiły wyniku.",
+        "keep": "Przywraca wszystkie ustawienia tamtego parzenia.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: wysoka",
+        "basis": "Z Twoich parzeń",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5",
+          "Ta zmiana była już próbowana: 2/5",
+          "Najlepsze parzenie tej kawy: 4/5"
+        ]
+      },
+      "en": {
+        "title": "Go back to your best brew (4/5)",
+        "previous": null,
+        "reason": "Earlier changes to this coffee did not improve the result.",
+        "keep": "Restores every setting of that brew.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: high",
+        "basis": "From your brews",
+        "observations": [
+          "Taste: too acidic",
+          "Time: as planned",
+          "Rating: 3/5",
+          "This change was tried before: 2/5",
+          "Best brew of this coffee: 4/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "oscillation",
+      "decision": "oscillation: 20 was sour at the same rating",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "L1",
+        "kind": "temp",
+        "delta": -2,
+        "reason": "oscillation",
+        "previous": 96,
+        "proposed": 94,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "personal",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "bitter"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "history",
+            "code": "oscillation",
+            "value": 3,
+            "entry": "journal-a"
+          }
+        ],
+        "constraints": [
+          {
+            "lever": "grind",
+            "code": "tried"
+          }
+        ],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "bitter"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 94 °C",
+        "previous": "Wcześniej 96 °C",
+        "reason": "Powrót do tamtego ustawienia dawał odwrotny problem, więc tym razem inny parametr.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Z Twoich parzeń",
+        "observations": [
+          "Smak: zbyt gorzki",
+          "Czas: zgodnie z planem",
+          "Ocena: 3/5",
+          "To ustawienie dało odwrotny problem: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 94 °C",
+        "previous": "Previously 96 °C",
+        "reason": "Going back gave the opposite problem, so a different setting this time.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "From your brews",
+        "observations": [
+          "Taste: too bitter",
+          "Time: as planned",
+          "Rating: 3/5",
+          "That setting gave the opposite problem: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "light roast and a fresh bag",
+      "decision": "fresh bag: lower confidence, same change",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "fast",
+            "value": -20
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "age",
+            "code": "fresh",
+            "value": 1
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 160
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 19 klików",
+        "previous": "Wcześniej 20 klików",
+        "reason": "Ostatnie parzenie skończyło się wcześnie i było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: 20 s krócej niż plan",
+          "Ocena: 3/5",
+          "Świeża kawa (1 dzień od palenia): wynik bywa niestabilny"
+        ]
+      },
+      "en": {
+        "title": "Try 19 clicks",
+        "previous": "Previously 20 clicks",
+        "reason": "Your last brew finished early and tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: 20 s shorter than planned",
+          "Rating: 3/5",
+          "Fresh coffee (1 day since roast): results can vary"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "light roast",
+      "decision": "light roast: acidity may be the coffee, lower confidence",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "fast",
+            "value": -20
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          },
+          {
+            "kind": "roast",
+            "code": "light"
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 160
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 19 klików",
+        "previous": "Wcześniej 20 klików",
+        "reason": "Ostatnie parzenie skończyło się wcześnie i było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: niska",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: 20 s krócej niż plan",
+          "Ocena: 3/5",
+          "Jasne palenie: kwasowość bywa cechą kawy"
+        ]
+      },
+      "en": {
+        "title": "Try 19 clicks",
+        "previous": "Previously 20 clicks",
+        "reason": "Your last brew finished early and tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: low",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: 20 s shorter than planned",
+          "Rating: 3/5",
+          "Light roast: acidity can be the coffee itself"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "no taste yet",
+      "decision": "no tags: ask for taste",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R1",
+        "kind": "none",
+        "delta": 0,
+        "reason": "noTaste",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": "taste",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 4
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 4,
+          "taste": null,
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Dodaj smak",
+        "previous": null,
+        "reason": null,
+        "keep": null,
+        "positives": null,
+        "ask": "Zaznacz smak, żeby dostać podpowiedź.",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Czas: zgodnie z planem",
+          "Ocena: 4/5"
+        ]
+      },
+      "en": {
+        "title": "Add taste",
+        "previous": null,
+        "reason": null,
+        "keep": null,
+        "positives": null,
+        "ask": "Tag the taste to get a suggestion.",
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Time: as planned",
+          "Rating: 4/5"
+        ]
+      },
+      "actions": [
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "moka sour",
+      "decision": "moka sour: heat is not modelled",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R8",
+        "kind": "none",
+        "delta": 0,
+        "reason": "notModelled",
+        "previous": null,
+        "proposed": null,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "moka",
+          "strategy": "moka",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 300
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Bez zmiany",
+        "previous": null,
+        "reason": "W kawiarce kwaśność zależy od ognia i wody na starcie; Dial tego nie modeluje.",
+        "keep": null,
+        "positives": null,
+        "ask": null,
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "No change yet",
+        "previous": null,
+        "reason": "In a moka pot sourness depends on the heat and the starting water; Dial does not model them.",
+        "keep": null,
+        "positives": null,
+        "ask": null,
+        "confidence": null,
+        "basis": null,
+        "observations": [
+          "Taste: too acidic",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "missing time",
+      "decision": "missing time: change from taste, ask for the time",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": "time",
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "unknown",
+            "value": null
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": null
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": true,
+      "pl": {
+        "title": "Spróbuj 19 klików",
+        "previous": "Wcześniej 20 klików",
+        "reason": "Ostatnie parzenie było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": "Następnym razem zmierz czas parzenia.",
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: nie zmierzono",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 19 clicks",
+        "previous": "Previously 20 clicks",
+        "reason": "Your last brew tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": "Next time, time the brew.",
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: not measured",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "brewWith",
+        "repeat",
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    },
+    {
+      "name": "recipe deleted: nothing to brew",
+      "decision": "program example: early and too acidic, try 19 clicks",
+      "record": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "fast",
+            "value": -20
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 160
+        },
+        "events": []
+      },
+      "units": "metric",
+      "recipeExists": false,
+      "pl": {
+        "title": "Spróbuj 19 klików",
+        "previous": "Wcześniej 20 klików",
+        "reason": "Ostatnie parzenie skończyło się wcześnie i było zbyt kwaśne.",
+        "keep": "Pozostałe parametry bez zmian.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Pewność: średnia",
+        "basis": "Oparte na badaniach",
+        "observations": [
+          "Smak: zbyt kwaśny",
+          "Czas: 20 s krócej niż plan",
+          "Ocena: 3/5"
+        ]
+      },
+      "en": {
+        "title": "Try 19 clicks",
+        "previous": "Previously 20 clicks",
+        "reason": "Your last brew finished early and tasted too acidic.",
+        "keep": "Keep the remaining parameters unchanged.",
+        "positives": null,
+        "ask": null,
+        "confidence": "Confidence: medium",
+        "basis": "Backed by research",
+        "observations": [
+          "Taste: too acidic",
+          "Time: 20 s shorter than planned",
+          "Rating: 3/5"
+        ]
+      },
+      "actions": [
+        "edit",
+        "explain",
+        "dismiss"
+      ]
+    }
+  ]
+}
