@@ -40,6 +40,8 @@
   });
   const L = $derived(settings.lang);
   const recipe = $derived(page.url.pathname === resolve('/recipe'));
+  // A received share link opens its preview straight away: no tab bar, no first-run setup over it.
+  const shared = $derived(page.url.pathname.replace(/\/$/, '') === resolve('/s'));
   const current = (href: string) => page.url.pathname === resolve(href as '/');
 
   // The brew view is a shallow history entry: Back (or Escape) returns to the app, the session keeps running.
@@ -53,10 +55,10 @@
 
 <svelte:head>{@html manifest}</svelte:head>
 
-<!-- First-run setup covers the app, except a recipe opened by link (it shows again on the next screen). -->
-{#if !settings.onboarded && !recipe}<Onboarding />{:else}
+<!-- First-run setup covers the app, except a recipe or a share link opened by link (it shows again on the next screen). -->
+{#if !settings.onboarded && !recipe && !shared}<Onboarding />{:else}
 <div class="app" class:covered={brew.visible && brew.s} inert={brew.visible && !!brew.s ? true : undefined}>
-  {#if !recipe}
+  {#if !recipe && !shared}
     <header class="bar wrap">
       <a class="logo" href={resolve('/')}><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="26 26 56 56"><path d="M74.785,66.0 A24,24 0 1,1 54.0,30.0" fill="none" stroke="currentColor" stroke-width="8"/><path d="M54.0,30.0 A24,24 0 0,1 74.785,66.0" fill="none" stroke="var(--accent)" stroke-width="8"/><path d="M50,54 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0z" fill="currentColor"/></svg><span>Dial</span></a>
       <nav class="tabs" aria-label="Dial">
@@ -67,7 +69,7 @@
       <a class="icon-btn search" href={resolve('/') + '?q='} aria-label={tr(L, 'search')}><Icon name="search" /></a>
     </header>
   {/if}
-  <main class="wrap" class:recipe>
+  <main class="wrap" class:recipe={recipe || shared}>
     {#if storageStatus.failed}<p role="alert" class="alert">{L === 'pl' ? 'Problem z zapisem lub odczytem danych. Uszkodzone wpisy pominięto; sprawdź zapis przed zamknięciem.' : 'Data could not be read or saved. Invalid entries were skipped; check your saved data before closing.'}</p>{/if}
     {#if brew.s && !recipe}
       <button class="resume row" onclick={() => (brew.visible = true)}>

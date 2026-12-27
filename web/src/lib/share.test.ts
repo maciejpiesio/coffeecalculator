@@ -27,7 +27,7 @@ describe('share-link constants', () => {
 });
 
 describe('share-link decode (frozen)', () => {
-  it.each(L.decode.map((c: any) => [c.name, c]))('%s', async (_n, c: any) => {
+  it.each(L.decode as any[])('$name', async (c: any) => {
     const r = await readShare(c.url);
     expect(r.outcome).toBe(c.outcome);
     if (c.reason) expect(r.reason).toBe(c.reason);
@@ -43,7 +43,7 @@ describe('share-link decode (frozen)', () => {
 });
 
 describe('share-link encode', () => {
-  it.each(L.encode.map((c: any) => [c.name, c]))('%s', async (_n, c: any) => {
+  it.each(L.encode as any[])('$name', async (c: any) => {
     const { url, fits } = await shareLink(c.doc);
     expect(url.startsWith(SHARE_BASE + '#1z.')).toBe(true);
     expect(fits).toBe(c.fits);
@@ -56,7 +56,7 @@ describe('share-link encode', () => {
 });
 
 describe('share-import resolution', () => {
-  it.each(I.cases.map((c: any) => [c.name, c]))('%s', async (_n, c: any) => {
+  it.each(I.cases as any[])('$name', async (c: any) => {
     // ref-unknown-id carries the same content as the default own recipe, which spec 5.2 calls a duplicate; the case tests the
     // unknown ref (basedOn null, never catalog), so it runs without own recipes here and the duplicate is checked as the spec says.
     // Reported to the lead as a vector question.
@@ -83,7 +83,7 @@ describe('share-card rows', () => {
     expect([...DEFAULT_OFF]).toEqual(C.defaultOff);
     for (const [k, f] of Object.entries(C.formats)) expect(CARD_FORMATS[k as CardFormat]).toEqual(f);
   });
-  it.each(C.cases.map((c: any) => [c.name, c]))('%s', (_n, c: any) => {
+  it.each(C.cases as any[])('$name', (c: any) => {
     const m = shareRows(c.doc, c.fields, c.lang, c.units);
     expect(m).toEqual(c.expect);
     for (const f of Object.keys(c.fits) as CardFormat[]) expect(cardFits(m, f), f).toBe(c.fits[f]);
@@ -91,7 +91,7 @@ describe('share-card rows', () => {
 });
 
 describe('share-passport text', () => {
-  it.each(P.cases.map((c: any) => [c.name, c]))('%s', async (_n, c: any) => {
+  it.each(P.cases as any[])('$name', async (c: any) => {
     const card = C.cases.find((x: any) => x.name === c.case);
     const own = c.link ? (await shareLink(card.doc)).url : null;
     const text = passportText(shareRows(card.doc, card.fields, card.lang, card.units), card.lang, own);

@@ -13,13 +13,29 @@
   import RecipeRow from '#lib/RecipeRow.svelte';
   import { feedback } from '#lib/sensory.ts';
   import Icon from '#lib/Icon.svelte';
+  import ShareSheet from '#lib/ShareSheet.svelte';
+  import { goto } from '$app/navigation';
+  import { readRoasterFile, recipeDoc, shareLink, type ShareDoc } from '#lib/share.ts';
+  import type { Recipe } from '#lib/data.ts';
+  import type { Key } from '#lib/i18n.ts';
   let message = $state('');
+  let sharing = $state<{ doc: ShareDoc; recipe: Recipe } | null>(null);
+  const LINK_MESSAGE: Record<string, Key> = { empty: 'linkInvalid', 'too-large': 'linkTooLarge', invalid: 'linkInvalid', newer: 'linkNewer', unsupported: 'linkUnsupported' };
   async function loadFile(event: Event) {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
     // save only once the store confirms a complete import; a refused file rejects; duplicates only and temporary mode stay quiet.
     try {
       const raw = await file.text();
+      // A roaster file (format dial-roaster) opens the share preview; nothing is stored until Save there.
+      const roaster = await readRoasterFile(raw);
+      if (roaster) {
+        (event.target as HTMLInputElement).value = '';
+        if (roaster.outcome !== 'ok') { console.info('Dial roaster file refused:', roaster.outcome, roaster.reason ?? ''); message = trf(L, LINK_MESSAGE[roaster.outcome], { n: roaster.version ?? '' }); feedback('reject'); return; }
+        const { url } = await shareLink(roaster.doc!);
+        await goto(resolve('/s') + url.slice(url.indexOf('#')));
+        return;
+      }
       const fileData = readRecipeFile(raw);
       const added = importRecipes(raw, mine.list).slice(mine.list.length);
       const result = await importRecipeEntries(added, fileData.journal ?? [], fileData.beans ?? [], fileData.images, fileData.water ?? [], fileData.grinders ?? []);
@@ -94,11 +110,13 @@
   <div class="row">
     <a class="grow" href={resolve('/recipe') + '?id=' + encodeURIComponent(r.id)}><span class="t-row">{r.name[L]}</span>
       <span class="t-caption muted">{methodById(r.method)?.name[L]} · {fmtMass(r.dose, settings.units)} · 1:{fmt(ratioOf(r), 1)}</span></a>
+    <button onclick={() => (sharing = { doc: recipeDoc($state.snapshot(r) as Recipe), recipe: $state.snapshot(r) as Recipe })}>{tr(L, 'share')}</button>
     <button onclick={() => removeMine(r.id)}>{tr(L, 'delete')}</button>
   </div>
 {:else}
   <p class="empty">{tr(L, 'noMine')}</p>
 {/each}
+{#if sharing}<ShareSheet doc={sharing.doc} recipe={sharing.recipe} onclose={() => (sharing = null)} />{/if}
 
 
 <style>

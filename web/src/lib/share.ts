@@ -1,7 +1,8 @@
 // Share links, brew cards and the Brew Passport (1.18.0, SHARE-001..005). Spec docs/superpowers/specs/2026-12-29-sharing.md,
 // schemas shared/schema/share.schema.json and roaster-recipe.schema.json, vectors shared/test-vectors/share-*.json.
 // Android has the same functions with the same names (domain/Share.kt). Nothing here touches the network or storage.
-import { methodById, methods, recipes as catalog, type Lang, type Recipe } from './data';
+import { grinders, methodById, methods, recipes as catalog, type Lang, type Recipe } from './data';
+import type { JournalEntry } from './journal';
 import { normalizeRecipe, validRecipeShape } from './recipes';
 import { normalizeSnapshot, validSnapshot, type BrewSnapshot } from './snapshot';
 import { fmtTime, type Units } from './units';
@@ -253,6 +254,20 @@ export function brewDoc(s: BrewSnapshot, parts: BrewParts = {}): ShareDoc {
   if (p.rating != null || p.taste?.length || p.note) doc.result = { rating: p.rating ?? null, taste: p.taste?.length ? p.taste : null, note: p.note || null };
   return doc;
 }
+/**
+ * Brew Passport of a journal entry: its snapshot plus every part the entry has. A legacy entry (no snapshot) gets a document
+ * for the card and the text only (linkable false): nothing is fabricated, and absent values stay absent.
+ */
+export function journalShare(e: JournalEntry, roaster?: string | null): { doc: ShareDoc; linkable: boolean } {
+  const w = e.waterSnapshot;
+  const parts: BrewParts = { coffee: e.bean, roaster, grinderModel: grinders.some(g => g.id === e.grinderId) ? e.grinderId : null, grinderName: e.grinderName,
+    setting: e.grind, water: w ? { builtin: w.builtin ? w.profileId : null, name: w.name, gh: w.result.gh, kh: w.result.kh } : null,
+    rating: e.rating, taste: e.taste, note: e.note };
+  if (e.brewSnapshot) return { doc: brewDoc(e.brewSnapshot, parts), linkable: true };
+  const recipe = { method: e.method, name: e.recipeName, dose: e.dose, water: e.water, tempC: e.tempC ?? undefined, timeSec: e.timeSec ?? undefined } as unknown as Recipe;
+  const snapshot = { recipe, ratio: e.ratio, method: { id: e.method, absorption: 0, yieldBased: !!methodById(e.method)?.yieldBased } } as unknown as BrewSnapshot;
+  return { doc: { ...brewDoc({ ...snapshot, recipe: { ...recipe, id: 'shared' } } as BrewSnapshot, parts) }, linkable: false };
+}
 /** The document the link carries: privacy fields decide its parts; the recipe always travels whole. */
 export function pickParts(doc: ShareDoc, fields: readonly string[]): ShareDoc {
   if (doc.kind !== 'brew') return doc;
@@ -331,11 +346,11 @@ export function shareRows(doc: ShareDoc, fields: readonly string[], lang: Lang, 
     if (r.bypass != null) row('bypass', mass(r.bypass, units, lang));
   }
   if (has('ratio')) row('ratio', `1:${numText(doc.snapshot ? doc.snapshot.ratio : r.water / r.dose, 1, lang)}`);
-  if (has('temp')) row('temp', temp(r.tempC, units, lang));
+  if (has('temp') && r.tempC != null) row('temp', temp(r.tempC, units, lang));
   const setting = has('setting') ? grinder?.setting : null;
   if (has('grinder') && grinder?.name) row('grinder', grinder.name + (setting ? ' · ' + setting : ''));
   else if (setting) row('setting', setting);
-  if (has('time')) row('time', fmtTime(r.timeSec));
+  if (has('time') && r.timeSec != null) row('time', fmtTime(r.timeSec));
   if (has('waterProfile') && water) row('waterProfile', `${water.name} · GH ${numText(water.gh, 1, lang)} · KH ${numText(water.kh, 1, lang)} ppm`);
   if (has('taste') && result?.taste?.length) row('taste', result.taste.map(t => TASTE[t]?.[lang] ?? t).join(', '));
   if (has('rating') && result?.rating != null) row('rating', `${result.rating}/5`);
