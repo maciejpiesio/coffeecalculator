@@ -260,12 +260,14 @@ class AppState(private val context: Context) {
         if (blocked || journalBlocked || beansBlocked) { storageError = true; return false }
         val beforeJournal = journal.toList()
         val beforeBeans = beanRecords
+        // Image files first: an unreferenced file after a failed import is harmless, a bean without its file is not.
+        // One image that cannot be stored is skipped: its bean comes in without the picture, the rest of the import goes on.
+        val failed = images.filter { (id, data) -> runCatching { imageStore.write(id, java.util.Base64.getDecoder().decode(data)) }.isFailure }.keys
+        val importedBeans = importedBeans.map { b -> if (b.image?.id in failed) b.copy(image = null) else b }
         // A merged ledger changes an existing bean: a new revision. New beans start at 1; tombstones stay.
         val merged = importedBeans.associateBy { it.id }
         val records = beanRecords.map { r -> merged[r.id]?.takeIf { r.bean != null && it != r.bean }?.let { BeanRecord(r.id, r.revision + 1, it) } ?: r } +
             importedBeans.filter { bean -> beanRecords.none { it.id == bean.id } }.map { BeanRecord(it.id, 1, it) }
-        // Image files first: an unreferenced file after a failed import is harmless, a bean without its file is not.
-        if (runCatching { images.forEach { (id, data) -> imageStore.write(id, java.util.Base64.getDecoder().decode(data)) } }.isFailure) { storageError = true; return false }
         val ok = runCatching {
             importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans), ImportedData(recipes, entries, records), ::applyImport)
         }.isSuccess

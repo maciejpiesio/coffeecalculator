@@ -311,16 +311,27 @@ class BeanStore(private val file: File) {
     }
 }
 
-/** Package images, one file per image id in filesDir/bean-images (temp file plus rename). */
+/**
+ * Package images, one file per image id in filesDir/bean-images (temp file plus rename).
+ * Any non-empty id is valid (schema): ASCII letters, digits and '-' are the file name as before;
+ * any other id is '_' + lowercase hex of its UTF-8, so it never escapes the directory or clashes.
+ */
 class BeanImageStore(private val dir: File) {
-    private fun file(id: String): File {
-        require(id.isNotEmpty() && id.all { it.isLetterOrDigit() || it == '-' })
-        return File(dir, id)
+    private fun name(id: String): String {
+        require(id.isNotEmpty())
+        return if (id.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' }) id
+        else "_" + id.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it) }
     }
+    private fun idOf(name: String): String? = if (!name.startsWith("_")) name else runCatching {
+        val hex = name.substring(1)
+        require(hex.isNotEmpty() && hex.length % 2 == 0)
+        String(ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }, Charsets.UTF_8)
+    }.getOrNull()
+    private fun file(id: String) = File(dir, name(id))
     fun write(id: String, bytes: ByteArray) {
         dir.mkdirs()
         val target = file(id)
-        val temp = File(dir, "$id.tmp")
+        val temp = File(dir, "${target.name}.tmp")
         try {
             FileOutputStream(temp).use { it.write(bytes); it.fd.sync() }
             check(temp.renameTo(target)) { "Image rename failed" }
@@ -328,7 +339,7 @@ class BeanImageStore(private val dir: File) {
     }
     fun read(id: String): ByteArray? = runCatching { file(id).takeIf { it.isFile }?.readBytes() }.getOrNull()
     fun delete(id: String) { runCatching { file(id).delete() } }
-    fun ids(): Set<String> = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }?.map { it.name }?.toSet() ?: emptySet()
+    fun ids(): Set<String> = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }?.mapNotNull { idOf(it.name) }?.toSet() ?: emptySet()
 }
 
 /** A brew just deducted from a tracked bean: the notice after Save. */

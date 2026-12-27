@@ -233,7 +233,22 @@ class BeansTest {
             assertEquals(setOf("img-1"), store.ids())
             store.delete("img-1")
             assertNull(store.read("img-1"))
-            assertTrue(runCatching { store.write("../x", byteArrayOf(1)) }.isFailure)
+            assertTrue(runCatching { store.write("", byteArrayOf(1)) }.isFailure)
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun anySchemaValidImageIdIsStoredInsideTheDirectory() {
+        val dir = Files.createTempDirectory("img").toFile()
+        try {
+            val store = BeanImageStore(dir)
+            val ids = listOf("img_1", "../x", "a/b", "kawa ☕", "img-2", ".tmp", "_61")
+            ids.forEachIndexed { i, id -> store.write(id, byteArrayOf(i.toByte())) }
+            ids.forEachIndexed { i, id -> assertArrayEquals(byteArrayOf(i.toByte()), store.read(id)) }
+            assertEquals(ids.toSet(), store.ids())
+            assertEquals(ids.size, dir.listFiles()!!.count { it.isFile })
+            store.delete("img_1")
+            assertNull(store.read("img_1"))
+            assertArrayEquals(byteArrayOf(6), store.read("_61"))
         } finally { dir.deleteRecursively() }
     }
 }
