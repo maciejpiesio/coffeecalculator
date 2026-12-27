@@ -210,7 +210,7 @@
   .inputs .seg { margin-top: 16px; }
   .inputs input { width: 7em; max-width: 50%; text-align: right; } /* large text: the field shrinks, the page never scrolls sideways */
   .kv small { display: block; font-size: 0.875rem; font-weight: 600; }
-  .out { display: grid; }
+  .out { display: grid; grid-template-columns: minmax(0, 1fr); }
   .muted { color: var(--muted); }
   .warn { color: var(--accent); margin-top: 12px; }
   summary { cursor: pointer; list-style: none; min-height: 48px; display: flex; align-items: center; }
@@ -218,4 +218,6 @@
   summary::-webkit-details-marker { display: none; }
   .more[open] summary { margin-bottom: 12px; }
   .machine-copy { margin-top: 32px; }
+  .prep { display: grid; gap: 8px; }
+  .prep p { margin: 0; }
 </style>

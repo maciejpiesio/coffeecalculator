@@ -144,9 +144,11 @@
 </section>
 
 <style>
-  .form { display: grid; padding-top: 12px; margin-top: 24px; }
+  .form { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 12px; margin-top: 24px; }
   h3 { margin: 24px 0 8px; }
-  .form input, .form select { max-width: 60%; }
+  .form input, .form select { max-width: 60%; min-width: 0; }
+  .form select { width: 60%; text-overflow: ellipsis; }
+  .form :global(.kv) { min-width: 0; }
   .form input[type='number'], .form input[inputmode='decimal'] { width: 7em; text-align: right; }
   .notes textarea { width: 60%; font: inherit; }
   .kv small { display: block; font-size: 0.875rem; font-weight: 600; }

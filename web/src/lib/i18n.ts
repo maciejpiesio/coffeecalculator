@@ -378,7 +378,7 @@ const dict = {
   scaleLabel: { pl: 'Dokładność wagi', en: 'Scale resolution' },
   scaleUnmeasurable: { pl: '{salt}: {g} to mniej niż jedna działka wagi ({scale}).', en: '{salt}: {g} is less than one step of your scale ({scale}).' },
   scaleCoarse: { pl: '{salt}: {g} to mniej niż 10 działek wagi ({scale}); błąd może przekroczyć 5 %.', en: '{salt}: {g} is under 10 steps of your scale ({scale}); the error can exceed 5 %.' },
-  scaleOffer: { pl: 'Te same wody z koncentratów:', en: 'The same water from concentrates:' },
+  scaleOffer: { pl: 'Ta sama woda z koncentratów:', en: 'The same water from concentrates:' },
   scaleUseConcentrates: { pl: 'Użyj koncentratów', en: 'Use concentrates' },
   scaleMinBottle: { pl: 'Najmniejsza butelka, którą zważysz dokładnie: {l} l.', en: 'Smallest bottle you can weigh accurately: {l} L.' },
   levelOk: { pl: 'dokładnie', en: 'accurate' },
