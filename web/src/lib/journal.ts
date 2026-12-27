@@ -2,7 +2,7 @@ import { grinders, type Grinder, type Recipe, type Text } from './data';
 import { grindSetting, grindLabel } from './brew';
 import schema from '../../../shared/schema/journal.schema.json';
 import { normalizeSnapshot, summaryMatches, validSnapshot, type BrewSnapshot } from './snapshot';
-import { validWaterSnapshot, type WaterSnapshot } from './waterProfiles';
+import { normalizeWaterSnapshot, validWaterSnapshot, type WaterSnapshot } from './waterProfiles';
 
 export type JournalEntry = {
   id: string; brewedAt: number; origin: 'session' | 'manual'; recipeId: string; recipeName: Text;
@@ -56,6 +56,7 @@ export function normalizeEntry(value: unknown): unknown {
     e.recipeName = Object.fromEntries(Object.entries(e.recipeName).filter(([k]) => k === 'pl' || k === 'en'));
   }
   if ('brewSnapshot' in e) e.brewSnapshot = normalizeSnapshot(e.brewSnapshot);
+  if ('waterSnapshot' in e) e.waterSnapshot = normalizeWaterSnapshot(e.waterSnapshot);
   return e;
 }
 export const sortJournal = (entries: JournalEntry[]): JournalEntry[] => [...entries].sort((a, b) => b.brewedAt - a.brewedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

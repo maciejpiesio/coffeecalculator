@@ -5,6 +5,7 @@ import type { Recipe, Text } from './data';
 import { calc, ENGINE, scaleTo, validBrew, type BrewResult, type Mode } from './brew';
 import { normalizeRecipe, validRecipeShape } from './recipes';
 import { grindStep, repeatGrind, type JournalEntry } from './journal';
+import { normalizeWaterSnapshot, validWaterSnapshot, type WaterSnapshot } from './waterProfiles';
 import schema from '../../../shared/schema/brew-snapshot.schema.json';
 import recipeSchema from '../../../shared/schema/recipe.schema.json';
 
@@ -162,13 +163,22 @@ export function repeatMode(e: JournalEntry, recipeExists: boolean): 'exact' | 'r
 }
 
 // Session-completion Repeat: the ended session's snapshot, per tab (never Recent, never another tab's state).
-const REPEAT = 'cc.swiss.repeat.v1';
-let pending: BrewSnapshot | null = null;
-export function keepRepeat(s: BrewSnapshot) {
+const REPEAT = 'cc.swiss.repeat.v1', REPEAT_WATER = 'cc.swiss.repeat.water.v1';
+let pending: BrewSnapshot | null = null, pendingWater: WaterSnapshot | null = null;
+/** The session's water goes with it, so Repeat preselects that water as journal Repeat does (none: the preference). */
+export function keepRepeat(s: BrewSnapshot, water?: WaterSnapshot | null) {
   pending = copySnapshot(s);
-  try { sessionStorage.setItem(REPEAT, JSON.stringify(pending)); } catch { /* memory only */ }
+  pendingWater = water && validWaterSnapshot(water) ? copySnapshot(water) : null;
+  try {
+    sessionStorage.setItem(REPEAT, JSON.stringify(pending));
+    if (pendingWater) sessionStorage.setItem(REPEAT_WATER, JSON.stringify(pendingWater)); else sessionStorage.removeItem(REPEAT_WATER);
+  } catch { /* memory only */ }
 }
 export function takeRepeat(): BrewSnapshot | null {
   if (pending) return copySnapshot(pending);
   try { const v = normalizeSnapshot(JSON.parse(sessionStorage.getItem(REPEAT) ?? 'null')); return validSnapshot(v) ? v : null; } catch { return null; }
+}
+export function takeRepeatWater(): WaterSnapshot | null {
+  if (pending) return pendingWater && copySnapshot(pendingWater);
+  try { const v = normalizeWaterSnapshot(JSON.parse(sessionStorage.getItem(REPEAT_WATER) ?? 'null')); return validWaterSnapshot(v) ? v : null; } catch { return null; }
 }

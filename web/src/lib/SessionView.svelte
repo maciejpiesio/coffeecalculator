@@ -101,7 +101,7 @@
   // The session's own start snapshot, saved or not, never Recent; an old session without one keeps the Recent path.
   function repeat() {
     const id = s.recipe.id, start = s.journal?.brewSnapshot;
-    if (start) keepRepeat(start);
+    if (start) keepRepeat(start, s.journal?.waterSnapshot);
     endBrew();
     goto(resolve('/recipe') + '?id=' + encodeURIComponent(id) + (start ? '&repeat=1' : '&last=1'), { replace: true });
   }

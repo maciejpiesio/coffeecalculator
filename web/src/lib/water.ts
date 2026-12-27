@@ -81,6 +81,11 @@ export function ionsToPpm(label: { Ca?: number | null; Mg?: number | null; HCO3?
   return { status: 'ok', gh: ca * M.CaCO3 / M.Ca + mg * M.CaCO3 / M.Mg, kh: hco3 * M.CaCO3 / (2 * M.HCO3) + co3 * M.CaCO3 / M.CO3 };
 }
 
+/** Label form text to ionsToPpm input: a blank field is left out, so the ion counts as 0 (labels often omit one). */
+export function labelIons(fields: { Ca: string; Mg: string; HCO3: string; CO3: string }) {
+  return Object.fromEntries(Object.entries(fields).filter(([, t]) => t.trim() !== '').map(([k, t]) => [k, Number(t.replace(',', '.'))]));
+}
+
 /** mg/L of the ions the chosen salts add for an added GH/KH (never the whole water), keys sorted. */
 export function addedIons(gh: number, kh: number, salts: Salts): Record<string, number> {
   const out: Record<string, number> = {};

@@ -42,6 +42,22 @@ export function waterProfileErrors(p: unknown): { layer: 'schema' | 'semantic' |
 }
 export const validWaterProfile = (p: unknown): p is WaterProfile => waterProfileErrors(p).layer === null;
 export const validWaterSnapshot = (s: unknown): s is WaterSnapshot => schemaOk(s, 'snapshot');
+const defs = profileSchema.$defs as any;
+const keep = (o: unknown, keys: string[]): unknown => (o && typeof o === 'object' && !Array.isArray(o)
+  ? Object.fromEntries(Object.entries(o).filter(([k, v]) => keys.includes(k) && v != null)) : o);
+const props = (d: any) => Object.keys(d.properties);
+/** Readers drop unknown fields at every level (Android readWaterSnapshot); the schema then judges the rest. */
+export function normalizeWaterSnapshot(v: unknown): unknown {
+  const s = keep(v, props(defs.snapshot)) as any;
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return s;
+  for (const k of ['target', 'result']) if (k in s) s[k] = keep(s[k], props(defs.hardness));
+  if ('base' in s) s.base = keep(s.base, props(defs.source));
+  if ('blend' in s) {
+    s.blend = keep(s.blend, props(defs.snapshot.properties.blend.anyOf[0]));
+    if (s.blend && typeof s.blend === 'object' && 'with' in s.blend) s.blend.with = keep(s.blend.with, props(defs.source));
+  }
+  return s;
+}
 
 export const newWaterId = () => 'water-' + crypto.randomUUID();
 const copySuffix = (lang: Lang) => (lang === 'pl' ? ' (kopia)' : ' (copy)');

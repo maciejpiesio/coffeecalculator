@@ -9,10 +9,10 @@ import units from '../../../shared/test-vectors/water-units.json';
 import profileV from '../../../shared/test-vectors/water-profile.json';
 import brew from '../../../shared/test-vectors/water-brew.json';
 import { water, waterRecipes } from './data';
-import { addedIons, advice, blendFor, blendWater, concentrate, concentrateSalt, direct, fromPpm, ionsToPpm, machineCheck, measure, minConcentrateL, prepareWater, toPpm, type Plan } from './water';
-import { archiveProfile, duplicateProfile, editProfile, mergeWaterProfiles, profileFromBuiltin, repeatWater, sameBeanOtherWater, waterDiff, waterProfileErrors, waterSnapshot, type WaterProfile } from './waterProfiles';
+import { addedIons, advice, labelIons, blendFor, blendWater, concentrate, concentrateSalt, direct, fromPpm, ionsToPpm, machineCheck, measure, minConcentrateL, prepareWater, toPpm, type Plan } from './water';
+import { archiveProfile, duplicateProfile, normalizeWaterSnapshot, editProfile, mergeWaterProfiles, profileFromBuiltin, repeatWater, sameBeanOtherWater, waterDiff, waterProfileErrors, waterSnapshot, type WaterProfile } from './waterProfiles';
 import { diffEntries } from './insight';
-import { validEntry, type JournalEntry } from './journal';
+import { mergeJournal, normalizeEntry, validEntry, type JournalEntry } from './journal';
 
 /** Deep equality where every number compares within 5e-4 (the vectors' tolerance) and everything else exactly. */
 function close(actual: unknown, expected: unknown, path = '$') {
@@ -62,6 +62,13 @@ describe('water-units', () => {
     expect(Object.keys(out)).toEqual(Object.keys(c.expected).sort());
     close(out, c.expected);
   });
+  it('a blank label field is a missing ion (0), not an invalid label', () => {
+    expect(labelIons({ Ca: '40', Mg: ' ', HCO3: '', CO3: '' })).toEqual({ Ca: 40 });
+    expect(labelIons({ Ca: '4,5', Mg: '2', HCO3: '61', CO3: '1' })).toEqual({ Ca: 4.5, Mg: 2, HCO3: 61, CO3: 1 });
+    close(ionsToPpm(labelIons({ Ca: '40', Mg: '', HCO3: '', CO3: '' })), ionsToPpm({ Ca: 40, Mg: 0, HCO3: 0 }));
+    expect(ionsToPpm(labelIons({ Ca: '40', Mg: '', HCO3: '', CO3: '' })).status).toBe('ok');
+    expect(ionsToPpm(labelIons({ Ca: 'x', Mg: '', HCO3: '', CO3: '' })).status).toBe('invalid');
+  });
   for (const c of units.measure) it(`measure ${c.grams} g on ${c.scale} g`, () => close(measure(c.grams, c.scale), c.expected));
   for (const c of units.concentrateSalt) it(`bottle ${c.salt} ${c.ppm} ppm ${c.liters} L`, () => close(concentrateSalt(c.salt as any, c.ppm, c.liters), c.expected.grams));
   for (const c of units.minConcentrateL) it(`min bottle ${c.salt} ${c.ppm} ppm on ${c.scale} g`, () => close(minConcentrateL(c.salt as any, c.ppm, c.scale), c.expected.liters));
@@ -108,6 +115,18 @@ describe('water-brew', () => {
   it('a malformed snapshot invalidates the entry', () => {
     expect(validEntry({ ...entries[0], waterSnapshot: { ...entries[0].waterSnapshot, version: 2 } })).toBe(false);
     expect(validEntry({ ...entries[0], waterSnapshot: null })).toBe(true);
+  });
+  it('unknown fields inside a water snapshot are dropped on read, at every level', () => {
+    const e = entries.find(x => x.waterSnapshot?.blend) ?? entries[0];
+    const ws = e.waterSnapshot!;
+    const extra = { ...ws, future: 1, base: { ...ws.base, future: 1 }, target: { ...ws.target, future: 1 }, result: { ...ws.result, future: 1 },
+      ...(ws.blend ? { blend: { ...ws.blend, future: 1, with: { ...ws.blend.with, future: 1 } } } : {}) };
+    expect(validEntry({ ...e, waterSnapshot: extra })).toBe(false);
+    expect(normalizeWaterSnapshot(extra)).toEqual(ws);
+    const imported = { ...e, waterSnapshot: extra };
+    expect(validEntry(normalizeEntry(imported))).toBe(true);
+    expect(mergeJournal([], [imported])).toMatchObject({ added: 1, rejected: 0 });
+    expect(mergeJournal([], [imported]).entries[0].waterSnapshot).toEqual(ws);
   });
   for (const c of brew.diff as any[]) it(`diff: ${c.name}`, () => {
     close(waterDiff(c.a, c.b), c.expected);

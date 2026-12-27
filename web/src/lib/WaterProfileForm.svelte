@@ -2,7 +2,7 @@
   // Water profile editor (WATER-001/002/003): Name, Base water and Target first; method, salts, concentrates, batch and notes after.
   import type { Lang } from './data';
   import { tr, type Key } from './i18n';
-  import { BUFFER_SALTS, HARDNESS_SALTS, ionsToPpm, type BaseKind, type HardnessUnit, type SaltId, type Source } from './water';
+  import { BUFFER_SALTS, HARDNESS_SALTS, ionsToPpm, labelIons, type BaseKind, type HardnessUnit, type SaltId, type Source } from './water';
   import { editProfile, waterProfileErrors, type WaterProfile } from './waterProfiles';
   import { saveWaterEntry } from './swiss.svelte';
   import PpmField from './PpmField.svelte';
@@ -51,8 +51,9 @@
 
   // Label input (bottled water): ions in mg/l → GH/KH, stored as ppm with basis label.
   let ca = $state(''), mg = $state(''), hco3 = $state(''), co3 = $state('');
-  const ionNum = (s: string) => (s.trim() === '' ? undefined : Number(s.replace(',', '.')));
-  const fromLabel = $derived(ionsToPpm({ Ca: ionNum(ca), Mg: ionNum(mg), HCO3: ionNum(hco3), ...(co3.trim() ? { CO3: ionNum(co3) } : {}) }));
+  const ions = $derived(labelIons({ Ca: ca, Mg: mg, HCO3: hco3, CO3: co3 }));
+  // An empty form is no label: nothing to apply.
+  const fromLabel = $derived(Object.keys(ions).length ? ionsToPpm(ions) : { status: 'invalid' as const });
   function applyLabel() {
     if (fromLabel.status !== 'ok') return;
     d.base.gh = Math.round(fromLabel.gh * 100) / 100; d.base.kh = Math.round(fromLabel.kh * 100) / 100; d.base.basis = 'label';

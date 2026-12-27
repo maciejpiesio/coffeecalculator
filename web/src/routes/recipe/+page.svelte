@@ -22,7 +22,7 @@
   import { nextChange, repeatTemps, type Suggestion } from '#lib/insight.ts';
   import { suggestionText } from '#lib/insight-copy.ts';
   import { bestFor, repeatGrind, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
-  import { applyChange, captureSnapshot, directPlan, replanSnapshot, takeRepeat, validSnapshot } from '#lib/snapshot.ts';
+  import { applyChange, captureSnapshot, directPlan, replanSnapshot, takeRepeat, takeRepeatWater, validSnapshot } from '#lib/snapshot.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
@@ -126,11 +126,13 @@
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
   // Water (Water Lab): None, the built-ins and the active profiles; the brew records a snapshot of the pick when it is planned.
-  const repeatedWater = repeated?.waterSnapshot ? repeatWater(repeated.waterSnapshot, waters.list) : null;
+  // Journal Repeat: the entry's water; session-completion Repeat: the ended session's water (carried with its snapshot).
+  const repeatSnapWater = repeated ? repeated.waterSnapshot ?? null : exact && page.url.searchParams.has('repeat') ? takeRepeatWater() : null;
+  const repeatedWater = repeatSnapWater ? repeatWater(repeatSnapWater, waters.list) : null;
   let waterPick = $state(repeatedWater ? repeatedWater.pick ?? '' : pickable(settings.brewWater, waters.list) ?? '');
   const waterChoices = $derived(waterList(waters.list));
   const waterNote = $derived.by(() => {
-    const s = repeated?.waterSnapshot, rw = repeatedWater;
+    const s = repeatSnapWater, rw = repeatedWater;
     if (!s || !rw?.note || rw.note === 'same') return null;
     const was = `${hardText(s.result.gh, settings.hardness, L)} / ${hardText(s.result.kh, settings.hardness, L)}`;
     if (rw.note === 'changed') {
