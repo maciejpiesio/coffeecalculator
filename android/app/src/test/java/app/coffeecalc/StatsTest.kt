@@ -1,0 +1,174 @@
+package app.coffeecalc
+
+import app.coffeecalc.domain.*
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+class StatsTest {
+    private fun vectors(name: String) = json.parseToJsonElement(File("../../shared/test-vectors/$name.json").readText()).jsonObject
+    private val fixture = vectors("stats-fixture")
+    private val tz = fixture.getValue("tz").jsonPrimitive.content
+    private val now = fixture.getValue("now").jsonPrimitive.long
+    private val entries = fixture.getValue("entries").jsonArray.map { requireNotNull(readJournalEntry(it)) { it.toString() } }
+    private val beans = fixture.getValue("beans").jsonArray.map { requireNotNull(readBean(it)) { it.toString() } }
+    private val grinders = fixture.getValue("grinders").jsonArray.map { json.decodeFromJsonElement<Grinder>(it) }
+
+    /** null and absent mean the same; numbers within 1e-9 (the spec's tolerance). */
+    private fun same(path: String, expected: JsonElement?, actual: JsonElement?) {
+        val e = expected ?: JsonNull
+        val a = actual ?: JsonNull
+        when {
+            e is JsonNull || a is JsonNull -> assertTrue("$path: expected $e, got $a", e is JsonNull && a is JsonNull)
+            e is JsonObject -> {
+                assertTrue("$path: expected object, got $a", a is JsonObject)
+                for (k in e.keys + (a as JsonObject).keys) same("$path.$k", e[k], a[k])
+            }
+            e is JsonArray -> {
+                assertTrue("$path: expected array, got $a", a is JsonArray)
+                assertEquals("$path size: $a", e.size, (a as JsonArray).size)
+                e.indices.forEach { same("$path[$it]", e[it], a[it]) }
+            }
+            e is JsonPrimitive && !e.isString && e.booleanOrNull == null -> {
+                val x = (a as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+                assertNotNull("$path: expected $e, got $a", x)
+                assertEquals(path, e.double, x!!, 1e-9)
+            }
+            else -> assertEquals(path, e, a)
+        }
+    }
+
+    private fun range(c: JsonObject) = c["range"]?.let { json.decodeFromJsonElement<StatsRange>(it) }
+        ?: period(c.getValue("kind").jsonPrimitive.content, now, tz, c["custom"]?.let { json.decodeFromJsonElement<StatsRange>(it) }).range!!
+
+    @Test fun periods() {
+        val v = vectors("stats-period")
+        val ids = v.getValue("entries").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content to it.jsonObject.getValue("brewedAt").jsonPrimitive.long }
+        for (raw in v.getValue("cases").jsonArray) {
+            val c = raw.jsonObject
+            val name = c.getValue("name").jsonPrimitive.content
+            val ctz = c.getValue("tz").jsonPrimitive.content
+            val cnow = c.getValue("now").jsonPrimitive.long
+            val p = period(c.getValue("kind").jsonPrimitive.content, cnow, ctz, c["custom"]?.let { json.decodeFromJsonElement<StatsRange>(it) })
+            val exp = c.getValue("expected").jsonObject
+            exp["error"]?.let { assertEquals(name, it.jsonPrimitive.content, p.error); assertNull(name, p.range); continue }
+            val r = p.range!!
+            assertEquals(name, exp["from"]?.jsonPrimitive?.contentOrNull, r.from)
+            assertEquals(name, exp["to"]?.jsonPrimitive?.contentOrNull, r.to)
+            val inside = ids.filter { inRange(localDate(it.second, ctz), r) }.sortedWith(compareByDescending<Pair<String, Long>> { it.second }.thenBy { it.first })
+            assertEquals(name, exp.getValue("entries").jsonArray.map { it.jsonPrimitive.content }, inside.map { it.first })
+            assertEquals(name, exp["granularity"]?.jsonPrimitive?.contentOrNull, granularity(r, inside.map { localDate(it.second, ctz) }, cnow, ctz))
+        }
+    }
+
+    @Test fun overviewVectors() {
+        for (raw in vectors("stats-overview").getValue("cases").jsonArray) {
+            val c = raw.jsonObject
+            same(c.getValue("name").jsonPrimitive.content, c["expected"], json.encodeToJsonElement(overview(entries, beans, range(c), tz)))
+        }
+    }
+
+    @Test fun trendVectors() {
+        for (raw in vectors("stats-trends").getValue("cases").jsonArray) {
+            val c = raw.jsonObject
+            val name = c.getValue("name").jsonPrimitive.content
+            val t = trends(entries, range(c), tz, now, grinders, beans)
+            val exp = c.getValue("expected").jsonObject
+            assertEquals(name, exp.getValue("granularity").jsonPrimitive.content, t.granularity)
+            val charts = listOf(t.rating, t.grind, t.time, t.temp).map { json.encodeToJsonElement(it) } +
+                listOf(json.encodeToJsonElement(t.changes), json.encodeToJsonElement(t.beans), json.encodeToJsonElement(t.methods),
+                    json.encodeToJsonElement(t.taste), json.encodeToJsonElement(t.water))
+            same(name, exp["charts"], JsonArray(charts))
+        }
+    }
+
+    @Test fun insightVectorsAndWording() {
+        val v = vectors("stats-insights")
+        val methodNames = v.getValue("methodNames").jsonObject
+        val banned = v.getValue("bannedWords").jsonObject
+        for ((k, txt) in v.getValue("paramNames").jsonObject) assertEquals(k, json.decodeFromJsonElement<Txt>(txt), PARAM_NAMES[k])
+        var texts = 0
+        for (raw in v.getValue("cases").jsonArray) {
+            val c = raw.jsonObject
+            val name = c.getValue("name").jsonPrimitive.content
+            val list = insights(entries, beans, range(c), tz, grinders)
+            same(name, c["expected"], json.encodeToJsonElement(list))
+            val expectedText = c.getValue("text").jsonArray.map { it.jsonObject }
+            assertEquals(name, expectedText.size, list.size)
+            for ((i, ins) in list.withIndex()) for (lang in listOf("pl", "en")) {
+                val text = insightText(ins, lang) { m -> methodNames.getValue(m).jsonObject.getValue(lang).jsonPrimitive.content }
+                assertEquals("$name/$lang", expectedText[i].getValue(lang).jsonPrimitive.content, text)
+                for (w in banned.getValue(lang).jsonArray.map { it.jsonPrimitive.content }) assertFalse("$name: '$w' in $text", text.lowercase().contains(w))
+                texts++
+            }
+        }
+        assertTrue(texts > 0)
+        // Every kind and direction, small or not, is checked against the banned words, not only the vector cases.
+        val base = StatsInsight("grindChange", 4, true, recipeName = Txt("A", "A"), beanName = "B", from = "1", to = "2", direction = "lower",
+            before = InsightRun(4.0, 2, emptyList()), after = InsightRun(3.0, 2, emptyList()),
+            better = WaterSide("W", 70.0, 20.5, 4.0, 3), other = WaterSide("X", 40.0, 20.0, 3.0, 3), hardness = "harder",
+            confounders = PARAMS, method = "v60", grinderName = "G", brews = 6, total = 9)
+        for (kind in INSIGHT_KINDS) for (h in listOf("harder", null)) for (lang in listOf("pl", "en")) {
+            val text = insightText(base.copy(kind = kind, hardness = h), lang) { it }
+            for (w in banned.getValue(lang).jsonArray.map { it.jsonPrimitive.content }) assertFalse("'$w' in $text", text.lowercase().contains(w))
+        }
+        assertEquals("parzenie", brewsWord(1, "pl")); assertEquals("parzenia", brewsWord(22, "pl")); assertEquals("parzeń", brewsWord(12, "pl"))
+    }
+
+    @Test fun compareVectors() {
+        val v = vectors("stats-compare")
+        val byId = entries.associateBy { it.id }
+        for (raw in v.getValue("pairs").jsonArray) {
+            val c = raw.jsonObject
+            same(c.getValue("name").jsonPrimitive.content, c["expected"], json.encodeToJsonElement(
+                comparePair(byId.getValue(c.getValue("a").jsonPrimitive.content), byId.getValue(c.getValue("b").jsonPrimitive.content), grinders)))
+        }
+        for (raw in v.getValue("lastVsBest").jsonArray) {
+            val c = raw.jsonObject
+            same(c.getValue("name").jsonPrimitive.content, c["expected"],
+                json.encodeToJsonElement(lastVsBest(entries, c.getValue("entryId").jsonPrimitive.contentOrNull, grinders)))
+        }
+        for (raw in v.getValue("groups").jsonArray) {
+            val c = raw.jsonObject
+            val arg = c.getValue("arg").let { if (it is JsonArray) it.map { x -> x.jsonPrimitive.content } else listOf(it.jsonPrimitive.content) }
+            same(c.getValue("name").jsonPrimitive.content, c["expected"],
+                json.encodeToJsonElement(groupCompare(entries, c.getValue("mode").jsonPrimitive.content, arg, grinders)))
+        }
+        assertNull(lastVsBest(emptyList(), null, grinders))
+    }
+
+    @Test fun exportVectors() {
+        val v = vectors("stats-export")
+        for (raw in v.getValue("num").jsonArray) {
+            val c = raw.jsonObject
+            assertEquals(c.toString(), c.getValue("expected").jsonPrimitive.content, csvNum(c.getValue("x").jsonPrimitive.double, c.getValue("d").jsonPrimitive.int))
+        }
+        for (raw in v.getValue("text").jsonArray) {
+            val c = raw.jsonObject
+            assertEquals(c.getValue("expected").jsonPrimitive.content, csvText(c.getValue("s").jsonPrimitive.content))
+        }
+        val byId = entries.associateBy { it.id }
+        for ((key, raw) in v.getValue("files").jsonObject) {
+            val f = raw.jsonObject
+            val chosen = f.getValue("entries").let { if (it is JsonArray) it.map { id -> byId.getValue(id.jsonPrimitive.content) } else entries }
+            val name = f.getValue("name").jsonPrimitive.content
+            val (kind, text) = when (key) {
+                "history" -> "history" to historyCsv(chosen, beans, grinders, tz)
+                "beans" -> "beans" to beansCsv(beans, chosen)
+                "grinder" -> "grinder-observations" to grinderCsv(chosen, beans, grinders, emptyList(), tz)
+                else -> "journal" to journalCsv(chosen, tz)
+            }
+            assertEquals(key, name, csvName(kind, now, tz))
+            assertArrayEquals(key, f.getValue("expected").jsonPrimitive.content.toByteArray(Charsets.UTF_8), text.toByteArray(Charsets.UTF_8))
+        }
+    }
+
+    @Test fun yearVectors() {
+        for (raw in vectors("stats-year").getValue("cases").jsonArray) {
+            val c = raw.jsonObject
+            same(c.getValue("name").jsonPrimitive.content, c["expected"],
+                json.encodeToJsonElement(yearSummary(entries, beans, c.getValue("year").jsonPrimitive.int, tz, c.getValue("now").jsonPrimitive.long)))
+        }
+    }
+}
