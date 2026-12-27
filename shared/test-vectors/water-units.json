@@ -1,0 +1,825 @@
+{
+ "$comment": "WATER-005. Internal unit: ppm as CaCO3 (= mg/L as CaCO3). display: ppm to dh (/17.848), gpg (/17.118), mgLCaCO3 (same number). input: unit value to ppm. ions: ionsToPpm(label) turns a bottled-water label in mg/L of the ions into ppm as CaCO3 (GH = Ca x M(CaCO3)/M(Ca) + Mg x M(CaCO3)/M(Mg); KH = HCO3 x M(CaCO3)/(2 M(HCO3)) + CO3 x M(CaCO3)/M(CO3); a missing ion counts 0; negative or null: invalid); the only ion input; TDS is never derived from or turned into GH/KH. addedIons(gh, kh, salts): mg/L of the ions the chosen salts add for an added GH/KH (per ppm: MgSO4.7H2O Mg 1, SO4 1; CaCl2.2H2O Ca 1, Cl 2; NaHCO3 Na 2, HCO3 2; KHCO3 K 2, HCO3 2, each x M(ion)/M(CaCO3)), keys sorted, shown as added, never as the total water. machine: machineCheck(water result, addedIons(addedPpm.gh, addedPpm.kh, salts), user spec), where addedPpm is what the plan adds ((W x T - B x base) / W per axis) -> one row per parameter the user gave (gh, kh, chloride), status below | above | in; chloride counts only the salts (basis added), because the base water chloride is unknown. measure(grams, scale): steps = Math.round(grams / scale) half-up, value = steps x scale; level zero (grams == 0), unmeasurable (grams < scale), coarse (grams < 10 x scale: rounding error can exceed 5 %), ok. scale is one of 1, 0.1, 0.01, 0.001 g. concentrateSalt: grams of salt for a bottle of `liters` at `ppm`. minConcentrateL: the smallest bottle in 0.1 L steps whose salt measures ok on the scale (ceil(10 x scale / gramsPerDl - 1e-9) / 10). advice: levels of a direct plan; offerConcentrate when any salt is coarse or unmeasurable, then the levels of the same water as concentrates (default 1000 ppm). constants: molar masses in g/mol proposed for water.json molarMass (chemistry review); implementations read them from there and the test checks they equal these. Floats tolerance 5e-4.",
+ "constants": {
+  "molarMass": {
+   "KHCO3": 100.115,
+   "CaCl2_2H2O": 147.01,
+   "Ca": 40.078,
+   "Mg": 24.305,
+   "Na": 22.99,
+   "K": 39.098,
+   "Cl": 35.45,
+   "HCO3": 61.017,
+   "CO3": 60.009,
+   "SO4": 96.06
+  }
+ },
+ "display": [
+  {
+   "ppm": 0,
+   "expected": {
+    "dh": 0.0,
+    "gpg": 0.0,
+    "mgLCaCO3": 0
+   }
+  },
+  {
+   "ppm": 23.7,
+   "expected": {
+    "dh": 1.3279,
+    "gpg": 1.3845,
+    "mgLCaCO3": 23.7
+   }
+  },
+  {
+   "ppm": 60,
+   "expected": {
+    "dh": 3.3617,
+    "gpg": 3.5051,
+    "mgLCaCO3": 60
+   }
+  },
+  {
+   "ppm": 100,
+   "expected": {
+    "dh": 5.6029,
+    "gpg": 5.8418,
+    "mgLCaCO3": 100
+   }
+  },
+  {
+   "ppm": 1000,
+   "expected": {
+    "dh": 56.0287,
+    "gpg": 58.418,
+    "mgLCaCO3": 1000
+   }
+  }
+ ],
+ "input": [
+  {
+   "unit": "dh",
+   "value": 3.4,
+   "expected": {
+    "ppm": 60.6832
+   }
+  },
+  {
+   "unit": "gpg",
+   "value": 3.5,
+   "expected": {
+    "ppm": 59.913
+   }
+  },
+  {
+   "unit": "ppm",
+   "value": 68,
+   "expected": {
+    "ppm": 68.0
+   }
+  },
+  {
+   "unit": "mgLCaCO3",
+   "value": 40,
+   "expected": {
+    "ppm": 40.0
+   }
+  }
+ ],
+ "ions": [
+  {
+   "label": {
+    "Ca": 40.078,
+    "Mg": 0,
+    "HCO3": 0
+   },
+   "expected": {
+    "status": "ok",
+    "gh": 100.087,
+    "kh": 0.0
+   }
+  },
+  {
+   "label": {
+    "Ca": 0,
+    "Mg": 24.305,
+    "HCO3": 0
+   },
+   "expected": {
+    "status": "ok",
+    "gh": 100.087,
+    "kh": 0.0
+   }
+  },
+  {
+   "label": {
+    "Ca": 0,
+    "Mg": 0,
+    "HCO3": 122.034
+   },
+   "expected": {
+    "status": "ok",
+    "gh": 0.0,
+    "kh": 100.087
+   }
+  },
+  {
+   "label": {
+    "Ca": 40,
+    "Mg": 10,
+    "HCO3": 150
+   },
+   "expected": {
+    "status": "ok",
+    "gh": 141.0718,
+    "kh": 123.0235
+   }
+  },
+  {
+   "label": {
+    "Ca": 11.5,
+    "Mg": 2.1,
+    "HCO3": 42.7
+   },
+   "expected": {
+    "status": "ok",
+    "gh": 37.3667,
+    "kh": 35.0207
+   }
+  },
+  {
+   "label": {
+    "Ca": 0,
+    "Mg": 0,
+    "HCO3": 0
+   },
+   "expected": {
+    "status": "ok",
+    "gh": 0.0,
+    "kh": 0.0
+   }
+  },
+  {
+   "label": {
+    "Ca": 20,
+    "Mg": 5,
+    "HCO3": 100,
+    "CO3": 6
+   },
+   "expected": {
+    "status": "ok",
+    "gh": 70.5359,
+    "kh": 92.0229
+   }
+  },
+  {
+   "label": {
+    "Ca": -1,
+    "Mg": 0,
+    "HCO3": 0
+   },
+   "expected": {
+    "status": "invalid"
+   }
+  },
+  {
+   "label": {
+    "Ca": null,
+    "Mg": 0,
+    "HCO3": 0
+   },
+   "expected": {
+    "status": "invalid"
+   }
+  }
+ ],
+ "addedIons": [
+  {
+   "gh": 68,
+   "kh": 40,
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "HCO3": 48.7712,
+    "Mg": 16.513,
+    "Na": 18.376,
+    "SO4": 65.264
+   }
+  },
+  {
+   "gh": 60,
+   "kh": 23,
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "HCO3": 28.0434,
+    "Mg": 14.5703,
+    "Na": 10.5662,
+    "SO4": 57.5859
+   }
+  },
+  {
+   "gh": 0,
+   "kh": 0,
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "HCO3": 0.0,
+    "Mg": 0.0,
+    "Na": 0.0,
+    "SO4": 0.0
+   }
+  },
+  {
+   "gh": 0,
+   "kh": 40,
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "KHCO3"
+   },
+   "expected": {
+    "HCO3": 48.7712,
+    "K": 31.2512,
+    "Mg": 0.0,
+    "SO4": 0.0
+   }
+  },
+  {
+   "gh": 68,
+   "kh": 0,
+   "salts": {
+    "hardness": "CaCl2_2H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "Ca": 27.2294,
+    "Cl": 48.1701,
+    "HCO3": 0.0,
+    "Na": 0.0
+   }
+  },
+  {
+   "gh": 68,
+   "kh": 40,
+   "salts": {
+    "hardness": "CaCl2_2H2O",
+    "buffer": "KHCO3"
+   },
+   "expected": {
+    "Ca": 27.2294,
+    "Cl": 48.1701,
+    "HCO3": 48.7712,
+    "K": 31.2512
+   }
+  }
+ ],
+ "measure": [
+  {
+   "grams": 0.8373,
+   "scale": 0.1,
+   "expected": {
+    "steps": 8,
+    "value": 0.8,
+    "level": "coarse"
+   }
+  },
+  {
+   "grams": 0.8373,
+   "scale": 0.01,
+   "expected": {
+    "steps": 84,
+    "value": 0.84,
+    "level": "ok"
+   }
+  },
+  {
+   "grams": 0.1675,
+   "scale": 0.1,
+   "expected": {
+    "steps": 2,
+    "value": 0.2,
+    "level": "coarse"
+   }
+  },
+  {
+   "grams": 0.0335,
+   "scale": 0.1,
+   "expected": {
+    "steps": 0,
+    "value": 0.0,
+    "level": "unmeasurable"
+   }
+  },
+  {
+   "grams": 0.0335,
+   "scale": 0.01,
+   "expected": {
+    "steps": 3,
+    "value": 0.03,
+    "level": "coarse"
+   }
+  },
+  {
+   "grams": 0,
+   "scale": 0.1,
+   "expected": {
+    "steps": 0,
+    "value": 0.0,
+    "level": "zero"
+   }
+  },
+  {
+   "grams": 60.0,
+   "scale": 1,
+   "expected": {
+    "steps": 60,
+    "value": 60,
+    "level": "ok"
+   }
+  },
+  {
+   "grams": 6.0,
+   "scale": 1,
+   "expected": {
+    "steps": 6,
+    "value": 6,
+    "level": "coarse"
+   }
+  },
+  {
+   "grams": 0.44,
+   "scale": 1,
+   "expected": {
+    "steps": 0,
+    "value": 0,
+    "level": "unmeasurable"
+   }
+  },
+  {
+   "grams": 1.6787,
+   "scale": 0.001,
+   "expected": {
+    "steps": 1679,
+    "value": 1.679,
+    "level": "ok"
+   }
+  },
+  {
+   "grams": 2.5,
+   "scale": 1,
+   "expected": {
+    "steps": 3,
+    "value": 3,
+    "level": "coarse"
+   }
+  },
+  {
+   "grams": 0.05,
+   "scale": 0.1,
+   "expected": {
+    "steps": 1,
+    "value": 0.1,
+    "level": "unmeasurable"
+   }
+  }
+ ],
+ "concentrateSalt": [
+  {
+   "salt": "NaHCO3",
+   "ppm": 1000,
+   "liters": 1,
+   "expected": {
+    "grams": 1.6787
+   }
+  },
+  {
+   "salt": "MgSO4_7H2O",
+   "ppm": 1000,
+   "liters": 1,
+   "expected": {
+    "grams": 2.4626
+   }
+  },
+  {
+   "salt": "KHCO3",
+   "ppm": 1000,
+   "liters": 1,
+   "expected": {
+    "grams": 2.0006
+   }
+  },
+  {
+   "salt": "CaCl2_2H2O",
+   "ppm": 1000,
+   "liters": 1,
+   "expected": {
+    "grams": 1.4688
+   }
+  },
+  {
+   "salt": "NaHCO3",
+   "ppm": 1000,
+   "liters": 0.5,
+   "expected": {
+    "grams": 0.8393
+   }
+  },
+  {
+   "salt": "MgSO4_7H2O",
+   "ppm": 5000,
+   "liters": 0.25,
+   "expected": {
+    "grams": 3.0782
+   }
+  },
+  {
+   "salt": "NaHCO3",
+   "ppm": 2000,
+   "liters": 2,
+   "expected": {
+    "grams": 6.7147
+   }
+  }
+ ],
+ "minConcentrateL": [
+  {
+   "salt": "NaHCO3",
+   "ppm": 1000,
+   "scale": 0.1,
+   "expected": {
+    "liters": 0.6
+   }
+  },
+  {
+   "salt": "MgSO4_7H2O",
+   "ppm": 1000,
+   "scale": 0.1,
+   "expected": {
+    "liters": 0.5
+   }
+  },
+  {
+   "salt": "NaHCO3",
+   "ppm": 1000,
+   "scale": 1,
+   "expected": {
+    "liters": 6.0
+   }
+  },
+  {
+   "salt": "MgSO4_7H2O",
+   "ppm": 5000,
+   "scale": 1,
+   "expected": {
+    "liters": 0.9
+   }
+  },
+  {
+   "salt": "NaHCO3",
+   "ppm": 1000,
+   "scale": 0.01,
+   "expected": {
+    "liters": 0.1
+   }
+  }
+ ],
+ "advice": [
+  {
+   "name": "5 L SCA on 0.01 g scale: direct is fine",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 68,
+    "kh": 40
+   },
+   "liters": 5,
+   "scale": 0.01,
+   "expected": {
+    "direct": {
+     "hardness": "ok",
+     "buffer": "ok"
+    },
+    "offerConcentrate": false
+   }
+  },
+  {
+   "name": "1 L SCA on 0.1 g scale: direct too coarse, offer concentrate",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 68,
+    "kh": 40
+   },
+   "liters": 1,
+   "scale": 0.1,
+   "expected": {
+    "direct": {
+     "hardness": "coarse",
+     "buffer": "unmeasurable"
+    },
+    "offerConcentrate": true,
+    "concentrate": {
+     "hardness": "ok",
+     "buffer": "ok"
+    }
+   }
+  },
+  {
+   "name": "1 L Melbourne on 1 g scale: direct unmeasurable, concentrate ok",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "liters": 1,
+   "scale": 1,
+   "expected": {
+    "direct": {
+     "hardness": "unmeasurable",
+     "buffer": "unmeasurable"
+    },
+    "offerConcentrate": true,
+    "concentrate": {
+     "hardness": "ok",
+     "buffer": "ok"
+    }
+   }
+  },
+  {
+   "name": "KH already met by base: buffer zero is not a warning",
+   "base": {
+    "kind": "filtered",
+    "gh": 10,
+    "kh": 40
+   },
+   "target": {
+    "gh": 68,
+    "kh": 40
+   },
+   "liters": 4,
+   "scale": 0.01,
+   "expected": {
+    "direct": {
+     "hardness": "ok",
+     "buffer": "zero"
+    },
+    "offerConcentrate": false
+   }
+  }
+ ],
+ "machine": [
+  {
+   "name": "Holy Water vs a user-entered spec (LM figures): GH and KH below",
+   "water": {
+    "gh": 60,
+    "kh": 23
+   },
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "addedPpm": {
+    "gh": 60,
+    "kh": 23
+   },
+   "spec": {
+    "gh": {
+     "min": 70,
+     "max": 100
+    },
+    "kh": {
+     "min": 40,
+     "max": 80
+    },
+    "chloride": {
+     "max": 30
+    }
+   },
+   "expected": [
+    {
+     "param": "gh",
+     "value": 60.0,
+     "min": 70,
+     "max": 100,
+     "status": "below"
+    },
+    {
+     "param": "kh",
+     "value": 23.0,
+     "min": 40,
+     "max": 80,
+     "status": "below"
+    },
+    {
+     "param": "chloride",
+     "value": 0.0,
+     "min": null,
+     "max": 30,
+     "status": "in",
+     "basis": "added"
+    }
+   ]
+  },
+  {
+   "name": "CaCl2 GH 68: chloride from salts 48.17 above 30",
+   "water": {
+    "gh": 68,
+    "kh": 40
+   },
+   "salts": {
+    "hardness": "CaCl2_2H2O",
+    "buffer": "NaHCO3"
+   },
+   "addedPpm": {
+    "gh": 68,
+    "kh": 40
+   },
+   "spec": {
+    "gh": {
+     "min": 70,
+     "max": 100
+    },
+    "kh": {
+     "min": 40,
+     "max": 80
+    },
+    "chloride": {
+     "max": 30
+    }
+   },
+   "expected": [
+    {
+     "param": "gh",
+     "value": 68.0,
+     "min": 70,
+     "max": 100,
+     "status": "below"
+    },
+    {
+     "param": "kh",
+     "value": 40.0,
+     "min": 40,
+     "max": 80,
+     "status": "in"
+    },
+    {
+     "param": "chloride",
+     "value": 48.1701,
+     "min": null,
+     "max": 30,
+     "status": "above",
+     "basis": "added"
+    }
+   ]
+  },
+  {
+   "name": "in range on every given parameter",
+   "water": {
+    "gh": 85,
+    "kh": 60
+   },
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "addedPpm": {
+    "gh": 85,
+    "kh": 60
+   },
+   "spec": {
+    "gh": {
+     "min": 70,
+     "max": 100
+    },
+    "kh": {
+     "min": 40,
+     "max": 80
+    },
+    "chloride": {
+     "max": 30
+    }
+   },
+   "expected": [
+    {
+     "param": "gh",
+     "value": 85.0,
+     "min": 70,
+     "max": 100,
+     "status": "in"
+    },
+    {
+     "param": "kh",
+     "value": 60.0,
+     "min": 40,
+     "max": 80,
+     "status": "in"
+    },
+    {
+     "param": "chloride",
+     "value": 0.0,
+     "min": null,
+     "max": 30,
+     "status": "in",
+     "basis": "added"
+    }
+   ]
+  },
+  {
+   "name": "only the parameters the user gave are checked",
+   "water": {
+    "gh": 85,
+    "kh": 60
+   },
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "addedPpm": {
+    "gh": 85,
+    "kh": 60
+   },
+   "spec": {
+    "kh": {
+     "max": 50
+    }
+   },
+   "expected": [
+    {
+     "param": "kh",
+     "value": 60.0,
+     "min": null,
+     "max": 50,
+     "status": "above"
+    }
+   ]
+  },
+  {
+   "name": "base water minerals add no chloride figure: only the salts count",
+   "water": {
+    "gh": 80,
+    "kh": 40
+   },
+   "salts": {
+    "hardness": "CaCl2_2H2O",
+    "buffer": "NaHCO3"
+   },
+   "addedPpm": {
+    "gh": 20,
+    "kh": 20
+   },
+   "spec": {
+    "gh": {
+     "min": 70,
+     "max": 100
+    },
+    "kh": {
+     "min": 40,
+     "max": 80
+    },
+    "chloride": {
+     "max": 30
+    }
+   },
+   "expected": [
+    {
+     "param": "gh",
+     "value": 80.0,
+     "min": 70,
+     "max": 100,
+     "status": "in"
+    },
+    {
+     "param": "kh",
+     "value": 40.0,
+     "min": 40,
+     "max": 80,
+     "status": "in"
+    },
+    {
+     "param": "chloride",
+     "value": 14.1677,
+     "min": null,
+     "max": 30,
+     "status": "in",
+     "basis": "added"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2109 @@
+{
+ "$comment": "WATER-002 prepareWater({base, target, method, liters, concentrates}) in docs/superpowers/specs/2026-12-28-water-lab.md. All GH/KH in ppm as CaCO3; grams are g (= ml). concentrates default {hardness: 1000, buffer: 1000}; salts default {hardness: MgSO4_7H2O, buffer: NaHCO3} (direct grams use spl of the chosen salt; concentrate grams do not depend on the salt). Floats compare with absolute tolerance 5e-4; status, errors (sorted) and dilution.axis exactly. builtin: each water.json recipe from distilled at 1 L must equal the 1.14 concentrate()/direct() result. grid: every case must also satisfy concentrateG/saltG/baseG/distilledG >= 0 and result == target.",
+ "cases": [
+  {
+   "name": "distilled 70/40 1 L concentrate = 1.14 concentrate()",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 70,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 70.0,
+     "buffer": 40.0
+    },
+    "baseG": 890.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 70.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "distilled 68/40 5 L concentrate",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 68,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 340.0,
+     "buffer": 200.0
+    },
+    "baseG": 4460.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 68.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "distilled 68/40 5 L direct = 1.14 direct()",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 68,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.8373,
+     "buffer": 0.3357
+    },
+    "baseG": 5000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 68.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "RO 5/3, target 80/40, 1 L concentrate: exact solve, base partly diluted by the concentrates",
+   "base": {
+    "kind": "ro",
+    "gh": 5,
+    "kh": 3
+   },
+   "target": {
+    "gh": 80,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 75.5645,
+     "buffer": 37.3387
+    },
+    "baseG": 887.0968,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "filtered 20/10, target 80/40, 1 L concentrate",
+   "base": {
+    "kind": "filtered",
+    "gh": 20,
+    "kh": 10
+   },
+   "target": {
+    "gh": 80,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 61.8557,
+     "buffer": 30.9278
+    },
+    "baseG": 907.2165,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "filtered 20/10, target 80/40, 1 L direct",
+   "base": {
+    "kind": "filtered",
+    "gh": 20,
+    "kh": 10
+   },
+   "target": {
+    "gh": 80,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.1478,
+     "buffer": 0.0504
+    },
+    "baseG": 1000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "target equals base: no salt, no distilled",
+   "base": {
+    "kind": "custom",
+    "gh": 60,
+    "kh": 23
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 2,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 2000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "bottled GH 120 above target 60: dilute on gh, buffer added",
+   "base": {
+    "kind": "bottled",
+    "gh": 120,
+    "kh": 20,
+    "name": "Example spring"
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.0218
+    },
+    "baseG": 500.0,
+    "distilledG": 500.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": {
+     "axis": "gh",
+     "baseFraction": 0.5
+    }
+   }
+  },
+  {
+   "name": "bottled KH 90 above target 40: dilute on kh, concentrate",
+   "base": {
+    "kind": "bottled",
+    "gh": 50,
+    "kh": 90
+   },
+   "target": {
+    "gh": 68,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 45.7778,
+     "buffer": 0.0
+    },
+    "baseG": 444.4444,
+    "distilledG": 509.7778,
+    "result": {
+     "gh": 68.0,
+     "kh": 40.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.4444
+    }
+   }
+  },
+  {
+   "name": "both above target, same factor: dilute both, no salt",
+   "base": {
+    "kind": "custom",
+    "gh": 160,
+    "kh": 80
+   },
+   "target": {
+    "gh": 80,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 500.0,
+    "distilledG": 500.0,
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.5
+    }
+   }
+  },
+  {
+   "name": "both above target, gh limits: kh gets salt after dilution",
+   "base": {
+    "kind": "custom",
+    "gh": 200,
+    "kh": 60
+   },
+   "target": {
+    "gh": 80,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 16.0
+    },
+    "baseG": 400.0,
+    "distilledG": 584.0,
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "dilution": {
+     "axis": "gh",
+     "baseFraction": 0.4
+    }
+   }
+  },
+  {
+   "name": "target 0/0 from tap water: all distilled",
+   "base": {
+    "kind": "filtered",
+    "gh": 150,
+    "kh": 120
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 0.0,
+    "distilledG": 1000.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.0
+    }
+   }
+  },
+  {
+   "name": "stronger concentrates 5000/2000 ppm",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 80,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1,
+   "concentrates": {
+    "hardness": 5000,
+    "buffer": 2000
+   },
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 16.0,
+     "buffer": 20.0
+    },
+    "baseG": 964.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "tiny batch 50 ml",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 68,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 0.05,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.0084,
+     "buffer": 0.0034
+    },
+    "baseG": 50.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 68.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "large batch 20 L concentrate",
+   "base": {
+    "kind": "ro",
+    "gh": 4,
+    "kh": 2
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "concentrate",
+   "liters": 20,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 1126.1972,
+     "buffer": 423.0986
+    },
+    "baseG": 18450.7042,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "KHCO3 buffer, direct, 5 L KH 40 (review: 0.4001 g)",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 0,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 5,
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "KHCO3"
+   },
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.4001
+    },
+    "baseG": 5000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "CaCl2·2H2O hardness, direct, 5 L GH 68 (review: 0.4994 g)",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 68,
+    "kh": 0
+   },
+   "method": "direct",
+   "liters": 5,
+   "salts": {
+    "hardness": "CaCl2_2H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.4994,
+     "buffer": 0.0
+    },
+    "baseG": 5000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 68.0,
+     "kh": 0.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "CaCl2·2H2O + KHCO3 concentrate: grams do not depend on the salt",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 68,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1,
+   "salts": {
+    "hardness": "CaCl2_2H2O",
+    "buffer": "KHCO3"
+   },
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 68.0,
+     "buffer": 40.0
+    },
+    "baseG": 892.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 68.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "name": "review example: 68/40 from label water 141.07/123.02, 1 L direct",
+   "base": {
+    "kind": "bottled",
+    "gh": 141.07,
+    "kh": 123.02,
+    "basis": "label"
+   },
+   "target": {
+    "gh": 68,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0545,
+     "buffer": 0.0
+    },
+    "baseG": 325.1504,
+    "distilledG": 674.8496,
+    "result": {
+     "gh": 68.0,
+     "kh": 40.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.3252
+    }
+   }
+  },
+  {
+   "name": "review example: 60/23 from 30/60, 2 L direct",
+   "base": {
+    "kind": "custom",
+    "gh": 30,
+    "kh": 60,
+    "basis": "estimate"
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 2,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.2389,
+     "buffer": 0.0
+    },
+    "baseG": 766.6667,
+    "distilledG": 1233.3333,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.3833
+    }
+   }
+  },
+  {
+   "name": "invalid: liters 0",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 0,
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "batch"
+    ]
+   }
+  },
+  {
+   "name": "invalid: liters null (non-finite)",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": null,
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "batch"
+    ]
+   }
+  },
+  {
+   "name": "invalid: negative target",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": -1,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "ppm"
+    ]
+   }
+  },
+  {
+   "name": "invalid: target above 1000 ppm",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 1200,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "ppm"
+    ]
+   }
+  },
+  {
+   "name": "invalid: concentrate cannot hold 700+400 ppm at 1000 ppm",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 700,
+    "kh": 400
+   },
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "concentrateFull"
+    ]
+   }
+  },
+  {
+   "name": "invalid: concentrate strength 50 ppm below 100",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "concentrate",
+   "liters": 1,
+   "concentrates": {
+    "hardness": 50,
+    "buffer": 1000
+   },
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "concentrate"
+    ]
+   }
+  },
+  {
+   "name": "invalid: distilled with minerals",
+   "base": {
+    "kind": "distilled",
+    "gh": 5,
+    "kh": 0
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "distilledNotZero"
+    ]
+   }
+  },
+  {
+   "name": "invalid: batch 150 L above 100",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 150,
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "batch"
+    ]
+   }
+  }
+ ],
+ "builtin": [
+  {
+   "recipe": "holy-water",
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 62.0,
+     "buffer": 23.0
+    },
+    "baseG": 915,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 62.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "recipe": "holy-water",
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.1527,
+     "buffer": 0.0386
+    },
+    "baseG": 1000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 62.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "recipe": "sca",
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 68.0,
+     "buffer": 40.0
+    },
+    "baseG": 892.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 68.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "recipe": "sca",
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.1675,
+     "buffer": 0.0671
+    },
+    "baseG": 1000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 68.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "recipe": "bh4",
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 80.0,
+     "buffer": 40.0
+    },
+    "baseG": 880.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "recipe": "bh4",
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.197,
+     "buffer": 0.0671
+    },
+    "baseG": 1000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "recipe": "melbourne",
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 23.7,
+     "buffer": 11.5
+    },
+    "baseG": 964.8,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": null
+   }
+  },
+  {
+   "recipe": "melbourne",
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.0584,
+     "buffer": 0.0193
+    },
+    "baseG": 1000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": null
+   }
+  },
+  {
+   "recipe": "rao-perger",
+   "method": "concentrate",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 85.0,
+     "buffer": 40.0
+    },
+    "baseG": 875.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "recipe": "rao-perger",
+   "method": "direct",
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.2093,
+     "buffer": 0.0671
+    },
+    "baseG": 1000.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  }
+ ],
+ "grid": [
+  {
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 35.55,
+     "buffer": 17.25
+    },
+    "baseG": 1447.2,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.0875,
+     "buffer": 0.029
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 90.0,
+     "buffer": 34.5
+    },
+    "baseG": 1375.5,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.2216,
+     "buffer": 0.0579
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 127.5,
+     "buffer": 60.0
+    },
+    "baseG": 1312.5,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.314,
+     "buffer": 0.1007
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 5,
+    "kh": 3
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 0.0,
+    "distilledG": 1500.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.0
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 5,
+    "kh": 3
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 0.0,
+    "distilledG": 1500.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.0
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 5,
+    "kh": 3
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 28.2556,
+     "buffer": 12.8734
+    },
+    "baseG": 1458.871,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 5,
+    "kh": 3
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.0691,
+     "buffer": 0.0214
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 5,
+    "kh": 3
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 83.067,
+     "buffer": 30.3402
+    },
+    "baseG": 1386.5927,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 5,
+    "kh": 3
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.2032,
+     "buffer": 0.0504
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 5,
+    "kh": 3
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 120.8846,
+     "buffer": 56.0307
+    },
+    "baseG": 1323.0847,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 5,
+    "kh": 3
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.2955,
+     "buffer": 0.0932
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 40,
+    "kh": 10
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 0.0,
+    "distilledG": 1500.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.0
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 40,
+    "kh": 10
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 0.0,
+    "distilledG": 1500.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.0
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 40,
+    "kh": 10
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 8.3625
+    },
+    "baseG": 888.75,
+    "distilledG": 602.8875,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": {
+     "axis": "gh",
+     "baseFraction": 0.5925
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 40,
+    "kh": 10
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.014
+    },
+    "baseG": 888.75,
+    "distilledG": 611.25,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": {
+     "axis": "gh",
+     "baseFraction": 0.5925
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 40,
+    "kh": 10
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 32.0842,
+     "buffer": 20.0211
+    },
+    "baseG": 1447.8947,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 40,
+    "kh": 10
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.0739,
+     "buffer": 0.0327
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 40,
+    "kh": 10
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "concentrateG": {
+     "hardness": 72.2368,
+     "buffer": 46.1842
+    },
+    "baseG": 1381.5789,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 40,
+    "kh": 10
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "ok",
+    "saltG": {
+     "hardness": 0.1662,
+     "buffer": 0.0755
+    },
+    "baseG": 1500.0,
+    "distilledG": 0.0,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": null
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 10,
+    "kh": 60
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 0.0,
+    "distilledG": 1500.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.0
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 10,
+    "kh": 60
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 0.0,
+    "distilledG": 1500.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.0
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 10,
+    "kh": 60
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 32.675,
+     "buffer": 0.0
+    },
+    "baseG": 287.5,
+    "distilledG": 1179.825,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.1917
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 10,
+    "kh": 60
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0805,
+     "buffer": 0.0
+    },
+    "baseG": 287.5,
+    "distilledG": 1212.5,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.1917
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 10,
+    "kh": 60
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 84.25,
+     "buffer": 0.0
+    },
+    "baseG": 575.0,
+    "distilledG": 840.75,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.3833
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 10,
+    "kh": 60
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.2075,
+     "buffer": 0.0
+    },
+    "baseG": 575.0,
+    "distilledG": 925.0,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.3833
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 10,
+    "kh": 60
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 117.5,
+     "buffer": 0.0
+    },
+    "baseG": 1000.0,
+    "distilledG": 382.5,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.6667
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 10,
+    "kh": 60
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.2894,
+     "buffer": 0.0
+    },
+    "baseG": 1000.0,
+    "distilledG": 500.0,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.6667
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 120,
+    "kh": 90
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 0.0,
+    "distilledG": 1500.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.0
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 120,
+    "kh": 90
+   },
+   "target": {
+    "gh": 0,
+    "kh": 0
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0,
+     "buffer": 0.0
+    },
+    "baseG": 0.0,
+    "distilledG": 1500.0,
+    "result": {
+     "gh": 0.0,
+     "kh": 0.0
+    },
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.0
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 120,
+    "kh": 90
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 12.55,
+     "buffer": 0.0
+    },
+    "baseG": 191.6667,
+    "distilledG": 1295.7833,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.1278
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 120,
+    "kh": 90
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.0309,
+     "buffer": 0.0
+    },
+    "baseG": 191.6667,
+    "distilledG": 1308.3333,
+    "result": {
+     "gh": 23.7,
+     "kh": 11.5
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.1278
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 120,
+    "kh": 90
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 44.0,
+     "buffer": 0.0
+    },
+    "baseG": 383.3333,
+    "distilledG": 1072.6667,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.2556
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 120,
+    "kh": 90
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.1084,
+     "buffer": 0.0
+    },
+    "baseG": 383.3333,
+    "distilledG": 1116.6667,
+    "result": {
+     "gh": 60.0,
+     "kh": 23.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.2556
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 120,
+    "kh": 90
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "concentrate",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "concentrateG": {
+     "hardness": 47.5,
+     "buffer": 0.0
+    },
+    "baseG": 666.6667,
+    "distilledG": 785.8333,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.4444
+    }
+   }
+  },
+  {
+   "base": {
+    "kind": "custom",
+    "gh": 120,
+    "kh": 90
+   },
+   "target": {
+    "gh": 85,
+    "kh": 40
+   },
+   "method": "direct",
+   "liters": 1.5,
+   "expected": {
+    "status": "dilute",
+    "saltG": {
+     "hardness": 0.117,
+     "buffer": 0.0
+    },
+    "baseG": 666.6667,
+    "distilledG": 833.3333,
+    "result": {
+     "gh": 85.0,
+     "kh": 40.0
+    },
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.4444
+    }
+   }
+  }
+ ]
+}

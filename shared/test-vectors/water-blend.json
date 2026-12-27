@@ -1,0 +1,330 @@
+{
+ "$comment": "WATER-003 blendWater(a, b, fractionA, liters) and blendFor(a, b, target, liters). fractionA is the share of A by mass (= volume), 0..1. aG = Math.round(fractionA x liters x 1000) half-up, bG = liters x 1000 - aG; gh/kh come from the exact fraction. blendFor: least-squares fraction over the axes where A and B differ, clamped to [0, 1]; ok when both axes land within 1 ppm of the target; else outOfRange (target outside both sources by more than 1 ppm, listed per axis) or conflict (each axis has its own ratio, perAxis). perAxis: the exact ratio for that axis alone, null when the axis does not vary or the ratio falls outside [0, 1]. Floats tolerance 5e-4.",
+ "blend": [
+  {
+   "name": "tap 150/120 with distilled 1:3",
+   "a": {
+    "gh": 150,
+    "kh": 120
+   },
+   "b": {
+    "gh": 0,
+    "kh": 0
+   },
+   "fractionA": 0.25,
+   "liters": 4,
+   "expected": {
+    "gh": 37.5,
+    "kh": 30.0,
+    "aG": 1000,
+    "bG": 3000.0
+   }
+  },
+  {
+   "name": "all A",
+   "a": {
+    "gh": 150,
+    "kh": 120
+   },
+   "b": {
+    "gh": 0,
+    "kh": 0
+   },
+   "fractionA": 1,
+   "liters": 1,
+   "expected": {
+    "gh": 150.0,
+    "kh": 120.0,
+    "aG": 1000,
+    "bG": 0.0
+   }
+  },
+  {
+   "name": "all B",
+   "a": {
+    "gh": 150,
+    "kh": 120
+   },
+   "b": {
+    "gh": 30,
+    "kh": 10
+   },
+   "fractionA": 0,
+   "liters": 1,
+   "expected": {
+    "gh": 30.0,
+    "kh": 10.0,
+    "aG": 0,
+    "bG": 1000.0
+   }
+  },
+  {
+   "name": "two minerals 60/23 and 120/60, 1/3 A",
+   "a": {
+    "gh": 60,
+    "kh": 23
+   },
+   "b": {
+    "gh": 120,
+    "kh": 60
+   },
+   "fractionA": 0.3333333333333333,
+   "liters": 1.5,
+   "expected": {
+    "gh": 100.0,
+    "kh": 47.6667,
+    "aG": 500,
+    "bG": 1000.0
+   }
+  }
+ ],
+ "solve": [
+  {
+   "name": "proportional tap: one ratio meets both",
+   "a": {
+    "gh": 160,
+    "kh": 80
+   },
+   "b": {
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 80,
+    "kh": 40
+   },
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "fractionA": 0.5,
+    "gh": 80.0,
+    "kh": 40.0,
+    "aG": 500,
+    "bG": 500.0,
+    "perAxis": {
+     "gh": 0.5,
+     "kh": 0.5
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "within 1 ppm on both: ok",
+   "a": {
+    "gh": 150,
+    "kh": 120
+   },
+   "b": {
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 60,
+    "kh": 48.5
+   },
+   "liters": 2,
+   "expected": {
+    "status": "ok",
+    "fractionA": 0.4016,
+    "gh": 60.2439,
+    "kh": 48.1951,
+    "aG": 803,
+    "bG": 1197.0,
+    "perAxis": {
+     "gh": 0.4,
+     "kh": 0.4042
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "conflict: GH wants 40 %, KH wants 19 %",
+   "a": {
+    "gh": 150,
+    "kh": 120
+   },
+   "b": {
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "liters": 1,
+   "expected": {
+    "status": "conflict",
+    "fractionA": 0.3187,
+    "gh": 47.8049,
+    "kh": 38.2439,
+    "aG": 319,
+    "bG": 681.0,
+    "perAxis": {
+     "gh": 0.4,
+     "kh": 0.1917
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "target GH above both sources",
+   "a": {
+    "gh": 60,
+    "kh": 23
+   },
+   "b": {
+    "gh": 30,
+    "kh": 10
+   },
+   "target": {
+    "gh": 90,
+    "kh": 20
+   },
+   "liters": 1,
+   "expected": {
+    "status": "outOfRange",
+    "fractionA": 1.0,
+    "gh": 60.0,
+    "kh": 23.0,
+    "aG": 1000,
+    "bG": 0.0,
+    "perAxis": {
+     "gh": null,
+     "kh": 0.7692
+    },
+    "outOfRange": [
+     {
+      "axis": "gh",
+      "side": "above"
+     }
+    ]
+   }
+  },
+  {
+   "name": "target KH below both sources",
+   "a": {
+    "gh": 60,
+    "kh": 40
+   },
+   "b": {
+    "gh": 100,
+    "kh": 50
+   },
+   "target": {
+    "gh": 80,
+    "kh": 20
+   },
+   "liters": 1,
+   "expected": {
+    "status": "outOfRange",
+    "fractionA": 0.6471,
+    "gh": 74.1176,
+    "kh": 43.5294,
+    "aG": 647,
+    "bG": 353.0,
+    "perAxis": {
+     "gh": 0.5,
+     "kh": null
+    },
+    "outOfRange": [
+     {
+      "axis": "kh",
+      "side": "below"
+     }
+    ]
+   }
+  },
+  {
+   "name": "equal GH, KH solves",
+   "a": {
+    "gh": 50,
+    "kh": 80
+   },
+   "b": {
+    "gh": 50,
+    "kh": 20
+   },
+   "target": {
+    "gh": 50,
+    "kh": 40
+   },
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "fractionA": 0.3333,
+    "gh": 50.0,
+    "kh": 40.0,
+    "aG": 333,
+    "bG": 667.0,
+    "perAxis": {
+     "gh": null,
+     "kh": 0.3333
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "equal GH that misses target",
+   "a": {
+    "gh": 50,
+    "kh": 80
+   },
+   "b": {
+    "gh": 50,
+    "kh": 20
+   },
+   "target": {
+    "gh": 70,
+    "kh": 40
+   },
+   "liters": 1,
+   "expected": {
+    "status": "outOfRange",
+    "fractionA": 0.3333,
+    "gh": 50.0,
+    "kh": 40.0,
+    "aG": 333,
+    "bG": 667.0,
+    "perAxis": {
+     "gh": null,
+     "kh": 0.3333
+    },
+    "outOfRange": [
+     {
+      "axis": "gh",
+      "side": "above"
+     }
+    ]
+   }
+  },
+  {
+   "name": "identical sources that meet the target",
+   "a": {
+    "gh": 60,
+    "kh": 23
+   },
+   "b": {
+    "gh": 60,
+    "kh": 23
+   },
+   "target": {
+    "gh": 60,
+    "kh": 23
+   },
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "fractionA": 1.0,
+    "gh": 60.0,
+    "kh": 23.0,
+    "aG": 1000,
+    "bG": 0.0,
+    "perAxis": {
+     "gh": null,
+     "kh": null
+    },
+    "outOfRange": []
+   }
+  }
+ ]
+}

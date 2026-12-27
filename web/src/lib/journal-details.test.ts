@@ -7,7 +7,8 @@ import JournalList from './JournalList.svelte';
 import JournalForm from './JournalForm.svelte';
 import { settings } from './settings.svelte';
 import { journal, swiss } from './swiss.svelte';
-import { grinders, recipes } from './data';
+import { grinders, recipes, waterRecipes } from './data';
+import { waterSnapshot } from './waterProfiles';
 import { journalRestore, journalSnapshot, validEntry } from './journal';
 import { begin, finish, next, pause, resume, tick } from './session';
 import { planBrew } from './recipes';
@@ -16,7 +17,7 @@ import { snapshotSummary, keepRepeat, type BrewSnapshot } from './snapshot';
 import vectors from '../../../shared/test-vectors/brew-snapshot.json';
 
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', units: 'metric', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, mine: { list: [] }, addMine: vi.fn(), storageStatus: {} }));
-vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, swiss: { last: null }, brew: { s: null }, startBrew: vi.fn(), isFavorite: () => false, toggleFavorite: vi.fn(), journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn() }));
+vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, waters: { list: [] }, swiss: { last: null }, brew: { s: null }, startBrew: vi.fn(), isFavorite: () => false, toggleFavorite: vi.fn(), journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn() }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/recipe') } }));
 vi.mock('#lib/community.svelte.ts', () => ({ community: { list: [] } }));
 const recipe = recipes.find(r => r.method === 'espresso')!;
@@ -216,6 +217,23 @@ for (const from of ['journal', 'session'] as const) it(`repeats the 251 g snapsh
     expect(body).not.toContain('24 clicks');
     expect(body).not.toContain('404');
   } finally { vi.unstubAllGlobals(); }
+});
+// Codex 1.15.0 #1: session-completion Repeat preselects the session's water, like journal Repeat, not the remembered preference.
+for (const from of ['journal', 'session'] as const) it(`Repeat from the ${from} preselects the brew's water over the preference`, () => {
+  const w = structuredClone(vectors.snapshots.roundedWater) as unknown as BrewSnapshot;
+  const [a, b] = [waterRecipes[1], waterRecipes[0]];
+  const ws = waterSnapshot(a)!;
+  journal.list = [{ ...structuredClone(vectors.journalBase), ...snapshotSummary(w), brewSnapshot: w, waterSnapshot: ws } as any];
+  Object.assign(settings, { lang: 'en', water: true, brewWater: b.id });
+  if (from === 'session') keepRepeat(w, ws);
+  page.url = new URL(`http://localhost/recipe?id=mine-water&${from === 'journal' ? 'journal=journal-fixture' : 'repeat=1'}`);
+  vi.stubGlobal('document', { documentElement: {} });
+  vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
+  try {
+    const body = render(RecipePage).body;
+    expect(body).toMatch(new RegExp(`<option value="${a.id}"[^>]*selected`));
+    expect(body).not.toMatch(new RegExp(`<option value="${b.id}"[^>]*selected`));
+  } finally { vi.unstubAllGlobals(); Object.assign(settings, { water: undefined, brewWater: undefined }); }
 });
 it('keeps a missing grinder and a finished bean of a snapshot, marked unavailable', () => {
   const h = structuredClone(vectors.snapshots.hybrid) as unknown as BrewSnapshot;

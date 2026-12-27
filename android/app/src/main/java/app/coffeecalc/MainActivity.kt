@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import app.coffeecalc.timer.TimerService
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.readBrewSnapshot
+import app.coffeecalc.domain.readWaterSnapshot
 import app.coffeecalc.timer.TimerState
 import app.coffeecalc.ui.AllMethodsScreen
 import app.coffeecalc.ui.LocalOpenSearch
@@ -97,7 +98,9 @@ sealed interface Dest {
     data class Bean(val id: String) : Dest
     data class Recipe(val id: String, val restore: Boolean = false, val journalId: String? = null, val applyChange: Boolean = false,
         /** Session-completion Repeat: the finished session's start snapshot as JSON (FIX-006), never Recent. */
-        val snapshot: String? = null) : Dest
+        val snapshot: String? = null,
+        /** Session-completion Repeat: the finished session's water snapshot as JSON, preselected like a journal Repeat. */
+        val water: String? = null) : Dest
 }
 
 /** Pending request from an intent: the widget opens a recipe, the notification opens the session. */
@@ -268,7 +271,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
                 Dest.AllMethods -> AllMethodsScreen(state, allList, { stack.removeAt(stack.lastIndex) }, { open(Dest.Method(it.id)) }, openRecipe)
                 is Dest.Method -> MethodScreen(state, d.id, methodLists.getOrPut(d.id) { LazyListState() }, { stack.removeAt(stack.lastIndex) }, openRecipe)
                 is Dest.Recipe -> RecipeScreen(state, d.id, d.restore, journalEntry = state.journal.firstOrNull { it.id == d.journalId }, applyChange = d.applyChange,
-                    completed = remember(d.snapshot) { d.snapshot?.let { runCatching { readBrewSnapshot(json.parseToJsonElement(it)) }.getOrNull() } }, onBack = { stack.removeAt(stack.lastIndex) }, onSaved = { tab(Dest.Mine) })
+                    completed = remember(d.snapshot) { d.snapshot?.let { runCatching { readBrewSnapshot(json.parseToJsonElement(it)) }.getOrNull() } },
+                    completedWater = remember(d.water) { d.water?.let { runCatching { readWaterSnapshot(json.parseToJsonElement(it)) }.getOrNull() } }, onBack = { stack.removeAt(stack.lastIndex) }, onSaved = { tab(Dest.Mine) })
             }
         }
     }
@@ -278,7 +282,7 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
     AnimatedVisibility(session, enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
         CoffeeTheme(dynamic = false, palette = state.palette, brew = true) {
             SessionScreen(state,
-                onRepeat = { id, snap -> while (stack.size > 1) stack.removeAt(stack.lastIndex); if (stack.first() != Dest.Brew) tab(Dest.Brew); open(Dest.Recipe(id, restore = true, snapshot = snap?.let { json.encodeToString(it) })) },
+                onRepeat = { id, snap, water -> while (stack.size > 1) stack.removeAt(stack.lastIndex); if (stack.first() != Dest.Brew) tab(Dest.Brew); open(Dest.Recipe(id, restore = true, snapshot = snap?.let { json.encodeToString(it) }, water = water?.let { json.encodeToString(it) })) },
                 onDone = { tab(Dest.Brew) })
         }
     }
@@ -293,11 +297,11 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
 private val DestSaver = listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Dest>, String>(
     save = { list -> list.map { d -> when (d) {
         Dest.Brew -> "brew"; Dest.Water -> "water"; Dest.Journal -> "journal"; Dest.Mine -> "mine"; Dest.Settings -> "settings"; Dest.Search -> "search"; Dest.AllMethods -> "all"
-        is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Bean -> "b:${d.id}"; is Dest.Recipe -> d.snapshot?.let { "x:${android.net.Uri.encode(d.id)}:${android.net.Uri.encode(it)}" } ?: d.journalId?.let { "${if (d.applyChange) "jc" else "j"}:${android.net.Uri.encode(d.id)}:$it" } ?: "r:${if (d.restore) 1 else 0}:${d.id}"
+        is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Bean -> "b:${d.id}"; is Dest.Recipe -> d.snapshot?.let { "x:${android.net.Uri.encode(d.id)}:${android.net.Uri.encode(it)}" + d.water?.let { w -> ":${android.net.Uri.encode(w)}" }.orEmpty() } ?: d.journalId?.let { "${if (d.applyChange) "jc" else "j"}:${android.net.Uri.encode(d.id)}:$it" } ?: "r:${if (d.restore) 1 else 0}:${d.id}"
     } } },
     restore = { saved -> mutableStateListOf<Dest>().apply { saved.forEach { k -> add(when {
         k == "water" -> Dest.Water; k == "journal" -> Dest.Journal; k == "mine" -> Dest.Mine; k == "settings" -> Dest.Settings; k == "search" -> Dest.Search; k == "all" -> Dest.AllMethods
-        k.startsWith("x:") -> Dest.Recipe(android.net.Uri.decode(k.drop(2).substringBefore(':')), restore = true, snapshot = android.net.Uri.decode(k.drop(2).substringAfter(':')))
+        k.startsWith("x:") -> k.drop(2).split(':').map { android.net.Uri.decode(it) }.let { p -> Dest.Recipe(p[0], restore = true, snapshot = p[1], water = p.getOrNull(2)) }
         k.startsWith("jc:") -> Dest.Recipe(android.net.Uri.decode(k.drop(3).substringBefore(':')), journalId = k.drop(3).substringAfter(':'), applyChange = true)
         k.startsWith("j:") -> Dest.Recipe(android.net.Uri.decode(k.drop(2).substringBefore(':')), journalId = k.drop(2).substringAfter(':')); k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("b:") -> Dest.Bean(k.drop(2)); k.startsWith("s:") -> Dest.SettingsPage(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew
     }) } } },

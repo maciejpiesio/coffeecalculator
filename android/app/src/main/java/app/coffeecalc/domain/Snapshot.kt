@@ -136,17 +136,17 @@ private val STRICT = setOf("app.coffeecalc.domain.BrewSnapshot", "app.coffeecalc
  * JSON types as the schema states them: no quoted numbers, no fractional or non-finite integers, no numbers as strings.
  * The snapshot's own objects refuse unknown keys (additionalProperties false); the nested recipe drops them as everywhere else.
  */
-private fun strictTypes(d: SerialDescriptor, e: JsonElement): Boolean {
+internal fun strictTypes(d: SerialDescriptor, e: JsonElement, strict: Set<String> = STRICT): Boolean {
     if (e is JsonNull) return d.isNullable
     return when (d.kind) {
         PrimitiveKind.STRING -> e is JsonPrimitive && e.isString
         PrimitiveKind.BOOLEAN -> e is JsonPrimitive && !e.isString && e.booleanOrNull != null
         PrimitiveKind.INT, PrimitiveKind.LONG, PrimitiveKind.SHORT, PrimitiveKind.BYTE -> e is JsonPrimitive && !e.isString && e.content.toLongOrNull() != null
         PrimitiveKind.DOUBLE, PrimitiveKind.FLOAT -> e is JsonPrimitive && !e.isString && e.doubleOrNull?.isFinite() == true
-        StructureKind.LIST -> e is JsonArray && e.all { strictTypes(d.getElementDescriptor(0), it) }
+        StructureKind.LIST -> e is JsonArray && e.all { strictTypes(d.getElementDescriptor(0), it, strict) }
         StructureKind.CLASS -> e is JsonObject &&
-            (d.serialName.removeSuffix("?") !in STRICT || e.keys.all { d.getElementIndex(it) >= 0 }) &&
-            (0 until d.elementsCount).all { i -> e[d.getElementName(i)]?.let { strictTypes(d.getElementDescriptor(i), it) } ?: true }
+            (d.serialName.removeSuffix("?") !in strict || e.keys.all { d.getElementIndex(it) >= 0 }) &&
+            (0 until d.elementsCount).all { i -> e[d.getElementName(i)]?.let { strictTypes(d.getElementDescriptor(i), it, strict) } ?: true }
         else -> true
     }
 }
@@ -158,9 +158,9 @@ fun validBrewSnapshot(raw: JsonElement): BrewSnapshot? = runCatching {
 }.getOrNull()
 
 /** Drops unknown keys of the snapshot's own objects, recursively, as web normalizeSnapshot does; types are left for the check. */
-private fun known(d: SerialDescriptor, e: JsonElement): JsonElement =
-    if (e !is JsonObject || d.serialName.removeSuffix("?") !in STRICT) e
-    else JsonObject(e.filterKeys { d.getElementIndex(it) >= 0 }.mapValues { (k, v) -> known(d.getElementDescriptor(d.getElementIndex(k)), v) })
+internal fun known(d: SerialDescriptor, e: JsonElement, strict: Set<String> = STRICT): JsonElement =
+    if (e !is JsonObject || d.serialName.removeSuffix("?") !in strict) e
+    else JsonObject(e.filterKeys { d.getElementIndex(it) >= 0 }.mapValues { (k, v) -> known(d.getElementDescriptor(d.getElementIndex(k)), v, strict) })
 
 /** A supplied snapshot at a read boundary: unknown fields dropped first, then the strict check as a unit. */
 fun readBrewSnapshot(raw: JsonElement): BrewSnapshot? = validBrewSnapshot(known(BrewSnapshot.serializer().descriptor, raw))

@@ -119,6 +119,11 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     entry.tempC?.let { Kv(stringResource(R.string.temp), fmtTemp(it, u)) }
     if (entry.actualSec != null) Kv(stringResource(R.string.time), fmtTime(entry.actualSec) + (entry.timeSec?.let { " · ${stringResource(R.string.journal_plan).lowercase()} ${fmtTime(it)}" } ?: ""))
     else entry.timeSec?.let { Kv(stringResource(R.string.journal_plan), fmtTime(it)) }
+    // Shown even with the water module off: the snapshot is the record of that brew, never today's profile.
+    entry.waterSnapshot?.let { w ->
+        Kv(stringResource(R.string.water_brew), w.name + if (w.builtin) "" else " · ${stringResource(R.string.water_revision, w.revision)}",
+            note = "GH ${fmtHard(state.hardness, w.result.gh)} · KH ${fmtHard(state.hardness, w.result.kh)}")
+    }
 }
 
 @Composable
@@ -176,6 +181,11 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
                 Spacer(Modifier.height(16.dp))
                 Label(stringResource(R.string.journal_changes))
                 JournalComparison(state, previous, entry)
+            }
+            app.coffeecalc.domain.sameBeanOtherWater(state.journal.toList(), entry).firstOrNull()?.let { other ->
+                Spacer(Modifier.height(16.dp))
+                Label(stringResource(R.string.water_other))
+                JournalComparison(state, other, entry, manual = true)
             }
             if (source == RepeatSource.UNAVAILABLE) Text(stringResource(R.string.journal_recipe_missing), style = Swiss.body, color = c.secondary)
             JournalParameters(state, entry)

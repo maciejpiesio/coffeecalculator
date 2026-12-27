@@ -7,7 +7,7 @@
   import { fmt, fmtMass } from '#lib/units.ts';
   import { FileError, importRecipes, readRecipeFile, exportRecipes } from '#lib/recipes.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
-  import { beans, beanImage, journal, importRecipeEntries, swiss } from '#lib/swiss.svelte.ts';
+  import { beans, beanImage, journal, importRecipeEntries, swiss, waters } from '#lib/swiss.svelte.ts';
   import { base64Length, encodeBase64, type ImageItem } from '#lib/beans.ts';
   import { num, trf } from '#lib/i18n.ts';
   import RecipeRow from '#lib/RecipeRow.svelte';
@@ -22,12 +22,13 @@
       const raw = await file.text();
       const fileData = readRecipeFile(raw);
       const added = importRecipes(raw, mine.list).slice(mine.list.length);
-      const result = await importRecipeEntries(added, fileData.journal ?? [], fileData.beans ?? [], fileData.images);
+      const result = await importRecipeEntries(added, fileData.journal ?? [], fileData.beans ?? [], fileData.images, fileData.water ?? []);
       const ok = result !== null;
       if (ok && result) message = `${L === 'pl' ? 'Zaimportowano' : 'Imported'} · ${tr(L, 'journalAdded')}: ${result.added} · ${tr(L, 'journalRejected')}: ${result.rejected}` + (fileData.beans?.length ? ` · ${tr(L, 'beans')}: +${result.beansAdded ?? 0} / ${result.beansRejected ?? 0} ${tr(L, 'journalRejected')}` : '') +
-        (result.eventsAdded ? ` · +${result.eventsAdded} ${tr(L, 'beanEvents')}` : '') + (result.imagesMissing ? ` · ${trf(L, 'beanImagesMissing', { n: result.imagesMissing })}` : '');
+        (result.eventsAdded ? ` · +${result.eventsAdded} ${tr(L, 'beanEvents')}` : '') + (result.imagesMissing ? ` · ${trf(L, 'beanImagesMissing', { n: result.imagesMissing })}` : '') +
+        (fileData.water?.length ? ` · ${tr(L, 'waterProfiles')}: +${(result.waterAdded ?? 0) + (result.waterReplaced ?? 0)} / ${result.waterRejected ?? 0} ${tr(L, 'journalRejected')}` : '');
       else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
-      if (added.length || (result?.added ?? 0) + (result?.beansAdded ?? 0) > 0) feedback(ok && result ? 'save' : 'reject', 'user', !!(ok && result) || !storageStatus.temporary);
+      if (added.length || (result?.added ?? 0) + (result?.beansAdded ?? 0) + (result?.waterAdded ?? 0) + (result?.waterReplaced ?? 0) > 0) feedback(ok && result ? 'save' : 'reject', 'user', !!(ok && result) || !storageStatus.temporary);
     }
     catch (e) {
       message = e instanceof FileError && e.reason === 'newer'
@@ -56,7 +57,7 @@
         images = withImages ? { included: true, items } : { included: false };
       }
     } finally { exporting = false; }
-    const url = URL.createObjectURL(new Blob([exportRecipes($state.snapshot(mine.list), $state.snapshot(journal.list), $state.snapshot(beans.list), images)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([exportRecipes($state.snapshot(mine.list), $state.snapshot(journal.list), $state.snapshot(beans.list), images, $state.snapshot(waters.list))], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'coffee-recipes.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -77,7 +78,7 @@
 <div class="rule gap"></div>
 <h2 class="head">{tr(L, 'ownRecipes')}</h2>
 <div class="io">
-  <button onclick={download} disabled={exporting || (!mine.list.length && !journal.list.length && !beans.list.length)}>{L === 'pl' ? 'Eksport JSON' : 'Export JSON'}</button>
+  <button onclick={download} disabled={exporting || (!mine.list.length && !journal.list.length && !beans.list.length && !waters.list.length)}>{L === 'pl' ? 'Eksport JSON' : 'Export JSON'}</button>
   <label class="file">Import JSON<input type="file" accept="application/json,.json" onchange={loadFile} /></label>
   <p role="status" class="t-caption muted">{message}</p>
 </div>

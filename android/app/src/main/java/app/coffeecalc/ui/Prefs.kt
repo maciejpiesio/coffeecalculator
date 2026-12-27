@@ -237,3 +237,30 @@ fun ModuleChoices(state: AppState) {
         trailingContent = { Switch(state.waterEnabled, onCheckedChange = null) },
     ) { Text(stringResource(R.string.module_water), style = MaterialTheme.typography.titleMedium) }
 }
+
+/** Scale resolution for the water calculator (pref water.scale); grades every salt and concentrate dose. */
+@Composable
+fun WaterScaleChoice(state: AppState) =
+    Choice(app.coffeecalc.domain.SCALES.map { it to "${app.coffeecalc.domain.num(it, 3)} g" }, state.waterScale, state::updateWaterScale)
+
+/** "My machine's water spec": numbers from the manual, compared as arithmetic only; empty fields are not checked. */
+@Composable
+fun MachineSpecEditor(state: AppState) {
+    val spec = state.machineSpec ?: app.coffeecalc.domain.MachineSpec()
+    fun opt(x: Double) = x.takeUnless { it.isNaN() }
+    val h = state.hardness
+    fun toPpm(x: Double) = opt(x)?.let { app.coffeecalc.domain.hardnessToPpm(when (h) { app.coffeecalc.Hardness.DH -> "dh"; app.coffeecalc.Hardness.GPG -> "gpg"; else -> "ppm" }, it) }
+    fun shown(x: Double?) = x?.let { fromPpm(h, it) } ?: Double.NaN
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.water_machine_hint), style = Swiss.caption, color = LocalSwiss.current.secondary)
+        for ((axis, range) in listOf("GH" to spec.gh, "KH" to spec.kh)) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            fun put(r: app.coffeecalc.domain.SpecRange) = state.updateMachineSpec(if (axis == "GH") spec.copy(gh = r) else spec.copy(kh = r))
+            val r = range ?: app.coffeecalc.domain.SpecRange()
+            NumberField(stringResource(R.string.water_min, axis), shown(r.min), { put(r.copy(min = toPpm(it))) }, Modifier.weight(1f))
+            NumberField(stringResource(R.string.water_max, axis), shown(r.max), { put(r.copy(max = toPpm(it))) }, Modifier.weight(1f))
+        }
+        NumberField("${stringResource(R.string.water_max, "Cl")} · mg/L", spec.chloride?.max ?: Double.NaN,
+            { state.updateMachineSpec(spec.copy(chloride = app.coffeecalc.domain.SpecRange(max = opt(it)))) })
+        Text(stringResource(R.string.water_machine_copy), style = Swiss.caption, color = LocalSwiss.current.secondary)
+    }
+}

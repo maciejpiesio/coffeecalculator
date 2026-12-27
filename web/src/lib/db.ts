@@ -4,10 +4,11 @@
 import type { Recipe } from './data';
 import type { Session } from './session';
 import { mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
+import { mergeWaterProfiles, validWaterProfile, type WaterProfile } from './waterProfiles';
 import { matchingImage, mergeBeans, normalizeBean, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
 
 export const DB = 'dial';
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 /** id + monotonic revision; a deleted recipe keeps a tombstone so a late write cannot bring it back. */
 export type RecipeRec = { id: string; rev: number; deleted: boolean; recipe: Recipe | null };
 export type SessionRec = { rev: number; s: Session | null };
@@ -28,6 +29,8 @@ export function openDb(onNewerVersion: () => void): Promise<IDBDatabase | null> 
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
       // Bean package images (version 4): key = image id, value = Blob.
       if (!db.objectStoreNames.contains('images')) db.createObjectStore('images');
+      // Water profiles (version 5): one record per profile id with a revision.
+      if (!db.objectStoreNames.contains('water')) db.createObjectStore('water', { keyPath: 'id' });
     };
     r.onsuccess = () => {
       // A newer client in another tab upgrades the schema: close, and ask this (older) tab to reload, never write over it.
@@ -217,10 +220,11 @@ async function importJournalIn(store: IDBObjectStore, imported: unknown[]): Prom
   }
   return { added, rejected: result.rejected };
 }
-export type ImportResult = { added: number; rejected: number; beansAdded?: number; beansRejected?: number; eventsAdded?: number; imagesMissing?: number };
+export type ImportResult = { added: number; rejected: number; beansAdded?: number; beansRejected?: number; eventsAdded?: number; imagesMissing?: number;
+  waterAdded?: number; waterReplaced?: number; waterRejected?: number };
 /** All file sections commit together; a failed write leaves every section unchanged. */
-export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[], beans: unknown[] = [], images: FileImages = null): Promise<ImportResult> {
-  return tx(db, ['recipes', 'journal', 'beans', 'images'], 'readwrite', async t => {
+export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[], beans: unknown[] = [], images: FileImages = null, water: unknown[] = []): Promise<ImportResult> {
+  return tx(db, ['recipes', 'journal', 'beans', 'images', 'water'], 'readwrite', async t => {
     const store = t.objectStore('recipes');
     for (const r of recipes) {
       const w = await addRecipeIn(store, r);
@@ -228,8 +232,41 @@ export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: u
     }
     const journal = await importJournalIn(t.objectStore('journal'), imported);
     const r = await importBeansIn(t.objectStore('beans'), t.objectStore('images'), beans, images);
-    return beans.length ? { ...journal, beansAdded: r.added, beansRejected: r.rejected, eventsAdded: r.eventsAdded, imagesMissing: r.imagesMissing } : journal;
+    const w = water.length ? await importWaterIn(t.objectStore('water'), water) : null;
+    return { ...journal, ...(beans.length ? { beansAdded: r.added, beansRejected: r.rejected, eventsAdded: r.eventsAdded, imagesMissing: r.imagesMissing } : {}),
+      ...(w ? { waterAdded: w.added, waterReplaced: w.replaced, waterRejected: w.rejected } : {}) };
   });
+}
+
+export type WaterRec = { id: string; rev: number; profile: WaterProfile };
+export async function listWater(db: IDBDatabase): Promise<WaterProfile[]> {
+  const all = await tx(db, ['water'], 'readonly', t => req(t.objectStore('water').getAll() as IDBRequest<WaterRec[]>));
+  return all.map(r => r.profile).filter(validWaterProfile);
+}
+/**
+ * Saves a new profile (base null) or a change of `base`, the copy the form started from. Refused when the stored profile
+ * is no longer that copy (another tab saved first), so a stale form never overwrites a newer revision.
+ */
+export function saveWater(db: IDBDatabase, profile: WaterProfile, base: WaterProfile | null): Promise<boolean> {
+  return tx(db, ['water'], 'readwrite', async t => {
+    if (!validWaterProfile(profile)) return false;
+    const store = t.objectStore('water');
+    const cur = await req(store.get(profile.id)) as WaterRec | undefined;
+    if (base ? !cur || cur.profile.revision !== base.revision || cur.profile.updatedAt !== base.updatedAt : cur) return false;
+    await req(store.put({ id: profile.id, rev: (cur?.rev ?? 0) + 1, profile } satisfies WaterRec));
+    return true;
+  });
+}
+/** Import never deletes; mergeWaterProfiles decides per id (higher revision, then newer updatedAt). */
+async function importWaterIn(store: IDBObjectStore, imported: unknown[]) {
+  const records = await req(store.getAll()) as WaterRec[];
+  const result = mergeWaterProfiles(records.map(r => r.profile).filter(validWaterProfile), imported);
+  for (const profile of result.profiles) {
+    const cur = records.find(r => r.id === profile.id);
+    if (cur && JSON.stringify(cur.profile) === JSON.stringify(profile)) continue;
+    await req(store.put({ id: profile.id, rev: (cur?.rev ?? 0) + 1, profile } satisfies WaterRec));
+  }
+  return result;
 }
 
 export type BeanRec = { id: string; rev: number; deleted: boolean; bean: Bean | null };

@@ -5,10 +5,13 @@ import { validRecipe } from './recipes';
 import { addRecipe, deleteRecipe, listRecipes } from './db';
 import type { FeedbackPrefs } from './feedback';
 import { DEFAULT_LIST_FIELDS, LIST_FIELDS, type ListField } from './listline';
+import { SCALES, validMachineSpec, type MachineSpec } from './water';
 export type Theme = 'system' | 'light' | 'dark';
 export const palettes = ['swiss', 'gruvbox', 'solarized', 'catppuccin', 'rosepine', 'nord'] as const;
 export type Palette = (typeof palettes)[number];
-type Settings = { lang: Lang; units: Units; grinder: string; grinders: string[]; grinderDefault: string | null; hardness: 'ppm' | 'dh' | 'gpg'; hidden: string[]; community: boolean; journal: boolean; water: boolean; theme: Theme; palette: Palette; listFields: ListField[]; onboarded: boolean } & FeedbackPrefs;
+type Settings = { lang: Lang; units: Units; grinder: string; grinders: string[]; grinderDefault: string | null; hardness: 'ppm' | 'mgl' | 'dh' | 'gpg'; hidden: string[]; community: boolean; journal: boolean; water: boolean; theme: Theme; palette: Palette; listFields: ListField[]; onboarded: boolean;
+  /** Water Lab: water screen pick, brew pick (built-in or profile id; null = first built-in / None), scale step in g, machine spec. */
+  waterProfile: string | null; brewWater: string | null; waterScale: number; machineSpec: MachineSpec | null } & FeedbackPrefs;
 /** Sound and vibration: independent switches; an old profile without them takes these defaults. */
 export const FEEDBACK_KEYS = ['touchHaptics', 'uiSounds', 'dialClicks', 'brewSounds', 'brewVibration'] as const;
 const KEY = 'cc.settings';
@@ -37,14 +40,15 @@ function backup(key: string, raw: string) {
   catch { blocked.add(key); }
 }
 const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', grinders: ['c40'], grinderDefault: null, hardness: 'ppm', hidden: [], community: false, journal: true, water: true, theme: 'system', palette: 'swiss',
-  touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true, listFields: [...DEFAULT_LIST_FIELDS], onboarded: false };
+  touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true, listFields: [...DEFAULT_LIST_FIELDS], onboarded: false,
+  waterProfile: null, brewWater: null, waterScale: 0.1, machineSpec: null };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
   grinder: v => grinders.some(g => g.id === v),
   grinders: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   grinderDefault: v => v === null || grinders.some(g => g.id === v),
-  hardness: v => v === 'ppm' || v === 'dh' || v === 'gpg',
+  hardness: v => v === 'ppm' || v === 'mgl' || v === 'dh' || v === 'gpg',
   hidden: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   community: v => typeof v === 'boolean',
   journal: v => typeof v === 'boolean',
@@ -57,7 +61,11 @@ const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   brewSounds: v => typeof v === 'boolean',
   brewVibration: v => typeof v === 'boolean',
   listFields: v => Array.isArray(v) && v.every(x => (LIST_FIELDS as readonly unknown[]).includes(x)),
-  onboarded: v => typeof v === 'boolean'
+  onboarded: v => typeof v === 'boolean',
+  waterProfile: v => v === null || typeof v === 'string' && v.length > 0,
+  brewWater: v => v === null || typeof v === 'string' && v.length > 0,
+  waterScale: v => (SCALES as readonly unknown[]).includes(v),
+  machineSpec: v => v === null || validMachineSpec(v)
 };
 // Missing keys (older or newer formats) take defaults silently; only present-but-invalid values count as damage.
 export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {

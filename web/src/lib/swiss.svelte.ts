@@ -1,7 +1,8 @@
 // Favourites, last started configuration and the brew session, kept above the routes.
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
 import { beanLedger, eventId, mergeBeans, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
-import { listBeans, saveBean, deleteBean, addBeanEvents, getImage, type ImportResult } from './db';
+import { listBeans, saveBean, deleteBean, addBeanEvents, getImage, listWater, saveWater, type ImportResult } from './db';
+import { mergeWaterProfiles, validWaterProfile, validWaterSnapshot, type WaterProfile, type WaterSnapshot } from './waterProfiles';
 import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
 import type { Suggestion } from './insight';
@@ -95,7 +96,7 @@ export const brew = $state({
 });
 let db: IDBDatabase | null = null;
 let channel: BroadcastChannel | null = null;
-const notify = (kind: 'session' | 'recipes' | 'journal' | 'beans' | 'favorites') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
+const notify = (kind: 'session' | 'recipes' | 'journal' | 'beans' | 'favorites' | 'water') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
 
 function show(rec: SessionRec) {
   if (rec.rev < brew.rev) return; // an older read finished late
@@ -135,7 +136,7 @@ const boundary = (s: Session | null) => (s ? `${s.id}:${s.status === 'done' ? 'd
  * brewSnapshot: the start configuration captured at this Start (snapshot.ts). It is persisted with the session's journal draft,
  * so reload, completion, journal save and session-completion Repeat all keep this one object; recipe, ratio and cup come from it.
  */
-export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string; bean?: Bean; grind?: string | null; suggestion?: Suggestion | null; brewSnapshot?: BrewSnapshot }) {
+export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string; bean?: Bean; grind?: string | null; suggestion?: Suggestion | null; brewSnapshot?: BrewSnapshot; water?: WaterSnapshot | null }) {
   const now = Date.now(), id = crypto.randomUUID();
   const start = snapshot?.brewSnapshot && validSnapshot(snapshot.brewSnapshot) ? copySnapshot(snapshot.brewSnapshot) : null;
   if (start) recipe = start.recipe;
@@ -146,7 +147,8 @@ export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: 
   const bean = start ? start.bean : snapshot?.bean;
   const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : {
     ...begin(recipe, now, id), grinder: g?.id ?? snapshot?.grinder, journal: { ...journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id), grinderId: g?.id ?? null, grinderName: g?.name ?? null,
-      beanId: bean?.id ?? undefined, bean: bean?.name, grind: start ? start.grinder?.settingText ?? null : snapshot?.grind, suggestion: snapshot?.suggestion, ...(start ? { brewSnapshot: start } : {}) }
+      beanId: bean?.id ?? undefined, bean: bean?.name, grind: start ? start.grinder?.settingText ?? null : snapshot?.grind, suggestion: snapshot?.suggestion, ...(start ? { brewSnapshot: start } : {}),
+      ...(snapshot?.water && validWaterSnapshot(snapshot.water) ? { waterSnapshot: JSON.parse(JSON.stringify(snapshot.water)) as WaterSnapshot } : {}) }
   })); // never two clocks
   brew.visible = true;
   if (!started) return false;
@@ -261,9 +263,9 @@ export async function initStorage() {
   }
   if (!db && !storageStatus.reload) storageStatus.temporary = true;
   channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dial');
-  channel?.addEventListener('message', e => { if (e.data === 'beans') void refreshBeans(); if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
+  channel?.addEventListener('message', e => { if (e.data === 'water') void refreshWater(); if (e.data === 'beans') void refreshBeans(); if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
   useRecipeDb(db, () => notify('recipes'));
-  if (db) { await refreshFavorites(); await refreshMine(); await refreshSession(); await refreshJournal(); await refreshBeans(); }
+  if (db) { await refreshFavorites(); await refreshMine(); await refreshSession(); await refreshJournal(); await refreshBeans(); await refreshWater(); }
   else {
     mine.list = [...legacyMine];
     show({ rev: 1, s: legacySession });
@@ -275,7 +277,7 @@ export async function initStorage() {
   if (typeof window !== 'undefined') {
     const wake = () => {
       if (document.visibilityState === 'visible' && !owner) void claim(true);
-      void refreshSession(); void refreshMine(); void refreshJournal(); void refreshBeans(); void refreshFavorites(); step(); void syncLock();
+      void refreshSession(); void refreshMine(); void refreshJournal(); void refreshBeans(); void refreshWater(); void refreshFavorites(); step(); void syncLock();
     };
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);
@@ -324,20 +326,39 @@ export async function removeJournalEntry(id: string): Promise<boolean> {
   try { await deleteJournal(db, id); await refreshJournal(); notify('journal'); return true; }
   catch { storageStatus.failed = true; return false; }
 }
-export async function importRecipeEntries(recipes: Recipe[], imported: unknown[], importedBeans: unknown[] = [], images: FileImages = null): Promise<ImportResult | null> {
+export async function importRecipeEntries(recipes: Recipe[], imported: unknown[], importedBeans: unknown[] = [], images: FileImages = null, importedWater: unknown[] = []): Promise<ImportResult | null> {
   if (storageStatus.reload) return null;
   if (!db) {
     await addMine(...recipes);
     const result = mergeJournal(journal.list, imported); journal.list = result.entries;
     beans.list = mergeBeans(beans.list, importedBeans).beans;
+    waters.list = mergeWaterProfiles(waters.list, importedWater).profiles;
     return null;
   }
   try {
-    const result = await importRecipeFile(db, recipes, imported, importedBeans, images);
-    await refreshMine(); await refreshJournal(); await refreshBeans();
-    notify('recipes'); notify('journal'); notify('beans');
+    const result = await importRecipeFile(db, recipes, imported, importedBeans, images, importedWater);
+    await refreshMine(); await refreshJournal(); await refreshBeans(); await refreshWater();
+    notify('recipes'); notify('journal'); notify('beans'); notify('water');
     return result;
   } catch { storageStatus.failed = true; return null; }
+}
+
+// Water profiles (Water Lab): same connection, transactions and notifications as beans.
+export const waters = $state({ list: [] as WaterProfile[] });
+async function refreshWater() {
+  if (!db) return;
+  try { waters.list = await listWater(db); } catch { storageStatus.failed = true; }
+}
+/** Saves a new profile (base null) or a change of the copy the form started from; a stale copy is refused. */
+export async function saveWaterEntry(profile: WaterProfile, base: WaterProfile | null): Promise<boolean> {
+  if (storageStatus.reload || !validWaterProfile(profile)) return false;
+  if (!db) { waters.list = [...waters.list.filter(p => p.id !== profile.id), profile]; return true; }
+  try {
+    const ok = await saveWater(db, profile, base);
+    await refreshWater();
+    if (ok) { notify('water'); feedback('save'); }
+    return ok;
+  } catch { storageStatus.failed = true; return false; }
 }
 
 export const beans = $state({ list: [] as Bean[] });

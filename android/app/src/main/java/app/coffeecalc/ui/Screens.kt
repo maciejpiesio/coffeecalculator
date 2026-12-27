@@ -380,7 +380,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
             // Images only when the user switched them on after seeing the size; otherwise the file says they are not included.
             val beans = state.beans.toList()
             val bytes = if (withImages) beans.mapNotNull { it.image }.mapNotNull { i -> state.imageBytes(i.id)?.let { i.id to it } }.toMap() else null
-            val raw = json.encodeToString(exportFile(state.mine.toList(), state.journal.toList(), beans, bytes))
+            val raw = json.encodeToString(exportFile(state.mine.toList(), state.journal.toList(), beans, bytes, state.waterProfiles.toList()))
             requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(raw) }
             null
         }
@@ -395,12 +395,14 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
                 val merged = importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)
                 val journal = importJournal(raw, state.journal.toList())
                 val beans = importBeans(raw, state.beans.toList(), state.deletedBeanIds, state.localImages)
-                check(state.importData(merged, journal.entries, beans.beans, beans.imageData))
-                if (merged.size > before || journal.added > 0 || beans.added > 0 || beans.eventsAdded > 0) fb(FeedbackEvent.SAVE)
+                val water = app.coffeecalc.domain.importWater(raw, state.waterProfiles.toList())
+                check(state.importData(merged, journal.entries, beans.beans, beans.imageData, water.profiles))
+                if (merged.size > before || journal.added > 0 || beans.added > 0 || beans.eventsAdded > 0 || water.added + water.replaced > 0) fb(FeedbackEvent.SAVE)
                 // Image loss is never silent: beans kept without their picture are counted.
                 listOfNotNull(ctx.getString(R.string.journal_imported, journal.added, journal.rejected), ctx.getString(R.string.beans_imported, beans.added, beans.rejected),
                     beans.eventsAdded.takeIf { it > 0 }?.let { ctx.getString(R.string.beans_events_added, it) },
-                    beans.imagesMissing.takeIf { it > 0 }?.let { ctx.getString(R.string.beans_images_missing, it) }).joinToString(" · ")
+                    beans.imagesMissing.takeIf { it > 0 }?.let { ctx.getString(R.string.beans_images_missing, it) },
+                    (water.added + water.replaced + water.rejected).takeIf { it > 0 }?.let { ctx.getString(R.string.water_imported, water.added + water.replaced, water.rejected) }).joinToString(" · ")
             }
         }
     }
@@ -437,7 +439,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
             item {
                 Label(stringResource(R.string.own_recipes), Modifier.padding(top = 24.dp, bottom = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy && (state.mine.isNotEmpty() || state.journal.isNotEmpty() || state.beans.isNotEmpty()), onClick = {
+                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy && (state.mine.isNotEmpty() || state.journal.isNotEmpty() || state.beans.isNotEmpty() || state.waterProfiles.isNotEmpty()), onClick = {
                         if (state.beans.any { it.image != null }) askExport = true else { withImages = false; export.launch("coffee-recipes.json") }
                     }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
                     OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy, onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import JSON") }
@@ -542,6 +544,7 @@ private fun settingsPages(state: AppState, l: String): List<Triple<String, Strin
             if (state.hardness == Hardness.DH) "°dH" else state.hardness.name.lowercase(),
             listOfNotNull(stringResource(R.string.journal).takeIf { state.journalEnabled }, stringResource(R.string.water).takeIf { state.waterEnabled }).joinToString(", ").ifEmpty { off }).joinToString(" · ")),
         Triple("grinders", stringResource(R.string.grinders), "$grinder · ${stringResource(R.string.grinder_for_recipes)}: $recipeGrinder"),
+        Triple("water", stringResource(R.string.water), "${num(state.waterScale, 3)} g · ${stringResource(R.string.water_machine)}: ${if (state.machineSpec != null) on else off}"),
         Triple("appearance", stringResource(R.string.appearance), "$theme · $palette"),
         Triple("list", stringResource(R.string.recipe_list), fields.joinToString(", ").ifEmpty { "—" }),
         Triple("sound", stringResource(R.string.sound_vibration), sound.joinToString(" · ").ifEmpty { off }),
@@ -568,9 +571,11 @@ fun SettingsPage(state: AppState, id: String, list: LazyListState, onBack: () ->
                         Section(stringResource(R.string.language), rule = false) { LanguageChoice() }
                         Section(stringResource(R.string.units)) { UnitsChoice(state) }
                         Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
+                        Section(stringResource(R.string.water_scale)) { WaterScaleChoice(state) }
                         Section(stringResource(R.string.modules)) { ModuleChoices(state) }
                     }
                     "grinders" -> Section(stringResource(R.string.my_grinders), rule = false) { GrinderList(state); GrinderDefaultChoice(state) }
+                    "water" -> Section(stringResource(R.string.water_machine), rule = false) { MachineSpecEditor(state) }
                     "appearance" -> Section(rule = false) {
                         ThemeChoice(state)
                         Column(Modifier.padding(top = 16.dp)) { PaletteChoice(state) }

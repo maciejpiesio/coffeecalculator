@@ -8,6 +8,7 @@
   import { orderGear, ownedGrinders } from './gear';
   import { starterRecipes } from './onboarding';
   import { tr } from './i18n';
+  import { UNIT_LABEL } from './water';
   import MethodIcon from './MethodIcon.svelte';
 
   const STEPS = 3;
@@ -78,7 +79,7 @@
         <div class="row hair"><span class="label">{tr(L, 'units')}</span>
           <div class="seg"><button aria-pressed={settings.units === 'metric'} onclick={() => (settings.units = 'metric')}>{tr(L, 'metric')}</button><button aria-pressed={settings.units === 'imperial'} onclick={() => (settings.units = 'imperial')}>{tr(L, 'imperial')}</button></div></div>
         <div class="row hair"><span class="label">{tr(L, 'hardnessUnit')}</span>
-          <div class="seg">{#each ['ppm', 'dh', 'gpg'] as const as h}<button aria-pressed={settings.hardness === h} onclick={() => (settings.hardness = h)}>{h === 'dh' ? '°dH' : h}</button>{/each}</div></div>
+          <div class="seg">{#each ['ppm', 'mgl', 'dh', 'gpg'] as const as h}<button aria-pressed={settings.hardness === h} onclick={() => (settings.hardness = h)}>{UNIT_LABEL[h]}</button>{/each}</div></div>
       </section>
     {:else}
       <h1 tabindex="-1" bind:this={heading}>{tr(L, 'obStarters')}</h1>

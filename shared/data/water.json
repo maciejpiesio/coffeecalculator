@@ -3,7 +3,17 @@
   "molarMass": {
     "NaHCO3": 84.007,
     "MgSO4_7H2O": 246.47,
-    "CaCO3": 100.087
+    "CaCO3": 100.087,
+    "KHCO3": 100.115,
+    "CaCl2_2H2O": 147.01,
+    "Ca": 40.078,
+    "Mg": 24.305,
+    "Na": 22.990,
+    "K": 39.098,
+    "Cl": 35.45,
+    "HCO3": 61.017,
+    "CO3": 60.009,
+    "SO4": 96.06
   },
   "concentrates": {
     "buffer": {
@@ -27,7 +37,7 @@
     {
       "id": "holy-water",
       "name": "Holy Water",
-      "gh": 60,
+      "gh": 62,
       "kh": 23,
       "verified": true,
       "note": {

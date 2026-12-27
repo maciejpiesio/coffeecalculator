@@ -4,10 +4,12 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { kasuya } from './brew';
-import { recipes } from './data';
+import { recipes, waterRecipes } from './data';
+import { archiveProfile, duplicateProfile, profileFromBuiltin, waterSnapshot } from './waterProfiles';
 import { journalSnapshot } from './journal';
 import { exportRecipes, importRecipes } from './recipes';
 import { suggestUrl } from './community';
+import { KEYWORDS, makeValidator } from './jsonschema';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
 
 const DIR = new URL('../../../shared/', import.meta.url);
@@ -15,60 +17,8 @@ const read = (path: string) => JSON.parse(readFileSync(new URL(path, DIR), 'utf8
 const schemas: Record<string, any> = Object.fromEntries(
   readdirSync(new URL('schema/', DIR)).filter(f => f.endsWith('.json')).map(f => [f, read('schema/' + f)]));
 
-const KEYWORDS = new Set(['$schema', '$id', '$comment', '$defs', '$ref', 'title', 'description', 'type', 'properties', 'required',
-  'additionalProperties', 'items', 'enum', 'const', 'anyOf', 'minimum', 'exclusiveMinimum', 'minItems', 'maxItems', 'minLength', 'pattern']);
-
-function typeOf(v: unknown) {
-  if (v === null) return 'null';
-  if (Array.isArray(v)) return 'array';
-  if (typeof v === 'number') return Number.isInteger(v) ? 'integer' : 'number';
-  return typeof v;
-}
-function resolve(ref: string, file: string): [any, string] {
-  const [path, pointer] = ref.split('#');
-  const target = path || file;
-  let node = schemas[target];
-  if (!node) throw Error('unknown schema ' + target);
-  for (const part of (pointer ?? '').split('/').filter(Boolean)) node = node[part];
-  if (!node) throw Error('bad $ref ' + ref + ' in ' + file);
-  return [node, target];
-}
-/** Errors as "path: message"; empty when the value matches. */
-export function validate(schema: any, value: unknown, file: string, path = '$'): string[] {
-  for (const k of Object.keys(schema)) if (!KEYWORDS.has(k)) return [`${file}: unsupported keyword ${k}`];
-  if (schema.$ref) { const [s, f] = resolve(schema.$ref, file); const e = validate(s, value, f, path); if (e.length) return e; }
-  const errs: string[] = [];
-  const t = typeOf(value);
-  if (schema.type) {
-    const types = [schema.type].flat();
-    if (!types.includes(t) && !(t === 'integer' && types.includes('number'))) return [`${path}: expected ${types.join('|')}, got ${t}`];
-  }
-  if ('const' in schema && value !== schema.const) errs.push(`${path}: expected ${JSON.stringify(schema.const)}`);
-  if (schema.enum && !schema.enum.includes(value)) errs.push(`${path}: not one of ${JSON.stringify(schema.enum)}`);
-  if (schema.anyOf && !schema.anyOf.some((s: any) => validate(s, value, file, path).length === 0)) errs.push(`${path}: matches no anyOf branch`);
-  if (typeof value === 'number') {
-    if (schema.minimum != null && !(value >= schema.minimum)) errs.push(`${path}: below ${schema.minimum}`);
-    if (schema.exclusiveMinimum != null && !(value > schema.exclusiveMinimum)) errs.push(`${path}: not above ${schema.exclusiveMinimum}`);
-  }
-  if (typeof value === 'string') {
-    if (schema.minLength != null && value.length < schema.minLength) errs.push(`${path}: shorter than ${schema.minLength}`);
-    if (schema.pattern && !new RegExp(schema.pattern, 'u').test(value)) errs.push(`${path}: does not match ${schema.pattern}`);
-  }
-  if (Array.isArray(value)) {
-    if (schema.minItems != null && value.length < schema.minItems) errs.push(`${path}: fewer than ${schema.minItems} items`);
-    if (schema.maxItems != null && value.length > schema.maxItems) errs.push(`${path}: more than ${schema.maxItems} items`);
-    if (schema.items) value.forEach((v, i) => errs.push(...validate(schema.items, v, file, `${path}[${i}]`)));
-  }
-  if (t === 'object') {
-    const o = value as Record<string, unknown>;
-    for (const k of schema.required ?? []) if (!(k in o)) errs.push(`${path}.${k}: required`);
-    for (const [k, v] of Object.entries(o)) {
-      if (schema.properties?.[k]) errs.push(...validate(schema.properties[k], v, file, `${path}.${k}`));
-      else if (schema.additionalProperties === false) errs.push(`${path}.${k}: unknown field`);
-    }
-  }
-  return errs;
-}
+export const validate = makeValidator(schemas);
+const resolve = validate.resolve;
 const check = (file: string, value: unknown, def?: string) =>
   validate(def ? schemas[file].$defs[def] : schemas[file], value, file);
 
@@ -184,6 +134,23 @@ describe('files the apps write match their schema', () => {
       expect(check('journal.schema.json', entry), name).toEqual([]);
       expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], [entry]))), name).toEqual([]);
     }
+  });
+  it('water profiles, the export with water and entries with waterSnapshot (Water Lab)', () => {
+    const v = read('test-vectors/water-profile.json'), b = read('test-vectors/water-brew.json');
+    // Validation vectors at the schema layer: semantic rejections pass the schema.
+    for (const c of v.validation) expect(check('water-profile.schema.json', c.profile).length === 0, c.name).toBe(c.valid || c.layer === 'semantic');
+    const written = [...v.validation.filter((c: any) => c.valid).map((c: any) => c.profile),
+      ...waterRecipes.map((w, i) => profileFromBuiltin(w.id, 'water-b' + i, 5, 'pl')!),
+      duplicateProfile(v.validation[0].profile, 'water-d', 6, 'en'), archiveProfile(v.validation[0].profile, true, 7)];
+    for (const p of written) expect(check('water-profile.schema.json', p), p.id).toEqual([]);
+    expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], b.entries, [], null, written)))).toEqual([]);
+    const snaps = [...waterRecipes.map(w => waterSnapshot(w)), ...written.map(p => waterSnapshot(p))];
+    const entry = journalSnapshot(recipes[0], recipes[0].water / recipes[0].dose, 220, 'manual', 123);
+    for (const s of snaps) {
+      expect(check('water-profile.schema.json', s, 'snapshot')).toEqual([]);
+      expect(check('journal.schema.json', { ...entry, waterSnapshot: s })).toEqual([]);
+    }
+    for (const e of b.entries) expect(check('journal.schema.json', e), e.id).toEqual([]);
   });
   it('favourites and last configuration', () => {
     expect(check('config.schema.json', { v: 1, favorites: ['a'], last: { recipeId: 'v60-hoffmann-ultimate', mode: 'dose', value: 15, ratio: null, kasuya: null } })).toEqual([]);

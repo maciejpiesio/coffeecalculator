@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/recipe-file.schema.json",
-  "$comment": "Schema revision 4: images.",
+  "$comment": "Schema revision 5: water profiles.",
   "title": "Recipe file (export / import, shared/community/recipes.json)",
-  "description": "version is the document version. A reader refuses a newer version by name and changes nothing. journal (revision 2), beans (revision 3) and images (revision 4) are optional: an older reader drops them, so the document version stays 1.",
+  "description": "version is the document version. A reader refuses a newer version by name and changes nothing. journal (revision 2), beans (revision 3), images (revision 4) and water (revision 5) are optional: an older reader drops them, so the document version stays 1.",
   "type": "object",
   "properties": {
     "version": {
@@ -27,6 +27,13 @@
       "type": "array",
       "items": {
         "$ref": "bean.schema.json"
+      }
+    },
+    "water": {
+      "description": "The user's water profiles, archived included. Absent in community/recipes.json and when the user has none. Built-in water.json recipes are never exported.",
+      "type": "array",
+      "items": {
+        "$ref": "water-profile.schema.json"
       }
     },
     "images": {
