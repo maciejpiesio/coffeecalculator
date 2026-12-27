@@ -167,7 +167,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     }
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
     // A brew on one of the user's grinders restores that grinder (while it is in use); the snapshot itself records its model.
-    val ownInstance = journalEntry?.grinderInstanceId?.takeIf { i -> state.grinderInstance(i)?.let { it.archived != true && it.model == (start?.grinder?.id ?: journalEntry.grinderId) } == true }
+    val ownInstance = app.coffeecalc.domain.repeatInstance(journalEntry, start?.grinder?.id, state.grinderInstances)
     val repeatGrinder = if (start != null) ownInstance ?: start.grinder?.id.orEmpty()
         else journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder, state.grinderInstances)
     var selectedGrinder by rememberSaveable(id) { mutableStateOf(repeatGrinder ?: state.recipeGrinder) }

@@ -226,4 +226,26 @@ class GrinderLabTest {
         assertTrue(validGrinderInstance(pinned).isEmpty())
         assertEquals(pinned, pinPreferred(pinned, "v60", 22, 2, 9999))
     }
+
+    @Test fun carryClampsAtTheTopOfABoundedDial() {
+        // Same numbers as the web vector: Ode Gen 2 reading 30 (the last, "11") moved from offset 0 to 1 stays 30, flagged high.
+        val raw = json.parseToJsonElement(File("../../shared/data/grinders.json").readText()).jsonObject.getValue("grinders").jsonArray
+        val ode = raw.mapNotNull { readGrinder(it) }.first { it.id == "fellow-ode2" }
+        assertEquals(30, maxStep(ode))
+        val i = recalibrate(newGrinderInstance("grinder-ode", ode, "Ode", 1, false), 1, null, null, 2)
+        assertEquals(Carry(30, "11", true, "high"), carry(ode, i, 1, 30))
+        assertEquals(Carry(0, grindLabel(0, ode), true, null), carry(ode, recalibrate(i, 0, null, null, 3), 2, 1))
+    }
+
+    @Test fun repeatKeepsThePhysicalGrinderOfASnapshotEntry() {
+        val home = instances(vectors("grinder-calibration.json")).first { it.id == "grinder-home" }
+        val e = JournalEntry(id = "j1", brewedAt = 1, origin = "manual", recipeId = "r", recipeName = Txt("r", "r"), method = "v60",
+            dose = 15.0, water = 250.0, ratio = 16.7, grinderId = home.model, grinderInstanceId = home.id, calibrationRev = 2)
+        // The snapshot names the catalog model; the instance is still restored.
+        assertEquals(home.id, repeatInstance(e, home.model, listOf(home)))
+        assertEquals(home.id, repeatInstance(e, null, listOf(home)))
+        assertNull(repeatInstance(e, "fellow-ode2", listOf(home)))
+        assertNull(repeatInstance(e, home.model, listOf(home.copy(archived = true))))
+        assertNull(repeatInstance(e.copy(grinderInstanceId = null), home.model, listOf(home)))
+    }
 }

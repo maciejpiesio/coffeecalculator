@@ -96,15 +96,16 @@ fun GrindPanel(state: AppState, grinderId: String, recipe: Recipe, beanId: Strin
     val inst = state.grinderInstance(grinderId)
     val advice = g?.let { grindAdvice(it, inst?.current, recipe.grindUm) }
     val descriptor = state.catalog.descriptor((recipe.grindUm[0] + recipe.grindUm[1]) / 2).text.of(l)
-    val setting = advice?.let { a -> "${if (a.lo == a.hi) grindLabel(a.lo, g) else "${grindLabel(a.lo, g)}–${grindLabel(a.hi, g)}"} ${g.unit.of(l)}" }
+    val setting = if (g == null || advice == null) null
+        else "${if (advice.lo == advice.hi) grindLabel(advice.lo, g) else "${grindLabel(advice.lo, g)}–${grindLabel(advice.hi, g)}"} ${g.unit.of(l)}"
     SumRow(stringResource(R.string.grind), repeat ?: setting ?: descriptor,
         note = listOfNotNull(repeatNote, if (repeat != null) setting?.let { stringResource(R.string.grind_recipe_setting, it) } else null,
             if (setting != null) descriptor else null, calibrationHint).joinToString(" · ").ifEmpty { null })
     if (g != null && advice?.um != null) EstimateLine(g, advice.um, advice.confidence!!, advice.basis, advice.extrapolated)
     // A pinned setting is the user's own, tied to the revision it was set on; an older revision is carried with "≈".
-    inst?.preferred?.firstOrNull { it.method == recipe.method }?.let { p ->
-        val shown = if (p.rev == inst.current.rev) grindLabel(p.step, g!!) else g?.let { carry(it, inst, p.rev, p.step) }?.let { (if (it.exact) "" else "≈ ") + it.label }
-        shown?.let { Text(stringResource(R.string.grind_pinned, "$it ${g!!.unit.of(l)}"), Modifier.padding(vertical = 8.dp), style = Swiss.caption, color = c.secondary) }
+    if (g != null) inst?.preferred?.firstOrNull { it.method == recipe.method }?.let { p ->
+        val shown = if (p.rev == inst.current.rev) grindLabel(p.step, g) else carry(g, inst, p.rev, p.step)?.let { (if (it.exact) "" else "≈ ") + it.label }
+        shown?.let { Text(stringResource(R.string.grind_pinned, "$it ${g.unit.of(l)}"), Modifier.padding(vertical = 8.dp), style = Swiss.caption, color = c.secondary) }
     }
     if (g != null && state.journalEnabled) {
         val observed = observedRange(state.catalog.grind.grinders, state.grinderInstances, state.beans.toList(), state.journal.toList(),

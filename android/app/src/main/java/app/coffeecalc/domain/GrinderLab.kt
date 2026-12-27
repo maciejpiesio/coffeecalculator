@@ -275,6 +275,10 @@ fun carry(g: Grinder, instance: GrinderInstance, fromRev: Int, step: Int): Carry
     return Carry(s.step, grindLabel(s.step, g), false, s.clamped)
 }
 
+/** Repeat: the entry's physical grinder, while it is in use and still the recorded model (a snapshot records only the model id). */
+fun repeatInstance(entry: JournalEntry?, model: String?, instances: List<GrinderInstance>): String? =
+    entry?.grinderInstanceId?.takeIf { id -> instances.any { it.id == id && it.archived != true && it.model == (model ?: entry.grinderId) } }
+
 fun newGrinderInstance(id: String, model: Grinder, name: String, now: Long, legacy: Boolean) =
     GrinderInstance(id, model.id, name, legacy = legacy.takeIf { it }, revision = 1, createdAt = now, updatedAt = now,
         calibrations = listOf(Calibration(1, now, zeroOffset = 0)))
