@@ -147,7 +147,7 @@
               <span class="what">{eventText(item.e)}{#if item.undone} · {tr(L, 'beanUndone')}{/if}</span>
               {#if !item.undone}<button class="small" disabled={busy} onclick={() => undo(item.e.id)}>{tr(L, 'undo')}</button>{/if}
             {:else}
-              <span class="what">{item.name} {#if item.state === 'counted'}<span class="t-row">−{gramsText(L, item.dose)}</span>{:else}<span class="muted">{gramsText(L, item.dose)}{item.state === 'skipped' ? ' · ' + tr(L, 'beanSkip') : ''}</span>{/if}</span>
+              <span class="what">{item.name} {#if item.state === 'counted'}<span class="t-row nowrap">−{gramsText(L, item.dose)}</span>{:else}<span class="muted">{gramsText(L, item.dose)}{item.state === 'skipped' ? ' · ' + tr(L, 'beanSkip') : ''}</span>{/if}</span>
               {#if item.state === 'counted'}<button class="small" disabled={busy} onclick={() => skip(item.id)}>{tr(L, 'beanSkipAction')}</button>
               {:else if item.state === 'skipped'}{@const s = skipOf(item.id)}{#if s}<button class="small" disabled={busy} onclick={() => undo(s.id)}>{tr(L, 'undo')}</button>{/if}{/if}
             {/if}
@@ -186,6 +186,7 @@
   ul { list-style: none; margin: 0; padding: 0; }
   .line { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 8px; align-items: center; min-height: var(--hit); padding: 4px 0; border-bottom: 1px solid var(--hair); }
   .what { min-width: 0; overflow-wrap: anywhere; }
+  .nowrap { white-space: nowrap; }
   .undone .what { text-decoration: line-through; color: var(--muted); }
   .small { padding: 0 12px; }
   .actions { border-top: 2px solid var(--line); padding-top: 16px; margin-top: 24px; }

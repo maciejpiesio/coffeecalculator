@@ -133,7 +133,8 @@
 <style>
   .bean-form { padding: 16px 0; }
   fieldset { display: grid; gap: 16px; }
-  legend { margin-bottom: 8px; }
+  legend { margin-bottom: 8px; padding: 0; }
+  input { min-width: 0; }
   label { display: grid; gap: 8px; font-weight: 600; min-width: 0; }
   input, select, textarea { width: 100%; }
   textarea { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--hair); border-radius: 0; padding: 12px; }
@@ -142,10 +143,10 @@
   details > :not(summary) { margin-top: 16px; }
   summary { min-height: var(--hit); display: flex; align-items: center; font-weight: 700; cursor: pointer; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .pair.three { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+  .pair.three { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
   .image { display: grid; gap: 8px; }
   .image-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .file { position: relative; display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 16px; border: 1px solid var(--hair); font-weight: 700; cursor: pointer; }
+  .file { position: relative; display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 16px; border: 1px solid var(--hair); border-radius: var(--radius); font-weight: 700; cursor: pointer; }
   .file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
   .file input { position: absolute; inset: 0; opacity: 0; width: 1px; height: 1px; padding: 0; min-height: 0; }
   [aria-invalid='true'] { border-color: var(--accent); }

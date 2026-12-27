@@ -43,7 +43,7 @@
     <h3 id="stock-title" class="t-row">{tr(L, titles[mode])}</h3>
     {#if mode === 'track'}<p class="t-caption muted">{tr(L, 'beanTrackHint')}</p>{/if}
     {#if mode === 'set' && left != null}<p class="t-caption muted">{tr(L, 'beanRemaining')}: {gramsText(L, left)}</p>{/if}
-    <label>{mode === 'waste' ? tr(L, 'beanWaste') + ' (g)' : tr(L, 'beanGrams')}<input inputmode="decimal" bind:value={grams} aria-invalid={!!grams.trim() && !ok} /></label>
+    <label>{mode === 'waste' ? tr(L, 'beanWaste') + ' (g)' : mode === 'set' ? tr(L, 'beanSetRemaining') + ' (g)' : tr(L, 'beanGrams')}<input inputmode="decimal" bind:value={grams} aria-invalid={!!grams.trim() && !ok} /></label>
     {#if mode === 'waste'}<label>{tr(L, 'beanEventNote')}<input bind:value={note} placeholder={tr(L, 'beanWasteHint')} /></label>{/if}
     {#if mode === 'bag'}
       <div class="pair">
@@ -58,7 +58,7 @@
     {/if}
     <div class="buttons">
       <button type="button" onclick={onclose}>{tr(L, 'cancel')}</button>
-      <button type="submit" class="primary" disabled={!ok}>{tr(L, 'beanSave')}</button>
+      <button type="submit" class="primary" disabled={!ok}>{tr(L, 'beanRecord')}</button>
     </div>
   </fieldset>
   {#if message}<p role="status">{message}</p>{/if}
@@ -67,6 +67,7 @@
 <style>
   .stock { border-top: 2px solid var(--line); padding: 16px 0; }
   fieldset { display: grid; gap: 16px; }
+  input { min-width: 0; }
   label { display: grid; gap: 8px; font-weight: 600; min-width: 0; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   [aria-invalid='true'] { border-color: var(--accent); }

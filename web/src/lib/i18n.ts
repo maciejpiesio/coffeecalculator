@@ -298,6 +298,7 @@ const dict = {
   beanImagesMissing: { pl: 'Kawy bez zdjęcia (nie było go w pliku): {n}', en: 'Beans without their image (not in the file): {n}' },
   beanEvents: { pl: 'nowe wpisy zapasu', en: 'new stock records' },
   beanOpen: { pl: 'Otwórz kawę', en: 'Open bean' },
+  beanRecord: { pl: 'Zapisz', en: 'Save' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;
@@ -313,7 +314,7 @@ export function countN(lang: Lang, n: number, pl: [string, string, string], en: 
 }
 /** A number in the app language: 182,4 / 182.4. */
 export const num = (lang: Lang, x: number, digits = 1) => x.toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
-export const gramsText = (lang: Lang, g: number) => `${num(lang, g, 1)} g`;
+export const gramsText = (lang: Lang, g: number) => `${num(lang, g, 1).replace(/^-/, '−')} g`;
 /** "1 przepis, 2 przepisy, 5 przepisów" / "1 recipe, 2 recipes". */
 export function recipesN(lang: Lang, n: number) {
   if (lang === 'en') return `${n} ${n === 1 ? 'recipe' : 'recipes'}`;
