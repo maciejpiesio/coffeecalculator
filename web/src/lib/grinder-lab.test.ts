@@ -85,3 +85,40 @@ describe('grinder-observed.json', () => {
 describe('grinder-convert.json', () => {
   it.each(convert.cases)('$name', (v: any) => expect(convertGrind(convert.grinders as Grinder[], v.from, v.to)).toEqual(v.expect));
 });
+
+describe('my grinders in IndexedDB and the export file', () => {
+  it('save, stale save refused, recalibration kept, import union-merges and never revives a deleted grinder', async () => {
+    const { IDBFactory } = await import('fake-indexeddb');
+    const { vi } = await import('vitest');
+    const { deleteGrinder, importRecipeFile, listGrinders, openDb, saveGrinder } = await import('./db');
+    const { exportRecipes, readRecipeFile } = await import('./recipes');
+    const { newInstance } = await import('./grinder');
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = (await openDb(() => {}))!;
+    try {
+      const home = newInstance('c40', 'C40 dom', 1000, 'grinder-home', true);
+      expect(await saveGrinder(db, home, null)).toBe(true);
+      expect(await saveGrinder(db, home, null)).toBe(false); // the id exists: a second "new" save is stale
+      const rev2 = recalibrate(home, { zeroOffset: 2 }, 2000);
+      expect(await saveGrinder(db, rev2, home)).toBe(true);
+      expect(await saveGrinder(db, edit(home, { name: 'Other tab' }, 3000), home)).toBe(false); // another tab saved first
+      expect(await listGrinders(db)).toEqual([rev2]);
+      // Another device made calibration 2 differently and a calibration 3: union, conflict on 2, this device's 2 kept.
+      const laptop = { ...recalibrate(recalibrate(home, { zeroOffset: 1 }, 2500), { zeroOffset: 3 }, 2600), name: 'C40 (laptop)' };
+      const raw = exportRecipes([], [], [], null, [], [laptop, { ...home, id: 'grinder-new', legacy: true }, { ...home, id: 'c40' }]);
+      const file = readRecipeFile(raw);
+      const r = await importRecipeFile(db, [], [], [], null, [], file.grinders!);
+      expect([r.grindersAdded, r.grindersRejected]).toEqual([1, 1]);
+      expect(r.grinderConflicts).toEqual([{ id: 'grinder-home', rev: 2, name: 'C40 (laptop)' }]);
+      const [merged, added] = await listGrinders(db);
+      expect(merged.calibrations.map(c => c.zeroOffset)).toEqual([0, 2, 3]);
+      expect(added.legacy).toBe(false); // a second legacy instance of one model loses it
+      const again = await importRecipeFile(db, [], [], [], null, [], file.grinders!);
+      expect(again.grindersAdded).toBe(0);
+      expect(await listGrinders(db)).toEqual([merged, added]); // importing twice changes nothing
+      await deleteGrinder(db, 'grinder-new');
+      await importRecipeFile(db, [], [], [], null, [], file.grinders!);
+      expect((await listGrinders(db)).map(x => x.id)).toEqual(['grinder-home']);
+    } finally { db.close(); vi.unstubAllGlobals(); }
+  });
+});

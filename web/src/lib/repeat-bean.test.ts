@@ -16,7 +16,7 @@ for (const rated of [false, true]) it(`clears repeat grind after choosing a bean
   const script = ts.transpile(`
     let repeatGrindActive = true, beanId = 'bean-a', entry = {}, restoredRatio, ratioText, ratioTouched, badText, chosenGrinder, beanPicked = false;
     const snap = null, snapGrind = null;
-    const id = repeated.recipeId, grinderId = 'c40', change = { kind: 'grind', delta: -1 }, L = 'en';
+    const id = repeated.recipeId, grinderId = 'c40', grinder = { id: grinderId }, change = { kind: 'grind', delta: -1 }, L = 'en';
     ${handler}
     const before = ${grind};
     chooseBean('bean-b');
@@ -46,7 +46,7 @@ for (const bestGrinder of ['jultra', 'c40', null]) it(`a snapshot repeat follows
     ${handler}
     const state = () => { const keepGrinder = ${derived('keepGrinder')}; const grinderId = ${derived('grinderId')};
       const snapGrind = ${derived('snapGrind')}; const repeatedGrind = snapGrind;
-      const grinder = grinders.find(g => g.id === grinderId);
+      const grinder = grinders.find(g => g.id === grinderId), instance = null;
       return { grinderId, startGrinder: ${derived('startGrinder')} }; };
     const before = state();
     chooseBean('bean-b');

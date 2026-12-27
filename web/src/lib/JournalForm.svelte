@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import SettingControl from '#lib/SettingControl.svelte';
   import { grinders } from '#lib/data.ts';
   import { grindLabel } from '#lib/brew.ts';
   import { TASTES, type Taste, grindSuggestions } from '#lib/journal.ts';
@@ -56,7 +57,7 @@
       </div>
     {/if}
     {#if after}<p class="t-caption" class:accent={after.negative} role="status">{after.negative ? trf(L, 'beanShortfall', { g: gramsText(L, -after.remaining!) }) : trf(L, 'beanLeftAfter', { g: gramsText(L, after.remaining!) })}</p>{/if}
-    <label>{tr(L, 'grind')}<input bind:value={grind} /></label>
+    <SettingControl grinder={grinder ?? null} bind:value={grind} id="journal-grind" labelText={tr(L, 'grind')} />
     {#if suggestions.length}
       <div class="suggestions">
         {#each suggestions as text}<button type="button" onclick={() => grind = text}>{text}</button>{/each}

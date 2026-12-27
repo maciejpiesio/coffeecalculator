@@ -9,11 +9,13 @@
   import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
   import { ownedGrinders, pickGrinder } from '#lib/gear.ts';
   import { feedback } from '#lib/sensory.ts';
-  import { tr } from '#lib/i18n.ts';
+  import { tr, trf } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
-  import { swiss, brew, beans, journal, waters, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
+  import { swiss, brew, beans, journal, waters, myGrinders, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
+  import { carry, current, journalGrinder, observedRange, parseSetting } from '#lib/grinder.ts';
+  import { basisText, estimateText, grinderName, rangeText, resolveGrinder, settingRange, showsUm } from '#lib/grinder-copy.ts';
   import { pickable, profileResult, repeatWater, snapshotFor, waterList, type WaterProfile } from '#lib/waterProfiles.ts';
   import { hardText } from '#lib/water-copy.ts';
   import DialControl from '#lib/DialControl.svelte';
@@ -104,13 +106,18 @@
     adapted: { pl: 'adaptacja', en: 'adaptation' }, generic: { pl: 'Punkt startowy Dial', en: 'Dial starting point' },
     unverified: { pl: 'niesprawdzone', en: 'unverified' }
   };
-  const owned = $derived(ownedGrinders(settings.grinders));
-  let chosenGrinder = $state<string | null>(repeated && !snap ? journalRestore(repeated).grinderId : null);
+  const owned = $derived(ownedGrinders(settings.grinders, myGrinders.list));
+  // Brew again on the physical grinder the entry recorded, while it is still mine; else its model.
+  const repeatedOn = repeated?.grinderInstanceId && myGrinders.list.some(x => x.id === repeated.grinderInstanceId && !x.archived) ? repeated.grinderInstanceId : null;
+  let chosenGrinder = $state<string | null>(repeated && !snap ? repeatedOn ?? journalRestore(repeated).grinderId : null);
   let repeatGrindActive = $state(true), grinderPicked = $state(false);
   // A snapshot keeps its recorded grinder, even one gone from the catalog; only picking another one substitutes it.
   const keepGrinder = $derived(!!snap && !grinderPicked);
   const grinderId = $derived(keepGrinder ? snap!.grinder?.id ?? null : chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
-  const grinder = $derived(grinders.find(g => g.id === grinderId));
+  const picked = $derived(resolveGrinder(grinderId, myGrinders.list));
+  const grinder = $derived(picked.model ?? undefined);
+  const instance = $derived(picked.instance);
+  const cal = $derived(instance ? current(instance) : null);
   // The input and ratio the "Brew again with this change" preview set; any later mass or ratio edit leaves them.
   const preview = untrack(() => ({ mode: entry.mode, value: entry.value, ratio: r }));
   // Stored with the brew only while the change is still applied (and really changed the preview): picking a bean or another grinder,
@@ -119,10 +126,21 @@
     && entry.mode === preview.mode && entry.value === preview.value && r === preview.ratio
     ? { kind: change.kind, delta: change.delta, reason: change.reason, from: repeated.id } : null);
   const snapGrind = $derived(keepGrinder && repeatGrindActive ? snap!.grinder?.settingText ?? null : null);
-  const repeatedGrind = $derived(snap ? snapGrind : repeatGrindActive && repeated && grinderId === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0, L) : null);
+  const repeatedGrind = $derived(snap ? snapGrind : repeatGrindActive && repeated && grinder?.id === repeated.grinderId ? repeatGrind(repeated, change?.kind === 'grind' ? change.delta : 0, L) : null);
   const wasGrind = exact ? exact.grinder?.settingText : repeated?.grind;
   const startGrinder = $derived(keepGrinder ? (snap!.grinder ? { ...snap!.grinder, settingText: repeatedGrind } : null)
-    : grinder ? { id: grinder.id, name: grinder.name, settingText: repeatedGrind } : null);
+    : grinder ? { id: grinder.id, name: instance?.name ?? grinder.name, settingText: repeatedGrind } : null);
+  // Grind panel (GRIND-004): the recipe as a setting, the µm estimate (never on a notation-only grinder), the personal range.
+  const setRange = $derived(base && grinder ? settingRange(grinder, cal, base.grindUm) : null);
+  const umShown = $derived(!grinder || showsUm(grinder, cal));
+  let umWhy = $state(false);
+  // Repeat of an entry brewed on an older calibration of this grinder: today's matching reading, the entry stays as it is.
+  const carried = $derived.by(() => {
+    const e = repeated;
+    if (!e?.grinderInstanceId || !instance || !grinder || instance.id !== e.grinderInstanceId || e.calibrationRev == null || e.calibrationRev === current(instance).rev) return null;
+    const s = parseSetting(grinder, e.grind), c = s == null ? null : carry(grinder, instance, e.calibrationRev, s);
+    return c ? trf(L, 'calibrationChanged', { label: (c.exact ? '' : '≈ ') + c.label }) : null;
+  });
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
   // Water (Water Lab): None, the built-ins and the active profiles; the brew records a snapshot of the pick when it is planned.
@@ -160,6 +178,8 @@
   const startBean = $derived(snap && !beanPicked ? snap.bean ?? null : chosenBean ? { id: chosenBean.id, name: chosenBean.name } : null);
   const beanGone = $derived(!!snap && !beanPicked && !!snap.bean && !availableBeans.some(b => b.id === snap.bean!.id));
   const best = $derived(chosenBean && id ? bestFor(journal.list, id, chosenBean.id) : null);
+  const personal = $derived(base && grinder ? observedRange(grinders, myGrinders.list, beans.list, journal.list,
+    { grinderId: grinder.id, instanceId: instance?.id ?? null, method: base.method, recipeId: base.id, beanId: chosenBean?.id ?? null }) : null);
   function chooseBean(value: string) {
     repeatGrindActive = false;
     beanPicked = true;
@@ -207,7 +227,7 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId ?? undefined, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion, brewSnapshot: capture(), water: waterNow() });
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId ?? undefined, instance: keepGrinder ? null : instance?.id ?? null, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion, brewSnapshot: capture(), water: waterNow() });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);
@@ -215,7 +235,7 @@
   function addJournal() {
     if (!canStart || !scaled) return;
     const brewSnapshot = capture(), waterSnapshot = waterNow();
-    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now()), grinderId: startGrinder?.id ?? null, grinderName: startGrinder?.name ?? null,
+    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now()), ...(instance && !keepGrinder ? journalGrinder(null, $state.snapshot(instance)) : { grinderId: startGrinder?.id ?? null, grinderName: startGrinder?.name ?? null }),
       beanId: startBean?.id ?? undefined, bean: startBean?.name, grind: repeatedGrind, suggestion: suggestion ?? undefined, ...(brewSnapshot ? { brewSnapshot } : {}), ...(waterSnapshot ? { waterSnapshot } : {}) };
     journalSaved = false;
   }
@@ -316,17 +336,23 @@
     {@render sum(tr(L, 'time'), fmtTime(base.timeSec))}
   </section>
   </div>
-  <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{base.grindUm[0]}–{base.grindUm[1]} µm{repeatedGrind ? '' : ' ≈'}
-    {#if repeatedGrind}<small>{#if repeatedGrind !== wasGrind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {wasGrind}{:else}{repeatedGrind}{/if}{#if keepGrinder && !grinder} · {snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')}){/if}</small>
-    {:else}<small class="muted">{descriptor?.text[L]}{#if keepGrinder && !grinder && snap?.grinder?.name} · {snap.grinder.name} ({tr(L, 'unavailable')}){/if}{#if grinder} · {grinder.name}: {grindLabel(grindSetting(base.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(base.grindUm[1], grinder), grinder)} {grinder.unit[L]}{/if}</small>{/if}
+  <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{#if repeatedGrind}{repeatedGrind}{:else if setRange}{setRange.labels[0] === setRange.labels[1] ? setRange.labels[0] : `${setRange.labels[0]}–${setRange.labels[1]}`} {grinder?.unit[L]}{:else}{descriptor?.text[L]}{/if}
+    {#if repeatedGrind}<small>{#if repeatedGrind !== wasGrind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {wasGrind}{:else}{descriptor?.text[L]}{/if}{#if keepGrinder && !grinder} · {snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')}){/if}</small>
+    {:else}<small class="muted">{#if setRange}{descriptor?.text[L]}{/if}{#if keepGrinder && !grinder && snap?.grinder?.name} · {snap.grinder.name} ({tr(L, 'unavailable')}){/if}{#if grinder} · {instance?.name ?? grinder.name}{/if}</small>{/if}
+    {#if carried}<small role="status">{carried}</small>{/if}
+    {#if umShown}<small class="muted um-line">{estimateText(L, [base.grindUm[0], base.grindUm[1]], setRange?.confidence ?? null)}{#if grinder} · {cal?.points?.length ? tr(L, 'gBasisPersonal') : basisText(L, grinder)}{/if}
+      <button type="button" class="link" aria-expanded={umWhy} onclick={() => (umWhy = !umWhy)}>{tr(L, 'grinderWhat')}</button></small>
+      {#if umWhy}<small class="muted">{tr(L, 'grinderWhatText')}{#if grinder?.source} <a href={grinder.source} target="_blank" rel="noopener">{tr(L, 'grinderSourceOpen')}</a>{/if}</small>{/if}{/if}
+    {#if personal && (personal.level !== null || personal.n > 0)}<small class="muted">{rangeText(L, personal)}</small>{/if}
     <!-- In a snapshot preview one owned grinder other than the recorded one is already a substitution to offer. -->
     {#if owned.length > 1 || (snap && owned.some(g => g !== snap.grinder?.id))}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId ?? ''}
         onchange={(e) => { grinderPicked = true; chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>
         {#if !grinder}<option value={grinderId ?? ''} disabled>{snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')})</option>{/if}
-        {#each grinders.filter(g => owned.includes(g.id) || g.id === grinderId) as g}<option value={g.id}>{g.name}</option>{/each}
+        {#each [...owned, ...(grinder && grinderId && !owned.includes(grinderId) ? [grinderId] : [])] as gid (gid)}<option value={gid}>{grinderName(gid, myGrinders.list)}</option>{/each}
       </select>
-    {/if}</span></div>
+    {/if}
+    {#if grinder && umShown}<a class="link conv" href={resolve('/settings') + '?s=grinders&v=convert&from=' + encodeURIComponent(grinderId ?? grinder.id) + (setRange ? '&set=' + encodeURIComponent(setRange.labels[0]) : '')}>{tr(L, 'convertOpen')}</a>{/if}</span></div>
 
   {#if beanGone}<div class="sum"><span class="t-summary-key">{tr(L, 'beanPicker')}</span><span class="t-summary-value">{snap?.bean?.name} <small class="muted">({tr(L, 'unavailable')})</small></span></div>{/if}
   {#if availableBeans.length}
@@ -437,6 +463,10 @@
   .seg.mode button:focus-visible { outline-offset: -2px; }
   .grinder-picker { max-width: 100%; min-height: var(--hit); font-size: 0.875rem; }
   .grind small { font-size: 0.875rem; font-weight: 600; }
+  .grind small { text-align: end; }
+  .grind small.muted { font-weight: 400; }
+  .conv { display: inline-flex; align-items: center; font-size: 0.875rem; }
+  .link { min-height: var(--hit); padding: 0 0 0 8px; border: 0; background: none; color: inherit; text-decoration: underline; font: inherit; }
   .section { margin-top: 24px; }
   .section h2 { padding: 12px 0; }
   .steps { list-style: none; padding: 0; margin: 0; }

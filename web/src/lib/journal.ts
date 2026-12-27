@@ -18,6 +18,8 @@ export type JournalEntry = {
   brewSnapshot?: BrewSnapshot | null;
   /** Revision 7: the water the brew was planned with (waterProfiles.ts). null or absent: no water picked. Not `water` (grams). */
   waterSnapshot?: WaterSnapshot | null;
+  /** Revision 8 (Grinder Lab): my physical grinder and its calibration revision at capture; never rewritten. */
+  grinderInstanceId?: string | null; calibrationRev?: number | null;
 };
 export const TASTES = ['sour', 'bitter', 'weak', 'strong', 'astringent', 'flat', 'balanced'] as const;
 export type Taste = typeof TASTES[number];
@@ -40,6 +42,8 @@ export function validEntry(e: any): e is JournalEntry {
     (e.grindUm == null || Array.isArray(e.grindUm) && e.grindUm.length === 2 && e.grindUm.every((n: unknown) => finite(n) && n >= 0)) &&
     (e.taste == null || Array.isArray(e.taste) && e.taste.every((t: unknown) => TASTES.includes(t as Taste)) && new Set(e.taste).size === e.taste.length) &&
     (e.beanId == null || id(e.beanId)) &&
+    (e.grinderInstanceId == null || typeof e.grinderInstanceId === 'string' && e.grinderInstanceId.startsWith('grinder-') && e.grinderInstanceId.length > 8) &&
+    (e.calibrationRev == null || Number.isInteger(e.calibrationRev) && e.calibrationRev >= 1) &&
     (e.rating == null || [1, 2, 3, 4, 5].includes(e.rating)) &&
     (e.suggestion == null || typeof e.suggestion === 'object' && !Array.isArray(e.suggestion) &&
       Object.keys(e.suggestion).every(k => ['kind', 'delta', 'reason', 'from'].includes(k)) && ['grind', 'temp', 'ratio'].includes(e.suggestion.kind) &&

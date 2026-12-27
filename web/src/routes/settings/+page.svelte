@@ -38,8 +38,12 @@
     feedback(v ? 'on' : 'off');
   }
   const paletteName: Record<string, string> = { gruvbox: 'Gruvbox', solarized: 'Solarized', catppuccin: 'Catppuccin', rosepine: 'Rosé Pine', nord: 'Nord' };
-  import { num, tr } from '#lib/i18n.ts';
-  import { gear, setGearOrder } from '#lib/swiss.svelte.ts';
+  import { num, tr, trf } from '#lib/i18n.ts';
+  import { gear, setGearOrder, myGrinders } from '#lib/swiss.svelte.ts';
+  import { current } from '#lib/grinder.ts';
+  import { grinderName } from '#lib/grinder-copy.ts';
+  import GrinderDetail from '#lib/GrinderDetail.svelte';
+  import GrinderConverter from '#lib/GrinderConverter.svelte';
   import { orderGear, moveGear, ownedGrinders, pickGrinder } from '#lib/gear.ts';
   import Icon from '#lib/Icon.svelte';
   const L = $derived(settings.lang);
@@ -70,14 +74,18 @@
   // Settings index and sub-pages (?s=…): the same controls, grouped; Back returns to the index.
   const SECTIONS = ['general', 'grinders', 'appearance', 'list', 'sound', 'methods', 'community', 'about'];
   const sec = $derived(SECTIONS.find((x) => x === page.url.searchParams.get('s')) ?? null); // unknown: the index
-  const owned = $derived(ownedGrinders(settings.grinders));
-  const myGrinders = $derived(grinders.filter(g => owned.includes(g.id)));
-  const gname = $derived(myGrinders.length > 2 ? `${tr(L, 'grindersCount')} ${myGrinders.length}` : myGrinders.map(g => g.name).join(', '));
+  const owned = $derived(ownedGrinders(settings.grinders, myGrinders.list));
+  const ownedNames = $derived(owned.map(id => grinderName(id, myGrinders.list)));
+  const gname = $derived(ownedNames.length > 2 ? `${tr(L, 'grindersCount')} ${ownedNames.length}` : ownedNames.join(', '));
+  // Grinders sub-views: one of my grinders (&g=id, &g=new) or the converter (&v=convert).
+  const gView = $derived(sec === 'grinders' ? page.url.searchParams.get('g') : null);
+  const convert = $derived(sec === 'grinders' && page.url.searchParams.get('v') === 'convert');
+  const gTitle = $derived(gView === 'new' ? tr(L, 'addGrinder') : gView ? myGrinders.list.find(x => x.id === gView)?.name ?? tr(L, 'unknownGrinder') : convert ? tr(L, 'converter') : null);
   const fieldNames = $derived(LIST_FIELDS.filter((f) => settings.listFields.includes(f)).map((f) => tr(L, f === 'dose' ? 'coffee' : f)).join(', '));
   const pages = $derived([
     { id: 'general', title: tr(L, 'general'), summary: [settings.lang === 'pl' ? 'Polski' : 'English', tr(L, settings.units), UNIT_LABEL[settings.hardness], ...(['journal', 'water'] as const).filter(k => settings[k]).map(k => tr(L, k))].join(' · ') },
     { id: 'water', title: tr(L, 'settingsWater'), summary: tr(L, 'machineTitle') + ' · ' + tr(L, settings.machineSpec ? 'on' : 'off') },
-    { id: 'grinders', title: tr(L, 'grinders'), summary: [gname, myGrinders.find(g => g.id === settings.grinderDefault)?.name ?? tr(L, 'lastUsed')].join(' · ') },
+    { id: 'grinders', title: tr(L, 'grinders'), summary: [gname, settings.grinderDefault && owned.includes(settings.grinderDefault) ? grinderName(settings.grinderDefault, myGrinders.list) : tr(L, 'lastUsed')].join(' · ') },
     { id: 'appearance', title: tr(L, 'appearance'), summary: [tr(L, settings.theme === 'system' ? 'themeSystem' : settings.theme === 'light' ? 'themeLight' : 'themeDark'), paletteName[settings.palette] ?? tr(L, 'paletteSwiss')].join(' · ') },
     { id: 'list', title: tr(L, 'recipeList'), summary: fieldNames || '—' },
     { id: 'sound', title: L === 'pl' ? 'Dźwięk i wibracje' : 'Sound & vibration', summary: feedbackRows.filter((r) => settings[r.key]).map((r) => r.label[L]).join(' · ') || tr(L, 'off') },
@@ -85,7 +93,7 @@
     { id: 'community', title: tr(L, 'community'), summary: tr(L, settings.community ? 'on' : 'off') },
     { id: 'about', title: tr(L, 'about'), summary: version + ' · ' + tr(L, 'licenses') }
   ]);
-  const current = $derived(pages.find((p) => p.id === sec));
+  const currentPage = $derived(pages.find((p) => p.id === sec));
 </script>
 
 {#if !sec}
@@ -101,9 +109,9 @@
 <p><button class="intro" onclick={() => (settings.onboarded = false)}>{tr(L, 'showIntro')}</button></p>
 {:else}
 <header class="sub-head">
-  <a class="icon-btn" href={resolve('/settings')} aria-label={tr(L, 'back')}><Icon name="back" /></a>
+  <a class="icon-btn" href={resolve('/settings') + (gTitle ? '?s=grinders' : '')} aria-label={tr(L, 'back')}><Icon name="back" /></a>
 </header>
-<h1 class="title">{current?.title}</h1>
+<h1 class="title">{gTitle ?? currentPage?.title}</h1>
 {#if sec === 'general'}
 <section class="rule">
   <div class="row hair"><span class="label">{tr(L, 'language')}</span>
@@ -135,9 +143,30 @@
   {#if settings.machineSpec}<p><button onclick={() => (settings.machineSpec = null)}>{tr(L, 'machineClear')}</button></p>{/if}
   <p class="muted hint">{tr(L, 'machineCopy')}</p>
 </section>
+{:else if sec === 'grinders' && gView}
+<GrinderDetail id={gView} />
+{:else if convert}
+<GrinderConverter from={page.url.searchParams.get('from')} setting={page.url.searchParams.get('set') ?? ''} />
 {:else if sec === 'grinders'}
 <section class="rule">
-  <h2>{tr(L, 'myGrinders')}</h2>
+  <h2>{tr(L, 'physicalGrinders')}</h2>
+  {#each myGrinders.list as x (x.id)}
+    <div class="m hair gi">
+      <input type="checkbox" aria-label={x.name} checked={owned.includes(x.id)} disabled={x.archived || (owned.length === 1 && owned.includes(x.id))}
+        onchange={(e) => toggleGrinder(x.id, e.currentTarget.checked)} />
+      <a class="ir" href={resolve('/settings') + '?s=grinders&g=' + x.id}>
+        <span class="grow"><span>{x.name}</span><span class="t-caption muted sub">{grinders.find(g => g.id === x.model)?.name ?? x.model} · {trf(L, 'calibrationN', { rev: current(x).rev })}{x.burrs ? ' · ' + x.burrs : ''}{x.archived ? ' · ' + tr(L, 'grinderArchived') : ''}</span></span>
+        <Icon name="chevron" size={20} />
+      </a>
+    </div>
+  {:else}
+    <p class="muted hint">{tr(L, 'physicalHint')}</p>
+  {/each}
+  <p class="tools"><a class="lic" href={resolve('/settings') + '?s=grinders&g=new'}>{tr(L, 'addGrinder')}</a>
+    <a class="lic" href={resolve('/settings') + '?s=grinders&v=convert'}>{tr(L, 'converter')}</a></p>
+</section>
+<section class="rule">
+  <h2>{tr(L, 'grinderModels')}</h2>
   {#each grinders as g (g.id)}
     <label class="m hair">
       <span></span><span>{g.name}</span>
@@ -149,7 +178,7 @@
     <select id="grinder-default" value={settings.grinderDefault && owned.includes(settings.grinderDefault) ? settings.grinderDefault : ''}
       onchange={(e) => { settings.grinderDefault = e.currentTarget.value || null; settings.grinder = pickGrinder(owned, settings.grinderDefault, settings.grinder); }}>
       <option value="">{tr(L, 'lastUsed')}</option>
-      {#each myGrinders as g}<option value={g.id}>{g.name}</option>{/each}
+      {#each owned as id (id)}<option value={id}>{grinderName(id, myGrinders.list)}</option>{/each}
     </select></div>
 </section>
 {:else if sec === 'appearance'}
@@ -270,6 +299,8 @@
   .handle { touch-action: none; cursor: grab; margin-left: -12px; }
   .status { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
   .m { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; min-height: var(--row); cursor: pointer; font-size: 1.125rem; font-weight: 700; }
+  .gi { grid-template-columns: 28px 1fr; }
+  .gi .ir { min-height: var(--row); padding: 0; }
   .m input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--accent); }
   @media (max-width: 640px) { .row { grid-template-columns: 1fr; gap: 8px; } }
 </style>
