@@ -306,6 +306,13 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
 
+## Sharing and Brew Passport (1.18.0)
+
+- Spec `docs/superpowers/specs/2026-12-29-sharing.md`; vectors `share-link.json`, `share-import.json`, `share-card.json`, `share-passport.json` (web `lib/share.ts`, `lib/card.ts`; Android `domain/Share.kt`). Links are `https://coffee.piesio.cloud/s#1z.<base64url>` (deflate-raw) or `#1j.` (plain JSON): the payload lives only in the fragment, no server stores it. No QR codes.
+- Import: read in a fixed order with size limits, normalise then validate, text only. A recipe equal to an own recipe is a duplicate (also with a ref). Save always writes `mine-<uuid>`, verified false; nothing is overwritten or auto-started; a brew link opens the Repeat preview.
+- Android App Links: intent filter for `/s` (autoVerify); `web/static/.well-known/assetlinks.json` carries the release certificate SHA-256 (from `apksigner verify --print-certs` on a signed APK, no keystore password needed); Caddy serves `/.well-known/*` outside the SPA fallback.
+- Brew cards: web SVG with embedded Inter rendered to PNG (retries until text has ink); Android Bitmap renderer. Private notes are off by default.
+
 ## Dial-in engine (1.17.0)
 
 - Spec `docs/superpowers/specs/2026-12-29-dial-in-engine.md` (extends the 1.12.2 engine); science review findings summarised there; rules R1-R13 with rationale in `shared/data/dial-in-rules.json` (PL/EN, bundled, shown by Explain); vectors `dial-in-*.json`; schema `recommendation.schema.json`, journal `tasteDetail` and `recommendation`.

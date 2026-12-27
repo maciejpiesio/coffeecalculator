@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.18.0",
+    "date": "2026-12-29",
+    "items": [
+      { "en": "Share a recipe or a brew as a link: everything is in the link itself, no account and no server. The other person sees a preview first and saves only if they choose.", "pl": "Udostępnij przepis albo parzenie jako link: wszystko jest w samym linku, bez konta i bez serwera. Druga osoba najpierw widzi podgląd i zapisuje tylko, jeśli chce." },
+      { "en": "Brew cards: an image of your brew in portrait, story or square format, with the fields you choose; private notes are off unless you turn them on.", "pl": "Karty parzenia: obraz parzenia w formacie pionowym, story albo kwadratowym, z wybranymi polami; prywatne notatki są wyłączone, dopóki ich nie włączysz." },
+      { "en": "Brew Passport: the recipe, grind, water and result as text, image or link, through the system share sheet or the clipboard.", "pl": "Brew Passport: przepis, mielenie, woda i wynik jako tekst, obraz albo link, przez systemowe udostępnianie lub schowek." },
+      { "en": "Roaster files: open a roaster's recipe file to see their coffee, recipe, grinder and water suggestions.", "pl": "Pliki palarni: otwórz plik z przepisem palarni, żeby zobaczyć ich kawę, przepis, mielenie i wodę." },
+      { "en": "On Android, Dial links open the app directly.", "pl": "Na Androidzie linki Dial otwierają się od razu w aplikacji." }
+    ]
+  },
+  {
     "version": "1.17.0",
     "date": "2026-12-29",
     "items": [
