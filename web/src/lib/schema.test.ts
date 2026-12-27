@@ -11,6 +11,7 @@ import { archive, edit, journalGrinder, newInstance, recalibrate } from './grind
 import { exportRecipes, importRecipes } from './recipes';
 import { suggestUrl } from './community';
 import { KEYWORDS, makeValidator } from './jsonschema';
+import { fromBase64Url, normalizeShare, readShare, savedRecipe } from './share';
 import { parseForm, toRecipe } from '../../../scripts/community/issue-to-recipe.mjs';
 
 const DIR = new URL('../../../shared/', import.meta.url);
@@ -184,5 +185,28 @@ describe('files the apps write match their schema', () => {
   it('Wear messages', () => {
     expect(check('wear.schema.json', { status: 'running', title: 'V60', step: '2/5', target: '100 g', stepEnd: 1, stepLeft: 0, stepLen: 30000, seq: 2 }, 'session')).toEqual([]);
     expect(check('wear.schema.json', { versionCode: 12, versionName: '1.6.0', canInstall: true }, 'watch')).toEqual([]);
+  });
+});
+
+describe('share links (1.18.0)', () => {
+  // The document a fragment carries, after normalisation, without the later semantic checks.
+  async function fragmentDoc(url: string) {
+    const [, codec, data] = /#1([zj])\.(.+)$/.exec(url)!;
+    let bytes = fromBase64Url(data)!;
+    if (codec === 'z') bytes = new Uint8Array(await new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    return normalizeShare(JSON.parse(new TextDecoder().decode(bytes)));
+  }
+  const LATER = ['limits', 'url', 'recipe', 'snapshot', 'method'];
+  it('the roaster example, every ok document, every saved recipe; schema cases fail, later-stage cases pass the schema', async () => {
+    expect(check('roaster-recipe.schema.json', JSON.parse(readFileSync(new URL('../docs/sharing/roaster-example.json', DIR), 'utf8')))).toEqual([]);
+    const link = read('test-vectors/share-link.json');
+    for (const c of link.decode) {
+      if (c.outcome === 'ok') {
+        const r = await readShare(c.url);
+        expect(check('share.schema.json', r.doc), c.name).toEqual([]);
+      } else if (c.reason === 'schema') expect(check('share.schema.json', await fragmentDoc(c.url)).length, c.name).toBeGreaterThan(0);
+      else if (LATER.includes(c.reason)) expect(check('share.schema.json', await fragmentDoc(c.url)), c.name).toEqual([]);
+    }
+    for (const c of read('test-vectors/share-import.json').cases) if (c.saved) expect(check('recipe.schema.json', savedRecipe(c.doc)), c.name).toEqual([]);
   });
 });
