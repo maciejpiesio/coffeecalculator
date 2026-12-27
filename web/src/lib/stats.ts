@@ -251,7 +251,7 @@ export type Chart = Trends['charts'][number];
 type RunStat = { avgRating: number; rated: number; entries: string[] };
 export type Insight =
   | { kind: 'grindChange'; recipeId: string; recipeName: Text; beanId: string; beanName: string | null; grinderId: string | null; from: string; to: string; direction: 'higher' | 'lower'; before: RunStat; after: RunStat; n: number; small: boolean }
-  | { kind: 'waterBean'; beanId: string; beanName: string | null; better: WaterSide; other: WaterSide; hardness: 'softer' | 'harder'; confounders: Param[]; n: number; small: boolean }
+  | { kind: 'waterBean'; beanId: string; beanName: string | null; better: WaterSide; other: WaterSide; hardness: 'softer' | 'harder' | null; confounders: Param[]; n: number; small: boolean }
   | { kind: 'grindRange'; method: string; grinderKey: string; grinderId: string | null; grinderName: string | null; from: string; to: string; n: number; rated: number; small: boolean }
   | { kind: 'mostRepeated'; recipeId: string; recipeName: Text; brews: number; total: number; n: number; small: boolean };
 type WaterSide = { name: string; gh: number; kh: number; avgRating: number; rated: number };
@@ -294,7 +294,7 @@ export function insights(entries: JournalEntry[], beans: readonly Bean[], range:
     if (hi.avgRating! - lo.avgRating! < 0.5 - EPS) continue;
     const side = (x: WaterGroup): WaterSide => ({ name: x.name, gh: x.gh, kh: x.kh, avgRating: x.avgRating!, rated: x.rated });
     const n = hi.rated + lo.rated;
-    out.push({ kind: 'waterBean', beanId: g.key, beanName: beanName(beans, g.key, es), better: side(hi), other: side(lo), hardness: hi.gh < lo.gh ? 'softer' : 'harder',
+    out.push({ kind: 'waterBean', beanId: g.key, beanName: beanName(beans, g.key, es), better: side(hi), other: side(lo), hardness: hi.gh < lo.gh ? 'softer' : hi.gh > lo.gh ? 'harder' : null,
       confounders: confounders(grinders, idx.flatMap(i => w.raw[i].entries), ['water']), n, small: n < 10 });
   }
   for (const g of groupBy(es, e => (grinderKey(e) && stepOf(grinders, e) != null ? `${e.method}|${grinderKey(e)}` : undefined))) {
@@ -336,9 +336,11 @@ export function insightText(i: Insight, lang: Lang, methodName: (id: string) => 
       break;
     }
     case 'waterBean': {
-      const w = (x: WaterSide) => `${x.name} (${ppm(lang, x.gh)}/${ppm(lang, x.kh)})`, soft = i.hardness === 'softer';
-      s = pl ? `${i.beanName ?? ''}: wyższe oceny z ${soft ? 'bardziej miękką' : 'twardszą'} wodą ${w(i.better)} niż z ${w(i.other)}: ${dec1(lang, i.better.avgRating)} ${ratingsN(lang, i.better.rated)} wobec ${dec1(lang, i.other.avgRating)} ${ratingsN(lang, i.other.rated)}.`
-        : `${i.beanName ?? ''}: higher ratings with the ${soft ? 'softer' : 'harder'} water ${w(i.better)} than with ${w(i.other)}: ${dec1(lang, i.better.avgRating)} ${ratingsN(lang, i.better.rated)} vs ${dec1(lang, i.other.avgRating)} ${ratingsN(lang, i.other.rated)}.`;
+      const w = (x: WaterSide) => `${x.name} (${ppm(lang, x.gh)}/${ppm(lang, x.kh)})`;
+      const water = pl ? (i.hardness === 'softer' ? 'z bardziej miękką wodą' : i.hardness === 'harder' ? 'z twardszą wodą' : 'z wodą')
+        : (i.hardness === 'softer' ? 'with the softer water' : i.hardness === 'harder' ? 'with the harder water' : 'with water');
+      s = pl ? `${i.beanName ?? ''}: wyższe oceny ${water} ${w(i.better)} niż z ${w(i.other)}: ${dec1(lang, i.better.avgRating)} ${ratingsN(lang, i.better.rated)} wobec ${dec1(lang, i.other.avgRating)} ${ratingsN(lang, i.other.rated)}.`
+        : `${i.beanName ?? ''}: higher ratings ${water} ${w(i.better)} than with ${w(i.other)}: ${dec1(lang, i.better.avgRating)} ${ratingsN(lang, i.better.rated)} vs ${dec1(lang, i.other.avgRating)} ${ratingsN(lang, i.other.rated)}.`;
       if (i.confounders.length) s += (pl ? ' Inne parametry też się różniły: ' : ' Other settings differed too: ') + i.confounders.map(p => PARAM_NAMES[p][lang]).join(', ') + '.';
       break;
     }
@@ -412,10 +414,10 @@ export function csvNum(x: number, d: number): string {
   const s = d ? `${digits.slice(0, -d)}.${digits.slice(-d)}`.replace(/0+$/, '').replace(/\.$/, '') : digits;
   return (r < 0 ? '-' : '') + s;
 }
-/** A text cell: formula guard first, then RFC 4180 quoting. */
+/** A text cell: formula guard first, then RFC 4180 quoting; ';' and tab are quoted too, so a ';'-separated reader cannot split a cell into a formula. */
 export function csvText(s: string): string {
   const t = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
-  return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  return /[",;\t\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 type Cell = string | number | boolean | null | undefined | [number, number];
 const cell = (v: Cell) => v == null ? '' : typeof v === 'boolean' ? String(v) : typeof v === 'string' ? csvText(v) : typeof v === 'number' ? csvNum(v, 0) : csvNum(v[0], v[1]);

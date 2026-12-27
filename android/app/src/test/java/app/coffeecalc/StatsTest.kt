@@ -104,6 +104,12 @@ class StatsTest {
             }
         }
         assertTrue(texts > 0)
+        for (raw in v.getValue("textCases").jsonArray) {
+            val c = raw.jsonObject
+            val ins = json.decodeFromJsonElement<StatsInsight>(c.getValue("insight"))
+            for (lang in listOf("pl", "en")) assertEquals("${c.getValue("name").jsonPrimitive.content}/$lang",
+                c.getValue("text").jsonObject.getValue(lang).jsonPrimitive.content, insightText(ins, lang) { it })
+        }
         // Every kind and direction, small or not, is checked against the banned words, not only the vector cases.
         val base = StatsInsight("grindChange", 4, true, recipeName = Txt("A", "A"), beanName = "B", from = "1", to = "2", direction = "lower",
             before = InsightRun(4.0, 2, emptyList()), after = InsightRun(3.0, 2, emptyList()),

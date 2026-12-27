@@ -436,7 +436,7 @@ fun insightText(i: StatsInsight, lang: String, methodName: (String) -> String): 
         "waterBean" -> {
             val h = i.better!!; val o = i.other!!
             fun w(s: WaterSide) = "${s.name} (${hardnessNumber(s.gh, lang)}/${hardnessNumber(s.kh, lang)})"
-            val water = if (pl) when (i.hardness) { "softer" -> "z bardziej miękką wodą"; "harder" -> "z bardziej twardą wodą"; else -> "z wodą" }
+            val water = if (pl) when (i.hardness) { "softer" -> "z bardziej miękką wodą"; "harder" -> "z twardszą wodą"; else -> "z wodą" }
                 else when (i.hardness) { "softer" -> "with the softer water"; "harder" -> "with the harder water"; else -> "with water" }
             val base = if (pl) "${i.beanName}: wyższe oceny $water ${w(h)} niż z ${w(o)}: ${decimal1(h.avgRating, lang)} ${overRatings(h.rated, lang)} wobec " +
                 "${decimal1(o.avgRating, lang)} ${overRatings(o.rated, lang)}."
@@ -530,11 +530,12 @@ fun csvNum(x: Double, d: Int): String {
 }
 
 private val FORMULA = setOf('=', '+', '-', '@', '\t', '\r')
+private val QUOTED = setOf(',', '"', ';', '\t', '\r', '\n')
 
-/** A text cell: the formula guard, then RFC 4180 quoting. */
+/** A text cell: the formula guard, then RFC 4180 quoting; ';' and tab are quoted too, so a ';'-separated reader cannot split a cell into a formula. */
 fun csvText(s: String): String {
     val t = if (s.isNotEmpty() && s[0] in FORMULA) "'$s" else s
-    return if (t.any { it == ',' || it == '"' || it == '\r' || it == '\n' }) "\"" + t.replace("\"", "\"\"") + "\"" else t
+    return if (t.any { it in QUOTED }) "\"" + t.replace("\"", "\"\"") + "\"" else t
 }
 
 private sealed interface Cell

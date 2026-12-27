@@ -77,6 +77,9 @@ describe('stats-insights', () => {
     close(list, c.expected);
     expect(list.map(i => ({ pl: insightText(i, 'pl', id => name(id).pl), en: insightText(i, 'en', id => name(id).en) }))).toEqual(c.text);
   });
+  it.each((insightsV as any).textCases as any[])('text: $name', (c: any) => {
+    for (const lang of ['pl', 'en'] as const) expect(insightText(c.insight, lang, id => name(id)[lang])).toBe(c.text[lang]);
+  });
   it('no generated text uses a banned word', () => {
     const variants = insightsV.cases.flatMap(c => insights(entries, beans, c.range, tz, grinders))
       .flatMap(i => [i, { ...i, small: !i.small }, ...(i.kind === 'grindChange' ? [{ ...i, direction: 'lower' as const }] : []), ...(i.kind === 'waterBean' ? [{ ...i, hardness: 'harder' as const, confounders: [] }] : [])]);
