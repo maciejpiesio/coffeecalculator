@@ -4,21 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="dial-site" content="landing">
-<title>Dial: coffee, measured. Brew ratios, DIY water, grind clicks</title>
-<meta name="description" content="Dial is a free, open-source coffee calculator for Android and the web: brew ratios from well-known recipes, a step timer, DIY brewing water and grind settings in clicks. No account, no ads, works offline.">
+<title>Dial: coffee, measured. Guided brewing, brew journal, grind clicks, DIY water</title>
+<meta name="description" content="Dial is a free, open-source coffee brewing app for Android, Wear OS and the web: recipes scaled to your dose, a step-by-step brew timer, a journal that suggests one change for the next cup, grind settings for your grinder and DIY brewing water. No account, no ads, no tracking.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://dial.piesio.cloud/">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/og.png">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Dial">
 <meta property="og:url" content="https://dial.piesio.cloud/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="pl_PL">
 <meta property="og:title" content="Dial: coffee, measured.">
-<meta property="og:description" content="Brew ratios, a step timer, DIY water and grind clicks. Free and open source, for Android and the web.">
+<meta property="og:description" content="Guided brewing, a journal that remembers what worked, grind settings for your grinder and DIY water. Free and open source, for Android, Wear OS and the web.">
 <meta property="og:image" content="https://dial.piesio.cloud/assets/og.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Dial logo, a ring with a red arc, and the line Coffee, measured.">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Dial",
+  "alternateName": "Dial: coffee, measured",
+  "description": "Coffee brewing app: recipes scaled to your dose, a step-by-step brew timer, a brew journal with one suggested change for the next cup, grind settings for your own grinder and DIY brewing water.",
+  "url": "https://dial.piesio.cloud/",
+  "image": "https://dial.piesio.cloud/assets/og.png",
+  "applicationCategory": "LifestyleApplication",
+  "applicationSubCategory": "Coffee brewing",
+  "operatingSystem": "Android 16, Wear OS 4, Web browser",
+  "inLanguage": ["en", "pl"],
+  "isAccessibleForFree": true,
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "downloadUrl": "https://github.com/maciejpiesio/coffeecalculator/releases/latest",
+  "installUrl": "https://coffee.piesio.cloud/",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "author": { "@type": "Person", "name": "Maciej Piesio" }
+}
+</script>
 <link rel="preload" href="assets/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 // Before paint: theme and language from storage (validated), else system theme and the browser's first supported language.
@@ -64,23 +89,24 @@
   <div class="wrap">
     <div>
       <p class="kicker label muted">
-        <span lang="pl">Kalkulator kawy</span><span lang="en">Coffee calculator</span>
+        <span lang="pl">Parzenie kawy</span><span lang="en">Coffee brewing</span>
         <span class="dot" aria-hidden="true"></span><span>Android</span>
+        <span class="dot" aria-hidden="true"></span><span>Wear OS</span>
         <span class="dot" aria-hidden="true"></span><span lang="pl">Przeglądarka</span><span lang="en">Web</span>
       </p>
       <h1>
         <span lang="pl"><span class="line">Kawa,</span><span class="line red">odmierzona.</span></span>
         <span lang="en"><span class="line">Coffee,</span><span class="line red">measured.</span></span>
       </h1>
-      <p class="lead" lang="pl"><strong>Dial</strong> przelicza przepisy znanych baristów na Twoją dawkę, prowadzi przez każde nalewanie z timerem, podaje, ile soli dodać do wody destylowanej, i na ile kliknięć ustawić młynek.</p>
-      <p class="lead" lang="en"><strong>Dial</strong> scales recipes from well-known baristas to your dose, walks you through every pour with a timer, tells you how much salt to add to distilled water, and how many clicks to set on your grinder.</p>
+      <p class="lead" lang="pl"><strong>Dial</strong> przelicza przepis na Twoją dawkę i prowadzi przez każde nalewanie. Zapamiętuje, co zadziałało, i podpowiada jedną zmianę na następną filiżankę. Podaje nastawę Twojego młynka i ile soli dodać do wody destylowanej.</p>
+      <p class="lead" lang="en"><strong>Dial</strong> scales a recipe to your dose and guides you through every pour. It remembers what worked and suggests one change for the next cup. It gives the setting for your grinder and how much salt to add to distilled water.</p>
       <div class="ctas">
         <a class="btn primary" href="#get">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span lang="pl">Pobierz na Androida</span><span lang="en">Get it for Android</span>
         </a>
         <a class="btn outline" href="https://coffee.piesio.cloud/">
-          <span lang="pl">Otwórz w przeglądarce</span><span lang="en">Open in the browser</span>
+          <span lang="pl">Wypróbuj w przeglądarce</span><span lang="en">Try it in the browser</span>
         </a>
       </div>
       <p class="req"><span lang="pl">Android 16 lub nowszy · za darmo · open source · bez konta</span><span lang="en">Android 16 or newer · free · open source · no account</span></p>
@@ -108,6 +134,21 @@
       <li class="reveal"><span class="n" data-count="18">18</span><span class="k"><span lang="pl">metod parzenia</span><span lang="en">brew methods</span></span></li>
       <li class="reveal"><span class="n" data-count="19">19</span><span class="k"><span lang="pl">młynków</span><span lang="en">grinders</span></span></li>
       <li class="reveal"><span class="n">0</span><span class="k"><span lang="pl">reklam, kont i śledzenia</span><span lang="en">ads, accounts or trackers</span></span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="principles messages" id="what" aria-labelledby="what-h">
+  <div class="wrap">
+    <p class="rule label" style="padding-top:16px"><span lang="pl">Co robi Dial</span><span lang="en">What Dial does</span></p>
+    <h2 id="what-h" class="reveal"><span lang="pl">Od przepisu do lepszej filiżanki.</span><span lang="en">From a recipe to a better cup.</span></h2>
+    <ul class="grid6">
+      <li class="reveal"><h3><a href="#timer"><span lang="pl">Parz z dokładnym prowadzeniem</span><span lang="en">Brew with precise guidance</span></a></h3><p><span lang="pl">Każde nalewanie w gramach, czas kroku i to, co dalej. Dźwięk i wibracja na początku kroku.</span><span lang="en">Every pour in grams, the step time and what comes next. A sound and a buzz when a step begins.</span></p></li>
+      <li class="reveal"><h3><a href="#journal"><span lang="pl">Zapamiętaj, co zadziałało</span><span lang="en">Remember what worked</span></a></h3><p><span lang="pl">Dziennik zapisuje dawkę, proporcję, mielenie, temperaturę i czas. Dodajesz ocenę, smak i kawę.</span><span lang="en">The journal keeps the dose, ratio, grind, temperature and time. You add a rating, the taste and the bean.</span></p></li>
+      <li class="reveal"><h3><a href="#journal"><span lang="pl">Popraw następną filiżankę</span><span lang="en">Improve your next cup</span></a></h3><p><span lang="pl">Na podstawie smaku i czasu Dial proponuje jedną zmianę: mielenie, temperaturę albo proporcję.</span><span lang="en">From the taste and the time, Dial suggests one change: grind, temperature or ratio.</span></p></li>
+      <li class="reveal"><h3><a href="#grind"><span lang="pl">Użyj swojego młynka</span><span lang="en">Use your own grinder</span></a></h3><p><span lang="pl">Mielenie w mikronach przeliczone na kliknięcia albo numer tarczy młynka, który masz.</span><span lang="en">The grind in microns, converted into clicks or a dial number on the grinder you own.</span></p></li>
+      <li class="reveal"><h3><a href="#water"><span lang="pl">Zaprojektuj wodę do kawy</span><span lang="en">Design your brewing water</span></a></h3><p><span lang="pl">Gotowa receptura albo własne GH i KH, z sody oczyszczonej i soli Epsom.</span><span lang="en">A ready recipe or your own GH and KH, from baking soda and Epsom salt.</span></p></li>
+      <li class="reveal"><h3><a href="#principles"><span lang="pl">Twoje dane zostają u Ciebie</span><span lang="en">Keep your data private</span></a></h3><p><span lang="pl">Bez konta, reklam i śledzenia. Przepisy, dziennik i kawy są tylko na Twoim urządzeniu.</span><span lang="en">No account, ads or tracking. Recipes, journal and beans stay on your device.</span></p></li>
     </ul>
   </div>
 </section>
@@ -153,7 +194,6 @@
         <li><span lang="pl">Android: powiadomienie Live Update z postępem kroków, także na ekranie blokady.</span><span lang="en">Android: a Live Update notification with step progress, on the lock screen too.</span></li>
         <li><span lang="pl">Zegarek z Wear OS wibruje przy każdym kroku. Pauzę włączysz z nadgarstka.</span><span lang="en">A Wear OS watch buzzes at every step, and you can pause from your wrist.</span></li>
         <li><span lang="pl">Parzenie trwa dalej po wyjściu z aplikacji. Po restarcie telefonu czeka wstrzymane.</span><span lang="en">The brew keeps going when you leave the app. After a reboot it waits for you, paused.</span></li>
-        <li><span lang="pl">Po parzeniu zapisz je w dzienniku: ocena, smak, mielenie, notatka i, jeśli chcesz, kawa. Dial podpowie jedną zmianę na następny raz i porówna parzenia.</span><span lang="en">After the brew, save it to the journal: rating, taste, grind, a note and, if you like, the bean. Dial suggests one change for next time and compares brews.</span></li>
       </ol>
       <p class="note"><span lang="pl">Na zrzucie ekran parzenia z wersji w przeglądarce.</span><span lang="en">Screenshot: the brew screen in the web version.</span></p>
     </div>
@@ -164,28 +204,28 @@
   </div>
 </section>
 
-<!-- 03 Water -->
-<section class="chapter" id="water" aria-labelledby="water-h">
+<!-- 03 Journal -->
+<section class="chapter solo" id="journal" aria-labelledby="journal-h">
   <div class="wrap">
     <div class="text">
-      <p class="head label"><span>03</span><span lang="pl">Woda</span><span lang="en">Water</span></p>
-      <h2 id="water-h" class="reveal"><span lang="pl">Woda, jaką chcesz.</span><span lang="en">Water, on purpose.</span></h2>
+      <p class="head label"><span>03</span><span lang="pl">Dziennik</span><span lang="en">Journal</span></p>
+      <h2 id="journal-h" class="reveal"><span lang="pl">Co zadziałało. Co zmienić.</span><span lang="en">What worked. What to change.</span></h2>
       <p class="stat reveal">
-        <span class="v">60 <span class="to">/</span> 23</span>
-        <span class="c"><span lang="pl">GH / KH w ppm CaCO₃ · Holy Water</span><span lang="en">GH / KH in ppm CaCO₃ · Holy Water</span></span>
+        <span class="v">1</span>
+        <span class="c"><span lang="pl">zmiana na następny raz: mielenie o krok, temperatura o 2 °C albo proporcja</span><span lang="en">change for next time: grind by one step, temperature by 2 °C, or the ratio</span></span>
       </p>
-      <p class="body reveal" lang="pl">Woda destylowana, soda oczyszczona i sól Epsom. Dial poda, ile gramów każdej soli albo koncentratu dodać, żeby trafić w twardość i alkaliczność z przepisu metodą „dwóch butelek” Barista Hustle.</p>
-      <p class="body reveal" lang="en">Distilled water, baking soda and Epsom salt. Dial tells you how many grams of each salt or concentrate to add to hit the recipe’s hardness and alkalinity, using Barista Hustle’s “two bottles” method.</p>
+      <p class="body reveal" lang="pl">Po parzeniu formularz dziennika jest już otwarty. Zapisz ocenę, smak i notatkę. Dial zachowa dokładne ustawienia, z którymi zaczęło się parzenie, i przy tej samej kawie podpowie, co zmienić.</p>
+      <p class="body reveal" lang="en">When the brew ends, the journal form is already open. Save a rating, the taste and a note. Dial keeps the exact settings the brew started with and, for the same bean, suggests what to change.</p>
+    </div>
+    <div class="aside">
       <ol class="facts reveal">
-        <li><span lang="pl">Gotowe receptury: Holy Water, SCA, Barista Hustle #4, Melbourne, Rao/Perger albo własne GH/KH.</span><span lang="en">Ready recipes: Holy Water, SCA, Barista Hustle #4, Melbourne, Rao/Perger, or your own GH/KH.</span></li>
-        <li><span lang="pl">Koncentraty 1000 ppm albo sole wprost do butelki. Ostrzega, kiedy potrzebujesz wagi 0,01 g.</span><span lang="en">1000 ppm concentrates or salts straight into the bottle. It warns you when you need a 0.01 g scale.</span></li>
-        <li><span lang="pl">Wyniki w ppm, °dH albo gpg.</span><span lang="en">Results in ppm, °dH or gpg.</span></li>
+        <li><span lang="pl">Smak do wyboru: kwaśne, gorzkie, wodniste, za mocne, cierpkie, płaskie, zrównoważone. Dial porównuje też zmierzony czas z planem.</span><span lang="en">Taste to pick: sour, bitter, weak, strong, astringent, flat, balanced. Dial also compares the measured time with the plan.</span></li>
+        <li><span lang="pl">Gdy zmiana nie podniosła oceny tej samej kawy, następna podpowiedź dotyczy innego parametru.</span><span lang="en">When a change did not raise the rating for the same bean, the next suggestion moves to another setting.</span></li>
+        <li><span lang="pl">„Powtórz” otwiera parzenie dokładnie tak, jak je zacząłeś: dawka, proporcja, młynek, kroki i temperatury.</span><span lang="en">“Brew again” opens the brew exactly as you started it: dose, ratio, grinder, steps and temperatures.</span></li>
+        <li><span lang="pl">„Zmiany względem poprzedniego” i tryb porównania pokazują różnice między dwoma parzeniami.</span><span lang="en">“Changes since last time” and the compare mode show what differs between two brews.</span></li>
+        <li><span lang="pl">Kawy są opcjonalne. Przy kawie w trakcie przepis może wczytać jej najlepiej ocenione ustawienie.</span><span lang="en">Beans are optional. With an open bag, a recipe can load its best-rated settings.</span></li>
       </ol>
     </div>
-    <figure class="figure">
-      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true" style="--p: 75"><circle class="track" cx="50" cy="50" r="46" stroke-width="0.6"/><circle class="arc" cx="50" cy="50" r="46" stroke-width="2.4" pathLength="100" transform="rotate(-90 50 50)"/></svg>
-      <div class="phone"><img class="shot" data-shot="water" width="412" height="915" loading="lazy" alt="Water tab: Holy Water selected, GH 60 ppm, KH 23 ppm" data-alt-pl="Zakładka Woda: wybrana Holy Water, GH 60 ppm, KH 23 ppm"><noscript><picture><source srcset="assets/shots/water-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/shots/water-en-light.webp" width="412" height="915" loading="lazy" alt="Water tab: Holy Water selected, GH 60 ppm, KH 23 ppm"></picture></noscript></div>
-    </figure>
   </div>
 </section>
 
@@ -214,16 +254,41 @@
   </div>
 </section>
 
+<!-- 05 Water -->
+<section class="chapter" id="water" aria-labelledby="water-h">
+  <div class="wrap">
+    <div class="text">
+      <p class="head label"><span>05</span><span lang="pl">Woda</span><span lang="en">Water</span></p>
+      <h2 id="water-h" class="reveal"><span lang="pl">Woda, jaką chcesz.</span><span lang="en">Water, on purpose.</span></h2>
+      <p class="stat reveal">
+        <span class="v">60 <span class="to">/</span> 23</span>
+        <span class="c"><span lang="pl">GH / KH w ppm CaCO₃ · Holy Water</span><span lang="en">GH / KH in ppm CaCO₃ · Holy Water</span></span>
+      </p>
+      <p class="body reveal" lang="pl">Woda destylowana, soda oczyszczona i sól Epsom. Dial poda, ile gramów każdej soli albo koncentratu dodać, żeby trafić w twardość i alkaliczność z przepisu metodą „dwóch butelek” Barista Hustle.</p>
+      <p class="body reveal" lang="en">Distilled water, baking soda and Epsom salt. Dial tells you how many grams of each salt or concentrate to add to hit the recipe’s hardness and alkalinity, using Barista Hustle’s “two bottles” method.</p>
+      <ol class="facts reveal">
+        <li><span lang="pl">Gotowe receptury: Holy Water, SCA, Barista Hustle #4, Melbourne, Rao/Perger albo własne GH/KH.</span><span lang="en">Ready recipes: Holy Water, SCA, Barista Hustle #4, Melbourne, Rao/Perger, or your own GH/KH.</span></li>
+        <li><span lang="pl">Koncentraty 1000 ppm albo sole wprost do butelki. Ostrzega, kiedy potrzebujesz wagi 0,01 g.</span><span lang="en">1000 ppm concentrates or salts straight into the bottle. It warns you when you need a 0.01 g scale.</span></li>
+        <li><span lang="pl">Wyniki w ppm, °dH albo gpg.</span><span lang="en">Results in ppm, °dH or gpg.</span></li>
+      </ol>
+    </div>
+    <figure class="figure">
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true" style="--p: 75"><circle class="track" cx="50" cy="50" r="46" stroke-width="0.6"/><circle class="arc" cx="50" cy="50" r="46" stroke-width="2.4" pathLength="100" transform="rotate(-90 50 50)"/></svg>
+      <div class="phone"><img class="shot" data-shot="water" width="412" height="915" loading="lazy" alt="Water tab: Holy Water selected, GH 60 ppm, KH 23 ppm" data-alt-pl="Zakładka Woda: wybrana Holy Water, GH 60 ppm, KH 23 ppm"><noscript><picture><source srcset="assets/shots/water-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/shots/water-en-light.webp" width="412" height="915" loading="lazy" alt="Water tab: Holy Water selected, GH 60 ppm, KH 23 ppm"></picture></noscript></div>
+    </figure>
+  </div>
+</section>
+
 <section class="principles" id="principles" aria-labelledby="pr-h">
   <div class="wrap">
-    <p class="rule label" style="padding-top:16px"><span lang="pl">Zasady</span><span lang="en">Principles</span></p>
-    <h2 id="pr-h" class="reveal"><span lang="pl">Nic poza kawą.</span><span lang="en">Nothing but coffee.</span></h2>
+    <p class="rule label" style="padding-top:16px"><span lang="pl">Prywatność</span><span lang="en">Privacy</span></p>
+    <h2 id="pr-h" class="reveal"><span lang="pl">Twoje dane zostają u Ciebie.</span><span lang="en">Your data stays with you.</span></h2>
     <ul class="grid6">
       <li class="reveal"><h3><span lang="pl">Bez konta</span><span lang="en">No account</span></h3><p><span lang="pl">Otwierasz i parzysz. Nie trzeba się logować ani podawać maila.</span><span lang="en">Open it and brew. No sign-in, no email.</span></p></li>
-      <li class="reveal"><h3><span lang="pl">Bez reklam i śledzenia</span><span lang="en">No ads, no tracking</span></h3><p><span lang="pl">Bez analityki i bez zewnętrznych bibliotek śledzących. Twoje przepisy zostają na Twoim urządzeniu.</span><span lang="en">No analytics and no third-party tracking libraries. Your recipes stay on your device.</span></p></li>
+      <li class="reveal"><h3><span lang="pl">Bez reklam i śledzenia</span><span lang="en">No ads, no tracking</span></h3><p><span lang="pl">Bez analityki i bez zewnętrznych bibliotek śledzących. Przepisy, dziennik i kawy zostają na Twoim urządzeniu. Szczegóły w <a href="privacy/">polityce prywatności</a>.</span><span lang="en">No analytics and no third-party tracking libraries. Recipes, journal and beans stay on your device. Details in the <a href="privacy/">privacy policy</a>.</span></p></li>
       <li class="reveal"><h3><span lang="pl">Działa offline</span><span lang="en">Works offline</span></h3><p><span lang="pl">Cały katalog jest w aplikacji. Internet przyda się tylko do przepisów społeczności, jeśli je włączysz.</span><span lang="en">The whole catalogue ships with the app. It goes online only for community recipes, if you turn them on.</span></p></li>
       <li class="reveal"><h3><span lang="pl">Uczciwe źródła</span><span lang="en">Honest sources</span></h3><p><span lang="pl">Autor i link wszędzie tam, gdzie są znane. Czego nie sprawdzono, to widać.</span><span lang="en">An author and a link wherever they are known. Anything unchecked is marked as such.</span></p></li>
-      <li class="reveal"><h3><span lang="pl">Twoje przepisy</span><span lang="en">Your recipes</span></h3><p><span lang="pl">Zapisuj własne wersje, eksportuj je do pliku i przenoś między telefonem a przeglądarką.</span><span lang="en">Save your own versions, export them to a file and move them between phone and browser.</span></p></li>
+      <li class="reveal"><h3><span lang="pl">Twoje przepisy</span><span lang="en">Your recipes</span></h3><p><span lang="pl">Zapisuj własne wersje i eksportuj je razem z dziennikiem do pliku. Przenosisz go sam między telefonem a przeglądarką.</span><span lang="en">Save your own versions and export them, with the journal, to a file. You move it yourself between phone and browser.</span></p></li>
       <li class="reveal"><h3>Open source</h3><p><span lang="pl">Kod na GitHubie na licencji GPL-3.0. Polski i angielski, jednostki metryczne i imperialne.</span><span lang="en">Code on GitHub under GPL-3.0. Polish and English, metric and imperial units.</span></p></li>
     </ul>
   </div>
@@ -232,9 +297,9 @@
 <section class="get" id="get" aria-labelledby="get-h">
   <div class="wrap">
     <p class="rule label" style="padding-top:16px"><span lang="pl">Pobierz</span><span lang="en">Get it</span></p>
-    <h2 id="get-h" class="reveal"><span lang="pl">Trzy sposoby na Dial.</span><span lang="en">Three ways to get Dial.</span></h2>
-    <p class="intro reveal" lang="pl">Dial nie jest jeszcze w Google Play. Na Androida instalujesz go z GitHuba: najwygodniej przez Obtainium, które pilnuje aktualizacji. Na iPhonie i komputerze używasz wersji w przeglądarce.</p>
-    <p class="intro reveal" lang="en">Dial is not on Google Play yet. On Android you install it from GitHub, most easily through Obtainium, which keeps track of updates. On an iPhone or a computer, use the web version.</p>
+    <h2 id="get-h" class="reveal"><span lang="pl">Cztery drogi do Dial.</span><span lang="en">Four ways to get Dial.</span></h2>
+    <p class="intro reveal" lang="pl">Dial nie jest jeszcze w Google Play. Na Androida instalujesz go z GitHuba: najwygodniej przez Obtainium, które pilnuje aktualizacji. Na iPhonie i komputerze używasz wersji w przeglądarce, a na zegarku z Wear OS aplikacji towarzyszącej.</p>
+    <p class="intro reveal" lang="en">Dial is not on Google Play yet. On Android you install it from GitHub, most easily through Obtainium, which keeps track of updates. On an iPhone or a computer, use the web version, and on a Wear OS watch the companion app.</p>
     <div class="paths">
       <article class="path best reveal" aria-labelledby="p-a">
         <div class="top"><span class="letter" aria-hidden="true">A</span><span class="badge"><span lang="pl">Polecane</span><span lang="en">Recommended</span></span></div>
@@ -249,7 +314,7 @@
       </article>
       <article class="path reveal" aria-labelledby="p-b">
         <div class="top"><span class="letter" aria-hidden="true">B</span></div>
-        <h3 id="p-b"><span lang="pl">Android · plik APK</span><span lang="en">Android · APK file</span></h3>
+        <h3 id="p-b"><span lang="pl">Android · GitHub Releases</span><span lang="en">Android · GitHub Releases</span></h3>
         <p class="why"><span lang="pl">Bez dodatkowych aplikacji. Kolejne wersje pobierasz w ten sam sposób.</span><span lang="en">No extra app needed. You get each new version the same way.</span></p>
         <ol class="steps">
           <li><span lang="pl">Otwórz najnowsze wydanie i w sekcji <strong>Assets</strong> pobierz plik <strong>dial-&lt;wersja&gt;.apk</strong>.</span><span lang="en">Open the latest release and, under <strong>Assets</strong>, download <strong>dial-&lt;version&gt;.apk</strong>.</span></li>
@@ -261,13 +326,24 @@
       </article>
       <article class="path reveal" aria-labelledby="p-c">
         <div class="top"><span class="letter" aria-hidden="true">C</span></div>
-        <h3 id="p-c"><span lang="pl">Przeglądarka · iPhone, komputer</span><span lang="en">Web · iPhone, computer</span></h3>
-        <p class="why"><span lang="pl">Te same przepisy, kalkulator wody i timer. Po pierwszym otwarciu działa też offline.</span><span lang="en">The same recipes, water calculator and timer. After the first visit it works offline too.</span></p>
+        <h3 id="p-c"><span lang="pl">Przeglądarka · wypróbuj od razu</span><span lang="en">Browser · try it now</span></h3>
+        <p class="why"><span lang="pl">Bez instalacji, także na iPhonie i komputerze. Te same przepisy, timer, dziennik i kalkulator wody. Po pierwszym otwarciu działa offline.</span><span lang="en">Nothing to install, on an iPhone or a computer too. The same recipes, timer, journal and water calculator. After the first visit it works offline.</span></p>
         <ol class="steps">
           <li><span lang="pl">Otwórz <a href="https://coffee.piesio.cloud/">coffee.piesio.cloud</a>.</span><span lang="en">Open <a href="https://coffee.piesio.cloud/">coffee.piesio.cloud</a>.</span></li>
           <li><span lang="pl">iPhone: <strong>Udostępnij → Do ekranu początkowego</strong>. Android i komputer: <strong>Zainstaluj aplikację</strong> w menu przeglądarki.</span><span lang="en">iPhone: <strong>Share → Add to Home Screen</strong>. Android and computer: <strong>Install app</strong> in the browser menu.</span></li>
         </ol>
         <a class="btn outline" href="https://coffee.piesio.cloud/"><span lang="pl">Otwórz Dial</span><span lang="en">Open Dial</span></a>
+      </article>
+      <article class="path reveal" aria-labelledby="p-d">
+        <div class="top"><span class="letter" aria-hidden="true">D</span></div>
+        <h3 id="p-d"><span lang="pl">Zegarek · Wear OS</span><span lang="en">Watch · Wear OS</span></h3>
+        <p class="why"><span lang="pl">Bieżący krok i wibracja na nadgarstku, pauza z zegarka. Potrzebuje Dial na telefonie: aplikacja na zegarek jest w nim zapisana.</span><span lang="en">The current step and a buzz on your wrist, and pause from the watch. It needs Dial on your phone, which carries the watch app.</span></p>
+        <ol class="steps">
+          <li><span lang="pl">Zainstaluj Dial na telefonie (A albo B). Zegarek i telefon połącz z tą samą siecią Wi-Fi.</span><span lang="en">Install Dial on your phone (A or B). Put the watch and the phone on the same Wi-Fi.</span></li>
+          <li><span lang="pl">Na zegarku: <strong>Ustawienia → Opcje programisty → Debugowanie bezprzewodowe → Sparuj nowe urządzenie</strong>.</span><span lang="en">On the watch: <strong>Settings → Developer options → Wireless debugging → Pair new device</strong>.</span></li>
+          <li><span lang="pl">W Dial na telefonie otwórz <strong>Ustawienia → Zegarek</strong> i wybierz instalację przez debugowanie bezprzewodowe.</span><span lang="en">In Dial on your phone, open <strong>Settings → Watch</strong> and choose to install over wireless debugging.</span></li>
+          <li><span lang="pl">Wpisz 6-cyfrowy kod parowania z zegarka. Nowe wersje telefon wyśle sam, a Ty potwierdzisz je na zegarku.</span><span lang="en">Enter the 6-digit pairing code from the watch. The phone sends new versions by itself, and you confirm them on the watch.</span></li>
+        </ol>
       </article>
     </div>
     <details class="tech">
