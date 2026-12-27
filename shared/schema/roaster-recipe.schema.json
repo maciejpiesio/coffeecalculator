@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/roaster-recipe.schema.json",
+  "$comment": "Schema revision 1 (1.18.0 sharing, SHARE-004). Format version 1; reference example docs/sharing/roaster-example.json; rules docs/superpowers/specs/2026-12-29-sharing.md.",
+  "title": "Roaster recipe",
+  "description": "A reproducible brew a roaster publishes for one coffee: a standalone .json file on the roaster's site, or the roaster part of a share link (share.schema.json, kind roaster). No backend, no account. Readers drop unknown fields, then check this schema and the semantic rules (validRecipe on recipe, text limits, https URLs).",
+  "type": "object",
+  "properties": {
+    "format": { "const": "dial-roaster" },
+    "version": { "description": "Format version. A reader refuses a newer one by name.", "const": 1 },
+    "id": { "description": "Stable id the roaster chooses for this coffee and recipe; it stays the same across revisions.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "revision": { "description": "Recipe revision, 1 for the first; the roaster raises it when the numbers change.", "type": "integer", "minimum": 1 },
+    "updatedOn": { "description": "Date of this revision, YYYY-MM-DD.", "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "roaster": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "url": { "description": "Empty or an https link.", "type": ["string", "null"] }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "coffee": {
+      "description": "The coffee. Plain strings in the roaster's language; a reader shows them as written.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "origin": { "type": ["string", "null"] },
+        "process": { "type": ["string", "null"] },
+        "flavorNotes": { "anyOf": [{ "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 12 }, { "type": "null" }] }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "recipe": { "description": "The recipe, in the share recipe shape (no id, no verified). Its dose and water are the suggestion; source credits the roaster.", "$ref": "share.schema.json#/$defs/recipe" },
+    "grinders": { "description": "Suggested grinder references, in the roaster's order. A reader shows them; it never changes the user's grinder by itself.", "anyOf": [{ "type": "array", "items": { "$ref": "share.schema.json#/$defs/grinder" }, "minItems": 1, "maxItems": 8 }, { "type": "null" }] },
+    "water": { "description": "Water recommendation.", "anyOf": [{ "$ref": "share.schema.json#/$defs/water" }, { "type": "null" }] },
+    "sourceUrl": { "description": "Optional https page where the roaster publishes this recipe.", "type": ["string", "null"] }
+  },
+  "required": ["format", "version", "id", "revision", "roaster", "coffee", "recipe"],
+  "additionalProperties": false
+}

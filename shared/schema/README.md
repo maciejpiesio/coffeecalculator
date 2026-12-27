@@ -22,6 +22,8 @@ JSON Schema 2020-12 descriptions of every file Dial ships, reads or writes. Both
 | `recommendation.schema.json` | One dial-in recommendation record (1.17.0), stored as `JournalEntry.recommendation` of its source entry once the user acts on it |
 | `water-profile.schema.json` | One user water profile (stored, and `water` in the export file); `$defs/snapshot` is the journal's `waterSnapshot` |
 | `wear.schema.json` | Wear OS Data Layer items (`/dial/session`, `/dial/watch`) |
+| `share.schema.json` | The document inside a share link fragment (1.18.0): kind recipe, brew (a brew snapshot plus the parts the user picked) or roaster. Envelope, limits and read order: `docs/superpowers/specs/2026-12-29-sharing.md` |
+| `roaster-recipe.schema.json` | A roaster's published recipe (`format` `dial-roaster`, version 1): a standalone file or the roaster part of a share link. Example: `docs/sharing/roaster-example.json` |
 
 Structures that come with later features (full backup) get their final schema in the same change as the feature, not before.
 
@@ -74,6 +76,8 @@ Readers accept document version 1. A newer version is refused by name ("This fil
 Adding `brewSnapshot` is optional and additive: **FILE_VERSION stays 1**. Snapshot `version` (currently 1) describes its nested shape, not the export file. Snapshot `engine` records provenance; unchanged Repeat does not rerun that engine or require it to match today's ENGINE. An older client drops `brewSnapshot` as unknown and **strips it on re-export**; importing that re-export yields a legacy entry. Revision 6 does not promise lossless downgrade through an older client. Snapshot-aware readers reject a journal entry with a malformed/unsupported supplied snapshot (count it as rejected on import), rather than quietly treating it as absent. Optional absent/null snapshots remain valid legacy entries.
 
 Bean revision 2, the recipe-file `images` object (revision 4), the recipe-file `water` array (revision 5), the journal `waterSnapshot` (revision 7), the recipe-file `grinders` array (revision 6) the journal `grinderInstanceId`/`calibrationRev` (revision 8) and the journal `tasteDetail`/`recommendation` (revision 9) are optional and additive as well: **FILE_VERSION stays 1**. An older client drops the new bean fields (web `normalizeBean` keeps only the revision 1 keys, Android `ignoreUnknownKeys`) and `images`, `water`, `waterSnapshot`, `grinders`, `grinderInstanceId`, `calibrationRev`, `tasteDetail` and `recommendation`, and **strips them on re-export**: the ledger, the extended profile, the image metadata, water profiles, water snapshots, user grinders and calibration links are lost through an older client, the bean and the entry themselves survive. Readers of revision 2 refuse a bean whose supplied `stock`, event or `image` is malformed (counted as rejected on import). Readers of journal revision 7 refuse an entry whose supplied `waterSnapshot` is malformed; an invalid water profile is rejected on import and never stored.
+
+Share links (1.18.0) have their own numbers: envelope `1` in the fragment (`#1z.` / `#1j.`), share document `v` 1 and roaster `version` 1. A reader refuses a newer one by name and changes nothing. Readers drop unknown fields before the schema check, so a new optional field or a new kind does not bump them. `FILE_VERSION`, `ENGINE` and every other schema are unchanged. Decode cases in `shared/test-vectors/share-link.json` are frozen: links already sent must keep opening.
 
 ## Property vectors
 

@@ -1,0 +1,1538 @@
+{
+ "$comment": "SHARE-002 brew cards. shareRows(doc, fields, lang, units) -> {title, subtitle, rows[{key, label, value}], brand}: the one content model behind the card image and the Brew Passport text. fits: rows.length <= format.maxRows (a format that does not fit is offered disabled with the reason; rows are never dropped silently). Formatting: half-up Math.round, no digit grouping, decimal comma in pl, dot in en; mass < 100 g one decimal at most, else whole grams; imperial oz two decimals at most, °F whole. Geometry and type are px at 1080 wide (3 px per app dp); text measuring and wrapping are platform work and are checked by the QA list in the spec, not here.",
+ "fields": [
+  "coffee",
+  "roaster",
+  "method",
+  "recipe",
+  "dose",
+  "water",
+  "ratio",
+  "temp",
+  "grinder",
+  "setting",
+  "time",
+  "waterProfile",
+  "taste",
+  "rating",
+  "note",
+  "branding"
+ ],
+ "defaultOff": [
+  "note"
+ ],
+ "formats": {
+  "square": {
+   "width": 1080,
+   "height": 1080,
+   "maxRows": 6
+  },
+  "portrait": {
+   "width": 1080,
+   "height": 1350,
+   "maxRows": 9
+  },
+  "story": {
+   "width": 1080,
+   "height": 1920,
+   "maxRows": 12,
+   "safeTop": 240,
+   "safeBottom": 240
+  }
+ },
+ "layout": {
+  "margin": 72,
+  "grid": 24,
+  "rule": 6,
+  "hairline": 3,
+  "rowHeight": 96,
+  "type": {
+   "title": {
+    "size": 112,
+    "line": 120,
+    "weight": 800,
+    "maxLines": 3,
+    "minSize": 72
+   },
+   "subtitle": {
+    "size": 40,
+    "line": 56,
+    "weight": 600
+   },
+   "label": {
+    "size": 32,
+    "line": 40,
+    "weight": 600,
+    "color": "muted"
+   },
+   "value": {
+    "size": 56,
+    "line": 64,
+    "weight": 700,
+    "minSize": 40,
+    "tnum": true
+   },
+   "brand": {
+    "size": 32,
+    "line": 40,
+    "weight": 700
+   }
+  },
+  "colors": [
+   "bg",
+   "fg",
+   "muted",
+   "hair",
+   "accent"
+  ]
+ },
+ "cases": [
+  {
+   "name": "brew-default-pl",
+   "doc": {
+    "v": 1,
+    "kind": "brew",
+    "ref": {
+     "id": "v60-hoffmann-ultimate"
+    },
+    "snapshot": {
+     "version": 1,
+     "engine": 1,
+     "recipe": {
+      "id": "v60-hoffmann-ultimate",
+      "method": "v60",
+      "verified": false,
+      "name": {
+       "pl": "Ultimate V60",
+       "en": "Ultimate V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+       500,
+       700
+      ],
+      "timeSec": 210,
+      "maxWater": 600,
+      "steps": [
+       {
+        "at": 0,
+        "to": 30,
+        "text": {
+         "pl": "Bloom, zamieszaj okrężnie",
+         "en": "Bloom, swirl"
+        }
+       },
+       {
+        "at": 45,
+        "to": 150,
+        "text": {
+         "pl": "Nalewaj do 60% w 30 s",
+         "en": "Pour to 60% within 30 s"
+        }
+       },
+       {
+        "at": 75,
+        "to": 250,
+        "text": {
+         "pl": "Nalewaj do 100% w 30 s",
+         "en": "Pour to 100% within 30 s"
+        }
+       },
+       {
+        "at": 105,
+        "text": {
+         "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+         "en": "Gently stir with a spoon, then swirl"
+        }
+       },
+       {
+        "at": 210,
+        "text": {
+         "pl": "Koniec spływu",
+         "en": "Drawdown finished"
+        }
+       }
+      ],
+      "source": {
+       "author": "James Hoffmann",
+       "title": "The Ultimate V60 Technique",
+       "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
+     },
+     "ratio": 16.666666666666668,
+     "input": {
+      "mode": "dose",
+      "value": 15
+     },
+     "method": {
+      "id": "v60",
+      "absorption": 2,
+      "yieldBased": false
+     },
+     "cup": 220,
+     "retention": 2,
+     "kasuya": null,
+     "grinder": null,
+     "bean": null
+    },
+    "coffee": {
+     "name": "Kenia Kiambu AA",
+     "roaster": "Palarnia Przykładowa"
+    },
+    "grinder": {
+     "model": "c40",
+     "name": "Comandante C40",
+     "setting": "22 kliki"
+    },
+    "water": {
+     "builtin": "holy-water",
+     "name": "Holy Water",
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "rating": 4,
+     "taste": [
+      "balanced"
+     ]
+    }
+   },
+   "fields": [
+    "coffee",
+    "roaster",
+    "method",
+    "recipe",
+    "dose",
+    "water",
+    "ratio",
+    "temp",
+    "grinder",
+    "setting",
+    "time",
+    "waterProfile",
+    "taste",
+    "rating",
+    "branding"
+   ],
+   "lang": "pl",
+   "units": "metric",
+   "expect": {
+    "title": "Kenia Kiambu AA",
+    "subtitle": "Palarnia Przykładowa · Hario V60 · Ultimate V60",
+    "rows": [
+     {
+      "key": "dose",
+      "label": "Kawa",
+      "value": "15 g"
+     },
+     {
+      "key": "water",
+      "label": "Woda",
+      "value": "250 g"
+     },
+     {
+      "key": "ratio",
+      "label": "Proporcja",
+      "value": "1:16,7"
+     },
+     {
+      "key": "temp",
+      "label": "Temperatura",
+      "value": "100 °C"
+     },
+     {
+      "key": "grinder",
+      "label": "Młynek",
+      "value": "Comandante C40 · 22 kliki"
+     },
+     {
+      "key": "time",
+      "label": "Czas",
+      "value": "3:30"
+     },
+     {
+      "key": "waterProfile",
+      "label": "Profil wody",
+      "value": "Holy Water · GH 62 · KH 23 ppm"
+     },
+     {
+      "key": "taste",
+      "label": "Smak",
+      "value": "zrównoważony"
+     },
+     {
+      "key": "rating",
+      "label": "Ocena",
+      "value": "4/5"
+     }
+    ],
+    "brand": true
+   },
+   "fits": {
+    "square": false,
+    "portrait": true,
+    "story": true
+   }
+  },
+  {
+   "name": "brew-default-en",
+   "doc": {
+    "v": 1,
+    "kind": "brew",
+    "ref": {
+     "id": "v60-hoffmann-ultimate"
+    },
+    "snapshot": {
+     "version": 1,
+     "engine": 1,
+     "recipe": {
+      "id": "v60-hoffmann-ultimate",
+      "method": "v60",
+      "verified": false,
+      "name": {
+       "pl": "Ultimate V60",
+       "en": "Ultimate V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+       500,
+       700
+      ],
+      "timeSec": 210,
+      "maxWater": 600,
+      "steps": [
+       {
+        "at": 0,
+        "to": 30,
+        "text": {
+         "pl": "Bloom, zamieszaj okrężnie",
+         "en": "Bloom, swirl"
+        }
+       },
+       {
+        "at": 45,
+        "to": 150,
+        "text": {
+         "pl": "Nalewaj do 60% w 30 s",
+         "en": "Pour to 60% within 30 s"
+        }
+       },
+       {
+        "at": 75,
+        "to": 250,
+        "text": {
+         "pl": "Nalewaj do 100% w 30 s",
+         "en": "Pour to 100% within 30 s"
+        }
+       },
+       {
+        "at": 105,
+        "text": {
+         "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+         "en": "Gently stir with a spoon, then swirl"
+        }
+       },
+       {
+        "at": 210,
+        "text": {
+         "pl": "Koniec spływu",
+         "en": "Drawdown finished"
+        }
+       }
+      ],
+      "source": {
+       "author": "James Hoffmann",
+       "title": "The Ultimate V60 Technique",
+       "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
+     },
+     "ratio": 16.666666666666668,
+     "input": {
+      "mode": "dose",
+      "value": 15
+     },
+     "method": {
+      "id": "v60",
+      "absorption": 2,
+      "yieldBased": false
+     },
+     "cup": 220,
+     "retention": 2,
+     "kasuya": null,
+     "grinder": null,
+     "bean": null
+    },
+    "coffee": {
+     "name": "Kenia Kiambu AA",
+     "roaster": "Palarnia Przykładowa"
+    },
+    "grinder": {
+     "model": "c40",
+     "name": "Comandante C40",
+     "setting": "22 kliki"
+    },
+    "water": {
+     "builtin": "holy-water",
+     "name": "Holy Water",
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "rating": 4,
+     "taste": [
+      "balanced"
+     ]
+    }
+   },
+   "fields": [
+    "coffee",
+    "roaster",
+    "method",
+    "recipe",
+    "dose",
+    "water",
+    "ratio",
+    "temp",
+    "grinder",
+    "setting",
+    "time",
+    "waterProfile",
+    "taste",
+    "rating",
+    "branding"
+   ],
+   "lang": "en",
+   "units": "metric",
+   "expect": {
+    "title": "Kenia Kiambu AA",
+    "subtitle": "Palarnia Przykładowa · Hario V60 · Ultimate V60",
+    "rows": [
+     {
+      "key": "dose",
+      "label": "Coffee",
+      "value": "15 g"
+     },
+     {
+      "key": "water",
+      "label": "Water",
+      "value": "250 g"
+     },
+     {
+      "key": "ratio",
+      "label": "Ratio",
+      "value": "1:16.7"
+     },
+     {
+      "key": "temp",
+      "label": "Temperature",
+      "value": "100 °C"
+     },
+     {
+      "key": "grinder",
+      "label": "Grinder",
+      "value": "Comandante C40 · 22 kliki"
+     },
+     {
+      "key": "time",
+      "label": "Time",
+      "value": "3:30"
+     },
+     {
+      "key": "waterProfile",
+      "label": "Water profile",
+      "value": "Holy Water · GH 62 · KH 23 ppm"
+     },
+     {
+      "key": "taste",
+      "label": "Taste",
+      "value": "balanced"
+     },
+     {
+      "key": "rating",
+      "label": "Rating",
+      "value": "4/5"
+     }
+    ],
+    "brand": true
+   },
+   "fits": {
+    "square": false,
+    "portrait": true,
+    "story": true
+   }
+  },
+  {
+   "name": "brew-imperial-en",
+   "doc": {
+    "v": 1,
+    "kind": "brew",
+    "ref": {
+     "id": "v60-hoffmann-ultimate"
+    },
+    "snapshot": {
+     "version": 1,
+     "engine": 1,
+     "recipe": {
+      "id": "v60-hoffmann-ultimate",
+      "method": "v60",
+      "verified": false,
+      "name": {
+       "pl": "Ultimate V60",
+       "en": "Ultimate V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+       500,
+       700
+      ],
+      "timeSec": 210,
+      "maxWater": 600,
+      "steps": [
+       {
+        "at": 0,
+        "to": 30,
+        "text": {
+         "pl": "Bloom, zamieszaj okrężnie",
+         "en": "Bloom, swirl"
+        }
+       },
+       {
+        "at": 45,
+        "to": 150,
+        "text": {
+         "pl": "Nalewaj do 60% w 30 s",
+         "en": "Pour to 60% within 30 s"
+        }
+       },
+       {
+        "at": 75,
+        "to": 250,
+        "text": {
+         "pl": "Nalewaj do 100% w 30 s",
+         "en": "Pour to 100% within 30 s"
+        }
+       },
+       {
+        "at": 105,
+        "text": {
+         "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+         "en": "Gently stir with a spoon, then swirl"
+        }
+       },
+       {
+        "at": 210,
+        "text": {
+         "pl": "Koniec spływu",
+         "en": "Drawdown finished"
+        }
+       }
+      ],
+      "source": {
+       "author": "James Hoffmann",
+       "title": "The Ultimate V60 Technique",
+       "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
+     },
+     "ratio": 16.666666666666668,
+     "input": {
+      "mode": "dose",
+      "value": 15
+     },
+     "method": {
+      "id": "v60",
+      "absorption": 2,
+      "yieldBased": false
+     },
+     "cup": 220,
+     "retention": 2,
+     "kasuya": null,
+     "grinder": null,
+     "bean": null
+    },
+    "coffee": {
+     "name": "Kenia Kiambu AA",
+     "roaster": "Palarnia Przykładowa"
+    },
+    "grinder": {
+     "model": "c40",
+     "name": "Comandante C40",
+     "setting": "22 kliki"
+    },
+    "water": {
+     "builtin": "holy-water",
+     "name": "Holy Water",
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "rating": 4,
+     "taste": [
+      "balanced"
+     ]
+    }
+   },
+   "fields": [
+    "coffee",
+    "roaster",
+    "method",
+    "recipe",
+    "dose",
+    "water",
+    "ratio",
+    "temp",
+    "grinder",
+    "setting",
+    "time",
+    "waterProfile",
+    "taste",
+    "rating",
+    "branding"
+   ],
+   "lang": "en",
+   "units": "imperial",
+   "expect": {
+    "title": "Kenia Kiambu AA",
+    "subtitle": "Palarnia Przykładowa · Hario V60 · Ultimate V60",
+    "rows": [
+     {
+      "key": "dose",
+      "label": "Coffee",
+      "value": "0.53 oz"
+     },
+     {
+      "key": "water",
+      "label": "Water",
+      "value": "8.82 oz"
+     },
+     {
+      "key": "ratio",
+      "label": "Ratio",
+      "value": "1:16.7"
+     },
+     {
+      "key": "temp",
+      "label": "Temperature",
+      "value": "212 °F"
+     },
+     {
+      "key": "grinder",
+      "label": "Grinder",
+      "value": "Comandante C40 · 22 kliki"
+     },
+     {
+      "key": "time",
+      "label": "Time",
+      "value": "3:30"
+     },
+     {
+      "key": "waterProfile",
+      "label": "Water profile",
+      "value": "Holy Water · GH 62 · KH 23 ppm"
+     },
+     {
+      "key": "taste",
+      "label": "Taste",
+      "value": "balanced"
+     },
+     {
+      "key": "rating",
+      "label": "Rating",
+      "value": "4/5"
+     }
+    ],
+    "brand": true
+   },
+   "fits": {
+    "square": false,
+    "portrait": true,
+    "story": true
+   }
+  },
+  {
+   "name": "brew-with-note",
+   "note": "Note only when picked; whitespace collapsed to one line.",
+   "doc": {
+    "v": 1,
+    "kind": "brew",
+    "ref": {
+     "id": "v60-hoffmann-ultimate"
+    },
+    "snapshot": {
+     "version": 1,
+     "engine": 1,
+     "recipe": {
+      "id": "v60-hoffmann-ultimate",
+      "method": "v60",
+      "verified": false,
+      "name": {
+       "pl": "Ultimate V60",
+       "en": "Ultimate V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+       500,
+       700
+      ],
+      "timeSec": 210,
+      "maxWater": 600,
+      "steps": [
+       {
+        "at": 0,
+        "to": 30,
+        "text": {
+         "pl": "Bloom, zamieszaj okrężnie",
+         "en": "Bloom, swirl"
+        }
+       },
+       {
+        "at": 45,
+        "to": 150,
+        "text": {
+         "pl": "Nalewaj do 60% w 30 s",
+         "en": "Pour to 60% within 30 s"
+        }
+       },
+       {
+        "at": 75,
+        "to": 250,
+        "text": {
+         "pl": "Nalewaj do 100% w 30 s",
+         "en": "Pour to 100% within 30 s"
+        }
+       },
+       {
+        "at": 105,
+        "text": {
+         "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+         "en": "Gently stir with a spoon, then swirl"
+        }
+       },
+       {
+        "at": 210,
+        "text": {
+         "pl": "Koniec spływu",
+         "en": "Drawdown finished"
+        }
+       }
+      ],
+      "source": {
+       "author": "James Hoffmann",
+       "title": "The Ultimate V60 Technique",
+       "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
+     },
+     "ratio": 16.666666666666668,
+     "input": {
+      "mode": "dose",
+      "value": 15
+     },
+     "method": {
+      "id": "v60",
+      "absorption": 2,
+      "yieldBased": false
+     },
+     "cup": 220,
+     "retention": 2,
+     "kasuya": null,
+     "grinder": null,
+     "bean": null
+    },
+    "coffee": {
+     "name": "Kenia Kiambu AA",
+     "roaster": "Palarnia Przykładowa"
+    },
+    "grinder": {
+     "model": "c40",
+     "name": "Comandante C40",
+     "setting": "22 kliki"
+    },
+    "water": {
+     "builtin": "holy-water",
+     "name": "Holy Water",
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "rating": 4,
+     "taste": [
+      "balanced"
+     ],
+     "note": "Za szybko\n spłynęło,  następnym razem drobniej."
+    }
+   },
+   "fields": [
+    "coffee",
+    "roaster",
+    "method",
+    "recipe",
+    "dose",
+    "water",
+    "ratio",
+    "temp",
+    "grinder",
+    "setting",
+    "time",
+    "waterProfile",
+    "taste",
+    "rating",
+    "note",
+    "branding"
+   ],
+   "lang": "pl",
+   "units": "metric",
+   "expect": {
+    "title": "Kenia Kiambu AA",
+    "subtitle": "Palarnia Przykładowa · Hario V60 · Ultimate V60",
+    "rows": [
+     {
+      "key": "dose",
+      "label": "Kawa",
+      "value": "15 g"
+     },
+     {
+      "key": "water",
+      "label": "Woda",
+      "value": "250 g"
+     },
+     {
+      "key": "ratio",
+      "label": "Proporcja",
+      "value": "1:16,7"
+     },
+     {
+      "key": "temp",
+      "label": "Temperatura",
+      "value": "100 °C"
+     },
+     {
+      "key": "grinder",
+      "label": "Młynek",
+      "value": "Comandante C40 · 22 kliki"
+     },
+     {
+      "key": "time",
+      "label": "Czas",
+      "value": "3:30"
+     },
+     {
+      "key": "waterProfile",
+      "label": "Profil wody",
+      "value": "Holy Water · GH 62 · KH 23 ppm"
+     },
+     {
+      "key": "taste",
+      "label": "Smak",
+      "value": "zrównoważony"
+     },
+     {
+      "key": "rating",
+      "label": "Ocena",
+      "value": "4/5"
+     },
+     {
+      "key": "note",
+      "label": "Notatka",
+      "value": "Za szybko spłynęło, następnym razem drobniej."
+     }
+    ],
+    "brand": true
+   },
+   "fits": {
+    "square": false,
+    "portrait": false,
+    "story": true
+   }
+  },
+  {
+   "name": "brew-minimal",
+   "note": "Only the setting without the grinder name; no branding.",
+   "doc": {
+    "v": 1,
+    "kind": "brew",
+    "ref": {
+     "id": "v60-hoffmann-ultimate"
+    },
+    "snapshot": {
+     "version": 1,
+     "engine": 1,
+     "recipe": {
+      "id": "v60-hoffmann-ultimate",
+      "method": "v60",
+      "verified": false,
+      "name": {
+       "pl": "Ultimate V60",
+       "en": "Ultimate V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+       500,
+       700
+      ],
+      "timeSec": 210,
+      "maxWater": 600,
+      "steps": [
+       {
+        "at": 0,
+        "to": 30,
+        "text": {
+         "pl": "Bloom, zamieszaj okrężnie",
+         "en": "Bloom, swirl"
+        }
+       },
+       {
+        "at": 45,
+        "to": 150,
+        "text": {
+         "pl": "Nalewaj do 60% w 30 s",
+         "en": "Pour to 60% within 30 s"
+        }
+       },
+       {
+        "at": 75,
+        "to": 250,
+        "text": {
+         "pl": "Nalewaj do 100% w 30 s",
+         "en": "Pour to 100% within 30 s"
+        }
+       },
+       {
+        "at": 105,
+        "text": {
+         "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+         "en": "Gently stir with a spoon, then swirl"
+        }
+       },
+       {
+        "at": 210,
+        "text": {
+         "pl": "Koniec spływu",
+         "en": "Drawdown finished"
+        }
+       }
+      ],
+      "source": {
+       "author": "James Hoffmann",
+       "title": "The Ultimate V60 Technique",
+       "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
+     },
+     "ratio": 16.666666666666668,
+     "input": {
+      "mode": "dose",
+      "value": 15
+     },
+     "method": {
+      "id": "v60",
+      "absorption": 2,
+      "yieldBased": false
+     },
+     "cup": 220,
+     "retention": 2,
+     "kasuya": null,
+     "grinder": null,
+     "bean": null
+    },
+    "coffee": {
+     "name": "Kenia Kiambu AA",
+     "roaster": "Palarnia Przykładowa"
+    },
+    "grinder": {
+     "model": "c40",
+     "name": "Comandante C40",
+     "setting": "22 kliki"
+    },
+    "water": {
+     "builtin": "holy-water",
+     "name": "Holy Water",
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "rating": 4,
+     "taste": [
+      "balanced"
+     ]
+    }
+   },
+   "fields": [
+    "dose",
+    "water",
+    "setting"
+   ],
+   "lang": "en",
+   "units": "metric",
+   "expect": {
+    "title": "Ultimate V60",
+    "subtitle": "",
+    "rows": [
+     {
+      "key": "dose",
+      "label": "Coffee",
+      "value": "15 g"
+     },
+     {
+      "key": "water",
+      "label": "Water",
+      "value": "250 g"
+     },
+     {
+      "key": "setting",
+      "label": "Grind",
+      "value": "22 kliki"
+     }
+    ],
+    "brand": false
+   },
+   "fits": {
+    "square": true,
+    "portrait": true,
+    "story": true
+   }
+  },
+  {
+   "name": "recipe-own-pl",
+   "doc": {
+    "v": 1,
+    "kind": "recipe",
+    "recipe": {
+     "method": "v60",
+     "name": {
+      "pl": "Zażółć gęślą jaźń — moja V60",
+      "en": "My V60 “sweet” ☕"
+     },
+     "dose": 18,
+     "water": 300,
+     "tempC": 93,
+     "grindUm": [
+      550,
+      750
+     ],
+     "timeSec": 195,
+     "steps": [
+      {
+       "at": 0,
+       "to": 50,
+       "durationSec": 10,
+       "text": {
+        "pl": "Bloom, zawiruj",
+        "en": "Bloom, swirl"
+       }
+      },
+      {
+       "at": 40,
+       "to": 180,
+       "text": {
+        "pl": "Nalewanie 2 — spiralą, łagodnie",
+        "en": "Pour 2, spiral, gently"
+       }
+      },
+      {
+       "at": 80,
+       "to": 300,
+       "tempC": 90,
+       "text": {
+        "pl": "Nalewanie 3 (90 °C)",
+        "en": "Pour 3 (90 °C)"
+       }
+      },
+      {
+       "at": 195,
+       "text": {
+        "pl": "Koniec — ŹŻĆŃĄŚŁĘÓ",
+        "en": "Done"
+       }
+      }
+     ],
+     "source": {
+      "author": "",
+      "title": "",
+      "url": ""
+     }
+    }
+   },
+   "fields": [
+    "coffee",
+    "roaster",
+    "method",
+    "recipe",
+    "dose",
+    "water",
+    "ratio",
+    "temp",
+    "grinder",
+    "setting",
+    "time",
+    "waterProfile",
+    "taste",
+    "rating",
+    "branding"
+   ],
+   "lang": "pl",
+   "units": "metric",
+   "expect": {
+    "title": "Zażółć gęślą jaźń — moja V60",
+    "subtitle": "Hario V60",
+    "rows": [
+     {
+      "key": "dose",
+      "label": "Kawa",
+      "value": "18 g"
+     },
+     {
+      "key": "water",
+      "label": "Woda",
+      "value": "300 g"
+     },
+     {
+      "key": "ratio",
+      "label": "Proporcja",
+      "value": "1:16,7"
+     },
+     {
+      "key": "temp",
+      "label": "Temperatura",
+      "value": "93 °C"
+     },
+     {
+      "key": "time",
+      "label": "Czas",
+      "value": "3:15"
+     }
+    ],
+    "brand": true
+   },
+   "fits": {
+    "square": true,
+    "portrait": true,
+    "story": true
+   }
+  },
+  {
+   "name": "espresso-yield",
+   "doc": {
+    "v": 1,
+    "kind": "brew",
+    "ref": {
+     "id": "espresso-classic"
+    },
+    "snapshot": {
+     "version": 1,
+     "engine": 1,
+     "recipe": {
+      "method": "espresso",
+      "name": {
+       "pl": "Espresso 1:2",
+       "en": "Espresso 1:2"
+      },
+      "dose": 18,
+      "water": 36,
+      "tempC": 93,
+      "grindUm": [
+       200,
+       300
+      ],
+      "timeSec": 28,
+      "steps": [
+       {
+        "at": 0,
+        "text": {
+         "pl": "Start",
+         "en": "Start"
+        }
+       },
+       {
+        "at": 28,
+        "to": 36,
+        "text": {
+         "pl": "Zatrzymaj przy wskazanym uzysku",
+         "en": "Stop at the indicated yield"
+        }
+       }
+      ],
+      "source": {
+       "author": "Dial · Ogólny / generic",
+       "title": "Normale 1:2",
+       "url": ""
+      },
+      "id": "espresso-classic",
+      "verified": false
+     },
+     "ratio": 2.0,
+     "input": {
+      "mode": "dose",
+      "value": 18
+     },
+     "method": {
+      "id": "espresso",
+      "absorption": 0,
+      "yieldBased": true
+     },
+     "cup": 36,
+     "retention": 0
+    }
+   },
+   "fields": [
+    "coffee",
+    "roaster",
+    "method",
+    "recipe",
+    "dose",
+    "water",
+    "ratio",
+    "temp",
+    "grinder",
+    "setting",
+    "time",
+    "waterProfile",
+    "taste",
+    "rating",
+    "branding"
+   ],
+   "lang": "pl",
+   "units": "metric",
+   "expect": {
+    "title": "Espresso 1:2",
+    "subtitle": "Espresso",
+    "rows": [
+     {
+      "key": "dose",
+      "label": "Kawa",
+      "value": "18 g"
+     },
+     {
+      "key": "yield",
+      "label": "Uzysk",
+      "value": "36 g"
+     },
+     {
+      "key": "ratio",
+      "label": "Proporcja",
+      "value": "1:2"
+     },
+     {
+      "key": "temp",
+      "label": "Temperatura",
+      "value": "93 °C"
+     },
+     {
+      "key": "time",
+      "label": "Czas",
+      "value": "0:28"
+     }
+    ],
+    "brand": true
+   },
+   "fits": {
+    "square": true,
+    "portrait": true,
+    "story": true
+   }
+  },
+  {
+   "name": "iced",
+   "doc": {
+    "v": 1,
+    "kind": "recipe",
+    "ref": {
+     "id": "iced-hoffmann",
+     "edited": false
+    },
+    "recipe": {
+     "method": "iced",
+     "name": {
+      "pl": "Japanese iced V60",
+      "en": "Japanese iced V60"
+     },
+     "dose": 32.5,
+     "water": 300,
+     "ice": 200,
+     "tempC": 100,
+     "grindUm": [
+      450,
+      650
+     ],
+     "timeSec": 180,
+     "steps": [
+      {
+       "at": 0,
+       "to": 65,
+       "text": {
+        "pl": "Lód w dzbanku. Bloom",
+        "en": "Ice in the server. Bloom"
+       }
+      },
+      {
+       "at": 45,
+       "to": 180,
+       "text": {
+        "pl": "Nalewanie 2",
+        "en": "Pour 2"
+       }
+      },
+      {
+       "at": 75,
+       "to": 300,
+       "text": {
+        "pl": "Nalewanie 3, zawiruj",
+        "en": "Pour 3, swirl"
+       }
+      },
+      {
+       "at": 180,
+       "text": {
+        "pl": "Zamieszaj, aż lód się rozpuści",
+        "en": "Stir until the ice melts"
+       }
+      }
+     ],
+     "source": {
+      "author": "James Hoffmann",
+      "title": "Japanese iced coffee (65 g/L, 60% hot / 40% ice)",
+      "url": "https://www.youtube.com/watch?v=PApBycDrPo0"
+     }
+    }
+   },
+   "fields": [
+    "coffee",
+    "roaster",
+    "method",
+    "recipe",
+    "dose",
+    "water",
+    "ratio",
+    "temp",
+    "grinder",
+    "setting",
+    "time",
+    "waterProfile",
+    "taste",
+    "rating",
+    "branding"
+   ],
+   "lang": "en",
+   "units": "metric",
+   "expect": {
+    "title": "Japanese iced V60",
+    "subtitle": "Japanese iced",
+    "rows": [
+     {
+      "key": "dose",
+      "label": "Coffee",
+      "value": "32.5 g"
+     },
+     {
+      "key": "water",
+      "label": "Water",
+      "value": "300 g"
+     },
+     {
+      "key": "ice",
+      "label": "Ice",
+      "value": "200 g"
+     },
+     {
+      "key": "ratio",
+      "label": "Ratio",
+      "value": "1:9.2"
+     },
+     {
+      "key": "temp",
+      "label": "Temperature",
+      "value": "100 °C"
+     },
+     {
+      "key": "time",
+      "label": "Time",
+      "value": "3:00"
+     }
+    ],
+    "brand": true
+   },
+   "fits": {
+    "square": true,
+    "portrait": true,
+    "story": true
+   }
+  },
+  {
+   "name": "roaster-pl",
+   "doc": {
+    "v": 1,
+    "kind": "roaster",
+    "roaster": {
+     "format": "dial-roaster",
+     "version": 1,
+     "id": "etiopia-guji-hambela-v60",
+     "revision": 2,
+     "updatedOn": "2026-12-20",
+     "roaster": {
+      "name": "Palarnia Przykładowa",
+      "url": "https://example.com"
+     },
+     "coffee": {
+      "name": "Etiopia Guji Hambela",
+      "origin": "Etiopia, Guji",
+      "process": "myta",
+      "flavorNotes": [
+       "bergamotka",
+       "brzoskwinia",
+       "jaśmin"
+      ]
+     },
+     "recipe": {
+      "method": "v60",
+      "name": {
+       "pl": "Hambela na V60",
+       "en": "Hambela on V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 94,
+      "grindUm": [
+       600,
+       800
+      ],
+      "timeSec": 180,
+      "steps": [
+       {
+        "at": 0,
+        "to": 45,
+        "durationSec": 10,
+        "text": {
+         "pl": "Bloom, zawiruj",
+         "en": "Bloom, swirl"
+        }
+       },
+       {
+        "at": 45,
+        "to": 150,
+        "durationSec": 20,
+        "text": {
+         "pl": "Nalewanie 2",
+         "en": "Pour 2"
+        }
+       },
+       {
+        "at": 75,
+        "to": 250,
+        "durationSec": 20,
+        "text": {
+         "pl": "Nalewanie 3, delikatnie zawiruj",
+         "en": "Pour 3, swirl gently"
+        }
+       },
+       {
+        "at": 180,
+        "text": {
+         "pl": "Koniec spływu",
+         "en": "Drawdown finished"
+        }
+       }
+      ],
+      "source": {
+       "author": "Palarnia Przykładowa",
+       "title": "Etiopia Guji Hambela: przepis na V60",
+       "url": "https://example.com/kawy/etiopia-guji-hambela"
+      }
+     },
+     "grinders": [
+      {
+       "model": "c40",
+       "name": "Comandante C40",
+       "setting": "24 kliki"
+      },
+      {
+       "model": null,
+       "name": "Inny młynek / other grinder",
+       "setting": "średnio-grubo, jak gruba sól / medium-coarse, like coarse salt"
+      }
+     ],
+     "water": {
+      "builtin": "holy-water",
+      "name": "Holy Water",
+      "gh": 62,
+      "kh": 23,
+      "note": null
+     },
+     "sourceUrl": "https://example.com/kawy/etiopia-guji-hambela"
+    }
+   },
+   "fields": [
+    "coffee",
+    "roaster",
+    "method",
+    "recipe",
+    "dose",
+    "water",
+    "ratio",
+    "temp",
+    "grinder",
+    "setting",
+    "time",
+    "waterProfile",
+    "taste",
+    "rating",
+    "branding"
+   ],
+   "lang": "pl",
+   "units": "metric",
+   "expect": {
+    "title": "Etiopia Guji Hambela",
+    "subtitle": "Palarnia Przykładowa · Hario V60 · Hambela na V60",
+    "rows": [
+     {
+      "key": "dose",
+      "label": "Kawa",
+      "value": "15 g"
+     },
+     {
+      "key": "water",
+      "label": "Woda",
+      "value": "250 g"
+     },
+     {
+      "key": "ratio",
+      "label": "Proporcja",
+      "value": "1:16,7"
+     },
+     {
+      "key": "temp",
+      "label": "Temperatura",
+      "value": "94 °C"
+     },
+     {
+      "key": "grinder",
+      "label": "Młynek",
+      "value": "Comandante C40 · 24 kliki"
+     },
+     {
+      "key": "time",
+      "label": "Czas",
+      "value": "3:00"
+     },
+     {
+      "key": "waterProfile",
+      "label": "Profil wody",
+      "value": "Holy Water · GH 62 · KH 23 ppm"
+     }
+    ],
+    "brand": true
+   },
+   "fits": {
+    "square": false,
+    "portrait": true,
+    "story": true
+   }
+  }
+ ]
+}

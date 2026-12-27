@@ -1,0 +1,36 @@
+{
+  "format": "dial-roaster",
+  "version": 1,
+  "id": "etiopia-guji-hambela-v60",
+  "revision": 2,
+  "updatedOn": "2026-12-20",
+  "roaster": { "name": "Palarnia Przykładowa", "url": "https://example.com" },
+  "coffee": {
+    "name": "Etiopia Guji Hambela",
+    "origin": "Etiopia, Guji",
+    "process": "myta",
+    "flavorNotes": ["bergamotka", "brzoskwinia", "jaśmin"]
+  },
+  "recipe": {
+    "method": "v60",
+    "name": { "pl": "Hambela na V60", "en": "Hambela on V60" },
+    "dose": 15,
+    "water": 250,
+    "tempC": 94,
+    "grindUm": [600, 800],
+    "timeSec": 180,
+    "steps": [
+      { "at": 0, "to": 45, "durationSec": 10, "text": { "pl": "Bloom, zawiruj", "en": "Bloom, swirl" } },
+      { "at": 45, "to": 150, "durationSec": 20, "text": { "pl": "Nalewanie 2", "en": "Pour 2" } },
+      { "at": 75, "to": 250, "durationSec": 20, "text": { "pl": "Nalewanie 3, delikatnie zawiruj", "en": "Pour 3, swirl gently" } },
+      { "at": 180, "text": { "pl": "Koniec spływu", "en": "Drawdown finished" } }
+    ],
+    "source": { "author": "Palarnia Przykładowa", "title": "Etiopia Guji Hambela: przepis na V60", "url": "https://example.com/kawy/etiopia-guji-hambela" }
+  },
+  "grinders": [
+    { "model": "c40", "name": "Comandante C40", "setting": "24 kliki" },
+    { "model": null, "name": "Inny młynek / other grinder", "setting": "średnio-grubo, jak gruba sól / medium-coarse, like coarse salt" }
+  ],
+  "water": { "builtin": "holy-water", "name": "Holy Water", "gh": 62, "kh": 23, "note": null },
+  "sourceUrl": "https://example.com/kawy/etiopia-guji-hambela"
+}
