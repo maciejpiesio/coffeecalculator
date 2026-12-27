@@ -5,6 +5,16 @@ Discovery base: branch `feat/best-grind` at `1c21a8c` (v1.12.1 + best-grind rule
 State legend: **done** (in code and tested), **partial** (some of it exists; the gap is named), **missing** (nothing yet).
 Backlog with owners, acceptance and status: [backlog.md](backlog.md). Live state: [progress.md](progress.md).
 
+> **Historical record.** The numbers, "State" columns and evidence below describe the discovery base `1c21a8c` (v1.12.1) and are not updated. Every release in this file shipped (1.12.2 to 1.19.0). Current state: [pre-2.0-final-audit.md](pre-2.0-final-audit.md), [remaining-issues.md](remaining-issues.md), [backlog.md](backlog.md), [progress.md](progress.md).
+
+## Status at v1.19.x (2026-12-27)
+
+- Catalogue (`node scripts/catalog-counts.mjs --check`): 18 methods, 57 recipes (5 `verified: true`; verification primary 5, adapted 39, generic 13), 34 grinders (16 verified), 5 water recipes. README and landing match these counts.
+- Water: four salts (MgSO4·7H2O, CaCl2·2H2O, NaHCO3, KHCO3), base water, blends and water profiles (1.15.0). Grinders: 20 hand grinders with µm, 4 dial grinders, 10 notation-only; physical grinders with calibration revisions (1.16.0). Dial-in engine rules R1-R13 (1.17.0), sharing and Brew Passport (1.18.0), statistics and CSV (1.19.0).
+- Contracts: 16 JSON Schemas in `shared/schema/`; web IndexedDB `DB_VERSION` 6.
+- Tests at 1.19.0: web 3372, Android `:app` 237 per flavor, `:wear` 8 per flavor.
+- Open program work (DATA-001 recipe audit, DATA-002 to 005, Hedrick transcripts, design tracks, device checks): [remaining-issues.md](remaining-issues.md).
+
 ## Real catalogue numbers
 
 Command (run from the repo root):

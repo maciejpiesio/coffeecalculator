@@ -2,6 +2,15 @@
 
 Found during Phase 0 (2026-12-26, base `1c21a8c`). Each item: what, where, impact, mitigation.
 
+> **Historical record.** The tables below are the discovery state of 2026-12-26 and are not updated. Current state: [pre-2.0-final-audit.md](pre-2.0-final-audit.md), [remaining-issues.md](remaining-issues.md), [backlog.md](backlog.md) and [progress.md](progress.md).
+
+## Status at v1.19.x (2026-12-27)
+
+- **Fixed:** R-01 to R-06 (FIX-001 to FIX-006, released in v1.12.2, PR #30); R-07 (FIX-008, v1.12.2: `scripts/catalog-counts.mjs --check` guards the hand-written counts; README brought up to 1.19 in RI-06); R-16 (DIST-001, v1.13.0: `github` and `play` flavors on the current base).
+- **R-14 (changed):** web IndexedDB is now `DB_VERSION` 6 (`web/src/lib/db.ts`); no real legacy fixtures yet (QA-004, RI-28).
+- **Still open:** R-11 (no token parity test, DESIGN-002), R-17 (Wear Data Layer unverified, needs a real watch), R-18 (device column of FIX-007 not done, UV-09), R-19 (no e2e or instrumentation, QA-001).
+- **Standing constraints:** R-10, R-12, R-13, R-15 still apply as written.
+
 ## Known defects (feed 1.12.2)
 
 | ID | Defect | Evidence | Task |
