@@ -120,6 +120,19 @@ class AppState(private val context: Context) {
     fun updateWaterEnabled(v: Boolean) {
         if (!blocked && runCatching { prefs.edit().putBoolean("module.water", v).commit() }.getOrDefault(false)) waterEnabled = v else storageError = true
     }
+    /** Statistics period (1.19.0): the last choice, 30 days by default; the custom range is its last valid one. Not exported. */
+    var statsPeriod by mutableStateOf(setting("stats.period", "30d") { prefs.getString("stats.period", "30d")!!.also { require(it in app.coffeecalc.domain.PERIODS) } })
+        private set
+    var statsCustom by mutableStateOf(setting<app.coffeecalc.domain.StatsRange?>("stats.custom", null) {
+        prefs.getString("stats.custom", null)?.split('/')?.let { (a, b) -> app.coffeecalc.domain.period("custom", 0, "UTC", app.coffeecalc.domain.StatsRange(a, b)).range!! }
+    })
+        private set
+    fun updateStatsPeriod(v: String) {
+        if (!blocked && runCatching { prefs.edit().putString("stats.period", v).commit() }.getOrDefault(false)) statsPeriod = v else storageError = true
+    }
+    fun updateStatsCustom(r: app.coffeecalc.domain.StatsRange) {
+        if (!blocked && runCatching { prefs.edit().putString("stats.custom", "${r.from}/${r.to}").commit() }.getOrDefault(false)) statsCustom = r else storageError = true
+    }
 
     var dynamicColor by mutableStateOf(setting("dynamic", false) { prefs.getBoolean("dynamic", false) })
         private set

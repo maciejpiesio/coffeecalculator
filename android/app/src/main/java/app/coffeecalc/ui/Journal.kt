@@ -216,6 +216,8 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
                 Label(stringResource(R.string.journal_changes))
                 JournalComparison(state, previous, entry)
             }
+            Spacer(Modifier.height(16.dp))
+            CompareWithBest(state, entry)
             app.coffeecalc.domain.sameBeanOtherWater(state.journal.toList(), entry).firstOrNull()?.let { other ->
                 Spacer(Modifier.height(16.dp))
                 Label(stringResource(R.string.water_other))
