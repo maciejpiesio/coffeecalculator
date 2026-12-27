@@ -3,6 +3,7 @@
 // Small preferences (settings, last started configuration, gear order) stay in localStorage.
 import type { Recipe } from './data';
 import type { Session } from './session';
+import { withEvent, type RecEvent, type Recommendation } from './insight';
 import { mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
 import { mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
 import { mergeWaterProfiles, validWaterProfile, type WaterProfile } from './waterProfiles';
@@ -196,9 +197,24 @@ export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: Journal
     if (cur?.deleted) return false;
     const snapshot = cur?.entry ?? entry;
     const next = { ...snapshot, bean: notes.bean, grind: notes.grind, rating: notes.rating, note: notes.note, beanId: 'beanId' in notes ? notes.beanId : snapshot.beanId,
-      taste: 'taste' in notes ? notes.taste : snapshot.taste };
+      taste: 'taste' in notes ? notes.taste : snapshot.taste, tasteDetail: 'tasteDetail' in notes ? notes.tasteDetail : snapshot.tasteDetail };
     if (!validEntry(next)) return false;
     await req(store.put({ id: entry.id, rev: (cur?.rev ?? 0) + 1, deleted: false, entry: next } satisfies JournalRec));
+    return true;
+  });
+}
+/**
+ * Accept or dismiss a recommendation (ENGINE-001): the event goes on the stored record while its inputs still hold,
+ * else on the fresh one; the entry's brew values never change.
+ */
+export function saveRecommendation(db: IDBDatabase, fresh: Recommendation, event: RecEvent): Promise<boolean> {
+  return tx(db, ['journal'], 'readwrite', async t => {
+    const store = t.objectStore('journal');
+    const cur = await req(store.get(fresh.from)) as JournalRec | undefined;
+    if (!cur?.entry || cur.deleted) return false;
+    const next = { ...cur.entry, recommendation: withEvent(cur.entry, fresh, event) };
+    if (!validEntry(next)) return false;
+    await req(store.put({ id: cur.id, rev: cur.rev + 1, deleted: false, entry: next } satisfies JournalRec));
     return true;
   });
 }

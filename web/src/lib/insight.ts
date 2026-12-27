@@ -465,6 +465,15 @@ const sameList = (a: readonly string[] | null | undefined, b: readonly string[] 
 /** The source's editable observations still are the ones the record was computed from. */
 export const sameInputs = (e: JournalEntry, i: Recommendation['inputs']) =>
   (e.rating ?? null) === (i.rating ?? null) && (e.actualSec ?? null) === (i.actualSec ?? null) && sameList(e.taste, i.taste) && sameList(e.tasteDetail, i.tasteDetail);
+/** Accept or dismiss: append to the stored record while its inputs still hold, else start from the fresh one. */
+export function withEvent(entry: JournalEntry, fresh: Recommendation, event: RecEvent): Recommendation {
+  const stored = entry.recommendation;
+  const base = stored && stored.id === fresh.id && sameInputs(entry, stored.inputs) ? stored : fresh;
+  return { ...base, events: [...base.events, event] };
+}
+/** The record the card shows: the stored one while its inputs hold, else the fresh one. */
+export const currentRecommendation = (entry: JournalEntry, fresh: Recommendation) =>
+  entry.recommendation && entry.recommendation.id === fresh.id && sameInputs(entry, entry.recommendation.inputs) ? entry.recommendation : fresh;
 /** ENGINE-001 status, derived from the record's events and the journal; never stored. */
 export function recommendationStatus(record: Recommendation, entries: JournalEntry[]): { status: RecStatus; outcome: (Outcome & { entry: string }) | null } {
   const src = entries.find(e => e.id === record.from);

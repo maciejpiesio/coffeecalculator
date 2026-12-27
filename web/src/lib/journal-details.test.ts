@@ -17,7 +17,7 @@ import { snapshotSummary, keepRepeat, type BrewSnapshot } from './snapshot';
 import vectors from '../../../shared/test-vectors/brew-snapshot.json';
 
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', units: 'metric', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, mine: { list: [] }, addMine: vi.fn(), storageStatus: {} }));
-vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, waters: { list: [] }, myGrinders: { list: [] }, swiss: { last: null }, brew: { s: null }, startBrew: vi.fn(), isFavorite: () => false, toggleFavorite: vi.fn(), journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn() }));
+vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, waters: { list: [] }, myGrinders: { list: [] }, swiss: { last: null }, brew: { s: null }, startBrew: vi.fn(), isFavorite: () => false, toggleFavorite: vi.fn(), journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn(), recommendationEvent: vi.fn() }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/recipe') } }));
 vi.mock('#lib/community.svelte.ts', () => ({ community: { list: [] } }));
 const recipe = recipes.find(r => r.method === 'espresso')!;
@@ -133,7 +133,7 @@ for (const lang of ['en', 'pl'] as const) it(`renders taste suggestions, prior c
   for (const taste of [[], ['balanced']] as const) {
     const html = render(JournalDetails, { props: { entry: { ...entry, taste: [...taste] }, available: true } }).body;
     expect(html).not.toContain(lang === 'en' ? 'Brew again with this change' : 'Powtórz z tą zmianą');
-    expect(html).toContain(lang === 'en' ? taste.length ? 'Keep the same settings' : 'Add taste to get a suggestion' : taste.length ? 'Zostaw tak samo' : 'Dodaj smak');
+    expect(html).toContain(lang === 'en' ? taste.length ? 'Repeat unchanged' : 'Add taste' : taste.length ? 'Powtórz bez zmian' : 'Dodaj smak');
   }
 });
 

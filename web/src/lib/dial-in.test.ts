@@ -8,7 +8,7 @@ import decision from '../../../shared/test-vectors/dial-in-decision.json';
 import status from '../../../shared/test-vectors/recommendation-status.json';
 import copy from '../../../shared/test-vectors/dial-in-copy.json';
 import rules from '../../../shared/test-vectors/dial-in-rules.json';
-import { beanAge, comparable, grindNotch, nextChange, observations, recommend, recommendationStatus, strategyFor, tasteModel, timeSignal, type Recommendation } from './insight';
+import { beanAge, comparable, currentRecommendation, withEvent, grindNotch, nextChange, observations, recommend, recommendationStatus, strategyFor, tasteModel, timeSignal, type Recommendation } from './insight';
 import { recommendationActions, recommendationText } from './insight-copy';
 import { validEntry, type JournalEntry } from './journal';
 import type { Recipe } from './data';
@@ -55,6 +55,22 @@ describe('recommend', () => {
 });
 describe('recommendationStatus', () => {
   for (const v of status.cases) it(v.name, () => expect(recommendationStatus(v.record as unknown as Recommendation, v.entries as JournalEntry[])).toEqual(v.expected));
+});
+describe('stored record', () => {
+  const c = decision.cases[0], entry = c.entry as JournalEntry, fresh = c.expected as unknown as Recommendation;
+  it('events append to the stored record while its inputs hold', () => {
+    const stored = withEvent(entry, fresh, { status: 'accepted', at: 5 });
+    const twice = withEvent({ ...entry, recommendation: stored }, fresh, { status: 'dismissed', at: 6 });
+    expect(twice.events).toEqual([{ status: 'accepted', at: 5 }, { status: 'dismissed', at: 6 }]);
+    expect(currentRecommendation({ ...entry, recommendation: twice }, fresh)).toBe(twice);
+  });
+  it('an edited taste starts a fresh record', () => {
+    const stored = withEvent(entry, fresh, { status: 'dismissed', at: 5 });
+    const edited = { ...entry, taste: ['bitter'] as JournalEntry['taste'], recommendation: stored };
+    const next = recommend(edited, [], null, null);
+    expect(currentRecommendation(edited, next)).toBe(next);
+    expect(withEvent(edited, next, { status: 'accepted', at: 7 }).events).toEqual([{ status: 'accepted', at: 7 }]);
+  });
 });
 describe('copy', () => {
   for (const v of copy.cases) it(v.name, () => {

@@ -12,7 +12,7 @@ for (const lang of ['en', 'pl'] as const) it(`renders changed fields, oldest lef
   const body = render(JournalComparison, { props: { a, b: { ...b, taste: ['balanced'] }, manual: true } }).body;
   expect(body.indexOf('22 clicks')).toBeLessThan(body.indexOf('21 clicks'));
   expect(body).toContain(lang === 'en' ? '8 unchanged' : '8 bez zmian');
-  expect(body).toContain(lang === 'en' ? 'Balanced' : 'Zrównoważone');
+  expect(body).toContain(lang === 'en' ? 'balanced' : 'zrównoważony');
   expect(body).not.toContain(lang === 'en' ? '<strong>Coffee' : '<strong>Kawa');
   expect(render(JournalComparison, { props: { a, b: a } }).body).toContain(lang === 'en' ? 'No changes' : 'Bez zmian');
 });
