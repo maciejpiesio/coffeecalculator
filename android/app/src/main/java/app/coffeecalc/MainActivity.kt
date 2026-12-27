@@ -131,7 +131,8 @@ class MainActivity : ComponentActivity() {
         // The callback lives for the process: it captures the Application only, never this Activity.
         val application = application
         app.coffeecalc.timer.AppVisibility.install(application) { app.coffeecalc.timer.TimerService.visibilityChanged(application) }
-        Launch.handle(intent)
+        // Only a fresh launch: on recreation (rotation, theme, language) the intent was already handled and the back stack is restored.
+        if (savedInstanceState == null) Launch.handle(intent)
         // A session restored after process death keeps its foreground service and Live Update.
         TimerService.sync(this)
         setContent { CoffeeTheme(dynamic = state.dynamicColor, palette = state.palette) { Root(state) } }
