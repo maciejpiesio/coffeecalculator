@@ -39,7 +39,7 @@ From the final audit ([pre-2.0-final-audit.md](pre-2.0-final-audit.md)), 2026-12
 
 ## Unverified on hardware (from the PR records)
 
-Not one of these was done. Each needs the owner's phone CPH2581 (Android 16, ColorOS), a real Wear OS watch, or a real browser on a phone.
+Partly done on 2026-12-27: see [device-pass-2026-12-27.md](device-pass-2026-12-27.md). The rows below stay until each is fully checked. Each needs the owner's phone CPH2581 (Android 16, ColorOS), a real Wear OS watch, or a real browser on a phone.
 
 | ID | What | Since | Source |
 |---|---|---|---|

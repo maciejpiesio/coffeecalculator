@@ -127,7 +127,7 @@ Statuses: DISCOVERY, READY, IN_PROGRESS, REVIEW, BLOCKED, VERIFIED, RELEASED. No
 | HARD-001 | P1 | G,D,C | — | `stats.ts`/`Stats.kt` `trends` | Linear in journal size; `stats-trends.json` unchanged; 10k entries < 500 ms on CI | both suites + timing guard | READY | RI-01 (4,449 ms at 10k on web) |
 | HARD-002 | P1 | K | — | `shared/data/changelog.json` | Dates equal tag dates | `ChangelogTest` | READY | RI-05 |
 | HARD-003 | P1 | K | — | `README.md`, `landing/privacy/index.html`, `CLAUDE.md` | Describe 1.19; privacy covers photos, links, cards, CSV | `landing-check.mjs` | READY | RI-06, RI-07, RI-08 |
-| HARD-004 | P0 | J,K | HARD-003 | `docs/play/*` | Answers and listing match the 1.19 `play` flavor; owner decides IARC sharing answer | owner review | READY | RI-02 |
+| HARD-004 | P0 | J,K | HARD-003 | `docs/play/*` | Answers and listing match the 1.19 `play` flavor; owner decides IARC sharing answer | owner review | DONE | RI-02; PR #44, owner answered "users can share content" |
 | HARD-005 | P2 | D,B | — | `vite.config.ts`, `shared/data/water.json` | No duplicate precache warning; water provenance URLs point at read pages | build log, data test | READY | RI-10, RI-11, RI-13 |
 | DEVICE-001 | P0 | I | HARD-001..003 | `docs/roadmap/device-pass-<date>.md` | Every UV row recorded pass/fail with date on CPH2581 | record | BLOCKED | needs the owner's phone (UV-01..09, UV-12) |
 | AUDIT-001 | P1 | L | — | `docs/roadmap/` | Section 18 outputs | owner review | REVIEW | this audit, branch `director/final-audit` |

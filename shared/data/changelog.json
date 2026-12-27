@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.19.2",
+    "date": "2026-12-27",
+    "items": [
+      { "en": "Android: a shared link now opens its preview even when Dial is already running.", "pl": "Android: udostępniony link otwiera podgląd także wtedy, gdy Dial jest już uruchomiony." },
+      { "en": "Android: with very large text, the bottom bar labels stay on one line and the unverified note no longer squeezes beside its badge.", "pl": "Android: przy bardzo dużym tekście podpisy dolnego paska mieszczą się w jednej linii, a opis „do sprawdzenia” nie jest ściśnięty obok plakietki." }
+    ]
+  },
+  {
     "version": "1.19.1",
     "date": "2026-12-27",
     "items": [
