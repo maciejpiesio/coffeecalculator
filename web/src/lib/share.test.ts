@@ -57,11 +57,7 @@ describe('share-link encode', () => {
 
 describe('share-import resolution', () => {
   it.each(I.cases as any[])('$name', async (c: any) => {
-    // ref-unknown-id carries the same content as the default own recipe, which spec 5.2 calls a duplicate; the case tests the
-    // unknown ref (basedOn null, never catalog), so it runs without own recipes here and the duplicate is checked as the spec says.
-    // Reported to the lead as a vector question.
-    if (c.name === 'ref-unknown-id') expect(resolveShare(c.doc, I.own)).toEqual({ match: 'duplicate', id: 'mine-0001', basedOn: null });
-    const own = c.name === 'ref-unknown-id' ? [] : c.own ?? I.own;
+    const own = c.own ?? I.own;
     const r = resolveShare(c.doc, own);
     expect(r.match).toBe(c.match);
     expect(r.id ?? null).toBe(c.id ?? null);

@@ -48,28 +48,33 @@ export type CardLayout = { width: number; height: number; texts: Text[]; rects: 
 // Baseline inside a line box: Inter's ascender and descender split the half-leading evenly.
 const base = (top: number, line: number, size: number) => top + (line - size) / 2 + size * 0.82;
 
+/** The largest title (112 down to 72) with which everything fits; the smallest one when nothing does (then overflow). */
 export function layoutCard(m: ShareModel, format: CardFormat, measure: Measure): CardLayout {
+  let l = build(m, format, measure, T.title[0]);
+  for (let size = T.title[0] - 8; l.overflow && cardFits(m, format) && size >= T.title[3]; size -= 8) l = build(m, format, measure, size);
+  return l;
+}
+function build(m: ShareModel, format: CardFormat, measure: Measure, start: number): CardLayout {
   const f = CARD_FORMATS[format];
   const W = f.width, H = f.height, inner = W - 2 * M;
   const top = 'safeTop' in f ? f.safeTop : M, bottom = H - ('safeBottom' in f ? f.safeBottom : M);
   const texts: Text[] = [], rects: Rect[] = [];
   let y = top;
   rects.push({ x: M, y, w: inner, h: RULE, fill: 'fg' });
-  y += RULE + 2 * GRID;
+  y += RULE + GRID;
   // Title: 112/120 up to 3 lines, then 8 px smaller down to 72, then the last line ends with "…".
-  let size: number = T.title[0], lines: string[] = [];
+  let size: number = start, lines: string[] = [];
   for (; size >= T.title[3]; size -= 8) { lines = wrap(m.title, 800, size, inner, measure); if (lines.length <= 3) break; }
   size = Math.max(size, T.title[3]);
   lines = clamp(lines, 3, 800, size, inner, measure);
   const tLine = Math.round((size * T.title[1]) / T.title[0]);
   for (const l of lines) { texts.push({ x: M, y: base(y, tLine, size), text: l, weight: 800, size, fill: 'fg' }); y += tLine; }
   if (m.subtitle) {
-    y += GRID / 2;
     for (const l of clamp(wrap(m.subtitle, 600, 40, inner, measure), 2, 600, 40, inner, measure)) {
       texts.push({ x: M, y: base(y, 56, 40), text: l, weight: 600, size: 40, fill: 'muted' }); y += 56;
     }
   }
-  y += 2 * GRID;
+  y += GRID;
   const footer = m.brand ? bottom - 48 : bottom;
   let overflow = !cardFits(m, format);
   for (const r of m.rows) {
@@ -153,16 +158,34 @@ export function cardColors(mode: 'light' | 'dark'): CardColors {
   el.remove();
   return c;
 }
-/** Draws the SVG into a canvas of the format size and exports PNG. */
-export async function renderPng(svg: string, width: number, height: number): Promise<Blob> {
+/**
+ * Draws the SVG into a canvas of the format size and exports PNG. An SVG image may rasterise before its data: font is ready and
+ * then shows no text at all, so the first line's box is checked for ink and the draw is retried; never handed out without its text.
+ */
+export async function renderPng(svg: string, l: CardLayout): Promise<Blob> {
+  const { width, height } = l;
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const probe = l.texts[0];
   try {
-    const img = new Image(width, height);
-    img.src = url;
-    await img.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = width; canvas.height = height;
-    canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
-    return await new Promise<Blob>((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(Error('toBlob'))), 'image/png'));
+    for (let i = 0; i < 12; i++) {
+      const img = new Image(width, height);
+      img.src = url;
+      await img.decode();
+      if (i) await new Promise(r => setTimeout(r, 50 * i));
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      if (!probe || inked(ctx, probe)) return await new Promise<Blob>((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(Error('toBlob'))), 'image/png'));
+    }
+    throw Error('card text did not render');
   } finally { URL.revokeObjectURL(url); }
+}
+/** Whether the text's line box holds pixels of more than one colour (the background alone is one). */
+function inked(ctx: CanvasRenderingContext2D, t: Text): boolean {
+  const x = t.end ? Math.max(0, t.x - 400) : t.x, y = Math.max(0, Math.round(t.y - t.size)), w = 400, h = Math.round(t.size * 1.2);
+  const d = ctx.getImageData(x, y, w, h).data;
+  for (let i = 4; i < d.length; i += 4) if (Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) > 60) return true;
+  return false;
 }

@@ -61,7 +61,7 @@
     if (!f || !me || !fitOf[f]) return;
     let live = true;
     const l = layoutCard(m, f, me);
-    renderPng(cardSvg(l, cardColors(c), fontCss), l.width, l.height)
+    renderPng(cardSvg(l, cardColors(c), fontCss), l)
       .then(b => { if (!live) return; png = b; if (preview) URL.revokeObjectURL(preview); preview = URL.createObjectURL(b); })
       .catch(() => { if (live) failed = true; });
     return () => { live = false; };
