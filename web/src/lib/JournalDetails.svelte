@@ -16,6 +16,8 @@
   import { sameBeanOtherWater } from '#lib/waterProfiles.ts';
   import { hardText } from '#lib/water-copy.ts';
   import type { Recipe } from '#lib/data.ts';
+  import ShareSheet from '#lib/ShareSheet.svelte';
+  import { journalShare } from '#lib/share.ts';
   // recipe: the current recipe for the suggestion's limits (null: gone, or not given).
   let { entry, available, recipe = null }: { entry: JournalEntry; available: boolean; recipe?: Recipe | null } = $props();
   const L = $derived(settings.lang), U = $derived(settings.units);
@@ -57,6 +59,9 @@
   const calNote = $derived(!entry.grinderInstanceId ? null : instance && entry.calibrationRev != null && calibrationOf(instance, entry.calibrationRev)
     ? trf(L, 'calibrationN', { rev: entry.calibrationRev }) : tr(L, 'calibrationUnknown'));
   const yieldBased = $derived(!!methodById(entry.method)?.yieldBased);
+  // Brew Passport: the entry's snapshot and parts; a legacy entry shares text and image only.
+  let passport = $state<ReturnType<typeof journalShare> | null>(null);
+  const sharePassport = () => (passport = journalShare($state.snapshot(entry) as JournalEntry, beans.list.find(b => b.id === entry.beanId)?.roaster ?? null));
   const date = (at: number) => new Date(at).toLocaleString(L === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
 </script>
 <dl>
@@ -102,6 +107,8 @@
 {#if previous}<h4>{tr(L, 'changesSince')}</h4><JournalComparison a={previous} b={entry} />{/if}
 {#if otherWater}<h4>{tr(L, 'otherWater')}</h4><JournalComparison a={otherWater.brewedAt < entry.brewedAt ? otherWater : entry} b={otherWater.brewedAt < entry.brewedAt ? entry : otherWater} manual />{/if}
 <div class="repeat-actions">
+<button onclick={sharePassport}>{tr(L, 'shareBrew')}</button>
+{#if passport}<ShareSheet doc={passport.doc} linkable={passport.linkable} onclose={() => (passport = null)} />{/if}
 {#if mode === 'reconstruct'}<p id="legacy-repeat" class="muted">{tr(L, 'legacyRepeat')}</p>{/if}
 {#if mode !== 'unavailable' && !cardRepeats}
   <button aria-describedby={mode === 'reconstruct' ? 'legacy-repeat' : undefined} onclick={() => open(entry.id, entry.recipeId)}>{tr(L, mode === 'exact' ? 'brewAgain' : 'rebuildRecipe')}</button>
@@ -111,7 +118,8 @@
 {/if}
 </div>
 <style>
-  .repeat-actions { margin-top: 16px; }
+  .repeat-actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .repeat-actions p { flex-basis: 100%; }
   .rec { border-top: 1px solid var(--hair); padding-top: 8px; }
   .rec p { margin: 0 0 8px; }
   .rec-title { font-weight: 700; }

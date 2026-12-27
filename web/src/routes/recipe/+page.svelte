@@ -21,6 +21,8 @@
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
+  import ShareSheet from '#lib/ShareSheet.svelte';
+  import { brewDoc, recipeDoc, type ShareDoc } from '#lib/share.ts';
   import { cardRecommendation, repeatTemps, type Suggestion } from '#lib/insight.ts';
   import { recommendationText } from '#lib/insight-copy.ts';
   import { bestFor, repeatGrind, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
@@ -34,6 +36,8 @@
   // or not). It is shown and started as stored: no recipe lookup, no calc / scaleTo / planBrew until the user edits a mass or the ratio.
   const source = repeated?.brewSnapshot ?? (page.url.searchParams.has('repeat') ? takeRepeat() : null);
   const exact = source && source.recipe.id === id ? source : null;
+  // Opened from a share link ("Open this brew"): imported content, never trusted.
+  const sharedOpen = page.url.searchParams.has('shared');
   // "Brew again with this change": the same record the journal card shows (same journal, recipe and bean); revert opens its own entry.
   const rec = repeated && page.url.searchParams.has('change')
     ? cardRecommendation(repeated, journal.list, exact?.recipe ?? original ?? null, { bean: beans.list.find(b => b.id === repeated.beanId) ?? null }) : null;
@@ -254,11 +258,18 @@
     // Confirmed by the store: save; a failed write: reject; temporary mode (nothing stored): quiet.
     void addMine(copy).then(ok => { saved = ok; if (ok) feedback('save'); else if (!storageStatus.temporary) feedback('reject'); });
   }
-  function share() {
-    if (!scaled) return;
-    const text = [`${scaled.name[L]} · ${method?.name[L]}`, `${fmtMass(res.dose, U)} → ${fmtMass(res.water, U)} · ${fmtTemp(scaled.tempC, U)}`,
-      ...scaled.steps.map(s => `${fmtTime(s.at)}  ${s.to != null ? fmtMass(s.to, U) + '  ' : ''}${instruction(s, L)}`), scaled.source.url].filter(Boolean).join('\n');
-    void navigator.share?.({ title: scaled.name[L], text }).catch(() => {});
+  // Share (1.18.0): the recipe as it is while dose, ratio, input and 4:6 are untouched; otherwise this brew as a snapshot
+  // with the coffee, grinder and water on screen (the share sheet's fields decide what goes). Never starts or saves anything.
+  const untouched = $derived(!snap && !!original && entry.mode === 'dose' && entry.value === original.dose && !ratioTouched && restoredRatio == null
+    && (original.id !== 'v60-kasuya-46' || (balance === 60 && strength === 3 && roast === 93)));
+  let shareDoc = $state<ShareDoc | null>(null);
+  function openShare() {
+    if (!canStart || !original && !snap) return;
+    if (untouched) { shareDoc = recipeDoc($state.snapshot(original!) as Recipe); return; }
+    const s = capture(), w = waterNow();
+    if (!s) return;
+    shareDoc = brewDoc(s, { coffee: startBean?.name, roaster: beans.list.find(b => b.id === startBean?.id)?.roaster, grinderModel: grinder?.id ?? null,
+      grinderName: startGrinder?.name ?? null, setting: repeatedGrind, water: w ? { builtin: w.builtin ? w.profileId : null, name: w.name, gh: w.result.gh, kh: w.result.kh } : null });
   }
   const back = () => (history.length > 1 ? history.back() : goto(resolve('/')));
   // Ring budget: the viewport minus everything above the dial, the summary through Time and the bottom action,
@@ -289,7 +300,8 @@
     {#if descLong}<button class="more" aria-expanded={descOpen} aria-controls="recipe-desc" onclick={() => (descOpen = !descOpen)}>{tr(L, descOpen ? 'less' : 'more')}</button>{/if}
   </div>{/if}
   {#if rebuilt}<p class="t-caption muted note" role="status">{tr(L, 'rebuiltNote')}</p>{/if}
-  {#if !base.verified}<p class="t-caption muted note"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
+  {#if sharedOpen}<p class="t-caption muted note"><span class="badge">{tr(L, 'sharedBadge')}</span></p>
+  {:else if !base.verified}<p class="t-caption muted note"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
 
   <fieldset disabled={!!active} class="controls">
     {#if base.id === 'v60-kasuya-46'}
@@ -404,7 +416,8 @@
     {/if}
     <div class="save"><input class="name" placeholder={tr(L, 'name')} aria-label={tr(L, 'name')} bind:value={saveName} oninput={() => (saved = false)} /><button disabled={!canStart} onclick={saveMine}>{tr(L, 'saveMine')}</button></div>
     {#if saved}<p role="status" class="accent"><a href={resolve('/mine')}>{L === 'pl' ? 'Zapisano w Moje' : 'Saved to Mine'} →</a></p>{/if}
-    {#if 'share' in navigator}<button onclick={share}>{L === 'pl' ? 'Udostępnij' : 'Share'}</button>{/if}
+    <button disabled={!canStart} onclick={openShare}>{tr(L, 'share')}</button>
+    {#if shareDoc}<ShareSheet doc={shareDoc} recipe={shareDoc.kind === 'recipe' ? original ?? null : null} onclose={() => (shareDoc = null)} />{/if}
     {#if base.id.startsWith('community-')}
       <p class="suggest"><a class="button" href={reportUrl(base)} target="_blank" rel="noopener">{tr(L, 'report')} ↗</a> <span class="muted">{tr(L, 'suggestHint')}</span></p>
     {/if}

@@ -353,7 +353,9 @@ fun SearchScreen(state: AppState, query: String, onQuery: (String) -> Unit, list
 }
 
 @Composable
-fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) {
+fun MineScreen(state: AppState, onOpen: (String) -> Unit, onPreview: (String) -> Unit = {}, onSearch: () -> Unit) {
+    var sharing by remember { mutableStateOf<app.coffeecalc.domain.Recipe?>(null) }
+    sharing?.let { r -> ShareSheet(state, ShareSource { app.coffeecalc.domain.recipeDoc(r, null) }) { sharing = null } }
     val ctx = LocalContext.current
     val c = LocalSwiss.current
     val l = lang()
@@ -389,6 +391,13 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
         // save once the store committed a complete import; a refused file or write rejects; only duplicates: quiet.
         if (uri != null) work(if (l == "pl") "Zaimportowano" else "Imported", if (l == "pl") "Błąd importu" else "Import failed", { fb(FeedbackEvent.REJECT) }) {
             val raw = requireNotNull(ctx.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
+            // A dial-roaster file opens the share preview (Save there); any other file goes through the recipe-file import, unchanged.
+            app.coffeecalc.domain.readRoasterFile(raw, state.catalog.brew.methods)?.let { read ->
+                return@work withContext(Dispatchers.Main) {
+                    if (read.doc != null) { onPreview(app.coffeecalc.domain.shareLink(read.doc).url); "" }
+                    else { fb(FeedbackEvent.REJECT); ctx.getString(when (read.outcome) { "newer" -> R.string.share_err_newer; "too-large" -> R.string.share_err_too_large; else -> R.string.share_err_invalid }, read.version ?: 0) }
+                }
+            }
             // Merge against the latest state: an edit made while the file was read must survive.
             withContext(Dispatchers.Main) {
                 val before = state.mine.size
@@ -458,6 +467,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
             if (state.mine.isEmpty()) item { Text(stringResource(R.string.no_mine), Modifier.padding(top = 8.dp), style = Swiss.body, color = c.secondary) }
             items(state.mine.toList(), key = { it.id }) { r ->
                 RecipeRow(r, state, onOpen) {
+                    TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { sharing = r }) { Text(stringResource(R.string.share)) }
                     TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { state.removeMine(r) }) { Text(stringResource(R.string.delete)) }
                 }
             }
@@ -626,6 +636,15 @@ fun SettingsPage(state: AppState, id: String, list: LazyListState, onBack: () ->
                 Column(Modifier.padding(top = 8.dp)) {
                     TextButton(colors = inkText(), onClick = { uri.openUri(app.coffeecalc.domain.REPO_URL) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_github) + " ↗") }
                     TextButton(colors = inkText(), onClick = { uri.openUri(app.coffeecalc.domain.WEB_URL) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_web) + " ↗") }
+                    // Share links (1.18.0): only while this device does not open coffee.piesio.cloud/s in Dial (not verified, not chosen).
+                    val linksOff = remember {
+                        runCatching { ctx.getSystemService(android.content.pm.verify.domain.DomainVerificationManager::class.java)
+                            .getDomainVerificationUserState(ctx.packageName)?.hostToStateMap?.get("coffee.piesio.cloud") ==
+                            android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_NONE }.getOrDefault(false)
+                    }
+                    if (linksOff) TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
+                        runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, android.net.Uri.parse("package:${ctx.packageName}"))) }
+                    }) { Text(stringResource(R.string.app_links_open)) }
                 }
                         }
                         Section(stringResource(R.string.whats_new)) { ChangelogSection(state) }

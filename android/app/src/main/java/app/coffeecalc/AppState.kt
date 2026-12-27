@@ -425,6 +425,11 @@ class AppState(private val context: Context) {
         if (!blocked && runCatching { prefs.edit().putStringSet("hidden", v).commit() }.getOrDefault(false)) hiddenMethods = v else storageError = true
     }
     fun setMethodHidden(id: String, hidden: Boolean) = updateHidden(if (hidden) hiddenMethods + id else hiddenMethods - id)
+    /** Share sheet fields kept per device (pref share.fields, 1.18.0); missing or unreadable means the default. Note is off on open. */
+    val shareFields: Set<String>? get() = runCatching { prefs.getStringSet("share.fields", null)?.toSet() }.getOrNull()
+    fun updateShareFields(v: Set<String>) {
+        if (blocked || !runCatching { prefs.edit().putStringSet("share.fields", v).commit() }.getOrDefault(false)) storageError = true
+    }
     fun finishOnboarding() {
         markWhatsNewSeen()
         if (!blocked && runCatching { prefs.edit().putBoolean("onboarded", true).commit() }.getOrDefault(false)) onboarded = true else storageError = true

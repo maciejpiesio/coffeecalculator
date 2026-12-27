@@ -96,6 +96,8 @@ sealed interface Dest {
     data class Method(val id: String) : Dest
     data class SettingsPage(val id: String) : Dest
     data class Bean(val id: String) : Dest
+    /** A received share link (1.18.0), with its fragment; the tab bar is hidden, as on Recipe. */
+    data class SharePreview(val link: String) : Dest
     data class Recipe(val id: String, val restore: Boolean = false, val journalId: String? = null, val applyChange: Boolean = false,
         /** Session-completion Repeat: the finished session's start snapshot as JSON (FIX-006), never Recent. */
         val snapshot: String? = null,
@@ -106,8 +108,11 @@ sealed interface Dest {
 /** Pending request from an intent: the widget opens a recipe, the notification opens the session. */
 object Launch {
     var recipe by mutableStateOf<String?>(null)
+    /** A share link from a VIEW intent (App Link); the whole URL, fragment included, goes to readShare. */
+    var share by mutableStateOf<String?>(null)
     fun handle(i: Intent?) {
         if (i == null) return
+        if (i.action == Intent.ACTION_VIEW) i.data?.takeIf { it.scheme == "https" }?.let { share = it.toString() }
         i.getStringExtra(BrewWidget.EXTRA_RECIPE)?.let { recipe = it }
         if (i.getBooleanExtra(TimerService.EXTRA_OPEN_SESSION, false) && TimerState.session != null) TimerState.visible = true
     }
@@ -197,6 +202,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
     val allList = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val searchList = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     var query by rememberSaveable { mutableStateOf("") }
+    // Opening a link shows the preview over the app; a running session is not touched and nothing starts.
+    LaunchedEffect(Launch.share) { Launch.share?.let { open(Dest.SharePreview(it)); Launch.share = null } }
     LaunchedEffect(Launch.recipe) { Launch.recipe?.let { id -> if (state.recipe(id) != null) open(Dest.Recipe(id)); Launch.recipe = null } }
 
     val tabs = listOf(
@@ -215,7 +222,7 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
         bottomBar = {
             val motion = MaterialTheme.motionScheme
             AnimatedVisibility(
-                top !is Dest.Recipe && !session,
+                top !is Dest.Recipe && top !is Dest.SharePreview && !session,
                 enter = slideInVertically(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()),
                 exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec()),
             ) {
@@ -247,8 +254,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
         AnimatedContent(top, Modifier.padding(bottom = pad.calculateBottomPadding()).background(c.bg), label = "nav", transitionSpec = {
             // Short, functional transitions: open 200 ms, fade 120 ms (system animation scale applies).
             val from = initialState; val to = targetState
-            val push = to is Dest.Recipe || to is Dest.Method || to is Dest.AllMethods || to is Dest.Search || to is Dest.SettingsPage || to is Dest.Bean
-            val pop = from is Dest.Recipe || from is Dest.Method || from is Dest.AllMethods || from is Dest.Search || from is Dest.SettingsPage || from is Dest.Bean
+            val push = to is Dest.Recipe || to is Dest.SharePreview || to is Dest.Method || to is Dest.AllMethods || to is Dest.Search || to is Dest.SettingsPage || to is Dest.Bean
+            val pop = from is Dest.Recipe || from is Dest.SharePreview || from is Dest.Method || from is Dest.AllMethods || from is Dest.Search || from is Dest.SettingsPage || from is Dest.Bean
             when {
                 push && !pop || to is Dest.Recipe && from !is Dest.Recipe ->
                     (slideInHorizontally(tween(200)) { it / 4 } + fadeIn(tween(200))) togetherWith fadeOut(tween(120))
@@ -264,7 +271,12 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
                 is Dest.Bean -> BeanScreen(state, d.id, beanLists.getOrPut(d.id) { LazyListState() }, { stack.removeAt(stack.lastIndex) },
                     onRepeat = { open(Dest.Recipe(it.recipeId, journalId = it.id)) }, onBrew = { tab(Dest.Brew) })
                 Dest.Journal -> JournalScreen(state, onBean = { open(Dest.Bean(it)) }) { entry, change -> open(Dest.Recipe(entry.recipeId, journalId = entry.id, applyChange = change)) }
-                Dest.Mine -> MineScreen(state, openRecipe) { tab(Dest.Brew); open(Dest.Search) }
+                Dest.Mine -> MineScreen(state, openRecipe, onPreview = { open(Dest.SharePreview(it)) }) { tab(Dest.Brew); open(Dest.Search) }
+                is Dest.SharePreview -> app.coffeecalc.ui.SharePreview(state, d.link, onBack = { stack.removeAt(stack.lastIndex) }, onClose = { tab(Dest.Brew) },
+                    onOpenRecipe = { id -> stack.removeAt(stack.lastIndex); open(Dest.Recipe(id)) },
+                    // The Repeat preview of the snapshot exactly as stored; Start stays the user's tap there.
+                    onOpenBrew = { snap -> stack.removeAt(stack.lastIndex); open(Dest.Recipe("shared", restore = true, snapshot = json.encodeToString(snap))) },
+                    onWater = { tab(Dest.Water) })
                 Dest.Settings -> SettingsScreen(state, onOnboarding) { open(Dest.SettingsPage(it)) }
                 is Dest.SettingsPage -> SettingsPage(state, d.id, settingsLists.getOrPut(d.id) { LazyListState() }) { stack.removeAt(stack.lastIndex) }
                 Dest.Search -> SearchScreen(state, query, { query = it }, searchList, onClose = { query = ""; stack.removeAt(stack.lastIndex) }, onOpen = openRecipe)
@@ -297,10 +309,11 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
 private val DestSaver = listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Dest>, String>(
     save = { list -> list.map { d -> when (d) {
         Dest.Brew -> "brew"; Dest.Water -> "water"; Dest.Journal -> "journal"; Dest.Mine -> "mine"; Dest.Settings -> "settings"; Dest.Search -> "search"; Dest.AllMethods -> "all"
-        is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Bean -> "b:${d.id}"; is Dest.Recipe -> d.snapshot?.let { "x:${android.net.Uri.encode(d.id)}:${android.net.Uri.encode(it)}" + d.water?.let { w -> ":${android.net.Uri.encode(w)}" }.orEmpty() } ?: d.journalId?.let { "${if (d.applyChange) "jc" else "j"}:${android.net.Uri.encode(d.id)}:$it" } ?: "r:${if (d.restore) 1 else 0}:${d.id}"
+        is Dest.Method -> "m:${d.id}"; is Dest.SettingsPage -> "s:${d.id}"; is Dest.Bean -> "b:${d.id}"; is Dest.SharePreview -> "sh:${android.net.Uri.encode(d.link)}"; is Dest.Recipe -> d.snapshot?.let { "x:${android.net.Uri.encode(d.id)}:${android.net.Uri.encode(it)}" + d.water?.let { w -> ":${android.net.Uri.encode(w)}" }.orEmpty() } ?: d.journalId?.let { "${if (d.applyChange) "jc" else "j"}:${android.net.Uri.encode(d.id)}:$it" } ?: "r:${if (d.restore) 1 else 0}:${d.id}"
     } } },
     restore = { saved -> mutableStateListOf<Dest>().apply { saved.forEach { k -> add(when {
         k == "water" -> Dest.Water; k == "journal" -> Dest.Journal; k == "mine" -> Dest.Mine; k == "settings" -> Dest.Settings; k == "search" -> Dest.Search; k == "all" -> Dest.AllMethods
+        k.startsWith("sh:") -> Dest.SharePreview(android.net.Uri.decode(k.drop(3)))
         k.startsWith("x:") -> k.drop(2).split(':').map { android.net.Uri.decode(it) }.let { p -> Dest.Recipe(p[0], restore = true, snapshot = p[1], water = p.getOrNull(2)) }
         k.startsWith("jc:") -> Dest.Recipe(android.net.Uri.decode(k.drop(3).substringBefore(':')), journalId = k.drop(3).substringAfter(':'), applyChange = true)
         k.startsWith("j:") -> Dest.Recipe(android.net.Uri.decode(k.drop(2).substringBefore(':')), journalId = k.drop(2).substringAfter(':')); k.startsWith("m:") -> Dest.Method(k.drop(2)); k.startsWith("b:") -> Dest.Bean(k.drop(2)); k.startsWith("s:") -> Dest.SettingsPage(k.drop(2)); k.startsWith("r:") -> Dest.Recipe(k.drop(4), k[2] == '1'); else -> Dest.Brew

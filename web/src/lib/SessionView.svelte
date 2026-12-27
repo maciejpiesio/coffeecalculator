@@ -11,6 +11,9 @@
   import JournalForm from '#lib/JournalForm.svelte';
   import { journal } from '#lib/swiss.svelte.ts';
   import { keepRepeat } from '#lib/snapshot.ts';
+  import ShareSheet from '#lib/ShareSheet.svelte';
+  import { journalShare } from '#lib/share.ts';
+  import { beans } from '#lib/swiss.svelte.ts';
 
   const L = $derived(settings.lang);
   const U = $derived(settings.units);
@@ -106,6 +109,13 @@
     goto(resolve('/recipe') + '?id=' + encodeURIComponent(id) + (start ? '&repeat=1' : '&last=1'), { replace: true });
   }
   function done() { endBrew(); goto(resolve('/'), { replace: true }); }
+  // After "Save and finish" the entry is stored; the end screen stays for Share brew until Done.
+  let savedEntry = $state(false);
+  let passport = $state<ReturnType<typeof journalShare> | null>(null);
+  function sharePassport() {
+    const e = journal.list.find(x => x.id === s.journal?.id);
+    if (e) passport = journalShare($state.snapshot(e), beans.list.find(b => b.id === e.beanId)?.roaster ?? null);
+  }
 </script>
 
 <svelte:window bind:innerWidth={width} bind:innerHeight={height} onkeydown={(e) => { if (e.key === 'Escape' && !dialog?.open) close(); }} />
@@ -130,13 +140,15 @@
       <div class="hr"></div>
       <p class="t-label muted">{tr(L, 'totalTime')}</p>
       <p class="t-clock">{fmtClock(activeMs(s, brew.now))}</p>
-      {#if settings.journal && journalEntry}
-        {#key journalEntry.id}<JournalForm entry={journalEntry} finish onclose={done} onsaved={done} />{/key}
+      {#if settings.journal && journalEntry && !savedEntry}
+        {#key journalEntry.id}<JournalForm entry={journalEntry} finish onclose={done} onsaved={() => (savedEntry = true)} />{/key}
       {/if}
+      {#if savedEntry}<p class="t-caption accent" role="status">{tr(L, 'journalSaved')}</p>{/if}
     </div>
     <div class="actions">
       <button class="outline" onclick={repeat}>{tr(L, 'repeat')}</button>
-      {#if !settings.journal || !journalEntry}
+      {#if savedEntry}<button class="outline" onclick={sharePassport}>{tr(L, 'shareBrew')}</button>{/if}
+      {#if !settings.journal || !journalEntry || savedEntry}
         <button class="primary" onclick={done}><Icon name="check" />{tr(L, 'done')}</button>
       {/if}
     </div>
@@ -191,6 +203,7 @@
     </div>
   {/if}
 
+  {#if passport}<ShareSheet doc={passport.doc} linkable={passport.linkable} onclose={() => (passport = null)} />{/if}
   <dialog bind:this={dialog} class="confirm">
     <p class="t-action">{tr(L, 'endQ')}</p>
     <div class="row-btns">

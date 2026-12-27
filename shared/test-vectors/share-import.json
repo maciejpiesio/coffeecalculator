@@ -1,0 +1,1136 @@
+{
+ "$comment": "SHARE-001/005 import resolution. resolveShare(doc, ownRecipes) after readShare said ok, against the shipped catalog (shared/data/methods.json). match: catalog (open that catalog recipe, nothing to save), duplicate (an own recipe with the same content: open it, or save a copy on request), new (preview; Save makes an own recipe). Content equality: the recipe without id, verified, verification and submittedBy, null = absent, step order kept. basedOn: the ref id when the catalog has it and the content differs, else null. saved: what Save writes for kind recipe and roaster (id is a fresh mine-<uuid>, written here as \"mine-*\"; verified false; verification absent). Save never replaces or edits an existing recipe; a second Save makes a second recipe.",
+ "own": [
+  {
+   "method": "v60",
+   "name": {
+    "pl": "Zażółć gęślą jaźń — moja V60",
+    "en": "My V60 “sweet” ☕"
+   },
+   "dose": 18,
+   "water": 300,
+   "tempC": 93,
+   "grindUm": [
+    550,
+    750
+   ],
+   "timeSec": 195,
+   "steps": [
+    {
+     "at": 0,
+     "to": 50,
+     "durationSec": 10,
+     "text": {
+      "pl": "Bloom, zawiruj",
+      "en": "Bloom, swirl"
+     }
+    },
+    {
+     "at": 40,
+     "to": 180,
+     "text": {
+      "pl": "Nalewanie 2 — spiralą, łagodnie",
+      "en": "Pour 2, spiral, gently"
+     }
+    },
+    {
+     "at": 80,
+     "to": 300,
+     "tempC": 90,
+     "text": {
+      "pl": "Nalewanie 3 (90 °C)",
+      "en": "Pour 3 (90 °C)"
+     }
+    },
+    {
+     "at": 195,
+     "text": {
+      "pl": "Koniec — ŹŻĆŃĄŚŁĘÓ",
+      "en": "Done"
+     }
+    }
+   ],
+   "source": {
+    "author": "",
+    "title": "",
+    "url": ""
+   },
+   "id": "mine-0001",
+   "verified": false
+  }
+ ],
+ "cases": [
+  {
+   "name": "catalog-unmodified",
+   "doc": {
+    "v": 1,
+    "kind": "recipe",
+    "ref": {
+     "id": "v60-hoffmann-ultimate",
+     "edited": false
+    },
+    "recipe": {
+     "method": "v60",
+     "name": {
+      "pl": "Ultimate V60",
+      "en": "Ultimate V60"
+     },
+     "dose": 30,
+     "water": 500,
+     "tempC": 100,
+     "grindUm": [
+      500,
+      700
+     ],
+     "timeSec": 210,
+     "maxWater": 600,
+     "steps": [
+      {
+       "at": 0,
+       "to": 60,
+       "text": {
+        "pl": "Bloom, zamieszaj okrężnie",
+        "en": "Bloom, swirl"
+       }
+      },
+      {
+       "at": 45,
+       "to": 300,
+       "text": {
+        "pl": "Nalewaj do 60% w 30 s",
+        "en": "Pour to 60% within 30 s"
+       }
+      },
+      {
+       "at": 75,
+       "to": 500,
+       "text": {
+        "pl": "Nalewaj do 100% w 30 s",
+        "en": "Pour to 100% within 30 s"
+       }
+      },
+      {
+       "at": 105,
+       "text": {
+        "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+        "en": "Gently stir with a spoon, then swirl"
+       }
+      },
+      {
+       "at": 210,
+       "text": {
+        "pl": "Koniec spływu",
+        "en": "Drawdown finished"
+       }
+      }
+     ],
+     "source": {
+      "author": "James Hoffmann",
+      "title": "The Ultimate V60 Technique",
+      "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+     }
+    }
+   },
+   "match": "catalog",
+   "id": "v60-hoffmann-ultimate"
+  },
+  {
+   "name": "catalog-edited",
+   "doc": {
+    "v": 1,
+    "kind": "recipe",
+    "ref": {
+     "id": "v60-hoffmann-ultimate",
+     "edited": true
+    },
+    "recipe": {
+     "method": "v60",
+     "name": {
+      "pl": "Ultimate V60",
+      "en": "Ultimate V60"
+     },
+     "dose": 32,
+     "water": 500,
+     "tempC": 100,
+     "grindUm": [
+      500,
+      700
+     ],
+     "timeSec": 210,
+     "maxWater": 600,
+     "steps": [
+      {
+       "at": 0,
+       "to": 60,
+       "text": {
+        "pl": "Bloom, zamieszaj okrężnie",
+        "en": "Bloom, swirl"
+       }
+      },
+      {
+       "at": 45,
+       "to": 300,
+       "text": {
+        "pl": "Nalewaj do 60% w 30 s",
+        "en": "Pour to 60% within 30 s"
+       }
+      },
+      {
+       "at": 75,
+       "to": 500,
+       "text": {
+        "pl": "Nalewaj do 100% w 30 s",
+        "en": "Pour to 100% within 30 s"
+       }
+      },
+      {
+       "at": 105,
+       "text": {
+        "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+        "en": "Gently stir with a spoon, then swirl"
+       }
+      },
+      {
+       "at": 210,
+       "text": {
+        "pl": "Koniec spływu",
+        "en": "Drawdown finished"
+       }
+      }
+     ],
+     "source": {
+      "author": "James Hoffmann",
+      "title": "The Ultimate V60 Technique",
+      "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+     }
+    }
+   },
+   "match": "new",
+   "basedOn": "v60-hoffmann-ultimate",
+   "saved": {
+    "method": "v60",
+    "name": {
+     "pl": "Ultimate V60",
+     "en": "Ultimate V60"
+    },
+    "dose": 32,
+    "water": 500,
+    "tempC": 100,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 210,
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 60,
+      "text": {
+       "pl": "Bloom, zamieszaj okrężnie",
+       "en": "Bloom, swirl"
+      }
+     },
+     {
+      "at": 45,
+      "to": 300,
+      "text": {
+       "pl": "Nalewaj do 60% w 30 s",
+       "en": "Pour to 60% within 30 s"
+      }
+     },
+     {
+      "at": 75,
+      "to": 500,
+      "text": {
+       "pl": "Nalewaj do 100% w 30 s",
+       "en": "Pour to 100% within 30 s"
+      }
+     },
+     {
+      "at": 105,
+      "text": {
+       "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+       "en": "Gently stir with a spoon, then swirl"
+      }
+     },
+     {
+      "at": 210,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "The Ultimate V60 Technique",
+     "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+    },
+    "id": "mine-*",
+    "verified": false
+   }
+  },
+  {
+   "name": "catalog-changed-since",
+   "note": "ref.edited false, but the content differs from this catalogue: never treated as the catalogue recipe.",
+   "doc": {
+    "v": 1,
+    "kind": "recipe",
+    "ref": {
+     "id": "v60-hoffmann-ultimate",
+     "edited": false
+    },
+    "recipe": {
+     "method": "v60",
+     "name": {
+      "pl": "Ultimate V60",
+      "en": "Ultimate V60"
+     },
+     "dose": 30,
+     "water": 500,
+     "tempC": 96,
+     "grindUm": [
+      500,
+      700
+     ],
+     "timeSec": 210,
+     "maxWater": 600,
+     "steps": [
+      {
+       "at": 0,
+       "to": 60,
+       "text": {
+        "pl": "Bloom, zamieszaj okrężnie",
+        "en": "Bloom, swirl"
+       }
+      },
+      {
+       "at": 45,
+       "to": 300,
+       "text": {
+        "pl": "Nalewaj do 60% w 30 s",
+        "en": "Pour to 60% within 30 s"
+       }
+      },
+      {
+       "at": 75,
+       "to": 500,
+       "text": {
+        "pl": "Nalewaj do 100% w 30 s",
+        "en": "Pour to 100% within 30 s"
+       }
+      },
+      {
+       "at": 105,
+       "text": {
+        "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+        "en": "Gently stir with a spoon, then swirl"
+       }
+      },
+      {
+       "at": 210,
+       "text": {
+        "pl": "Koniec spływu",
+        "en": "Drawdown finished"
+       }
+      }
+     ],
+     "source": {
+      "author": "James Hoffmann",
+      "title": "The Ultimate V60 Technique",
+      "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+     }
+    }
+   },
+   "match": "new",
+   "basedOn": "v60-hoffmann-ultimate",
+   "saved": {
+    "method": "v60",
+    "name": {
+     "pl": "Ultimate V60",
+     "en": "Ultimate V60"
+    },
+    "dose": 30,
+    "water": 500,
+    "tempC": 96,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 210,
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 60,
+      "text": {
+       "pl": "Bloom, zamieszaj okrężnie",
+       "en": "Bloom, swirl"
+      }
+     },
+     {
+      "at": 45,
+      "to": 300,
+      "text": {
+       "pl": "Nalewaj do 60% w 30 s",
+       "en": "Pour to 60% within 30 s"
+      }
+     },
+     {
+      "at": 75,
+      "to": 500,
+      "text": {
+       "pl": "Nalewaj do 100% w 30 s",
+       "en": "Pour to 100% within 30 s"
+      }
+     },
+     {
+      "at": 105,
+      "text": {
+       "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+       "en": "Gently stir with a spoon, then swirl"
+      }
+     },
+     {
+      "at": 210,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "The Ultimate V60 Technique",
+     "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+    },
+    "id": "mine-*",
+    "verified": false
+   }
+  },
+  {
+   "name": "ref-unknown-id",
+   "doc": {
+    "v": 1,
+    "kind": "recipe",
+    "recipe": {
+     "method": "v60",
+     "name": {
+      "pl": "Zażółć gęślą jaźń — moja V60",
+      "en": "My V60 “sweet” ☕"
+     },
+     "dose": 18,
+     "water": 300,
+     "tempC": 93,
+     "grindUm": [
+      550,
+      750
+     ],
+     "timeSec": 195,
+     "steps": [
+      {
+       "at": 0,
+       "to": 50,
+       "durationSec": 10,
+       "text": {
+        "pl": "Bloom, zawiruj",
+        "en": "Bloom, swirl"
+       }
+      },
+      {
+       "at": 40,
+       "to": 180,
+       "text": {
+        "pl": "Nalewanie 2 — spiralą, łagodnie",
+        "en": "Pour 2, spiral, gently"
+       }
+      },
+      {
+       "at": 80,
+       "to": 300,
+       "tempC": 90,
+       "text": {
+        "pl": "Nalewanie 3 (90 °C)",
+        "en": "Pour 3 (90 °C)"
+       }
+      },
+      {
+       "at": 195,
+       "text": {
+        "pl": "Koniec — ŹŻĆŃĄŚŁĘÓ",
+        "en": "Done"
+       }
+      }
+     ],
+     "source": {
+      "author": "",
+      "title": "",
+      "url": ""
+     }
+    },
+    "ref": {
+     "id": "v60-gone",
+     "edited": false
+    }
+   },
+   "match": "duplicate",
+   "basedOn": null,
+   "id": "mine-0001"
+  },
+  {
+   "name": "own-duplicate",
+   "doc": {
+    "v": 1,
+    "kind": "recipe",
+    "recipe": {
+     "method": "v60",
+     "name": {
+      "pl": "Zażółć gęślą jaźń — moja V60",
+      "en": "My V60 “sweet” ☕"
+     },
+     "dose": 18,
+     "water": 300,
+     "tempC": 93,
+     "grindUm": [
+      550,
+      750
+     ],
+     "timeSec": 195,
+     "steps": [
+      {
+       "at": 0,
+       "to": 50,
+       "durationSec": 10,
+       "text": {
+        "pl": "Bloom, zawiruj",
+        "en": "Bloom, swirl"
+       }
+      },
+      {
+       "at": 40,
+       "to": 180,
+       "text": {
+        "pl": "Nalewanie 2 — spiralą, łagodnie",
+        "en": "Pour 2, spiral, gently"
+       }
+      },
+      {
+       "at": 80,
+       "to": 300,
+       "tempC": 90,
+       "text": {
+        "pl": "Nalewanie 3 (90 °C)",
+        "en": "Pour 3 (90 °C)"
+       }
+      },
+      {
+       "at": 195,
+       "text": {
+        "pl": "Koniec — ŹŻĆŃĄŚŁĘÓ",
+        "en": "Done"
+       }
+      }
+     ],
+     "source": {
+      "author": "",
+      "title": "",
+      "url": ""
+     }
+    }
+   },
+   "match": "duplicate",
+   "id": "mine-0001"
+  },
+  {
+   "name": "own-duplicate-null-absent",
+   "doc": {
+    "v": 1,
+    "kind": "recipe",
+    "recipe": {
+     "method": "v60",
+     "name": {
+      "pl": "Zażółć gęślą jaźń — moja V60",
+      "en": "My V60 “sweet” ☕"
+     },
+     "dose": 18,
+     "water": 300,
+     "tempC": 93,
+     "grindUm": [
+      550,
+      750
+     ],
+     "timeSec": 195,
+     "steps": [
+      {
+       "at": 0,
+       "to": 50,
+       "durationSec": 10,
+       "text": {
+        "pl": "Bloom, zawiruj",
+        "en": "Bloom, swirl"
+       }
+      },
+      {
+       "at": 40,
+       "to": 180,
+       "text": {
+        "pl": "Nalewanie 2 — spiralą, łagodnie",
+        "en": "Pour 2, spiral, gently"
+       }
+      },
+      {
+       "at": 80,
+       "to": 300,
+       "tempC": 90,
+       "text": {
+        "pl": "Nalewanie 3 (90 °C)",
+        "en": "Pour 3 (90 °C)"
+       }
+      },
+      {
+       "at": 195,
+       "text": {
+        "pl": "Koniec — ŹŻĆŃĄŚŁĘÓ",
+        "en": "Done"
+       }
+      }
+     ],
+     "source": {
+      "author": "",
+      "title": "",
+      "url": ""
+     }
+    }
+   },
+   "own": [
+    {
+     "method": "v60",
+     "name": {
+      "pl": "Zażółć gęślą jaźń — moja V60",
+      "en": "My V60 “sweet” ☕"
+     },
+     "dose": 18,
+     "water": 300,
+     "tempC": 93,
+     "grindUm": [
+      550,
+      750
+     ],
+     "timeSec": 195,
+     "steps": [
+      {
+       "at": 0,
+       "to": 50,
+       "durationSec": 10,
+       "text": {
+        "pl": "Bloom, zawiruj",
+        "en": "Bloom, swirl"
+       }
+      },
+      {
+       "at": 40,
+       "to": 180,
+       "text": {
+        "pl": "Nalewanie 2 — spiralą, łagodnie",
+        "en": "Pour 2, spiral, gently"
+       }
+      },
+      {
+       "at": 80,
+       "to": 300,
+       "tempC": 90,
+       "text": {
+        "pl": "Nalewanie 3 (90 °C)",
+        "en": "Pour 3 (90 °C)"
+       }
+      },
+      {
+       "at": 195,
+       "text": {
+        "pl": "Koniec — ŹŻĆŃĄŚŁĘÓ",
+        "en": "Done"
+       }
+      }
+     ],
+     "source": {
+      "author": "",
+      "title": "",
+      "url": ""
+     },
+     "id": "mine-0001",
+     "verified": false,
+     "ice": null,
+     "bypass": null,
+     "targetYield": null
+    }
+   ],
+   "match": "duplicate",
+   "id": "mine-0001"
+  },
+  {
+   "name": "own-differs-by-one-step-text",
+   "doc": {
+    "v": 1,
+    "kind": "recipe",
+    "recipe": {
+     "method": "v60",
+     "name": {
+      "pl": "Zażółć gęślą jaźń — moja V60",
+      "en": "My V60 “sweet” ☕"
+     },
+     "dose": 18,
+     "water": 300,
+     "tempC": 93,
+     "grindUm": [
+      550,
+      750
+     ],
+     "timeSec": 195,
+     "steps": [
+      {
+       "at": 0,
+       "to": 50,
+       "durationSec": 10,
+       "text": {
+        "pl": "Bloom, zawiruj",
+        "en": "Bloom, swirl"
+       }
+      },
+      {
+       "at": 40,
+       "to": 180,
+       "text": {
+        "pl": "Nalewanie 2 — spiralą, łagodnie",
+        "en": "Pour 2"
+       }
+      },
+      {
+       "at": 80,
+       "to": 300,
+       "tempC": 90,
+       "text": {
+        "pl": "Nalewanie 3 (90 °C)",
+        "en": "Pour 3 (90 °C)"
+       }
+      },
+      {
+       "at": 195,
+       "text": {
+        "pl": "Koniec — ŹŻĆŃĄŚŁĘÓ",
+        "en": "Done"
+       }
+      }
+     ],
+     "source": {
+      "author": "",
+      "title": "",
+      "url": ""
+     }
+    }
+   },
+   "match": "new",
+   "basedOn": null,
+   "saved": {
+    "method": "v60",
+    "name": {
+     "pl": "Zażółć gęślą jaźń — moja V60",
+     "en": "My V60 “sweet” ☕"
+    },
+    "dose": 18,
+    "water": 300,
+    "tempC": 93,
+    "grindUm": [
+     550,
+     750
+    ],
+    "timeSec": 195,
+    "steps": [
+     {
+      "at": 0,
+      "to": 50,
+      "durationSec": 10,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      }
+     },
+     {
+      "at": 40,
+      "to": 180,
+      "text": {
+       "pl": "Nalewanie 2 — spiralą, łagodnie",
+       "en": "Pour 2"
+      }
+     },
+     {
+      "at": 80,
+      "to": 300,
+      "tempC": 90,
+      "text": {
+       "pl": "Nalewanie 3 (90 °C)",
+       "en": "Pour 3 (90 °C)"
+      }
+     },
+     {
+      "at": 195,
+      "text": {
+       "pl": "Koniec — ŹŻĆŃĄŚŁĘÓ",
+       "en": "Done"
+      }
+     }
+    ],
+    "source": {
+     "author": "",
+     "title": "",
+     "url": ""
+    },
+    "id": "mine-*",
+    "verified": false
+   }
+  },
+  {
+   "name": "brew-from-catalog",
+   "note": "kind brew opens as a Repeat preview of the snapshot (no replan); basedOn names the catalogue recipe. Save stores snapshot.recipe as an own recipe.",
+   "doc": {
+    "v": 1,
+    "kind": "brew",
+    "ref": {
+     "id": "v60-hoffmann-ultimate"
+    },
+    "snapshot": {
+     "version": 1,
+     "engine": 1,
+     "recipe": {
+      "id": "v60-hoffmann-ultimate",
+      "method": "v60",
+      "verified": false,
+      "name": {
+       "pl": "Ultimate V60",
+       "en": "Ultimate V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+       500,
+       700
+      ],
+      "timeSec": 210,
+      "maxWater": 600,
+      "steps": [
+       {
+        "at": 0,
+        "to": 30,
+        "text": {
+         "pl": "Bloom, zamieszaj okrężnie",
+         "en": "Bloom, swirl"
+        }
+       },
+       {
+        "at": 45,
+        "to": 150,
+        "text": {
+         "pl": "Nalewaj do 60% w 30 s",
+         "en": "Pour to 60% within 30 s"
+        }
+       },
+       {
+        "at": 75,
+        "to": 250,
+        "text": {
+         "pl": "Nalewaj do 100% w 30 s",
+         "en": "Pour to 100% within 30 s"
+        }
+       },
+       {
+        "at": 105,
+        "text": {
+         "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+         "en": "Gently stir with a spoon, then swirl"
+        }
+       },
+       {
+        "at": 210,
+        "text": {
+         "pl": "Koniec spływu",
+         "en": "Drawdown finished"
+        }
+       }
+      ],
+      "source": {
+       "author": "James Hoffmann",
+       "title": "The Ultimate V60 Technique",
+       "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
+     },
+     "ratio": 16.666666666666668,
+     "input": {
+      "mode": "dose",
+      "value": 15
+     },
+     "method": {
+      "id": "v60",
+      "absorption": 2,
+      "yieldBased": false
+     },
+     "cup": 220,
+     "retention": 2,
+     "kasuya": null,
+     "grinder": null,
+     "bean": null
+    },
+    "coffee": {
+     "name": "Kenia Kiambu AA",
+     "roaster": "Palarnia Przykładowa"
+    },
+    "grinder": {
+     "model": "c40",
+     "name": "Comandante C40",
+     "setting": "22 kliki"
+    },
+    "water": {
+     "builtin": "holy-water",
+     "name": "Holy Water",
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "rating": 4,
+     "taste": [
+      "balanced"
+     ]
+    }
+   },
+   "match": "new",
+   "basedOn": "v60-hoffmann-ultimate",
+   "saved": {
+    "method": "v60",
+    "name": {
+     "pl": "Ultimate V60",
+     "en": "Ultimate V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 100,
+    "grindUm": [
+     500,
+     700
+    ],
+    "timeSec": 210,
+    "maxWater": 600,
+    "steps": [
+     {
+      "at": 0,
+      "to": 30,
+      "text": {
+       "pl": "Bloom, zamieszaj okrężnie",
+       "en": "Bloom, swirl"
+      }
+     },
+     {
+      "at": 45,
+      "to": 150,
+      "text": {
+       "pl": "Nalewaj do 60% w 30 s",
+       "en": "Pour to 60% within 30 s"
+      }
+     },
+     {
+      "at": 75,
+      "to": 250,
+      "text": {
+       "pl": "Nalewaj do 100% w 30 s",
+       "en": "Pour to 100% within 30 s"
+      }
+     },
+     {
+      "at": 105,
+      "text": {
+       "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+       "en": "Gently stir with a spoon, then swirl"
+      }
+     },
+     {
+      "at": 210,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "James Hoffmann",
+     "title": "The Ultimate V60 Technique",
+     "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+    },
+    "id": "mine-*",
+    "verified": false
+   }
+  },
+  {
+   "name": "roaster-new",
+   "doc": {
+    "v": 1,
+    "kind": "roaster",
+    "roaster": {
+     "format": "dial-roaster",
+     "version": 1,
+     "id": "etiopia-guji-hambela-v60",
+     "revision": 2,
+     "updatedOn": "2026-12-20",
+     "roaster": {
+      "name": "Palarnia Przykładowa",
+      "url": "https://example.com"
+     },
+     "coffee": {
+      "name": "Etiopia Guji Hambela",
+      "origin": "Etiopia, Guji",
+      "process": "myta",
+      "flavorNotes": [
+       "bergamotka",
+       "brzoskwinia",
+       "jaśmin"
+      ]
+     },
+     "recipe": {
+      "method": "v60",
+      "name": {
+       "pl": "Hambela na V60",
+       "en": "Hambela on V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 94,
+      "grindUm": [
+       600,
+       800
+      ],
+      "timeSec": 180,
+      "steps": [
+       {
+        "at": 0,
+        "to": 45,
+        "durationSec": 10,
+        "text": {
+         "pl": "Bloom, zawiruj",
+         "en": "Bloom, swirl"
+        }
+       },
+       {
+        "at": 45,
+        "to": 150,
+        "durationSec": 20,
+        "text": {
+         "pl": "Nalewanie 2",
+         "en": "Pour 2"
+        }
+       },
+       {
+        "at": 75,
+        "to": 250,
+        "durationSec": 20,
+        "text": {
+         "pl": "Nalewanie 3, delikatnie zawiruj",
+         "en": "Pour 3, swirl gently"
+        }
+       },
+       {
+        "at": 180,
+        "text": {
+         "pl": "Koniec spływu",
+         "en": "Drawdown finished"
+        }
+       }
+      ],
+      "source": {
+       "author": "Palarnia Przykładowa",
+       "title": "Etiopia Guji Hambela: przepis na V60",
+       "url": "https://example.com/kawy/etiopia-guji-hambela"
+      }
+     },
+     "grinders": [
+      {
+       "model": "c40",
+       "name": "Comandante C40",
+       "setting": "24 kliki"
+      },
+      {
+       "model": null,
+       "name": "Inny młynek / other grinder",
+       "setting": "średnio-grubo, jak gruba sól / medium-coarse, like coarse salt"
+      }
+     ],
+     "water": {
+      "builtin": "holy-water",
+      "name": "Holy Water",
+      "gh": 62,
+      "kh": 23,
+      "note": null
+     },
+     "sourceUrl": "https://example.com/kawy/etiopia-guji-hambela"
+    }
+   },
+   "match": "new",
+   "basedOn": null,
+   "saved": {
+    "method": "v60",
+    "name": {
+     "pl": "Hambela na V60",
+     "en": "Hambela on V60"
+    },
+    "dose": 15,
+    "water": 250,
+    "tempC": 94,
+    "grindUm": [
+     600,
+     800
+    ],
+    "timeSec": 180,
+    "steps": [
+     {
+      "at": 0,
+      "to": 45,
+      "durationSec": 10,
+      "text": {
+       "pl": "Bloom, zawiruj",
+       "en": "Bloom, swirl"
+      }
+     },
+     {
+      "at": 45,
+      "to": 150,
+      "durationSec": 20,
+      "text": {
+       "pl": "Nalewanie 2",
+       "en": "Pour 2"
+      }
+     },
+     {
+      "at": 75,
+      "to": 250,
+      "durationSec": 20,
+      "text": {
+       "pl": "Nalewanie 3, delikatnie zawiruj",
+       "en": "Pour 3, swirl gently"
+      }
+     },
+     {
+      "at": 180,
+      "text": {
+       "pl": "Koniec spływu",
+       "en": "Drawdown finished"
+      }
+     }
+    ],
+    "source": {
+     "author": "Palarnia Przykładowa",
+     "title": "Etiopia Guji Hambela: przepis na V60",
+     "url": "https://example.com/kawy/etiopia-guji-hambela"
+    },
+    "id": "mine-*",
+    "verified": false
+   }
+  }
+ ]
+}

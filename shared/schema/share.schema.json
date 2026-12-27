@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/share.schema.json",
+  "$comment": "Schema revision 1 (1.18.0 sharing). Share document version 1; envelope, limits, normalisation and semantic checks: docs/superpowers/specs/2026-12-29-sharing.md; vectors shared/test-vectors/share-*.json.",
+  "title": "Share link document",
+  "description": "The JSON inside a share link fragment (https://coffee.piesio.cloud/s#1z.<data>). Readers first drop unknown fields and the parts that do not belong to the kind, then check this schema, then the semantic rules (validRecipe, validSnapshot, text limits, known method). Nothing in it is trusted: verified is always false on import, ids are never reused, text is shown as text only.",
+  "type": "object",
+  "properties": {
+    "v": { "description": "Share document version. A reader refuses a newer one by name (outcome newer).", "const": 1 },
+    "kind": { "description": "recipe: a recipe to save. brew: one brew configuration (a brew snapshot) to open like Repeat. roaster: a roaster's published recipe (roaster-recipe.schema.json). A reader of version 1 that does not know the kind refuses it as unsupported.", "type": "string", "minLength": 1 },
+    "ref": { "$ref": "#/$defs/ref" },
+    "recipe": { "description": "kind recipe only.", "$ref": "#/$defs/recipe" },
+    "snapshot": { "description": "kind brew only. snapshot.bean and snapshot.grinder are written as null; the coffee and grinder the user picked travel in coffee and grinder. snapshot.recipe.id is ref.id for a catalog recipe, else \"shared\"; snapshot.recipe.verified is false and verification absent. Readers ignore all three.", "$ref": "brew-snapshot.schema.json" },
+    "roaster": { "description": "kind roaster only.", "$ref": "roaster-recipe.schema.json" },
+    "coffee": { "description": "kind brew only, present only when the user picked Coffee or Roaster.", "$ref": "#/$defs/coffee" },
+    "grinder": { "description": "kind brew only, present only when the user picked Grinder or Grind setting.", "$ref": "#/$defs/grinder" },
+    "water": { "description": "kind brew only, present only when the user picked Water profile.", "$ref": "#/$defs/water" },
+    "result": { "description": "kind brew only (Brew Passport), present only when the user picked Rating, Taste or Note. Never used for planning.", "$ref": "#/$defs/result" }
+  },
+  "required": ["v", "kind"],
+  "additionalProperties": false,
+  "anyOf": [
+    { "properties": { "kind": { "const": "recipe" } }, "required": ["recipe"] },
+    { "properties": { "kind": { "const": "brew" } }, "required": ["snapshot"] },
+    { "properties": { "kind": { "const": "roaster" } }, "required": ["roaster"] }
+  ],
+  "$defs": {
+    "ref": {
+      "description": "The catalog recipe this one came from. edited false: the shared recipe is meant to equal that catalog recipe (kind recipe). A reader matches by content, never by id alone; an unknown id is only a hint.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "edited": { "type": ["boolean", "null"] }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "recipe": {
+      "description": "A recipe without id, verified, verification and submittedBy: the community recipePayload shape. Each field means what it means in recipe.schema.json. The reader assigns a new mine-<uuid> id and verified false when the user saves it.",
+      "type": "object",
+      "properties": {
+        "method": { "$ref": "recipe.schema.json#/properties/method" },
+        "name": { "$ref": "recipe.schema.json#/properties/name" },
+        "dose": { "$ref": "recipe.schema.json#/properties/dose" },
+        "water": { "$ref": "recipe.schema.json#/properties/water" },
+        "ice": { "$ref": "recipe.schema.json#/properties/ice" },
+        "bypass": { "$ref": "recipe.schema.json#/properties/bypass" },
+        "targetYield": { "$ref": "recipe.schema.json#/properties/targetYield" },
+        "inverted": { "$ref": "recipe.schema.json#/properties/inverted" },
+        "minDose": { "$ref": "recipe.schema.json#/properties/minDose" },
+        "maxDose": { "$ref": "recipe.schema.json#/properties/maxDose" },
+        "maxWater": { "$ref": "recipe.schema.json#/properties/maxWater" },
+        "tempC": { "$ref": "recipe.schema.json#/properties/tempC" },
+        "grindUm": { "$ref": "recipe.schema.json#/properties/grindUm" },
+        "timeSec": { "$ref": "recipe.schema.json#/properties/timeSec" },
+        "steps": { "$ref": "recipe.schema.json#/properties/steps" },
+        "source": { "$ref": "recipe.schema.json#/properties/source" }
+      },
+      "required": ["method", "name", "dose", "water", "tempC", "grindUm", "timeSec", "steps", "source"],
+      "additionalProperties": false
+    },
+    "coffee": {
+      "description": "The coffee as the user names it. Never an inventory record: no id, price, currency, stock, dates or image.",
+      "type": "object",
+      "properties": {
+        "name": { "description": "null when only Roaster was picked.", "type": ["string", "null"] },
+        "roaster": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "grinder": {
+      "description": "A suggested grinder reference. model is a grinders.json id when the sender's grinder has one; a reader that does not know it shows name and setting as text. Never applied to the receiver's grinder without a choice.",
+      "type": "object",
+      "properties": {
+        "model": { "anyOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "type": "null" }] },
+        "name": { "description": "null when only Grind setting was picked.", "type": ["string", "null"] },
+        "setting": { "description": "Verbatim setting text (\"24 kliki\", \"4.2\").", "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "water": {
+      "description": "A water recommendation. builtin is a water.json id; gh and kh are the target in ppm as CaCO3. A reader shows it; it never creates a water profile by itself.",
+      "type": "object",
+      "properties": {
+        "builtin": { "anyOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "type": "null" }] },
+        "name": { "type": "string" },
+        "gh": { "type": "number", "minimum": 0 },
+        "kh": { "type": "number", "minimum": 0 },
+        "note": { "type": ["string", "null"] }
+      },
+      "required": ["name", "gh", "kh"],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "rating": { "$ref": "journal.schema.json#/properties/rating" },
+        "taste": { "$ref": "journal.schema.json#/properties/taste" },
+        "note": { "description": "The journal note, only when the user picked Note (off by default).", "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}

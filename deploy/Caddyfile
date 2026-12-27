@@ -23,9 +23,17 @@ http://dial.piesio.cloud {
 :80 {
 	root * /srv
 	encode zstd gzip
+	# Digital Asset Links (Android App Links, 1.18.0): served as it is, never the SPA shell; a missing file is a 404.
+	handle /.well-known/* {
+		header /.well-known/assetlinks.json Content-Type application/json
+		header Cache-Control "public, max-age=3600"
+		file_server
+	}
 	# Prerendered shells are recipe.html etc.; anything else boots the SPA via 404.html.
-	try_files {path} {path}.html /404.html
-	file_server
+	handle {
+		try_files {path} {path}.html /404.html
+		file_server
+	}
 	header /sw.js Cache-Control "no-cache"
 	header /_app/immutable/* Cache-Control "public, max-age=31536000, immutable"
 }

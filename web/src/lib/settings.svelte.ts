@@ -6,12 +6,15 @@ import { addRecipe, deleteRecipe, listRecipes } from './db';
 import type { FeedbackPrefs } from './feedback';
 import { DEFAULT_LIST_FIELDS, LIST_FIELDS, type ListField } from './listline';
 import { SCALES, validMachineSpec, type MachineSpec } from './water';
+import { DEFAULT_FIELDS, validFields, type ShareField } from './share';
 export type Theme = 'system' | 'light' | 'dark';
 export const palettes = ['swiss', 'gruvbox', 'solarized', 'catppuccin', 'rosepine', 'nord'] as const;
 export type Palette = (typeof palettes)[number];
 type Settings = { lang: Lang; units: Units; grinder: string; grinders: string[]; grinderDefault: string | null; hardness: 'ppm' | 'mgl' | 'dh' | 'gpg'; hidden: string[]; community: boolean; journal: boolean; water: boolean; theme: Theme; palette: Palette; listFields: ListField[]; onboarded: boolean;
   /** Water Lab: water screen pick, brew pick (built-in or profile id; null = first built-in / None), scale step in g, machine spec. */
-  waterProfile: string | null; brewWater: string | null; waterScale: number; machineSpec: MachineSpec | null } & FeedbackPrefs;
+  waterProfile: string | null; brewWater: string | null; waterScale: number; machineSpec: MachineSpec | null;
+  /** Share sheet fields (1.18.0); note is always off when the sheet opens. */
+  shareFields: ShareField[] } & FeedbackPrefs;
 /** Sound and vibration: independent switches; an old profile without them takes these defaults. */
 export const FEEDBACK_KEYS = ['touchHaptics', 'uiSounds', 'dialClicks', 'brewSounds', 'brewVibration'] as const;
 const KEY = 'cc.settings';
@@ -41,7 +44,7 @@ function backup(key: string, raw: string) {
 }
 const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 'en', units: 'metric', grinder: 'c40', grinders: ['c40'], grinderDefault: null, hardness: 'ppm', hidden: [], community: false, journal: true, water: true, theme: 'system', palette: 'swiss',
   touchHaptics: true, uiSounds: false, dialClicks: false, brewSounds: true, brewVibration: true, listFields: [...DEFAULT_LIST_FIELDS], onboarded: false,
-  waterProfile: null, brewWater: null, waterScale: 0.1, machineSpec: null };
+  waterProfile: null, brewWater: null, waterScale: 0.1, machineSpec: null, shareFields: [...DEFAULT_FIELDS] };
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
@@ -65,7 +68,8 @@ const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   waterProfile: v => v === null || typeof v === 'string' && v.length > 0,
   brewWater: v => v === null || typeof v === 'string' && v.length > 0,
   waterScale: v => (SCALES as readonly unknown[]).includes(v),
-  machineSpec: v => v === null || validMachineSpec(v)
+  machineSpec: v => v === null || validMachineSpec(v),
+  shareFields: v => validFields(v)
 };
 // Missing keys (older or newer formats) take defaults silently; only present-but-invalid values count as damage.
 export const settings: Settings = $state(load(KEY, defaults, (v, raw) => {

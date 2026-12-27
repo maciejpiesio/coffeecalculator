@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.dial.coffee",
+      "sha256_cert_fingerprints": ["01:B4:93:17:66:B0:31:47:FF:71:46:A6:00:3D:33:47:F6:BC:5E:CF:4D:81:8A:30:6F:C0:AA:AE:62:87:00:38"]
+    }
+  }
+]

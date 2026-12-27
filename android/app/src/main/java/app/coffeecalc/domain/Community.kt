@@ -35,7 +35,7 @@ private fun n(d: Double) = if (d % 1.0 == 0.0) d.toLong().toString() else d.toSt
 /** Longest prefilled link handed out; past it the recipe data is copied for pasting instead of cut. Same as web. */
 const val LINK_BUDGET = 8000
 
-private fun JsonElement.withoutNulls(): JsonElement = when (this) {
+internal fun JsonElement.withoutNulls(): JsonElement = when (this) {
     is JsonObject -> JsonObject(filterValues { it !is JsonNull }.mapValues { it.value.withoutNulls() })
     is JsonArray -> JsonArray(map { it.withoutNulls() })
     else -> this
