@@ -41,8 +41,8 @@
       "kh": 23,
       "verified": true,
       "note": {
-        "pl": "Preferowana woda twórcy aplikacji. Autor przepisu nieustalony.",
-        "en": "The app creator's preferred water. Original author unknown."
+        "pl": "Preferowana woda twórcy aplikacji; wartości (za jayarr.coffee) potwierdzone przez twórcę. Autor przepisu nieustalony.",
+        "en": "The app creator's preferred water; values confirmed by the creator (from jayarr.coffee). Original author unknown."
       },
       "source": {
         "author": "",
@@ -76,7 +76,7 @@
       },
       "source": {
         "author": "Barista Hustle",
-        "url": "https://www.baristahustle.com/diy-water-recipes-the-world-in-two-bottles/"
+        "url": "https://jayarr.coffee/blog/coffee-water-recipes-compared/"
       }
     },
     {
