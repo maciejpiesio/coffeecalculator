@@ -7,7 +7,7 @@
   import { settings, toggleGrinder } from '#lib/settings.svelte.ts';
   import { myGrinders, saveGrinderEntry, removeGrinderEntry } from '#lib/swiss.svelte.ts';
   import { archive, current, edit, label, maxStep, mechanism, newInstance, notationOnly, parseSetting, readingUm, recalibrate, validGrinderInstance, type GrinderInstance, type Point } from '#lib/grinder.ts';
-  import { estimateText, modelEstimate, sourceText } from '#lib/grinder-copy.ts';
+  import { estimateText, modelEstimate, showName, sourceText } from '#lib/grinder-copy.ts';
   import SettingControl from '#lib/SettingControl.svelte';
   let { id }: { id: string } = $props();
   const L = $derived(settings.lang);
@@ -88,7 +88,7 @@
 </section>
 {:else if x}
 <section class="rule">
-  <h2>{model?.name ?? x.model}{#if x.archived} <span class="muted">· {tr(L, 'grinderArchived')}</span>{/if}</h2>
+  <h2>{showName(model?.name ?? x.model)}{#if x.archived} <span class="muted">· {tr(L, 'grinderArchived')}</span>{/if}</h2>
   {#if model}
     <dl class="facts">
       <dt>{tr(L, 'grinderRange')}</dt><dd>{max != null ? `${label(model, 0)}–${label(model, max)}` : `${label(model, 0)}+`} {model.unit[L]}{mechanism(model) === 'linear' ? '' : ' · ' + tr(L, MECH[mechanism(model)])}</dd>

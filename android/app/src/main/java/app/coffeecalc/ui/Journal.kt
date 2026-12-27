@@ -128,8 +128,8 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     Kv(stringResource(R.string.ratio), "1:${num(entry.ratio, 1)}")
     // An instance entry keeps the name it was brewed with; its revision is unknown when the grinder is not on this device.
     val instance = entry.grinderInstanceId?.let { state.grinderInstance(it) }
-    Kv(stringResource(R.string.grinder), (if (entry.grinderInstanceId != null) entry.grinderName else null)
-        ?: entry.entryGrinder(state.catalog.grind.grinders)?.name ?: entry.grinderName ?: stringResource(R.string.journal_unknown_grinder),
+    Kv(stringResource(R.string.grinder), ((if (entry.grinderInstanceId != null) entry.grinderName else null)
+        ?: entry.entryGrinder(state.catalog.grind.grinders)?.name ?: entry.grinderName)?.showName() ?: stringResource(R.string.journal_unknown_grinder),
         note = entry.grinderInstanceId?.let { if (instance?.calibration(entry.calibrationRev ?: 0) == null) stringResource(R.string.calibration_unknown)
             else stringResource(R.string.calibration_rev, entry.calibrationRev!!) })
     entry.grindUm?.let { range ->

@@ -3,6 +3,7 @@ import { repeatGrind, type JournalEntry, type Taste } from './journal';
 import type { Change, DiffField } from './insight';
 import type { WaterField } from './waterProfiles';
 import { tr } from './i18n';
+import { showName } from './grinder-copy';
 import { fmt, fmtMass, fmtTemp, fmtTime, type Units } from './units';
 
 export function suggestionText(entry: JournalEntry, change: Change, lang: Lang, units: Units): string {
@@ -49,7 +50,7 @@ export function diffValue(field: DiffField | WaterField, value: unknown, entry: 
   if (field === 'waterProfile') { const v = value as { name: string; revision: number }; return v.revision ? `${v.name} · r${v.revision}` : v.name; }
   if (field === 'waterGh' || field === 'waterKh') return `${fmt(value as number, 1)} ppm`;
   if (field === 'bean') return entry.bean || String(value);
-  if (field === 'grinder') return entry.grinderName || grinders.find(g => g.id === value)?.name || String(value);
+  if (field === 'grinder') return showName(entry.grinderName || grinders.find(g => g.id === value)?.name || String(value));
   if (field === 'taste') return (value as Taste[]).map(t => tr(lang, t)).join(', ');
   if (field === 'dose' || field === 'water') return fmtMass(value as number, units);
   if (field === 'ratio') return `1:${fmt(value as number, 1)}`;

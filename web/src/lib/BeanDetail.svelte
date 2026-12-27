@@ -3,6 +3,7 @@
   import { beanLedger, beanStats, eventId, localDay, type Bean, type StockEvent } from '#lib/beans.ts';
   import { sortJournal } from '#lib/journal.ts';
   import { recipes, grinders } from '#lib/data.ts';
+  import { showName } from '#lib/grinder-copy.ts';
   import { mine, settings, storageStatus } from '#lib/settings.svelte.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
   import { addBeanEventEntry, journal, removeBeanEntry, saveBeanEntry } from '#lib/swiss.svelte.ts';
@@ -27,7 +28,7 @@
   const money = (x: number, digits = 2) => `${num(L, x, digits)}${stats.currency ? ' ' + stats.currency : ''}`;
   const days = (n: number) => countN(L, n, ['dzień', 'dni', 'dni'], ['day', 'days']);
   const brewsN = (n: number) => countN(L, n, ['parzenie', 'parzenia', 'parzeń'], ['brew', 'brews']);
-  const grinderName = (id: string | null) => grinders.find(g => g.id === id)?.name ?? '';
+  const grinderName = (id: string | null) => showName(grinders.find(g => g.id === id)?.name ?? '');
 
   type Item = { at: number; key: string; kind: 'event'; e: StockEvent; undone: boolean } | { at: number; key: string; kind: 'brew'; id: string; name: string; dose: number; state: 'counted' | 'skipped' | 'before' };
   const timeline = $derived.by(() => {

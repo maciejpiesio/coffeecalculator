@@ -15,7 +15,7 @@
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
   import { swiss, brew, beans, journal, waters, myGrinders, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import { carry, current, journalGrinder, observedRange, parseSetting, snapshotGrinderId } from '#lib/grinder.ts';
-  import { sourceText, estimateText, grinderName, rangeText, resolveGrinder, settingRange, showsUm } from '#lib/grinder-copy.ts';
+  import { sourceText, estimateText, grinderName, showName, rangeText, resolveGrinder, settingRange, showsUm } from '#lib/grinder-copy.ts';
   import { pickable, profileResult, repeatWater, snapshotFor, waterList, type WaterProfile } from '#lib/waterProfiles.ts';
   import { hardText } from '#lib/water-copy.ts';
   import DialControl from '#lib/DialControl.svelte';
@@ -338,8 +338,8 @@
   </section>
   </div>
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{#if repeatedGrind}{repeatedGrind}{:else if setRange}{setRange.labels[0] === setRange.labels[1] ? setRange.labels[0] : `${setRange.labels[0]}–${setRange.labels[1]}`} {grinder?.unit[L]}{:else}{descriptor?.text[L]}{/if}
-    {#if repeatedGrind}<small>{#if repeatedGrind !== wasGrind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {wasGrind}{:else}{descriptor?.text[L]}{/if}{#if keepGrinder && !grinder} · {snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')}){/if}</small>
-    {:else}<small class="muted">{[setRange ? descriptor?.text[L] : null, keepGrinder && !grinder && snap?.grinder?.name ? `${snap.grinder.name} (${tr(L, 'unavailable')})` : null, grinder ? instance?.name ?? grinder.name : null].filter(Boolean).join(' · ')}</small>{/if}
+    {#if repeatedGrind}<small>{#if repeatedGrind !== wasGrind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {wasGrind}{:else}{descriptor?.text[L]}{/if}{#if keepGrinder && !grinder} · {showName(snap?.grinder?.name) ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')}){/if}</small>
+    {:else}<small class="muted">{[setRange ? descriptor?.text[L] : null, keepGrinder && !grinder && snap?.grinder?.name ? `${showName(snap.grinder.name)} (${tr(L, 'unavailable')})` : null, grinder ? showName(instance?.name ?? grinder.name) : null].filter(Boolean).join(' · ')}</small>{/if}
     {#if carried}<small role="status">{carried}</small>{/if}
     {#if umShown}<small class="muted um-line">{estimateText(L, [base.grindUm[0], base.grindUm[1]], setRange?.confidence ?? null)}{#if grinder}{' · ' + sourceText(L, grinder, !!cal?.points?.length)}{/if}
       <button type="button" class="link" aria-expanded={umWhy} onclick={() => (umWhy = !umWhy)}>{tr(L, 'grinderWhat')}</button></small>{/if}
@@ -348,7 +348,7 @@
     {#if owned.length > 1 || (snap && owned.some(g => g !== snap.grinder?.id))}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId ?? ''}
         onchange={(e) => { grinderPicked = true; chosenGrinder = e.currentTarget.value; settings.grinder = chosenGrinder; }}>
-        {#if !grinder}<option value={grinderId ?? ''} disabled>{snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')})</option>{/if}
+        {#if !grinder}<option value={grinderId ?? ''} disabled>{showName(snap?.grinder?.name) ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')})</option>{/if}
         {#each [...owned, ...(grinder && grinderId && !owned.includes(grinderId) ? [grinderId] : [])] as gid (gid)}<option value={gid}>{grinderName(gid, myGrinders.list)}</option>{/each}
       </select>
     {/if}

@@ -6,6 +6,7 @@
   import { settings, toggleGrinder } from './settings.svelte';
   import { gear } from './swiss.svelte';
   import { orderGear, ownedGrinders } from './gear';
+  import { showName } from './grinder-copy';
   import { starterRecipes } from './onboarding';
   import { tr } from './i18n';
   import { UNIT_LABEL } from './water';
@@ -57,7 +58,7 @@
       <section class="rule">
         {#each grinders as g (g.id)}
           <label class="m hair">
-            <span></span><span class="gn"><span>{g.name}</span>{#if lastOne(g.id)}<span class="t-caption muted" id={'ob-g-' + g.id}>{tr(L, 'grinderLastOne')}</span>{/if}</span>
+            <span></span><span class="gn"><span>{showName(g.name)}</span>{#if lastOne(g.id)}<span class="t-caption muted" id={'ob-g-' + g.id}>{tr(L, 'grinderLastOne')}</span>{/if}</span>
             <input type="checkbox" checked={owned.includes(g.id)} aria-disabled={lastOne(g.id)} aria-describedby={lastOne(g.id) ? 'ob-g-' + g.id : undefined}
               onclick={e => { if (lastOne(g.id)) e.preventDefault(); }}
               onchange={e => toggleGrinder(g.id, e.currentTarget.checked)} />

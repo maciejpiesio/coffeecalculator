@@ -42,7 +42,7 @@
     },
     {
       "id": "jultra",
-      "name": "1Zpresso J‑Ultra",
+      "name": "1Zpresso J-Ultra",
       "manufacturer": "1Zpresso",
       "model": "J-Ultra",
       "mechanism": "linear",
@@ -61,7 +61,7 @@
     },
     {
       "id": "jmax",
-      "name": "1Zpresso J‑Max",
+      "name": "1Zpresso J-Max",
       "manufacturer": "1Zpresso",
       "model": "J-Max",
       "mechanism": "linear",
@@ -99,7 +99,7 @@
     },
     {
       "id": "jxpro",
-      "name": "1Zpresso JX‑Pro",
+      "name": "1Zpresso JX-Pro",
       "manufacturer": "1Zpresso",
       "model": "JX-Pro",
       "mechanism": "linear",
@@ -118,7 +118,7 @@
     },
     {
       "id": "xultra",
-      "name": "1Zpresso X‑Ultra",
+      "name": "1Zpresso X-Ultra",
       "manufacturer": "1Zpresso",
       "model": "X-Ultra",
       "mechanism": "linear",
@@ -137,7 +137,7 @@
     },
     {
       "id": "xpro",
-      "name": "1Zpresso X‑Pro",
+      "name": "1Zpresso X-Pro",
       "manufacturer": "1Zpresso",
       "model": "X-Pro",
       "mechanism": "linear",
@@ -156,7 +156,7 @@
     },
     {
       "id": "kultra",
-      "name": "1Zpresso K‑Ultra",
+      "name": "1Zpresso K-Ultra",
       "manufacturer": "1Zpresso",
       "model": "K-Ultra",
       "mechanism": "linear",
@@ -175,7 +175,7 @@
     },
     {
       "id": "kmax",
-      "name": "1Zpresso K‑Max",
+      "name": "1Zpresso K-Max",
       "manufacturer": "1Zpresso",
       "model": "K-Max",
       "mechanism": "linear",
@@ -194,7 +194,7 @@
     },
     {
       "id": "kplus",
-      "name": "1Zpresso K‑Plus",
+      "name": "1Zpresso K-Plus",
       "manufacturer": "1Zpresso",
       "model": "K-Plus",
       "mechanism": "linear",
@@ -213,7 +213,7 @@
     },
     {
       "id": "kpro",
-      "name": "1Zpresso K‑Pro",
+      "name": "1Zpresso K-Pro",
       "manufacturer": "1Zpresso",
       "model": "K-Pro",
       "mechanism": "linear",
@@ -308,7 +308,7 @@
     },
     {
       "id": "jeplus",
-      "name": "1Zpresso JE‑Plus",
+      "name": "1Zpresso JE-Plus",
       "manufacturer": "1Zpresso",
       "model": "JE-Plus",
       "mechanism": "linear",

@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import app.coffeecalc.domain.showName
 import android.app.LocaleManager
 import android.os.LocaleList
 import androidx.compose.foundation.layout.Arrangement
@@ -104,7 +105,7 @@ fun GrinderList(state: AppState) {
                     }
                 },
                 trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-            ) { Text(g.name, style = MaterialTheme.typography.titleMedium) }
+            ) { Text(g.name.showName(), style = MaterialTheme.typography.titleMedium) }
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.coffeecalc
 
+import app.coffeecalc.domain.showName
 import app.coffeecalc.domain.FeedbackPrefs
 import app.coffeecalc.domain.Grinder
 import app.coffeecalc.domain.GrinderInstance
@@ -316,7 +317,8 @@ class AppState(private val context: Context) {
     fun grinderInstance(id: String?) = grinderInstances.firstOrNull { it.id == id }
     /** The model behind an owned id (catalog or instance). */
     fun grinderModel(id: String?) = modelOf(catalog.grind.grinders, grinderInstances, id)
-    fun grinderName(id: String?) = grinderInstance(id)?.name ?: catalog.grind.grinders.firstOrNull { it.id == id }?.name
+    /** Display name (U+2011 hyphens), not for storing. */
+    fun grinderName(id: String?) = (grinderInstance(id)?.name ?: catalog.grind.grinders.firstOrNull { it.id == id }?.name)?.showName()
     /** What a brew records for the picked grinder (journal revision 8). */
     fun grinderRef(id: String?) = grinderRef(catalog.grind.grinders, grinderInstances, id)
     /** Water screen selection (pref water.profile): a built-in or profile id; unknown or archived: the first built-in. */

@@ -27,4 +27,10 @@ class GrindersOwnedTest {
                     v.getValue("default").jsonPrimitive.contentOrNull, v.getValue("last").jsonPrimitive.contentOrNull))
         }
     }
+
+    @Test fun namesShowNonBreakingHyphenDataKeepsHyphenMinus() {
+        assertEquals("1Zpresso J\u2011Ultra", "1Zpresso J-Ultra".showName())
+        assertEquals("1Zpresso J-Ultra", catalog.grind.grinders.first { it.id == "jultra" }.name)
+        assertEquals(false, catalog.grind.grinders.any { '\u2011' in it.name })
+    }
 }

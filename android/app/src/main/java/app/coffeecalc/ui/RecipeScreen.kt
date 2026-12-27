@@ -1,5 +1,6 @@
 package app.coffeecalc.ui
 
+import app.coffeecalc.domain.showName
 import androidx.compose.foundation.layout.defaultMinSize
 
 import androidx.compose.ui.draw.drawWithContent
@@ -478,7 +479,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 SumRow(stringResource(R.string.bean_label), if (gone) stringResource(R.string.snapshot_unavailable, b.name) else b.name)
             }
             start?.grinder?.takeIf { !grinderChanged && state.catalog.grind.grinders.none { g -> g.id == it.id } }?.let { gr ->
-                SumRow(stringResource(R.string.grinder), stringResource(R.string.snapshot_unavailable, gr.name ?: "—"), note = gr.settingText)
+                SumRow(stringResource(R.string.grinder), stringResource(R.string.snapshot_unavailable, gr.name?.showName() ?: "—"), note = gr.settingText)
             }
             val ownedIds = state.grinders
             if (showGrinderPicker(ownedIds, start != null, repeatGrinder)) {

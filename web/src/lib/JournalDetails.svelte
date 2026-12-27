@@ -2,7 +2,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { methodById, grinders, grindDescriptors } from '#lib/data.ts';
-  import { estimateText, settingRange } from '#lib/grinder-copy.ts';
+  import { estimateText, settingRange, showName } from '#lib/grinder-copy.ts';
   import { calibrationOf, notationOnly } from '#lib/grinder.ts';
   import { tr, trf } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime } from '#lib/units.ts';
@@ -45,9 +45,9 @@
   <dt>{tr(L, yieldBased ? 'yield' : 'waterIn')}</dt><dd>{fmtMass(entry.water, U)}</dd>
   {#if !yieldBased}<dt>{tr(L, 'beverage')}</dt><dd>{entry.cup == null ? '—' : fmtMass(entry.cup, U)}</dd>{/if}
   <dt>{tr(L, 'ratio')}</dt><dd>1:{fmt(entry.ratio, 1)}</dd>
-  <dt>{tr(L, 'grind')}</dt><dd>{#if entry.grind}<span>{entry.grind}</span>{:else if !entry.grindUm}—{/if}{#if setRange}<small class="muted">{entry.grind ? ' · ' : ''}{grinder?.name}: {setRange.labels[0]}–{setRange.labels[1]} {grinder?.unit[L]}</small>{/if}
+  <dt>{tr(L, 'grind')}</dt><dd>{#if entry.grind}<span>{entry.grind}</span>{:else if !entry.grindUm}—{/if}{#if setRange}<small class="muted">{entry.grind ? ' · ' : ''}{showName(grinder?.name)}: {setRange.labels[0]}–{setRange.labels[1]} {grinder?.unit[L]}</small>{/if}
     {#if entry.grindUm && (!grinder || !notationOnly(grinder))}<small class="muted"> · {estimateText(L, entry.grindUm, null)}</small>{:else if entry.grindUm && descriptor}<small class="muted"> · {descriptor}</small>{/if}</dd>
-  <dt>{tr(L, 'grinder')}</dt><dd>{entry.grinderName ?? grinder?.name ?? tr(L, 'unknownGrinder')}{#if calNote}<small class="muted"> · {calNote}</small>{/if}</dd>
+  <dt>{tr(L, 'grinder')}</dt><dd>{showName(entry.grinderName ?? grinder?.name) ?? tr(L, 'unknownGrinder')}{#if calNote}<small class="muted"> · {calNote}</small>{/if}</dd>
   <dt>{tr(L, 'temp')}</dt><dd>{entry.tempC == null ? '—' : fmtTemp(entry.tempC, U)}</dd>
   <dt>{tr(L, entry.actualSec == null ? 'plannedTime' : 'time')}</dt><dd>{#if entry.actualSec != null}{fmtTime(entry.actualSec)}{#if entry.timeSec != null} · {tr(L, 'plannedTime').toLowerCase()} {fmtTime(entry.timeSec)}{/if}{:else}{entry.timeSec == null ? '—' : fmtTime(entry.timeSec)}{/if}</dd>
   {#if ws}<dt>{tr(L, 'waterPick')}</dt><dd>{ws.name}{#if !ws.builtin} · r{ws.revision}{/if}<small class="muted"> · GH {hardText(ws.result.gh, settings.hardness, L)} · KH {hardText(ws.result.kh, settings.hardness, L)}</small></dd>{/if}

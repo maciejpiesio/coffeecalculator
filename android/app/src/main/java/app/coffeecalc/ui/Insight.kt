@@ -73,7 +73,7 @@ internal fun nextChangeText(e: JournalEntry, change: NextChange, grinder: Grinde
 
 internal fun comparisonValue(field: String, e: JournalEntry, grinders: List<Grinder>, units: Units, l: String): String = when (field) {
     "bean" -> e.bean?.takeIf { it.isNotEmpty() } ?: e.beanId
-    "grinder" -> e.entryGrinder(grinders)?.name ?: e.grinderName ?: e.grinderId
+    "grinder" -> (e.entryGrinder(grinders)?.name ?: e.grinderName ?: e.grinderId)?.showName()
     "grind" -> e.grind?.takeIf { it.isNotEmpty() }
     "dose" -> fmtMass(Math.round(e.dose * 10) / 10.0, units)
     "water" -> fmtMass(Math.round(e.water).toDouble(), units)

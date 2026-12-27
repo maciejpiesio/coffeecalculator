@@ -172,8 +172,8 @@ fun MyGrindersSection(state: AppState) {
         for (i in list) {
             val model = state.catalog.grind.grinders.firstOrNull { it.id == i.model }
             Column(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button) { editing = i.id }.padding(vertical = 8.dp)) {
-                Text(i.name + if (i.archived == true) " · ${stringResource(R.string.grinder_archived)}" else "", style = Swiss.row, color = c.ink)
-                Text(listOfNotNull(model?.name ?: i.model, i.burrs, stringResource(R.string.calibration_rev, i.current.rev)).joinToString(" · "),
+                Text(i.name.showName() + if (i.archived == true) " · ${stringResource(R.string.grinder_archived)}" else "", style = Swiss.row, color = c.ink)
+                Text(listOfNotNull((model?.name ?: i.model).showName(), i.burrs, stringResource(R.string.calibration_rev, i.current.rev)).joinToString(" · "),
                     style = Swiss.caption, color = c.secondary)
             }
             Hair()
@@ -196,7 +196,7 @@ private fun AddGrinderDialog(state: AppState, l: String, onClose: () -> Unit) {
     AlertDialog(onDismissRequest = onClose, title = { Text(stringResource(R.string.grinder_add)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Dropdown(stringResource(R.string.grinder_model), models.map { it.id }, model, { id -> models.first { it.id == id }.name }, { model = it },
+                Dropdown(stringResource(R.string.grinder_model), models.map { it.id }, model, { id -> models.first { it.id == id }.name.showName() }, { model = it },
                     detail = { id -> grinderSummary(models.first { it.id == id }, l, res) })
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.grinder_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
@@ -237,7 +237,7 @@ private fun GrinderEditor(state: AppState, i: GrinderInstance, onClose: () -> Un
     val pointsBad = (p1.isNotBlank() || u1.isNotBlank()) && point(p1, u1) == null || (p2.isNotBlank() || u2.isNotBlank()) && point(p2, u2) == null ||
         points.zipWithNext().any { (a, b) -> b.step <= a.step || b.um <= a.um }
     val calibrationChanged = offsetValue != null && (offsetValue != (i.current.zeroOffset ?: 0) || points != shownPoints.map { it.copy(note = null) })
-    AlertDialog(onDismissRequest = onClose, title = { Text(i.name) },
+    AlertDialog(onDismissRequest = onClose, title = { Text(i.name.showName()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(g?.let { grinderSummary(it, l) } ?: stringResource(R.string.grinder_unknown_model, i.model), style = Swiss.caption, color = c.secondary)
