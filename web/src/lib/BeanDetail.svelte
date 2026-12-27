@@ -11,6 +11,8 @@
   import BeanImage from '#lib/BeanImage.svelte';
   import StockPanel, { type StockMode } from '#lib/StockPanel.svelte';
   import JournalComparison from '#lib/JournalComparison.svelte';
+  import GroupCompare from '#lib/GroupCompare.svelte';
+  import { groupCompare } from '#lib/stats.ts';
   // BEAN-004: current bag, best and latest brew, statistics, history, and the bean's actions. Compact: rows, rules, one red accent.
   let { bean, onedit, onclose }: { bean: Bean; onedit: () => void; onclose: () => void } = $props();
   const L = $derived(settings.lang);
@@ -22,6 +24,8 @@
   const findRecipe = (id: string) => recipes.find(r => r.id === id) ?? mine.list.find(r => r.id === id) ?? communityRecipes().find(r => r.id === id);
   const repeatHref = (recipeId: string, entryId: string) => resolve('/recipe') + '?id=' + encodeURIComponent(recipeId) + '&journal=' + encodeURIComponent(entryId);
   const startHref = $derived(latest && findRecipe(latest.recipeId) ? resolve('/recipe') + '?id=' + encodeURIComponent(latest.recipeId) + '&bean=' + encodeURIComponent(bean.id) : resolve('/'));
+  const acrossShown = $derived(groupCompare(grinders, journal.list, 'beanAcrossRecipes', bean.id).shown);
+  let across = $state(false);
   let panel = $state<{ mode: StockMode; prefill: number | null } | null>(null);
   let comparing = $state(false), deleting = $state(false), busy = $state(false), message = $state('');
   const date = (at: number) => new Date(at).toLocaleDateString(L === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'medium' });
@@ -133,8 +137,10 @@
       {/if}
       {#if latest && latest !== bestEntry && (findRecipe(latest.recipeId) || latest.brewSnapshot)}<a class="button" href={repeatHref(latest.recipeId, latest.id)}>{tr(L, 'brewAgain')}</a>{/if}
       {#if brews.length > 1}<button aria-pressed={comparing} onclick={() => comparing = !comparing}>{tr(L, 'beanCompareLast')}</button>{/if}
+      {#if acrossShown}<button aria-expanded={across} onclick={() => across = !across}>{tr(L, 'stAcrossRecipes')}</button>{/if}
     </div>
     {#if comparing && brews.length > 1}<JournalComparison a={brews[1]} b={brews[0]} manual />{/if}
+    {#if across && acrossShown}<GroupCompare mode="beanAcrossRecipes" arg={bean.id} title={tr(L, 'stAcrossRecipes')} />{/if}
   </section>
 
   {#if timeline.length}
