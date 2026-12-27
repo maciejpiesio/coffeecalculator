@@ -470,7 +470,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 }
                 // STATS-004: this recipe's journal across waters, only with ≥ 2 water groups (and the journal module on).
                 if (state.journalEnabled) {
-                    val acrossWater = app.coffeecalc.domain.groupCompare(state.journal.toList(), "recipeAcrossWater", listOf(id), state.catalog.grind.grinders)
+                    val journalNow = state.journal.toList()
+                    val acrossWater = remember(id, journalNow) { app.coffeecalc.domain.groupCompare(journalNow, "recipeAcrossWater", listOf(id), state.catalog.grind.grinders) }
                     var across by rememberSaveable(id) { mutableStateOf(false) }
                     if (acrossWater.shown) {
                         TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { across = !across }) { Text(stringResource(R.string.stats_across_waters)) }
