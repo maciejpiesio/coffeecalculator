@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -359,9 +360,11 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             if (journalEntry != null && snap == null) Text(stringResource(R.string.journal_rebuilt), Modifier.padding(top = 4.dp), style = Swiss.caption, color = c.secondary)
             // The base recipe's catalog description, in full; none for own or community recipes.
             state.descriptions.of(original.id, l)?.let { Column(Modifier.onSizeChanged { s -> descPx = s.height }.padding(top = 8.dp)) { Description(it, id) } }
-            if (!base.verified) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!base.verified) FlowRow(Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Badge(stringResource(R.string.unverified))
-                Text(stringResource(R.string.unverified_long), style = Swiss.caption, color = c.secondary)
+                Text(stringResource(R.string.unverified_long),
+                    Modifier.weight(1f).widthIn(min = 160.dp * density.fontScale), style = Swiss.caption, color = c.secondary)
             }
 
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

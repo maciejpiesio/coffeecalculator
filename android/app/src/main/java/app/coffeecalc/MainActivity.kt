@@ -3,6 +3,7 @@ package app.coffeecalc
 import android.os.Bundle
 import android.content.Intent
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -140,6 +141,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         Launch.handle(intent)
     }
 
@@ -239,7 +241,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
                                 selected = selected,
                                 onClick = { tab(d) },
                                 icon = { Icon(painterResource(if (selected && d == Dest.Brew) R.drawable.ic_brew_filled else icon), contentDescription = null) },
-                                label = { Text(stringResource(label), style = Swiss.label.copy(letterSpacing = 0.sp)) },
+                                label = { Text(stringResource(label), style = Swiss.label.copy(letterSpacing = 0.sp),
+                                    maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = Swiss.label.fontSize, stepSize = 0.5.sp)) },
                                 // selected icon, selected text, indicator (none: colour and weight mark the tab), unselected icon/text, disabled.
                                 colors = ShortNavigationBarItemDefaults.colors(
                                     selectedIconColor = c.accent, selectedTextColorTopIconPosition = c.accent, selectedTextColorStartIconPosition = c.accent,
