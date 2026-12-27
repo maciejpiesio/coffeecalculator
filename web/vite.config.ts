@@ -23,7 +23,12 @@ export default defineConfig({
         display: 'standalone',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }]
       },
-        generateSW: { globPatterns: ['**/*.{js,css,html,svg,woff2,txt,wav}'], navigateFallback: './' }
+        // Globs run in .svelte-kit/output. With no client/ or prerendered/ pattern the plugin adds its own, and the
+        // client files then match twice ("Duplicate precache manifest entries found!").
+        generateSW: {
+          globPatterns: ['client/**/*.{js,css,html,svg,woff2,txt,wav,ico,png,webp,webmanifest}', 'prerendered/**/*.{html,json}'],
+          navigateFallback: './'
+        }
       }
     )
   ],
