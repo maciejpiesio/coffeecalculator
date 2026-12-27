@@ -1,0 +1,1010 @@
+{
+ "$comment": "GRIND-003. instances: grinder-instance.schema.json; model is a catalog id (fixtures in grinders). A physical reading p of calibration revision c: points >= 2: um = piecewise linear over c.points (physical steps), linear extrapolation from the end segments outside them (extrapolated, confidence low; um <= 0: null), inside confidence medium, basis personal; one point: the model curve at p - zeroOffset shifted so it passes through the point, confidence min(model, medium), basis personal; no points: model um at p - zeroOffset (null below the model's zero or outside its range), model confidence, basis model. p outside 0..maxStep: null. step(instance, rev, um) is the inverse, half-up, clamped to 0..maxStep. carry(instance, fromRev, step): the reading on the current revision that matches a reading of an older one: offsets only (no points in either) = step - old.zeroOffset + new.zeroOffset (exact); else via um (exact false); unknown revision null. lifecycle: recalibrate appends {rev: last + 1, at: now, ...calibration}, revision + 1, updatedAt = now, older revisions unchanged; edit changes revision and updatedAt only when a field changes; a burrs change also appends a revision with the last zeroOffset, no points and reason 'burrs'; archive changes archived and updatedAt, never revision or calibrations. journal: what an entry stores at brew start (grinderId = model id, grinderName = instance name, calibrationRev = the current revision); grind text is kept as typed and never rewritten. owned: ownedGrinders(ids, instances): known catalog ids in grinders.json order, then known non-archived instance ids in instance order, no repeats; none left gives ['c40']. validation: as grinder-model.json (schema then validGrinderInstance). merge: mergeGrinderInstances(existing ids from instances, imported): imported replaces existing with the same id only when its revision is higher, or equal with a newer updatedAt; invalid imported count in rejected; new ids appended in file order; afterwards a second legacy instance of one model (in output order) loses legacy and is listed in legacyCleared.",
+ "grinders": [
+  {
+   "id": "c40",
+   "name": "Comandante C40",
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "fellow-ode2",
+   "name": "Fellow Ode Gen 2",
+   "umPerStep": 29.5,
+   "firstUm": 275,
+   "numbers": 11,
+   "subLabels": [
+    "",
+    ".1",
+    ".2"
+   ],
+   "unit": {
+    "pl": "na tarczy",
+    "en": "on the dial"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-gap",
+   "name": "Test: manufacturer clicks (fixture)",
+   "umPerStep": 20,
+   "maxStep": 60,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": true,
+   "basis": "manufacturer",
+   "confidence": "high",
+   "measure": "gap",
+   "zero": "burrs-touch"
+  }
+ ],
+ "instances": [
+  {
+   "id": "grinder-home",
+   "model": "c40",
+   "name": "C40 dom",
+   "revision": 2,
+   "createdAt": 1000,
+   "updatedAt": 1002,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1000,
+     "zeroOffset": 0
+    },
+    {
+     "rev": 2,
+     "at": 5000,
+     "zeroOffset": 2,
+     "note": "after cleaning"
+    }
+   ],
+   "burrs": null,
+   "legacy": true
+  },
+  {
+   "id": "grinder-work",
+   "model": "c40",
+   "name": "C40 praca",
+   "revision": 1,
+   "createdAt": 1000,
+   "updatedAt": 1001,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1000,
+     "zeroOffset": -1
+    }
+   ]
+  },
+  {
+   "id": "grinder-pts",
+   "model": "t-gap",
+   "name": "Mine with a gauge",
+   "revision": 2,
+   "createdAt": 1000,
+   "updatedAt": 1002,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1000,
+     "zeroOffset": 0
+    },
+    {
+     "rev": 2,
+     "at": 6000,
+     "zeroOffset": 0,
+     "points": [
+      {
+       "step": 10,
+       "um": 250
+      },
+      {
+       "step": 30,
+       "um": 650
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grinder-one",
+   "model": "fellow-ode2",
+   "name": "Ode",
+   "revision": 1,
+   "createdAt": 1000,
+   "updatedAt": 1001,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1000,
+     "zeroOffset": 0,
+     "points": [
+      {
+       "step": 11,
+       "um": 640,
+       "note": "feeler gauge"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "um": [
+  {
+   "instance": "grinder-home",
+   "rev": 1,
+   "step": 20,
+   "expect": {
+    "um": 600,
+    "basis": "model",
+    "extrapolated": false,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-home",
+   "rev": 2,
+   "step": 20,
+   "expect": {
+    "um": 540,
+    "basis": "model",
+    "extrapolated": false,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-home",
+   "rev": 2,
+   "step": 1,
+   "expect": null
+  },
+  {
+   "instance": "grinder-work",
+   "rev": 1,
+   "step": 20,
+   "expect": {
+    "um": 630,
+    "basis": "model",
+    "extrapolated": false,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-work",
+   "rev": 1,
+   "step": 0,
+   "expect": {
+    "um": 30,
+    "basis": "model",
+    "extrapolated": false,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-pts",
+   "rev": 1,
+   "step": 20,
+   "expect": {
+    "um": 400,
+    "basis": "model",
+    "extrapolated": false,
+    "confidence": "high"
+   }
+  },
+  {
+   "instance": "grinder-pts",
+   "rev": 2,
+   "step": 20,
+   "expect": {
+    "um": 450,
+    "basis": "personal",
+    "extrapolated": false,
+    "confidence": "medium"
+   }
+  },
+  {
+   "instance": "grinder-pts",
+   "rev": 2,
+   "step": 5,
+   "expect": {
+    "um": 150,
+    "basis": "personal",
+    "extrapolated": true,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-pts",
+   "rev": 2,
+   "step": 40,
+   "expect": {
+    "um": 850,
+    "basis": "personal",
+    "extrapolated": true,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-pts",
+   "rev": 2,
+   "step": 0,
+   "expect": {
+    "um": 50,
+    "basis": "personal",
+    "extrapolated": true,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-pts",
+   "rev": 2,
+   "step": 61,
+   "expect": null
+  },
+  {
+   "instance": "grinder-one",
+   "rev": 1,
+   "step": 11,
+   "expect": {
+    "um": 640,
+    "basis": "personal",
+    "extrapolated": false,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-one",
+   "rev": 1,
+   "step": 14,
+   "expect": {
+    "um": 728.5,
+    "basis": "personal",
+    "extrapolated": false,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-one",
+   "rev": 1,
+   "step": 0,
+   "expect": {
+    "um": 315.5,
+    "basis": "personal",
+    "extrapolated": false,
+    "confidence": "low"
+   }
+  }
+ ],
+ "step": [
+  {
+   "instance": "grinder-home",
+   "rev": 2,
+   "um": 600,
+   "expect": {
+    "step": 22,
+    "clamped": null,
+    "extrapolated": false
+   }
+  },
+  {
+   "instance": "grinder-work",
+   "rev": 1,
+   "um": 600,
+   "expect": {
+    "step": 19,
+    "clamped": null,
+    "extrapolated": false
+   }
+  },
+  {
+   "instance": "grinder-work",
+   "rev": 1,
+   "um": 10,
+   "expect": {
+    "step": 0,
+    "clamped": "low",
+    "extrapolated": false
+   }
+  },
+  {
+   "instance": "grinder-pts",
+   "rev": 2,
+   "um": 450,
+   "expect": {
+    "step": 20,
+    "clamped": null,
+    "extrapolated": false
+   }
+  },
+  {
+   "instance": "grinder-pts",
+   "rev": 2,
+   "um": 1000,
+   "expect": {
+    "step": 48,
+    "clamped": null,
+    "extrapolated": true
+   }
+  },
+  {
+   "instance": "grinder-one",
+   "rev": 1,
+   "um": 600,
+   "expect": {
+    "step": 10,
+    "clamped": null,
+    "extrapolated": false
+   }
+  }
+ ],
+ "carry": [
+  {
+   "instance": "grinder-home",
+   "fromRev": 1,
+   "step": 20,
+   "expect": {
+    "step": 22,
+    "label": "22",
+    "exact": true,
+    "clamped": null
+   }
+  },
+  {
+   "instance": "grinder-home",
+   "fromRev": 2,
+   "step": 22,
+   "expect": {
+    "step": 22,
+    "label": "22",
+    "exact": true,
+    "clamped": null
+   }
+  },
+  {
+   "instance": "grinder-home",
+   "fromRev": 1,
+   "step": 0,
+   "expect": {
+    "step": 2,
+    "label": "2",
+    "exact": true,
+    "clamped": null
+   }
+  },
+  {
+   "instance": "grinder-pts",
+   "fromRev": 1,
+   "step": 20,
+   "expect": {
+    "step": 18,
+    "label": "18",
+    "exact": false,
+    "clamped": null
+   }
+  },
+  {
+   "instance": "grinder-home",
+   "fromRev": 3,
+   "step": 20,
+   "expect": null
+  }
+ ],
+ "lifecycle": [
+  {
+   "op": "recalibrate",
+   "instance": "grinder-work",
+   "calibration": {
+    "zeroOffset": 1,
+    "note": "new zero"
+   },
+   "now": 9000,
+   "expect": {
+    "id": "grinder-work",
+    "model": "c40",
+    "name": "C40 praca",
+    "revision": 2,
+    "createdAt": 1000,
+    "updatedAt": 9000,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1000,
+      "zeroOffset": -1
+     },
+     {
+      "rev": 2,
+      "at": 9000,
+      "zeroOffset": 1,
+      "note": "new zero"
+     }
+    ]
+   }
+  },
+  {
+   "op": "edit",
+   "instance": "grinder-work",
+   "patch": {
+    "name": "C40 biuro"
+   },
+   "now": 9000,
+   "expect": {
+    "id": "grinder-work",
+    "model": "c40",
+    "name": "C40 biuro",
+    "revision": 2,
+    "createdAt": 1000,
+    "updatedAt": 9000,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1000,
+      "zeroOffset": -1
+     }
+    ]
+   }
+  },
+  {
+   "op": "edit",
+   "instance": "grinder-work",
+   "patch": {
+    "name": "C40 praca"
+   },
+   "now": 9000,
+   "expect": {
+    "id": "grinder-work",
+    "model": "c40",
+    "name": "C40 praca",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1001,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1000,
+      "zeroOffset": -1
+     }
+    ]
+   }
+  },
+  {
+   "op": "edit",
+   "instance": "grinder-home",
+   "patch": {
+    "burrs": "Red Clix"
+   },
+   "now": 9000,
+   "expect": {
+    "id": "grinder-home",
+    "model": "c40",
+    "name": "C40 dom",
+    "revision": 3,
+    "createdAt": 1000,
+    "updatedAt": 9000,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1000,
+      "zeroOffset": 0
+     },
+     {
+      "rev": 2,
+      "at": 5000,
+      "zeroOffset": 2,
+      "note": "after cleaning"
+     },
+     {
+      "rev": 3,
+      "at": 9000,
+      "zeroOffset": 2,
+      "reason": "burrs"
+     }
+    ],
+    "burrs": "Red Clix",
+    "legacy": true
+   }
+  },
+  {
+   "op": "archive",
+   "instance": "grinder-work",
+   "archived": true,
+   "now": 9000,
+   "expect": {
+    "id": "grinder-work",
+    "model": "c40",
+    "name": "C40 praca",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 9000,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1000,
+      "zeroOffset": -1
+     }
+    ],
+    "archived": true
+   }
+  }
+ ],
+ "journal": [
+  {
+   "instance": "grinder-home",
+   "grind": "22 klików",
+   "expect": {
+    "grinderId": "c40",
+    "grinderName": "C40 dom",
+    "grinderInstanceId": "grinder-home",
+    "calibrationRev": 2,
+    "grind": "22 klików"
+   }
+  },
+  {
+   "instance": null,
+   "grinder": "c40",
+   "grind": "20 klików",
+   "expect": {
+    "grinderId": "c40",
+    "grinderName": "Comandante C40",
+    "grinderInstanceId": null,
+    "calibrationRev": null,
+    "grind": "20 klików"
+   }
+  }
+ ],
+ "owned": [
+  {
+   "ids": [
+    "grinder-work",
+    "c40",
+    "grinder-home"
+   ],
+   "expect": [
+    "c40",
+    "grinder-home",
+    "grinder-work"
+   ]
+  },
+  {
+   "ids": [
+    "grinder-gone",
+    "grinder-work"
+   ],
+   "expect": [
+    "grinder-work"
+   ]
+  },
+  {
+   "ids": [
+    "grinder-work"
+   ],
+   "archived": [
+    "grinder-work"
+   ],
+   "expect": [
+    "c40"
+   ]
+  }
+ ],
+ "validation": [
+  {
+   "name": "minimal",
+   "instance": {
+    "id": "grinder-v",
+    "model": "c40",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1,
+      "zeroOffset": 0
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "full",
+   "instance": {
+    "id": "grinder-v",
+    "model": "c40",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1,
+      "zeroOffset": -2,
+      "points": [
+       {
+        "step": 10,
+        "um": 300,
+        "note": null
+       }
+      ],
+      "note": null
+     }
+    ],
+    "burrs": "SSP",
+    "notes": "n",
+    "legacy": true,
+    "archived": false,
+    "preferred": [
+     {
+      "method": "v60",
+      "step": 22,
+      "rev": 1
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "unknown model is kept",
+   "instance": {
+    "id": "grinder-v",
+    "model": "grinder-from-a-newer-dial",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1,
+      "zeroOffset": 0
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "catalog-style id",
+   "instance": {
+    "id": "c40",
+    "model": "c40",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1,
+      "zeroOffset": 0
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "no calibration",
+   "instance": {
+    "id": "grinder-v",
+    "model": "c40",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": []
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "fractional zero offset",
+   "instance": {
+    "id": "grinder-v",
+    "model": "c40",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1,
+      "zeroOffset": 0.5
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "blank name",
+   "instance": {
+    "id": "grinder-v",
+    "model": "c40",
+    "name": "  ",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1,
+      "zeroOffset": 0
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "name"
+   ]
+  },
+  {
+   "name": "revisions skip",
+   "instance": {
+    "id": "grinder-v",
+    "model": "c40",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1,
+      "zeroOffset": 0
+     },
+     {
+      "rev": 3,
+      "at": 2,
+      "zeroOffset": 0
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "calibrationRev"
+   ]
+  },
+  {
+   "name": "revision time goes back",
+   "instance": {
+    "id": "grinder-v",
+    "model": "c40",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 5,
+      "zeroOffset": 0
+     },
+     {
+      "rev": 2,
+      "at": 2,
+      "zeroOffset": 0
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "calibrationRev"
+   ]
+  },
+  {
+   "name": "points out of order",
+   "instance": {
+    "id": "grinder-v",
+    "model": "c40",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1,
+      "zeroOffset": 0,
+      "points": [
+       {
+        "step": 10,
+        "um": 300
+       },
+       {
+        "step": 5,
+        "um": 400
+       }
+      ]
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "pointsOrder"
+   ]
+  },
+  {
+   "name": "preferred setting names a missing revision",
+   "instance": {
+    "id": "grinder-v",
+    "model": "c40",
+    "name": "C40",
+    "revision": 1,
+    "createdAt": 1,
+    "updatedAt": 1,
+    "calibrations": [
+     {
+      "rev": 1,
+      "at": 1,
+      "zeroOffset": 0
+     }
+    ],
+    "preferred": [
+     {
+      "method": "v60",
+      "step": 22,
+      "rev": 2
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "preferredRev"
+   ]
+  }
+ ],
+ "merge": [
+  {
+   "existing": [
+    "grinder-home",
+    "grinder-work"
+   ],
+   "imported": [
+    {
+     "id": "grinder-work",
+     "model": "c40",
+     "name": "C40 praca 2",
+     "revision": 2,
+     "createdAt": 1000,
+     "updatedAt": 8000,
+     "calibrations": [
+      {
+       "rev": 1,
+       "at": 1000,
+       "zeroOffset": -1
+      }
+     ]
+    },
+    {
+     "id": "grinder-home",
+     "model": "c40",
+     "name": "stale",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1002,
+     "calibrations": [
+      {
+       "rev": 1,
+       "at": 1000,
+       "zeroOffset": 0
+      },
+      {
+       "rev": 2,
+       "at": 5000,
+       "zeroOffset": 2,
+       "note": "after cleaning"
+      }
+     ],
+     "burrs": null,
+     "legacy": true
+    },
+    {
+     "id": "grinder-new",
+     "model": "c40",
+     "name": "C40 trzeci",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1001,
+     "calibrations": [
+      {
+       "rev": 1,
+       "at": 1000,
+       "zeroOffset": 0
+      }
+     ],
+     "legacy": true
+    },
+    {
+     "id": "grinder-bad",
+     "model": "c40",
+     "name": " ",
+     "revision": 1,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "calibrations": [
+      {
+       "rev": 1,
+       "at": 1,
+       "zeroOffset": 0
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "instances": [
+     {
+      "id": "grinder-home",
+      "model": "c40",
+      "name": "C40 dom",
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 1002,
+      "calibrations": [
+       {
+        "rev": 1,
+        "at": 1000,
+        "zeroOffset": 0
+       },
+       {
+        "rev": 2,
+        "at": 5000,
+        "zeroOffset": 2,
+        "note": "after cleaning"
+       }
+      ],
+      "burrs": null,
+      "legacy": true
+     },
+     {
+      "id": "grinder-work",
+      "model": "c40",
+      "name": "C40 praca 2",
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 8000,
+      "calibrations": [
+       {
+        "rev": 1,
+        "at": 1000,
+        "zeroOffset": -1
+       }
+      ]
+     },
+     {
+      "id": "grinder-new",
+      "model": "c40",
+      "name": "C40 trzeci",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1001,
+      "calibrations": [
+       {
+        "rev": 1,
+        "at": 1000,
+        "zeroOffset": 0
+       }
+      ],
+      "legacy": false
+     }
+    ],
+    "rejected": 1,
+    "legacyCleared": [
+     "grinder-new"
+    ]
+   }
+  }
+ ]
+}

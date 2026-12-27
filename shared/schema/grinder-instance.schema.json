@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/grinder-instance.schema.json",
+  "$comment": "Schema revision 1 (1.16.0 Grinder Lab).",
+  "title": "My grinder (web IndexedDB dial / grinders, Android filesDir/grinders.json, export file grinders[])",
+  "description": "One physical grinder the user owns: a catalog model plus a name, burrs, notes and an append-only list of calibration revisions. Several instances may share a model. Readings stay in the model's notation (grinders.schema.json); the calibration only changes the µm estimate behind them. Rules no schema can state (validGrinderInstance, docs/superpowers/specs/2026-12-28-grinder-lab.md, vectors grinder-calibration.json): trimmed name not empty; calibrations numbered 1, 2, 3… in order with non-decreasing at; points in one calibration with step and um strictly increasing; every preferred.rev exists. An unknown model is kept (shown by name, no µm).",
+  "type": "object",
+  "properties": {
+    "id": {
+      "description": "grinder-<uuid>. Never a grinders.json id.",
+      "type": "string",
+      "pattern": "^grinder-."
+    },
+    "model": {
+      "description": "The grinders.json id of the model.",
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "name": {
+      "description": "The user's name for it, e.g. \"C40 w pracy\". Journal entries store it as grinderName.",
+      "type": "string",
+      "minLength": 1
+    },
+    "burrs": {
+      "description": "Burr set, free text (e.g. \"SSP MP\"). A change appends a calibration revision with reason burrs.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "legacy": {
+      "description": "Journal entries with this model id and no grinderInstanceId (brewed before 1.16 or without an instance) were brewed on this grinder; they count as its calibration revision 1. At most one instance per model (import clears the later one).",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "revision": {
+      "description": "1 when created; +1 on every saved change (name, burrs, notes, legacy, preferred, a new calibration). Import merge: higher revision wins, then newer updatedAt.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "createdAt": {
+      "description": "Unix ms.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "updatedAt": {
+      "description": "Unix ms of the last saved change, archive included.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "archived": {
+      "description": "Hidden from the pickers; entries keep its name and revision. Never changes revision.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "calibrations": {
+      "description": "Append-only; the last one is current. A journal entry records the revision it was brewed with; editing a revision in place is not allowed.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/calibration"
+      }
+    },
+    "preferred": {
+      "description": "Method-specific preferred settings the user pinned, each tied to the calibration revision it was set on.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/preferred"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "model",
+    "name",
+    "revision",
+    "createdAt",
+    "updatedAt",
+    "calibrations"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "calibration": {
+      "type": "object",
+      "properties": {
+        "rev": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "at": {
+          "description": "Unix ms when the revision was made.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "zeroOffset": {
+          "description": "The reading (step index in the model's notation) of this grinder at the model's step 0. Model step = reading − zeroOffset. Default 0.",
+          "type": "integer"
+        },
+        "points": {
+          "description": "The user's reference points: a reading and the µm they stand behind (feeler gauge, a known match). Two or more replace the model curve (piecewise, extrapolated at the ends with low confidence); one shifts the model curve through it.",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "grinders.schema.json#/$defs/point"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "description": "Why the revision was made: calibration (absent: the user recalibrated) or burrs (the burr set changed).",
+          "anyOf": [
+            {
+              "enum": [
+                "calibration",
+                "burrs"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "rev",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "preferred": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "method",
+        "step",
+        "rev"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
