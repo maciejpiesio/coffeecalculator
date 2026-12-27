@@ -69,6 +69,26 @@ class StatsTest {
         }
     }
 
+    /** n entries: fixture copies shifted back one hour per copy, ids unique (RI-01). */
+    private fun journal(n: Int) = List(n) { i -> val e = entries[i % entries.size]; val k = i / entries.size; e.copy(id = "${e.id}-$k", brewedAt = e.brewedAt - k * 3_600_000L) }
+
+    @Test fun previousIndexMatchesPreviousEntry() {
+        val es = journal(300) + entries[0].copy(id = "journal-0-tie") + entries[0].copy(id = "journal-a-tie", beanId = null)
+        val previousOf = previousIndex(es)
+        for (e in es) assertEquals(e.id, previousEntry(es, e)?.id, previousOf(e)?.id)
+    }
+
+    @Test fun trendsScales() {
+        for (n in listOf(100, 1000, 10000)) {
+            val es = journal(n)
+            val t0 = System.nanoTime()
+            trends(es, StatsRange(null, null), tz, now, grinders, beans)
+            val ms = (System.nanoTime() - t0) / 1e6
+            println("trends $n: ${"%.1f".format(ms)} ms")
+            assertTrue("trends $n took $ms ms", ms < 2000)
+        }
+    }
+
     @Test fun trendVectors() {
         for (raw in vectors("stats-trends").getValue("cases").jsonArray) {
             val c = raw.jsonObject

@@ -4,7 +4,7 @@ import type { Grinder, Lang, Text } from './data';
 import { calibrationOf, label, parseSetting, readingUm, umAt, type GrinderInstance } from './grinder';
 import { bestFor, sortJournal, TASTES, TASTE_DETAILS, type JournalEntry } from './journal';
 import { activeEvents, beanLedger, currentBag, type BagEvent, type Bean } from './beans';
-import { previousEntry, type Param } from './insight';
+import type { Param } from './insight';
 
 export type Range = { from: string | null; to: string | null };
 export type PeriodKind = '7d' | '30d' | '90d' | 'year' | 'all' | 'custom';
@@ -15,7 +15,18 @@ const EPS = 1e-9;
 
 // ---- local calendar days (IANA rules through Intl, never a fixed offset) ----
 const formats = new Map<string, Intl.DateTimeFormat>();
-function parts(at: number, tz: string) {
+type Parts = { y: string; m: string; d: string; h: string; min: string; s: string };
+// formatToParts is the slow step; one statistics screen asks for each brew's parts several times
+const partsSeen = new Map<string, Parts>();
+function parts(at: number, tz: string): Parts {
+  const key = `${tz}|${at}`, seen = partsSeen.get(key);
+  if (seen) return seen;
+  if (partsSeen.size >= 50_000) partsSeen.clear();
+  const p = formatParts(at, tz);
+  partsSeen.set(key, p);
+  return p;
+}
+function formatParts(at: number, tz: string): Parts {
   let f = formats.get(tz);
   if (!f) formats.set(tz, f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }));
   const p = Object.fromEntries(f.formatToParts(at).map(x => [x.type, x.value]));
@@ -112,7 +123,7 @@ function confounders(grinders: readonly Grinder[], es: JournalEntry[], skip: Par
 type Group<K> = { key: K; entries: JournalEntry[]; newest: JournalEntry };
 function groupBy<K>(es: JournalEntry[], key: (e: JournalEntry) => K | undefined): Group<K>[] {
   const m = new Map<K, JournalEntry[]>();
-  for (const e of es) { const k = key(e); if (k === undefined) continue; m.set(k, [...(m.get(k) ?? []), e]); }
+  for (const e of es) { const k = key(e); if (k === undefined) continue; const l = m.get(k); if (l) l.push(e); else m.set(k, [e]); }
   return [...m].map(([k, list]) => ({ key: k, entries: list, newest: sortJournal(list)[0] }));
 }
 const keyCmp = (a: string | null, b: string | null) => a === b ? 0 : a == null ? 1 : b == null ? -1 : a < b ? -1 : 1;
@@ -184,7 +195,7 @@ export type Bucket = { start: string; n: number; mean: number; min: number; max:
 export type Series = { key: string; n: number; buckets: Bucket[]; shown: boolean; reason: 'few' | 'flat' | null; value?: number };
 function series(key: string, points: { date: string; v: number }[], gran: Granularity): Series {
   const m = new Map<string, number[]>();
-  for (const p of points) { const s = bucketStart(p.date, gran); m.set(s, [...(m.get(s) ?? []), p.v]); }
+  for (const p of points) { const s = bucketStart(p.date, gran); const l = m.get(s); if (l) l.push(p.v); else m.set(s, [p.v]); }
   const buckets = [...m].sort(([a], [b]) => (a < b ? -1 : 1)).map(([start, vs]) => ({ start, n: vs.length, mean: meanOf(vs)!, min: Math.min(...vs), max: Math.max(...vs) }));
   const n = points.length;
   if (n < 5 || buckets.length < 3) return { key, n, buckets, shown: false, reason: 'few' };
@@ -196,7 +207,8 @@ function seriesBy(es: JournalEntry[], tz: string, gran: Granularity, key: (e: Jo
   for (const e of es) {
     const k = key(e), v = value(e);
     if (k == null || v == null) continue;
-    m.set(k, [...(m.get(k) ?? []), { date: localDate(e.brewedAt, tz), v }]);
+    const p = { date: localDate(e.brewedAt, tz), v }, l = m.get(k);
+    if (l) l.push(p); else m.set(k, [p]);
   }
   return [...m].map(([k, pts]) => series(k, pts, gran)).sort((a, b) => b.n - a.n || keyCmp(a.key, b.key));
 }
@@ -209,11 +221,23 @@ function waterGroups(es: JournalEntry[]): { groups: WaterGroup[]; raw: Group<str
     groups: raw.map(({ g, s }) => ({ key: g.key, name: s.name, gh: r1(s.result.gh), kh: r1(s.result.kh), n: g.entries.length, rated: ratedOf(g.entries).length, avgRating: avg(g.entries), enough: ratedOf(g.entries).length >= 3 }))
   };
 }
+/** previousEntry (insight.ts) for many entries: each recipe + bean list in sortJournal order once, then a binary search per lookup. */
+function previousIndex(entries: JournalEntry[]) {
+  const key = (e: JournalEntry) => `${e.recipeId}\u0000${e.beanId || ''}`;
+  const m = new Map<string, JournalEntry[]>();
+  for (const e of sortJournal(entries)) { const k = key(e), l = m.get(k); if (l) l.push(e); else m.set(k, [e]); }
+  return (entry: JournalEntry): JournalEntry | null => {
+    const l = m.get(key(entry)) ?? [];
+    let lo = 0, hi = l.length; // first index with brewedAt < entry.brewedAt (brewedAt descending)
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (l[mid].brewedAt < entry.brewedAt) hi = mid; else lo = mid + 1; }
+    return l[lo] ?? null;
+  };
+}
 export function trends(entries: JournalEntry[], beans: readonly Bean[], range: Range, tz: string, now: number, grinders: readonly Grinder[]) {
   const es = chrono(entries.filter(e => inRange(e, range, tz)));
-  const gran = granularity(range, es, now, tz) ?? 'day';
+  const gran = granularity(range, es, now, tz) ?? 'day', previousOf = previousIndex(entries);
   const events = es.flatMap(e => {
-    const prev = previousEntry(entries, e);
+    const prev = previousOf(e);
     const params: Param[] = prev ? differences(grinders, prev, e).filter(p => p !== 'recipe' && p !== 'bean') : [];
     return prev && params.length ? [{ entryId: e.id, previousId: prev.id, params }] : [];
   });

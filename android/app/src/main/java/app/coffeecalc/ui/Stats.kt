@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import app.coffeecalc.AppState
@@ -145,11 +146,11 @@ private fun OverviewSection(state: AppState, ov: Overview, l: String) {
         Hair()
         Kv(stringResource(R.string.stats_rating), ov.avgRating?.let { ratedText(it, ov.rated, l) } ?: "—")
         Kv(stringResource(R.string.stats_coffee), stockMass(ov.coffeeGrams, state.units))
-        for (s in ov.spend) Kv(stringResource(R.string.stats_spend),
+        for (s in ov.spend) WideKv(stringResource(R.string.stats_spend),
             stringResource(R.string.stats_spend_value, money(s.amount, l), s.currency.orEmpty()).trim(),
             note = stringResource(R.string.stats_per_brew, money(s.perBrew, l), s.currency.orEmpty()).trim() + " · " + brews(s.brews, l))
         if (ov.unpriced > 0) Text(stringResource(R.string.stats_priced, ov.brews - ov.unpriced, ov.brews), Modifier.padding(vertical = 8.dp), style = Swiss.caption, color = c.secondary)
-        for (m in ov.methods) Kv(methodName(state, m.method, l), "${brews(m.brews, l)} · ${percent(m.share)}")
+        if (ov.methods.isNotEmpty()) WideKv(stringResource(R.string.stats_c_methods), ov.methods.map { "${methodName(state, it.method, l)} ${percent(it.share)}" }.joinToString(", "))
         ov.grinder?.let { Kv(stringResource(R.string.stats_grinder), "${(it.name ?: it.grinderId ?: it.key).showName()} · ${brews(it.brews, l)}") }
         ov.bean?.let { Kv(stringResource(R.string.stats_bean), "${it.name ?: it.beanId} · ${brews(it.brews, l)}") }
         Kv(stringResource(R.string.stats_best_bean), ov.bestBean?.let { "${it.name ?: it.beanId} · ${ratedText(it.avgRating, it.rated, l)}" } ?: stringResource(R.string.stats_best_none))
@@ -455,5 +456,21 @@ internal fun CompareWithBest(state: AppState, entry: JournalEntry) {
         else -> entries.firstOrNull { it.id == r.best }?.let { best ->
             PairCompareView(state, best, entry)
         }
+    }
+}
+
+/** Kv whose long value wraps beside its label instead of pushing the label out of the row. */
+@Composable
+private fun WideKv(name: String, value: String, note: String? = null) {
+    val c = LocalSwiss.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, style = Swiss.row, color = c.ink)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                Text(value, style = Swiss.row, color = c.ink, textAlign = TextAlign.End)
+                if (note != null) Text(note, style = Swiss.caption, color = c.secondary, textAlign = TextAlign.End)
+            }
+        }
+        Hair()
     }
 }

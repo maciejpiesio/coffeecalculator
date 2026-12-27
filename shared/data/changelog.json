@@ -1,7 +1,16 @@
 [
   {
+    "version": "1.19.1",
+    "date": "2026-12-27",
+    "items": [
+      { "en": "Statistics open much faster with a long journal.", "pl": "Statystyki otwierają się znacznie szybciej przy długim dzienniku." },
+      { "en": "Android: the spending and methods rows in Statistics show their names again.", "pl": "Android: wiersze wydatków i metod w Statystykach znów mają nazwy." },
+      { "en": "Updated privacy policy (bean photos, share links, brew cards, CSV exports) and documentation.", "pl": "Zaktualizowana polityka prywatności (zdjęcia kaw, linki, karty parzenia, eksport CSV) i dokumentacja." }
+    ]
+  },
+  {
     "version": "1.19.0",
-    "date": "2026-12-30",
+    "date": "2026-12-27",
     "items": [
       { "en": "Statistics in the Journal tab: brews, coffee used, estimated spending, favourite methods, grinder and coffee, for 7, 30 or 90 days, this year, all time or your own range.", "pl": "Statystyki w zakładce Dziennik: parzenia, zużyta kawa, szacowane wydatki, ulubione metody, młynek i kawa, za 7, 30 lub 90 dni, ten rok, cały czas albo własny zakres." },
       { "en": "Trends for rating, grind, brew time, temperature, coffee and water, shown only when there is enough data, each with a table of exact values.", "pl": "Trendy oceny, mielenia, czasu, temperatury, kawy i wody, pokazywane dopiero przy wystarczającej liczbie danych, każdy z tabelą dokładnych wartości." },
@@ -12,7 +21,7 @@
   },
   {
     "version": "1.18.0",
-    "date": "2026-12-29",
+    "date": "2026-12-27",
     "items": [
       { "en": "Share a recipe or a brew as a link: everything is in the link itself, no account and no server. The other person sees a preview first and saves only if they choose.", "pl": "Udostępnij przepis albo parzenie jako link: wszystko jest w samym linku, bez konta i bez serwera. Druga osoba najpierw widzi podgląd i zapisuje tylko, jeśli chce." },
       { "en": "Brew cards: an image of your brew in portrait, story or square format, with the fields you choose; private notes are off unless you turn them on.", "pl": "Karty parzenia: obraz parzenia w formacie pionowym, story albo kwadratowym, z wybranymi polami; prywatne notatki są wyłączone, dopóki ich nie włączysz." },
@@ -23,7 +32,7 @@
   },
   {
     "version": "1.17.0",
-    "date": "2026-12-29",
+    "date": "2026-12-27",
     "items": [
       { "en": "A smarter next-brew suggestion: strength first, then extraction; uneven flow, astringency and flat cups get their own advice, and each method uses its own levers (steep time for immersion and cold brew, ice and bypass for iced and concentrates).", "pl": "Mądrzejsza podpowiedź: najpierw moc, potem ekstrakcja; nierówny przepływ, cierpkość i płaskie filiżanki mają własne rady, a każda metoda swoje dźwignie (czas parzenia dla immersji i cold brew, lód i bypass dla mrożonych i koncentratów)." },
       { "en": "Grind changes are sized in microns for your grinder, so one notch means a similar change on every grinder.", "pl": "Zmiana mielenia jest liczona w mikronach dla Twojego młynka, więc jeden krok to podobna zmiana na każdym młynku." },
@@ -35,7 +44,7 @@
   },
   {
     "version": "1.16.0",
-    "date": "2026-12-28",
+    "date": "2026-12-27",
     "items": [
       { "en": "Grinder Lab: clicks, numbered dials, rotations and stepless grinders, each shown in its own notation; grinders without published data show settings only.", "pl": "Grinder Lab: kliki, tarcze z numerami, obroty i młynki bezstopniowe, każdy we własnym zapisie; młynki bez opublikowanych danych pokazują same nastawy." },
       { "en": "Your own grinders: several of one model, names, burrs, a zero point and reference points; calibration changes keep the history of older brews.", "pl": "Twoje młynki: kilka sztuk jednego modelu, nazwy, żarna, punkt zero i punkty odniesienia; zmiana kalibracji zachowuje historię starszych parzeń." },
@@ -46,7 +55,7 @@
   },
   {
     "version": "1.15.0",
-    "date": "2026-12-28",
+    "date": "2026-12-27",
     "items": [
       { "en": "Water Lab: save your own water profiles, start from distilled, RO, filtered or bottled water (from its label), and see when a target needs dilution.", "pl": "Water Lab: zapisuj własne profile wody, zaczynaj od wody destylowanej, RO, filtrowanej albo butelkowanej (z etykiety) i zobacz, kiedy cel wymaga rozcieńczenia." },
       { "en": "Blend two known waters, and choose calcium chloride dihydrate or potassium bicarbonate besides Epsom salt and baking soda; one bottle per salt.", "pl": "Mieszaj dwie znane wody i wybieraj chlorek wapnia dwuwodny lub wodorowęglan potasu obok soli Epsom i sody; każda sól w osobnej butelce." },
@@ -67,7 +76,7 @@
   },
   {
     "version": "1.13.0",
-    "date": "2026-12-27",
+    "date": "2026-12-26",
     "items": [
       { "en": "Shorter first start: three optional steps you can skip, then one recommended recipe for each method you chose.", "pl": "Krótszy pierwszy start: trzy opcjonalne kroki, które możesz pominąć, a potem jeden polecany przepis na każdą wybraną metodę." },
       { "en": "The Brew screen opens with your last brew (repeat it in two taps), your best brew with the coffee in use, then favourites and gear.", "pl": "Ekran Parzenie zaczyna się od ostatniego parzenia (powtórzysz je dwoma dotknięciami), najlepszego z kawą w użyciu, potem ulubione i sprzęt." },
@@ -77,7 +86,7 @@
   },
   {
     "version": "1.12.3",
-    "date": "2026-12-27",
+    "date": "2026-12-26",
     "items": [
       { "en": "The next-brew suggestion checks every step temperature in both directions and no longer records a grind change that the grinder could not make.", "pl": "Podpowiedź sprawdza każdą temperaturę kroku w obie strony i nie zapisuje zmiany mielenia, której młynek nie mógł wykonać." },
       { "en": "Android imports journal entries whose saved brew has extra fields from a newer app.", "pl": "Android importuje wpisy dziennika, których zapis parzenia ma dodatkowe pola z nowszej wersji aplikacji." }
@@ -85,7 +94,7 @@
   },
   {
     "version": "1.12.2",
-    "date": "2026-12-27",
+    "date": "2026-12-26",
     "items": [
       { "en": "\"Brew again\" opens the brew exactly as you started it: steps, temperatures, dilution and water to the gram, even after the recipe changes.", "pl": "„Powtórz” otwiera parzenie dokładnie tak, jak je zacząłeś: kroki, temperatury, rozcieńczenie i wodę co do grama, nawet po zmianie przepisu." },
       { "en": "The next-brew suggestion never goes above 100 °C, suits each method (smaller ratio steps for espresso, none for moka) and only switches to another setting when the last change was really made.", "pl": "Podpowiedź na następne parzenie nie przekracza 100 °C, pasuje do metody (mniejsze kroki proporcji dla espresso, bez zmian dla kawiarki) i zmienia parametr dopiero, gdy poprzednią zmianę naprawdę zastosowano." },
