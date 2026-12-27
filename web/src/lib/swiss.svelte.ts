@@ -1,7 +1,7 @@
 // Favourites, last started configuration and the brew session, kept above the routes.
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
-import { mergeBeans, validBean, type Bean } from './beans';
-import { listBeans, saveBean, deleteBean } from './db';
+import { beanLedger, eventId, mergeBeans, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
+import { listBeans, saveBean, deleteBean, addBeanEvents, getImage, type ImportResult } from './db';
 import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
 import type { Suggestion } from './insight';
@@ -311,9 +311,10 @@ export async function saveJournalEntry(entry: JournalEntry, notes: JournalNotes)
     journal.list = sortJournal([...journal.list.filter(e => e.id !== next.id), next]);
     return false;
   }
+  const before = journal.list;
   try {
     const ok = await saveJournal(db, entry, notes);
-    if (ok) { await refreshJournal(); notify('journal'); feedback('save'); }
+    if (ok) { await refreshJournal(); notify('journal'); feedback('save'); deduction(entry.id, before); }
     return ok;
   } catch { storageStatus.failed = true; return false; }
 }
@@ -323,7 +324,7 @@ export async function removeJournalEntry(id: string): Promise<boolean> {
   try { await deleteJournal(db, id); await refreshJournal(); notify('journal'); return true; }
   catch { storageStatus.failed = true; return false; }
 }
-export async function importRecipeEntries(recipes: Recipe[], imported: unknown[], importedBeans: unknown[] = []): Promise<{ added: number; rejected: number; beansAdded?: number; beansRejected?: number } | null> {
+export async function importRecipeEntries(recipes: Recipe[], imported: unknown[], importedBeans: unknown[] = [], images: FileImages = null): Promise<ImportResult | null> {
   if (storageStatus.reload) return null;
   if (!db) {
     await addMine(...recipes);
@@ -332,7 +333,7 @@ export async function importRecipeEntries(recipes: Recipe[], imported: unknown[]
     return null;
   }
   try {
-    const result = await importRecipeFile(db, recipes, imported, importedBeans);
+    const result = await importRecipeFile(db, recipes, imported, importedBeans, images);
     await refreshMine(); await refreshJournal(); await refreshBeans();
     notify('recipes'); notify('journal'); notify('beans');
     return result;
@@ -344,11 +345,31 @@ async function refreshBeans() {
   if (!db) return;
   try { beans.list = await listBeans(db); } catch { storageStatus.failed = true; }
 }
-export async function saveBeanEntry(bean: Bean): Promise<boolean> {
+/**
+ * Saves a profile edit. image: a new picture (stored under bean.image.id, the old one removed) or 'remove'.
+ * The stored ledger is kept (db saveBean).
+ */
+export async function saveBeanEntry(bean: Bean, image?: Blob | 'remove'): Promise<boolean> {
   if (storageStatus.reload || !validBean(bean)) return false;
   if (!db) { beans.list = [...beans.list.filter(b => b.id !== bean.id), bean]; return false; }
   try {
-    const ok = await saveBean(db, bean);
+    const ok = await saveBean(db, bean, image);
+    if (ok) { await refreshBeans(); notify('beans'); feedback('save'); }
+    return ok;
+  } catch { storageStatus.failed = true; return false; }
+}
+/** Records ledger events on the stored bean (patch: e.g. stock when tracking starts, finished). */
+export async function addBeanEventEntry(id: string, events: StockEvent[], patch: Partial<Bean> = {}): Promise<boolean> {
+  if (storageStatus.reload) return false;
+  if (!db) {
+    const cur = beans.list.find(b => b.id === id);
+    if (!cur) return false;
+    const next = withEvents({ ...cur, ...patch }, events);
+    if (validBean(next)) beans.list = beans.list.map(b => (b.id === id ? next : b));
+    return false;
+  }
+  try {
+    const ok = await addBeanEvents(db, id, events, patch);
     if (ok) { await refreshBeans(); notify('beans'); feedback('save'); }
     return ok;
   } catch { storageStatus.failed = true; return false; }
@@ -358,4 +379,27 @@ export async function removeBeanEntry(id: string): Promise<boolean> {
   if (!db) { beans.list = beans.list.filter(b => b.id !== id); return false; }
   try { await deleteBean(db, id); await refreshBeans(); notify('beans'); return true; }
   catch { storageStatus.failed = true; return false; }
+}
+/** The stored package image, or null (temporary mode, missing). */
+export async function beanImage(id: string): Promise<Blob | null> {
+  if (!db) return null;
+  try { return await getImage(db, id); } catch { return null; }
+}
+
+/** The deduction notice after a journal save: shown when the saved brew starts counting against a tracked bean. */
+export const beanNotice = $state({ n: null as null | { beanId: string; entryId: string; dose: number; name: string; remaining: number } });
+function deduction(entryId: string, before: JournalEntry[]) {
+  const entry = journal.list.find(e => e.id === entryId);
+  const bean = entry?.beanId ? beans.list.find(b => b.id === entry.beanId) : null;
+  if (!entry || !bean?.stock) return;
+  const now = beanLedger(bean, journal.list);
+  if (!now.counted.includes(entryId) || beanLedger(bean, before).counted.includes(entryId)) return;
+  beanNotice.n = { beanId: bean.id, entryId, dose: entry.dose, name: bean.name, remaining: now.remaining! };
+}
+/** Undo on the notice: a skip event, the brew stays in the journal. */
+export async function undoDeduction(): Promise<boolean> {
+  const n = beanNotice.n;
+  if (!n) return false;
+  beanNotice.n = null;
+  return addBeanEventEntry(n.beanId, [{ id: eventId(), at: Date.now(), kind: 'skip', entryId: n.entryId }]);
 }

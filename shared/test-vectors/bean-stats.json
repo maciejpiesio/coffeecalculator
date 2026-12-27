@@ -1,0 +1,833 @@
+{
+ "$comment": "BEAN-003 beanStats(bean, entries, today). today is the local calendar date YYYY-MM-DD. Numbers compare within 1e-9; the UI rounds (price 2 decimals, rating 1 decimal). remaining, negative: beanLedger. avgDose: mean of the doses of the newest five deducted entries (beanLedger counted), in tenths, Math.round, /10; null with none. brewsLeft (an ESTIMATE, labelled so): null when not tracked or avgDose null; 0 when remaining <= 0; else floor(remaining tenths / avgDose tenths). Current bag: the newest active bag event (by at, then id), else the first bag (top-level dates, price, currency, stock.grams); a bag event never borrows the first bag's values. daysSinceRoast, daysSinceOpening: whole days from the current bag's roastedOn / openedOn to today, plain numbers, negative for a future date, null when absent or not a real calendar date; never judged fresh or stale. brews: all entries with beanId = bean.id (stock and since do not matter); rated: those with a rating; avgRating: their mean or null. best: highest rating, ties to the newest (sortJournal), {entryId, recipeId, rating} or null. bestGrind: the same over rated entries whose grind text is not blank, {entryId, grinderId, grind, rating} or null. costPerGram: current bag price / current bag grams, null unless both are known (an untracked first bag has no grams). costPerBrew (an ESTIMATE): costPerGram × avgDose, null unless both. currency: the current bag currency when it has a price, else null; never converted.",
+ "stats": [
+  {
+   "name": "name only: nothing to show",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu"
+   },
+   "entries": [],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": null,
+    "negative": false,
+    "avgDose": null,
+    "brewsLeft": null,
+    "daysSinceRoast": null,
+    "daysSinceOpening": null,
+    "brews": 0,
+    "rated": 0,
+    "avgRating": null,
+    "best": null,
+    "bestGrind": null,
+    "costPerGram": null,
+    "costPerBrew": null,
+    "currency": null
+   }
+  },
+  {
+   "name": "untracked bean with dates and brews",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "roastedOn": "2026-12-10",
+    "openedOn": "2026-12-15",
+    "price": 64.9,
+    "currency": "PLN"
+   },
+   "entries": [
+    {
+     "id": "journal-1",
+     "brewedAt": 1766793600000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": 4,
+     "grind": "22 klików",
+     "grinderId": "comandante-c40",
+     "grinderName": "Comandante C40"
+    },
+    {
+     "id": "journal-2",
+     "brewedAt": 1766880000000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": 3,
+     "grind": "24 kliki",
+     "grinderId": "comandante-c40",
+     "grinderName": "Comandante C40"
+    },
+    {
+     "id": "journal-3",
+     "brewedAt": 1766966400000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": null
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": null,
+    "negative": false,
+    "avgDose": null,
+    "brewsLeft": null,
+    "daysSinceRoast": 20,
+    "daysSinceOpening": 15,
+    "brews": 3,
+    "rated": 2,
+    "avgRating": 3.5,
+    "best": {
+     "entryId": "journal-1",
+     "recipeId": "v60-hoffmann-ultimate",
+     "rating": 4
+    },
+    "bestGrind": {
+     "entryId": "journal-1",
+     "grinderId": "comandante-c40",
+     "grind": "22 klików",
+     "rating": 4
+    },
+    "costPerGram": null,
+    "costPerBrew": null,
+    "currency": "PLN"
+   }
+  },
+  {
+   "name": "tracked: estimate from the newest five deducted doses",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "roastedOn": "2026-12-10",
+    "openedOn": "2026-12-15",
+    "price": 64.9,
+    "currency": "PLN",
+    "stock": {
+     "since": 1766793600000,
+     "grams": 250,
+     "events": []
+    }
+   },
+   "entries": [
+    {
+     "id": "journal-1",
+     "brewedAt": 1766793600001,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 20,
+     "water": 333,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": 5,
+     "grind": "20 klików",
+     "grinderId": "comandante-c40",
+     "grinderName": "Comandante C40"
+    },
+    {
+     "id": "journal-2",
+     "brewedAt": 1766793600002,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    },
+    {
+     "id": "journal-3",
+     "brewedAt": 1766793600003,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    },
+    {
+     "id": "journal-4",
+     "brewedAt": 1766793600004,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    },
+    {
+     "id": "journal-5",
+     "brewedAt": 1766793600005,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    },
+    {
+     "id": "journal-6",
+     "brewedAt": 1766793600006,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 16,
+     "water": 267,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": 154,
+    "negative": false,
+    "avgDose": 15.2,
+    "brewsLeft": 10,
+    "daysSinceRoast": 20,
+    "daysSinceOpening": 15,
+    "brews": 6,
+    "rated": 1,
+    "avgRating": 5,
+    "best": {
+     "entryId": "journal-1",
+     "recipeId": "v60-hoffmann-ultimate",
+     "rating": 5
+    },
+    "bestGrind": {
+     "entryId": "journal-1",
+     "grinderId": "comandante-c40",
+     "grind": "20 klików",
+     "rating": 5
+    },
+    "costPerGram": 0.2596,
+    "costPerBrew": 3.9459199999999996,
+    "currency": "PLN"
+   }
+  },
+  {
+   "name": "tie on rating: the newest wins, best grind may come from another entry",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "stock": {
+     "since": 1766793600000,
+     "grams": 250,
+     "events": []
+    }
+   },
+   "entries": [
+    {
+     "id": "journal-1",
+     "brewedAt": 1766793600001,
+     "origin": "session",
+     "recipeId": "v60-kasuya-46",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": 5
+    },
+    {
+     "id": "journal-2",
+     "brewedAt": 1766793600002,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": 4,
+     "grind": "22 klików",
+     "grinderId": "comandante-c40",
+     "grinderName": "Comandante C40"
+    },
+    {
+     "id": "journal-3",
+     "brewedAt": 1766793600003,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": 5,
+     "grind": "  "
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": 205,
+    "negative": false,
+    "avgDose": 15,
+    "brewsLeft": 13,
+    "daysSinceRoast": null,
+    "daysSinceOpening": null,
+    "brews": 3,
+    "rated": 3,
+    "avgRating": 4.666666666666667,
+    "best": {
+     "entryId": "journal-3",
+     "recipeId": "v60-hoffmann-ultimate",
+     "rating": 5
+    },
+    "bestGrind": {
+     "entryId": "journal-2",
+     "grinderId": "comandante-c40",
+     "grind": "22 klików",
+     "rating": 4
+    },
+    "costPerGram": null,
+    "costPerBrew": null,
+    "currency": null
+   }
+  },
+  {
+   "name": "current bag is the newest active bag: its dates and price, no fallback to the first bag",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "roastedOn": "2026-12-01",
+    "openedOn": "2026-12-02",
+    "price": 50,
+    "currency": "PLN",
+    "stock": {
+     "since": 1766793600000,
+     "grams": 250,
+     "events": [
+      {
+       "id": "ev-1",
+       "at": 1766880000000,
+       "kind": "bag",
+       "grams": 1000,
+       "roastedOn": "2026-12-26",
+       "price": 180,
+       "currency": "EUR"
+      }
+     ]
+    }
+   },
+   "entries": [
+    {
+     "id": "journal-1",
+     "brewedAt": 1766966400000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 18,
+     "water": 300,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": 1232,
+    "negative": false,
+    "avgDose": 18,
+    "brewsLeft": 68,
+    "daysSinceRoast": 4,
+    "daysSinceOpening": null,
+    "brews": 1,
+    "rated": 0,
+    "avgRating": null,
+    "best": null,
+    "bestGrind": null,
+    "costPerGram": 0.18,
+    "costPerBrew": 3.2399999999999998,
+    "currency": "EUR"
+   }
+  },
+  {
+   "name": "undone bag: the first bag is current again",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "roastedOn": "2026-12-01",
+    "price": 50,
+    "currency": "PLN",
+    "stock": {
+     "since": 1766793600000,
+     "grams": 250,
+     "events": [
+      {
+       "id": "ev-1",
+       "at": 1766880000000,
+       "kind": "bag",
+       "grams": 1000,
+       "price": 180
+      },
+      {
+       "id": "ev-2",
+       "at": 1766880000001,
+       "kind": "undo",
+       "target": "ev-1"
+      }
+     ]
+    }
+   },
+   "entries": [
+    {
+     "id": "journal-1",
+     "brewedAt": 1766966400000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 18,
+     "water": 300,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": 232,
+    "negative": false,
+    "avgDose": 18,
+    "brewsLeft": 12,
+    "daysSinceRoast": 29,
+    "daysSinceOpening": null,
+    "brews": 1,
+    "rated": 0,
+    "avgRating": null,
+    "best": null,
+    "bestGrind": null,
+    "costPerGram": 0.2,
+    "costPerBrew": 3.6,
+    "currency": "PLN"
+   }
+  },
+  {
+   "name": "negative or empty stock: 0 brews left",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "stock": {
+     "since": 1766793600000,
+     "grams": 10,
+     "events": []
+    }
+   },
+   "entries": [
+    {
+     "id": "journal-1",
+     "brewedAt": 1766793600001,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": -5,
+    "negative": true,
+    "avgDose": 15,
+    "brewsLeft": 0,
+    "daysSinceRoast": null,
+    "daysSinceOpening": null,
+    "brews": 1,
+    "rated": 0,
+    "avgRating": null,
+    "best": null,
+    "bestGrind": null,
+    "costPerGram": null,
+    "costPerBrew": null,
+    "currency": null
+   }
+  },
+  {
+   "name": "price without currency still gives a cost; currency null",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "price": 40,
+    "stock": {
+     "since": 1766793600000,
+     "grams": 200,
+     "events": []
+    }
+   },
+   "entries": [
+    {
+     "id": "journal-1",
+     "brewedAt": 1766793600001,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 12.5,
+     "water": 208,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": 187.5,
+    "negative": false,
+    "avgDose": 12.5,
+    "brewsLeft": 15,
+    "daysSinceRoast": null,
+    "daysSinceOpening": null,
+    "brews": 1,
+    "rated": 0,
+    "avgRating": null,
+    "best": null,
+    "bestGrind": null,
+    "costPerGram": 0.2,
+    "costPerBrew": 2.5,
+    "currency": null
+   }
+  },
+  {
+   "name": "roast date in the future and an impossible date are plain numbers / null",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "roastedOn": "2027-01-02",
+    "openedOn": "2026-02-30"
+   },
+   "entries": [],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": null,
+    "negative": false,
+    "avgDose": null,
+    "brewsLeft": null,
+    "daysSinceRoast": -3,
+    "daysSinceOpening": null,
+    "brews": 0,
+    "rated": 0,
+    "avgRating": null,
+    "best": null,
+    "bestGrind": null,
+    "costPerGram": null,
+    "costPerBrew": null,
+    "currency": null
+   }
+  },
+  {
+   "name": "brews before tracking count in totals and ratings, not in stock",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "stock": {
+     "since": 1766793600000,
+     "grams": 250,
+     "events": []
+    }
+   },
+   "entries": [
+    {
+     "id": "journal-0",
+     "brewedAt": 1766707200000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": 5,
+     "grind": "21 klików",
+     "grinderId": "comandante-c40",
+     "grinderName": "Comandante C40"
+    },
+    {
+     "id": "journal-1",
+     "brewedAt": 1766793600001,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 16,
+     "water": 267,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": 2
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": 234,
+    "negative": false,
+    "avgDose": 16,
+    "brewsLeft": 14,
+    "daysSinceRoast": null,
+    "daysSinceOpening": null,
+    "brews": 2,
+    "rated": 2,
+    "avgRating": 3.5,
+    "best": {
+     "entryId": "journal-0",
+     "recipeId": "v60-hoffmann-ultimate",
+     "rating": 5
+    },
+    "bestGrind": {
+     "entryId": "journal-0",
+     "grinderId": "comandante-c40",
+     "grind": "21 klików",
+     "rating": 5
+    },
+    "costPerGram": null,
+    "costPerBrew": null,
+    "currency": null
+   }
+  },
+  {
+   "name": "a rounded average dose of 0 gives no brews-left estimate (doses below 0.05 g count as 0.0 g in tenths)",
+   "bean": {
+    "id": "bean-k",
+    "name": "Kenya Kiambu",
+    "roastedOn": "2026-12-10",
+    "openedOn": "2026-12-15",
+    "price": 64.9,
+    "currency": "PLN",
+    "stock": {
+     "since": 1766793600000,
+     "grams": 250,
+     "events": []
+    }
+   },
+   "entries": [
+    {
+     "id": "journal-1",
+     "brewedAt": 1766793600001,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 0.04,
+     "water": 333,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu",
+     "rating": 5,
+     "grind": "20 klików",
+     "grinderId": "comandante-c40",
+     "grinderName": "Comandante C40"
+    },
+    {
+     "id": "journal-2",
+     "brewedAt": 1766793600002,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 0.04,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    },
+    {
+     "id": "journal-3",
+     "brewedAt": 1766793600003,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 0.04,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    },
+    {
+     "id": "journal-4",
+     "brewedAt": 1766793600004,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 0.04,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    },
+    {
+     "id": "journal-5",
+     "brewedAt": 1766793600005,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 0.04,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    },
+    {
+     "id": "journal-6",
+     "brewedAt": 1766793600006,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-ultimate",
+     "recipeName": {
+      "pl": "V60 Hoffmann",
+      "en": "V60 Hoffmann"
+     },
+     "method": "v60",
+     "dose": 0.04,
+     "water": 267,
+     "ratio": 16.666666666666668,
+     "beanId": "bean-k",
+     "bean": "Kenya Kiambu"
+    }
+   ],
+   "today": "2026-12-30",
+   "expected": {
+    "remaining": 250,
+    "negative": false,
+    "avgDose": null,
+    "brewsLeft": null,
+    "daysSinceRoast": 20,
+    "daysSinceOpening": 15,
+    "brews": 6,
+    "rated": 1,
+    "avgRating": 5,
+    "best": {
+     "entryId": "journal-1",
+     "recipeId": "v60-hoffmann-ultimate",
+     "rating": 5
+    },
+    "bestGrind": {
+     "entryId": "journal-1",
+     "grinderId": "comandante-c40",
+     "grind": "20 klików",
+     "rating": 5
+    },
+    "costPerGram": 0.2596,
+    "costPerBrew": null,
+    "currency": "PLN"
+   }
+  }
+ ]
+}

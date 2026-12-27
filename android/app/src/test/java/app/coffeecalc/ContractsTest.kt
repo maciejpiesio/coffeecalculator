@@ -1,6 +1,15 @@
 package app.coffeecalc
 
 import app.coffeecalc.domain.Bean
+import app.coffeecalc.domain.BeanImage
+import app.coffeecalc.domain.BeanStock
+import app.coffeecalc.domain.AdjustEvent
+import app.coffeecalc.domain.WasteEvent
+import app.coffeecalc.domain.BagEvent
+import app.coffeecalc.domain.SkipEvent
+import app.coffeecalc.domain.UndoEvent
+import app.coffeecalc.domain.FileImages
+import app.coffeecalc.domain.FileImage
 import app.coffeecalc.domain.BrewSnapshot
 import app.coffeecalc.domain.SnapBean
 import app.coffeecalc.domain.SnapGrinder
@@ -31,6 +40,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -69,7 +79,21 @@ class ContractsTest {
         same("WaterRecipe", props(w.at("\$defs", "recipe")), fields(WaterRecipe.serializer()))
         same("WaterSource", props(w.at("\$defs", "recipe", "properties", "source")), fields(WaterSource.serializer()))
         same("Concentrate", props(w.at("\$defs", "concentrate")), fields(Concentrate.serializer()))
-        same("Bean", props(schema("bean.schema.json")), fields(Bean.serializer()))
+        val bean = schema("bean.schema.json")
+        same("Bean", props(bean), fields(Bean.serializer()))
+        same("BeanImage", props(bean.at("\$defs", "image")), fields(BeanImage.serializer()))
+        same("BeanStock", props(bean.at("\$defs", "stock")), fields(BeanStock.serializer()))
+        val kinds = bean.at("\$defs", "event").getValue("anyOf").jsonArray.map { it.jsonObject }
+        val models = mapOf("adjust" to AdjustEvent.serializer(), "waste" to WasteEvent.serializer(), "bag" to BagEvent.serializer(),
+            "skip" to SkipEvent.serializer(), "undo" to UndoEvent.serializer())
+        assertEquals(models.keys, kinds.map { it.at("properties", "kind").getValue("const").jsonPrimitive.content }.toSet())
+        for (k in kinds) {
+            val kind = k.at("properties", "kind").getValue("const").jsonPrimitive.content
+            same("StockEvent $kind", props(k), fields(models.getValue(kind)), ignored = setOf("kind"))
+        }
+        val file = schema("recipe-file.schema.json")
+        same("FileImages", props(file.at("properties", "images")), fields(FileImages.serializer()))
+        same("FileImage", props(file.at("\$defs", "imageData")), fields(FileImage.serializer()))
         same("JournalEntry", props(schema("journal.schema.json")), fields(JournalEntry.serializer()))
         val suggestion = schema("journal.schema.json").at("properties", "suggestion").getValue("anyOf").jsonArray.first().jsonObject
         same("JournalSuggestion", props(suggestion), fields(JournalSuggestion.serializer()))

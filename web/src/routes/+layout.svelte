@@ -15,6 +15,7 @@
   import Icon, { type IconName } from '#lib/Icon.svelte';
   import SessionView from '#lib/SessionView.svelte';
   import Onboarding from '#lib/Onboarding.svelte';
+  import BeanNotice from '#lib/BeanNotice.svelte';
   import { pwaInfo } from 'virtual:pwa-info';
   // Offline: manifest link and service worker registration (precache of every page, font and licence).
   const manifest = pwaInfo ? pwaInfo.webManifest.linkTag : '';
@@ -76,6 +77,7 @@
         <Icon name="chevron" />
       </button>
     {/if}
+    {#if !brew.visible}<BeanNotice />{/if}
     {#if storageStatus.temporary}<p role="alert" class="alert">{L === 'pl' ? 'Tryb tymczasowy: ta przeglądarka nie pozwala zapisać danych. Zmiany znikną po zamknięciu karty. ' : 'Temporary mode: this browser does not let the app store data. Changes are lost when the tab closes. '}<a href={resolve('/mine')}>{L === 'pl' ? 'Eksportuj przepisy' : 'Export recipes'}</a></p>{/if}
     {#if storageStatus.reload}<p role="alert" class="alert">{L === 'pl' ? 'Nowsza wersja Dial działa w innej karcie. Odśwież tę kartę, zanim coś zmienisz.' : 'A newer version of Dial is open in another tab. Reload this tab before changing anything.'} <button onclick={() => location.reload()}>{L === 'pl' ? 'Odśwież' : 'Reload'}</button></p>{/if}
     {#if app.ready}{@render children()}{/if}

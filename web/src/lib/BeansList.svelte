@@ -1,86 +1,68 @@
 <script lang="ts">
-  import { beans, saveBeanEntry, removeBeanEntry } from '#lib/swiss.svelte.ts';
-  import { validBean, type Bean } from '#lib/beans.ts';
-  import { settings, storageStatus } from '#lib/settings.svelte.ts';
-  import { tr } from '#lib/i18n.ts';
+  import { beans } from '#lib/swiss.svelte.ts';
+  import { beanLedger, type Bean } from '#lib/beans.ts';
+  import { journal } from '#lib/swiss.svelte.ts';
+  import { settings } from '#lib/settings.svelte.ts';
+  import { gramsText, tr } from '#lib/i18n.ts';
+  import BeanForm from '#lib/BeanForm.svelte';
+  import BeanDetail from '#lib/BeanDetail.svelte';
+  import BeanImage from '#lib/BeanImage.svelte';
+  // Beans in the Journal tab: active coffees first, archived ones under their own heading; a row opens the bean's detail.
+  let { onopen = () => {} }: { onopen?: (open: boolean) => void } = $props();
   const L = $derived(settings.lang);
   let draft = $state<Bean | null>(null);
-  let deleting = $state<string | null>(null);
-  let busy = $state(false), message = $state('');
-  function add() { draft = { id: 'bean-' + crypto.randomUUID(), name: '' }; message = ''; }
-  async function save(event: SubmitEvent) {
-    event.preventDefault();
-    if (!draft || busy) return;
-    const bean = { ...$state.snapshot(draft), name: draft.name.trim(), roast: draft.roast || null, roastedOn: draft.roastedOn || null };
-    if (!validBean(bean)) return;
-    busy = true;
-    const ok = await saveBeanEntry(bean);
-    busy = false;
-    if (ok) draft = null;
-    else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
-  }
-  async function finish(bean: Bean) {
-    busy = true;
-    const ok = await saveBeanEntry({ ...$state.snapshot(bean), finished: true });
-    busy = false;
-    if (!ok) message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
-  }
-  async function remove(id: string) {
-    busy = true;
-    const ok = await removeBeanEntry(id);
-    busy = false;
-    if (ok) deleting = null;
-    else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
-  }
+  let selected = $state<string | null>(null);
+  let showArchived = $state(false);
+  const active = $derived(beans.list.filter(b => !b.archived));
+  const archived = $derived(beans.list.filter(b => b.archived));
+  const open = $derived(beans.list.find(b => b.id === selected) ?? null);
+  $effect(() => onopen(!!open || !!draft));
+  function add() { draft = { id: 'bean-' + crypto.randomUUID(), name: '' }; selected = null; }
 </script>
 
+{#snippet row(b: Bean)}
+  {@const ledger = beanLedger(b, journal.list)}
+  <li>
+    <button class="bean-row" onclick={() => { selected = b.id; draft = null; }} aria-label={[b.name, b.roaster, ledger.tracked ? `${tr(L, 'beanRemaining')} ${gramsText(L, ledger.remaining!)}` : null, ledger.negative ? tr(L, 'beanCheckStock') : null, b.finished ? tr(L, 'beanFinished') : null].filter(Boolean).join(', ')}>
+      {#if b.image}<BeanImage id={b.image.id} alt="" size={48} />{/if}
+      <span class="copy">
+        <span class="t-row">{b.name}</span>
+        {#if b.roaster || b.origin}<span class="t-caption muted">{[b.roaster, b.origin].filter(Boolean).join(' · ')}</span>{/if}
+      </span>
+      <span class="values">
+        {#if ledger.tracked}<span class="t-row" class:accent={ledger.negative}>{gramsText(L, ledger.remaining!)}</span>{/if}
+        {#if ledger.negative}<span class="t-caption accent">{tr(L, 'beanCheckStock')}</span>
+        {:else if b.finished}<span class="t-caption muted">{tr(L, 'beanFinished')}</span>{/if}
+      </span>
+    </button>
+  </li>
+{/snippet}
+
 <section aria-labelledby="beans-title">
-  <h2 id="beans-title">{tr(L, 'beans')}</h2>
-  {#if !beans.list.length}<p class="muted">{tr(L, 'noBeans')}</p>{/if}
-  <button disabled={busy} onclick={add}>{tr(L, 'addBean')}</button>
-  {#each beans.list as b (b.id)}
-    <div class="bean-row">
-      <p><strong>{b.name}</strong>{#if b.roaster} · {b.roaster}{/if}{#if b.finished} · {tr(L, 'beanFinished')}{/if}</p>
-      <div class="actions">
-        <button disabled={busy} onclick={() => { draft = $state.snapshot(b); message = ''; }}>{tr(L, 'beanEdit')}</button>
-        {#if !b.finished}<button disabled={busy} onclick={() => finish(b)}>{tr(L, 'finishBean')}</button>{/if}
-        {#if deleting === b.id}
-          <span>{tr(L, 'deleteBean')}</span>
-          <button disabled={busy} onclick={() => remove(b.id)}>{tr(L, 'delete')}</button>
-          <button disabled={busy} onclick={() => deleting = null}>{tr(L, 'cancel')}</button>
-        {:else}<button disabled={busy} onclick={() => deleting = b.id}>{tr(L, 'delete')}</button>{/if}
-      </div>
-    </div>
-  {/each}
   {#if draft}
-    <form onsubmit={save}>
-      <fieldset disabled={busy}>
-        <legend>{tr(L, 'bean')}</legend>
-        <label>{tr(L, 'beanName')}<input required bind:value={draft.name} /></label>
-        <label>{tr(L, 'roaster')}<input bind:value={draft.roaster} /></label>
-        <label>{tr(L, 'roast')}<select bind:value={draft.roast}>
-          <option value={null}>{tr(L, 'noBean')}</option>
-          <option value="light">{tr(L, 'roastLight')}</option>
-          <option value="medium">{tr(L, 'roastMedium')}</option>
-          <option value="dark">{tr(L, 'roastDark')}</option>
-        </select></label>
-        <label>{tr(L, 'roastedOn')}<input type="date" bind:value={draft.roastedOn} /></label>
-        <label>{tr(L, 'beanOrigin')}<input bind:value={draft.origin} /></label>
-        <label>{tr(L, 'process')}<input bind:value={draft.process} /></label>
-        <div class="actions"><button type="submit" disabled={!draft.name.trim()}>{tr(L, 'beanSave')}</button><button type="button" onclick={() => draft = null}>{tr(L, 'cancel')}</button></div>
-      </fieldset>
-    </form>
+    {#key draft.id}<BeanForm bean={draft} onclose={() => draft = null} onsaved={id => { draft = null; selected = id; }} />{/key}
+  {:else if open}
+    {#key open.id}<BeanDetail bean={open} onedit={() => draft = $state.snapshot(open) as Bean} onclose={() => selected = null} />{/key}
+  {:else}
+    <div class="head">
+      <h2 id="beans-title">{tr(L, 'beans')}</h2>
+      <button onclick={add}>{tr(L, 'addBean')}</button>
+    </div>
+    {#if !beans.list.length}<p class="muted">{tr(L, 'noBeans')}</p>{/if}
+    <ul>{#each active as b (b.id)}{@render row(b)}{/each}</ul>
+    {#if archived.length}
+      <button class="archived" aria-expanded={showArchived} onclick={() => showArchived = !showArchived}>{tr(L, 'beanArchived')} ({archived.length})</button>
+      {#if showArchived}<ul>{#each archived as b (b.id)}{@render row(b)}{/each}</ul>{/if}
+    {/if}
   {/if}
-  {#if message}<p role="status">{message}</p>{/if}
 </section>
 
 <style>
   section { margin: 24px 0; }
-  h2 { margin-bottom: 8px; }
-  .bean-row { padding: 12px 0; border-bottom: 1px solid var(--hair); }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  form { margin-top: 16px; }
-  fieldset { display: grid; gap: 12px; }
-  label { display: grid; gap: 4px; }
-  input, select { width: 100%; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-top: 2px solid var(--line); padding-top: 8px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .bean-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--row); padding: 8px 0; text-align: left; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; font-variant-numeric: tabular-nums; }
+  .copy { flex: 1; display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+  .values { display: grid; gap: 2px; text-align: right; white-space: nowrap; }
+  .archived { margin-top: 16px; }
 </style>

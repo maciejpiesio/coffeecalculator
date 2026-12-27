@@ -13,7 +13,7 @@ data class HomeStart(val mode: String, val value: Double, val ratio: Double, val
 data class HomeEntry(val id: String, val recipeId: String, val brewedAt: Long, val beanId: String? = null, val rating: Int? = null, val exact: Boolean, val available: Boolean, val start: HomeStart? = null)
 
 @Serializable
-data class HomeBean(val id: String, val finished: Boolean? = null)
+data class HomeBean(val id: String, val finished: Boolean? = null, val archived: Boolean? = null)
 
 /** recent: the last started configuration's recipe id, only when available; recentStart: its input and exact ratio in force; favorites: available ids in stored order. */
 @Serializable
@@ -46,7 +46,7 @@ fun homeSections(i: HomeInput): List<HomeSection> {
         else -> null
     }
     if (last != null) out += last
-    val open = i.beans.filter { it.finished != true }.map { it.id }.toSet()
+    val open = i.beans.filter { it.finished != true && it.archived != true }.map { it.id }.toSet()
     val bean = entries.firstOrNull { it.beanId != null && it.beanId in open }?.beanId
     val best = if (bean == null) null else entries.filter { it.beanId == bean && it.rating != null && (it.exact || it.available) }
         .sortedWith(compareByDescending<HomeEntry> { it.rating }.then(newestFirst)).firstOrNull()

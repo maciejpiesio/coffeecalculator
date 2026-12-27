@@ -1,0 +1,652 @@
+{
+  "$comment": "BEAN-005 mergeBeans(existing, imported, images, localImages) and the export size. imported: raw beans[] of the file; images: the file's images object or null when absent; localImages: image ids already stored on this device. Each imported bean is normalized and validated (bean-profile.json); invalid ones count in rejected. New id: added; its image is kept when localImages has the id, or when images.included is true and items has an item with that id, the same type and bytes, data decoding to exactly bytes and bytes <= 1048576 (that id goes to imagesAdded and its bytes are stored); otherwise the bean is kept without image and imagesMissing counts it. Existing id: the stored profile and image stay; only stock changes: existing without stock takes the imported stock (eventsAdded += its events), existing with stock keeps since and grams and appends imported events whose id it does not have (eventsAdded). Nothing is ever deleted by an import. Journal entries merge as today (journal.json merge), so consumption cannot be imported twice. sizes: base64Length(bytes) = 4 × ceil(bytes / 3), the number added to the file per image; the export dialog shows the sum before writing a file with images.",
+  "merge": [
+    {
+      "name": "new bean is added",
+      "existing": [],
+      "imported": [
+        {
+          "id": "bean-a",
+          "name": "Etiopia"
+        }
+      ],
+      "images": null,
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-a",
+            "name": "Etiopia"
+          }
+        ],
+        "added": 1,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 0,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "old export (revision 3 bean, no images field) imports unchanged",
+      "existing": [],
+      "imported": [
+        {
+          "id": "bean-r1",
+          "name": "Kenya",
+          "roast": "light",
+          "roastedOn": "2026-12-01",
+          "finished": false
+        }
+      ],
+      "images": null,
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-r1",
+            "name": "Kenya",
+            "roast": "light",
+            "roastedOn": "2026-12-01",
+            "finished": false
+          }
+        ],
+        "added": 1,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 0,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "invalid bean is rejected, the rest is kept",
+      "existing": [],
+      "imported": [
+        {
+          "id": "bean-a",
+          "name": ""
+        },
+        {
+          "id": "bean-b",
+          "name": "Brazylia"
+        }
+      ],
+      "images": null,
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-b",
+            "name": "Brazylia"
+          }
+        ],
+        "added": 1,
+        "rejected": 1,
+        "eventsAdded": 0,
+        "imagesMissing": 0,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "id clash keeps the existing profile",
+      "existing": [
+        {
+          "id": "bean-a",
+          "name": "Etiopia (moja)"
+        }
+      ],
+      "imported": [
+        {
+          "id": "bean-a",
+          "name": "Etiopia",
+          "roaster": "Inna"
+        }
+      ],
+      "images": null,
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-a",
+            "name": "Etiopia (moja)"
+          }
+        ],
+        "added": 0,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 0,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "id clash unions ledger events by id; the existing event wins",
+      "existing": [
+        {
+          "id": "bean-k",
+          "name": "Kenya Kiambu",
+          "stock": {
+            "since": 1766793600000,
+            "grams": 250,
+            "events": [
+              {
+                "id": "ev-1",
+                "at": 1766797200000,
+                "kind": "waste",
+                "grams": 2
+              }
+            ]
+          }
+        }
+      ],
+      "imported": [
+        {
+          "id": "bean-k",
+          "name": "Kenya Kiambu",
+          "stock": {
+            "since": 1766793600000,
+            "grams": 250,
+            "events": [
+              {
+                "id": "ev-1",
+                "at": 1766797200000,
+                "kind": "waste",
+                "grams": 99
+              },
+              {
+                "id": "ev-2",
+                "at": 1766800800000,
+                "kind": "adjust",
+                "grams": 5
+              }
+            ]
+          }
+        }
+      ],
+      "images": null,
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-k",
+            "name": "Kenya Kiambu",
+            "stock": {
+              "since": 1766793600000,
+              "grams": 250,
+              "events": [
+                {
+                  "id": "ev-1",
+                  "at": 1766797200000,
+                  "kind": "waste",
+                  "grams": 2
+                },
+                {
+                  "id": "ev-2",
+                  "at": 1766800800000,
+                  "kind": "adjust",
+                  "grams": 5
+                }
+              ]
+            }
+          }
+        ],
+        "added": 0,
+        "rejected": 0,
+        "eventsAdded": 1,
+        "imagesMissing": 0,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "the same file imported twice adds nothing the second time",
+      "existing": [
+        {
+          "id": "bean-k",
+          "name": "Kenya Kiambu",
+          "stock": {
+            "since": 1766793600000,
+            "grams": 250,
+            "events": [
+              {
+                "id": "ev-1",
+                "at": 1766797200000,
+                "kind": "waste",
+                "grams": 2
+              }
+            ]
+          }
+        }
+      ],
+      "imported": [
+        {
+          "id": "bean-k",
+          "name": "Kenya Kiambu",
+          "stock": {
+            "since": 1766793600000,
+            "grams": 250,
+            "events": [
+              {
+                "id": "ev-1",
+                "at": 1766797200000,
+                "kind": "waste",
+                "grams": 2
+              }
+            ]
+          }
+        }
+      ],
+      "images": null,
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-k",
+            "name": "Kenya Kiambu",
+            "stock": {
+              "since": 1766793600000,
+              "grams": 250,
+              "events": [
+                {
+                  "id": "ev-1",
+                  "at": 1766797200000,
+                  "kind": "waste",
+                  "grams": 2
+                }
+              ]
+            }
+          }
+        ],
+        "added": 0,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 0,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "existing untracked bean takes the imported stock",
+      "existing": [
+        {
+          "id": "bean-k",
+          "name": "Kenya Kiambu"
+        }
+      ],
+      "imported": [
+        {
+          "id": "bean-k",
+          "name": "Kenya Kiambu",
+          "stock": {
+            "since": 1766793600000,
+            "grams": 250,
+            "events": [
+              {
+                "id": "ev-1",
+                "at": 1766797200000,
+                "kind": "waste",
+                "grams": 2
+              }
+            ]
+          }
+        }
+      ],
+      "images": null,
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-k",
+            "name": "Kenya Kiambu",
+            "stock": {
+              "since": 1766793600000,
+              "grams": 250,
+              "events": [
+                {
+                  "id": "ev-1",
+                  "at": 1766797200000,
+                  "kind": "waste",
+                  "grams": 2
+                }
+              ]
+            }
+          }
+        ],
+        "added": 0,
+        "rejected": 0,
+        "eventsAdded": 1,
+        "imagesMissing": 0,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "existing tracked bean keeps its since and grams",
+      "existing": [
+        {
+          "id": "bean-k",
+          "name": "Kenya Kiambu",
+          "stock": {
+            "since": 1766793600000,
+            "grams": 250,
+            "events": [
+              {
+                "id": "ev-1",
+                "at": 1766797200000,
+                "kind": "waste",
+                "grams": 2
+              }
+            ]
+          }
+        }
+      ],
+      "imported": [
+        {
+          "id": "bean-k",
+          "name": "Kenya Kiambu",
+          "stock": {
+            "since": 1766880000000,
+            "grams": 1000,
+            "events": []
+          }
+        }
+      ],
+      "images": null,
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-k",
+            "name": "Kenya Kiambu",
+            "stock": {
+              "since": 1766793600000,
+              "grams": 250,
+              "events": [
+                {
+                  "id": "ev-1",
+                  "at": 1766797200000,
+                  "kind": "waste",
+                  "grams": 2
+                }
+              ]
+            }
+          }
+        ],
+        "added": 0,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 0,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "default export: image not included, bean kept without it, counted",
+      "existing": [],
+      "imported": [
+        {
+          "id": "bean-i",
+          "name": "Etiopia",
+          "image": {
+            "id": "img-1",
+            "type": "image/png",
+            "bytes": 3,
+            "width": 1,
+            "height": 1
+          }
+        }
+      ],
+      "images": {
+        "included": false
+      },
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-i",
+            "name": "Etiopia"
+          }
+        ],
+        "added": 1,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 1,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "image included: bean keeps it and its bytes are stored",
+      "existing": [],
+      "imported": [
+        {
+          "id": "bean-i",
+          "name": "Etiopia",
+          "image": {
+            "id": "img-1",
+            "type": "image/png",
+            "bytes": 3,
+            "width": 1,
+            "height": 1
+          }
+        }
+      ],
+      "images": {
+        "included": true,
+        "items": [
+          {
+            "id": "img-1",
+            "type": "image/png",
+            "bytes": 3,
+            "data": "AAEC"
+          }
+        ]
+      },
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-i",
+            "name": "Etiopia",
+            "image": {
+              "id": "img-1",
+              "type": "image/png",
+              "bytes": 3,
+              "width": 1,
+              "height": 1
+            }
+          }
+        ],
+        "added": 1,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 0,
+        "imagesAdded": [
+          "img-1"
+        ]
+      }
+    },
+    {
+      "name": "image already stored on this device (re-import of own file)",
+      "existing": [],
+      "imported": [
+        {
+          "id": "bean-i",
+          "name": "Etiopia",
+          "image": {
+            "id": "img-1",
+            "type": "image/png",
+            "bytes": 3,
+            "width": 1,
+            "height": 1
+          }
+        }
+      ],
+      "images": {
+        "included": false
+      },
+      "localImages": [
+        "img-1"
+      ],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-i",
+            "name": "Etiopia",
+            "image": {
+              "id": "img-1",
+              "type": "image/png",
+              "bytes": 3,
+              "width": 1,
+              "height": 1
+            }
+          }
+        ],
+        "added": 1,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 0,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "image item with a wrong size is dropped: bean kept without image",
+      "existing": [],
+      "imported": [
+        {
+          "id": "bean-i",
+          "name": "Etiopia",
+          "image": {
+            "id": "img-1",
+            "type": "image/png",
+            "bytes": 3,
+            "width": 1,
+            "height": 1
+          }
+        }
+      ],
+      "images": {
+        "included": true,
+        "items": [
+          {
+            "id": "img-1",
+            "type": "image/png",
+            "bytes": 4,
+            "data": "AAEC"
+          }
+        ]
+      },
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-i",
+            "name": "Etiopia"
+          }
+        ],
+        "added": 1,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 1,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "image item of another type than the bean says: bean kept without image",
+      "existing": [],
+      "imported": [
+        {
+          "id": "bean-i",
+          "name": "Etiopia",
+          "image": {
+            "id": "img-1",
+            "type": "image/png",
+            "bytes": 3,
+            "width": 1,
+            "height": 1
+          }
+        }
+      ],
+      "images": {
+        "included": true,
+        "items": [
+          {
+            "id": "img-1",
+            "type": "image/jpeg",
+            "bytes": 3,
+            "data": "AAEC"
+          }
+        ]
+      },
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-i",
+            "name": "Etiopia"
+          }
+        ],
+        "added": 1,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 1,
+        "imagesAdded": []
+      }
+    },
+    {
+      "name": "file written before images existed: bean with image metadata but no images field",
+      "existing": [],
+      "imported": [
+        {
+          "id": "bean-i",
+          "name": "Etiopia",
+          "image": {
+            "id": "img-1",
+            "type": "image/png",
+            "bytes": 3,
+            "width": 1,
+            "height": 1
+          }
+        }
+      ],
+      "images": null,
+      "localImages": [],
+      "expected": {
+        "beans": [
+          {
+            "id": "bean-i",
+            "name": "Etiopia"
+          }
+        ],
+        "added": 1,
+        "rejected": 0,
+        "eventsAdded": 0,
+        "imagesMissing": 1,
+        "imagesAdded": []
+      }
+    }
+  ],
+  "sizes": [
+    {
+      "bytes": 0,
+      "base64": 0
+    },
+    {
+      "bytes": 1,
+      "base64": 4
+    },
+    {
+      "bytes": 2,
+      "base64": 4
+    },
+    {
+      "bytes": 3,
+      "base64": 4
+    },
+    {
+      "bytes": 4,
+      "base64": 8
+    },
+    {
+      "bytes": 182344,
+      "base64": 243128
+    },
+    {
+      "bytes": 1048576,
+      "base64": 1398104
+    }
+  ]
+}

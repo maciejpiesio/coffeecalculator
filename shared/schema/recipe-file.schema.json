@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/recipe-file.schema.json",
-  "$comment": "Schema revision 3: beans.",
+  "$comment": "Schema revision 4: images.",
   "title": "Recipe file (export / import, shared/community/recipes.json)",
-  "description": "version is the document version. A reader refuses a newer version by name and changes nothing. journal (revision 2) and beans (revision 3) are optional: an older reader drops them, so the document version stays 1.",
+  "description": "version is the document version. A reader refuses a newer version by name and changes nothing. journal (revision 2), beans (revision 3) and images (revision 4) are optional: an older reader drops them, so the document version stays 1.",
   "type": "object",
   "properties": {
     "version": {
@@ -28,11 +28,65 @@
       "items": {
         "$ref": "bean.schema.json"
       }
+    },
+    "images": {
+      "description": "Bean package images. Written whenever an exported bean has an image. included false (the default export): no image bytes in the file; the beans keep their image metadata and an importer without that image drops it and counts it. included true (the user chose \"include images\" after seeing the size): items carry the bytes in base64.",
+      "type": "object",
+      "properties": {
+        "included": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/imageData"
+          }
+        }
+      },
+      "required": [
+        "included"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
     "version",
     "recipes"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "imageData": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "bytes": {
+          "description": "Decoded size; must equal the decoded length of data.",
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "data": {
+          "description": "Standard base64 with padding, no line breaks.",
+          "type": "string",
+          "minLength": 4,
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "bytes",
+        "data"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

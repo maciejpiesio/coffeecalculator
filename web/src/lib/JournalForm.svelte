@@ -4,15 +4,23 @@
   import { grindLabel } from '#lib/brew.ts';
   import { TASTES, type Taste, grindSuggestions } from '#lib/journal.ts';
   import type { JournalEntry } from '#lib/journal.ts';
-  import { beans, saveJournalEntry } from '#lib/swiss.svelte.ts';
+  import { beans, journal, saveJournalEntry } from '#lib/swiss.svelte.ts';
+  import { remainingAfter } from '#lib/beans.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
-  import { tr } from '#lib/i18n.ts';
+  import { gramsText, tr, trf } from '#lib/i18n.ts';
   let { entry, onclose, onsaved = () => {}, finish = false }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void; finish?: boolean } = $props();
   const grinder = $derived(grinders.find(g => g.id === entry.grinderId));
   const L = $derived(settings.lang);
   let bean = $state(untrack(() => entry.bean ?? ''));
   let beanId = $state<string | null>(untrack(() => entry.beanId ?? null));
-  const availableBeans = $derived(beans.list.filter(b => !b.finished));
+  const availableBeans = $derived(beans.list.filter(b => !b.finished && !b.archived));
+  // BEAN-002: what the stock will be once this brew is saved; saving is never blocked.
+  const after = $derived.by(() => {
+    const b = beanId ? beans.list.find(x => x.id === beanId) : null;
+    if (!b?.stock) return null;
+    const ledger = remainingAfter(b, journal.list, { ...entry, beanId: b.id });
+    return ledger.counted.includes(entry.id) ? ledger : null;
+  });
   let grind = $state(untrack(() => entry.grind ?? ''));
   const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder).map(n => `${grindLabel(n, grinder)} ${grinder.unit[L]}`) : []);
   let note = $state(untrack(() => entry.note ?? ''));
@@ -47,6 +55,7 @@
         {#each availableBeans as b (b.id)}<button type="button" aria-pressed={beanId === b.id} onclick={() => { beanId = b.id; bean = b.name; }}>{b.name}</button>{/each}
       </div>
     {/if}
+    {#if after}<p class="t-caption" class:accent={after.negative} role="status">{after.negative ? trf(L, 'beanShortfall', { g: gramsText(L, -after.remaining!) }) : trf(L, 'beanLeftAfter', { g: gramsText(L, after.remaining!) })}</p>{/if}
     <label>{tr(L, 'grind')}<input bind:value={grind} /></label>
     {#if suggestions.length}
       <div class="suggestions">

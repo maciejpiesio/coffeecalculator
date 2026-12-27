@@ -89,16 +89,16 @@ import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.Method
 import app.coffeecalc.domain.Recipe
-import app.coffeecalc.domain.RecipeFile
 import app.coffeecalc.domain.Status
 import app.coffeecalc.domain.fmtClock
 import app.coffeecalc.domain.fmtMass
 import app.coffeecalc.domain.fmtTime
-import app.coffeecalc.domain.FILE_VERSION
 import app.coffeecalc.domain.FileError
 import app.coffeecalc.domain.importBeans
+import app.coffeecalc.domain.exportFile
+import app.coffeecalc.domain.imagesExportSize
+import androidx.compose.material3.AlertDialog
 import app.coffeecalc.domain.importJournal
-import app.coffeecalc.domain.sortJournal
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.coffeecalc.domain.importRecipes
 import app.coffeecalc.domain.json
@@ -234,7 +234,7 @@ fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -
     val sections = homeSections(HomeInput(
         active = TimerState.session != null, journal = state.journalEnabled, recent = recent?.id, recentStart = recent?.let { r -> state.last?.let { recentStart(it, r) } }, personal = personal,
         entries = state.journal.map { HomeEntry(it.id, it.recipeId, it.brewedAt, it.beanId, it.rating, it.brewSnapshot != null, state.available(it.recipeId) != null, entryStart(it.brewSnapshot)) },
-        beans = state.beans.map { HomeBean(it.id, it.finished) }, favorites = state.favorites.filter { state.available(it) != null },
+        beans = state.beans.map { HomeBean(it.id, it.finished, it.archived) }, favorites = state.favorites.filter { state.available(it) != null },
     ))
     val lastSec = sections.firstOrNull { it.kind == "last" }
     val bestSec = sections.firstOrNull { it.kind == "best" }
@@ -284,7 +284,7 @@ fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -
 }
 
 @Composable
-private fun SubScreen(title: String, onBack: () -> Unit, list: LazyListState, content: LazyListScope.() -> Unit) {
+internal fun SubScreen(title: String, onBack: () -> Unit, list: LazyListState, content: LazyListScope.() -> Unit) {
     TabScaffold { mod ->
         LazyColumn(mod, state = list) {
             item {
@@ -373,9 +373,14 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
         }
         busy = false
     }
+    var withImages by remember { mutableStateOf(false) }
+    var askExport by remember { mutableStateOf(false) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) work(if (l == "pl") "Wyeksportowano" else "Exported", if (l == "pl") "Błąd eksportu" else "Export failed") {
-            val raw = json.encodeToString(RecipeFile(FILE_VERSION, state.mine.toList(), sortJournal(state.journal.toList()), state.beans.toList()))
+            // Images only when the user switched them on after seeing the size; otherwise the file says they are not included.
+            val beans = state.beans.toList()
+            val bytes = if (withImages) beans.mapNotNull { it.image }.mapNotNull { i -> state.imageBytes(i.id)?.let { i.id to it } }.toMap() else null
+            val raw = json.encodeToString(exportFile(state.mine.toList(), state.journal.toList(), beans, bytes))
             requireNotNull(ctx.contentResolver.openOutputStream(uri)).bufferedWriter().use { it.write(raw) }
             null
         }
@@ -389,13 +394,30 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
                 val before = state.mine.size
                 val merged = importRecipes(raw, state.mine.toList(), state.catalog.brew.methods, state.catalog.brew.recipes)
                 val journal = importJournal(raw, state.journal.toList())
-                val beans = importBeans(raw, state.beans.toList(), state.deletedBeanIds)
-                check(state.importData(merged, journal.entries, beans.beans))
-                if (merged.size > before || journal.added > 0 || beans.added > 0) fb(FeedbackEvent.SAVE)
-                ctx.getString(R.string.journal_imported, journal.added, journal.rejected) + " · " + ctx.getString(R.string.beans_imported, beans.added, beans.rejected)
+                val beans = importBeans(raw, state.beans.toList(), state.deletedBeanIds, state.localImages)
+                check(state.importData(merged, journal.entries, beans.beans, beans.imageData))
+                if (merged.size > before || journal.added > 0 || beans.added > 0 || beans.eventsAdded > 0) fb(FeedbackEvent.SAVE)
+                // Image loss is never silent: beans kept without their picture are counted.
+                listOfNotNull(ctx.getString(R.string.journal_imported, journal.added, journal.rejected), ctx.getString(R.string.beans_imported, beans.added, beans.rejected),
+                    beans.eventsAdded.takeIf { it > 0 }?.let { ctx.getString(R.string.beans_events_added, it) },
+                    beans.imagesMissing.takeIf { it > 0 }?.let { ctx.getString(R.string.beans_images_missing, it) }).joinToString(" · ")
             }
         }
     }
+    if (askExport) AlertDialog(
+        onDismissRequest = { askExport = false },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.export_images_off), style = Swiss.body)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Switch(withImages, { withImages = it })
+                    Text(stringResource(R.string.export_images_on, fmtBytes(imagesExportSize(state.beans.toList()))), style = Swiss.body)
+                }
+            }
+        },
+        confirmButton = { TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { askExport = false; export.launch("coffee-recipes.json") }) { Text(stringResource(R.string.export_go)) } },
+        dismissButton = { TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { askExport = false }) { Text(stringResource(R.string.close)) } },
+    )
     // Favourites are ids; a deleted copy or a switched-off community recipe is skipped (no dead links).
     val favorites = state.favorites.mapNotNull { state.available(it) }
     TabScaffold { mod ->
@@ -415,7 +437,9 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
             item {
                 Label(stringResource(R.string.own_recipes), Modifier.padding(top = 24.dp, bottom = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy && (state.mine.isNotEmpty() || state.journal.isNotEmpty()), onClick = { export.launch("coffee-recipes.json") }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
+                    OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy && (state.mine.isNotEmpty() || state.journal.isNotEmpty() || state.beans.isNotEmpty()), onClick = {
+                        if (state.beans.any { it.image != null }) askExport = true else { withImages = false; export.launch("coffee-recipes.json") }
+                    }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
                     OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy, onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import JSON") }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -436,7 +460,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onSearch: () -> Unit) 
 }
 
 @Composable
-fun JournalScreen(state: AppState, onRepeat: (JournalEntry, Boolean) -> Unit) {
+fun JournalScreen(state: AppState, onBean: (String) -> Unit, onRepeat: (JournalEntry, Boolean) -> Unit) {
     val c = LocalSwiss.current
     var expandedJournal by rememberSaveable { mutableStateOf<String?>(null) }
     var comparing by rememberSaveable { mutableStateOf(false) }
@@ -447,7 +471,7 @@ fun JournalScreen(state: AppState, onRepeat: (JournalEntry, Boolean) -> Unit) {
         LazyColumn(mod) {
             item { ResumeRow() }
             item { ScreenTitle(stringResource(R.string.journal)) }
-            item { BeansSection(state) }
+            item { BeansSection(state, onBean) }
             item {
                 if (state.journal.size >= 2 || comparing) TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
                     comparing = !comparing; selected = arrayListOf(); expandedJournal = null

@@ -231,11 +231,90 @@ const dict = {
   obFinish: { pl: 'Zakończ', en: 'Finish' },
   obOpenApp: { pl: 'Przejdź do aplikacji', en: 'Go to the app' },
   obStep: { pl: 'Krok', en: 'Step' },
-  homeBest: { pl: 'Najlepsze z tą kawą', en: 'Best with this coffee' }
+  homeBest: { pl: 'Najlepsze z tą kawą', en: 'Best with this coffee' },
+  // 1.14.0 bean management (BEAN-001…005)
+  beanMore: { pl: 'Więcej szczegółów', en: 'More details' },
+  beanRegion: { pl: 'Region', en: 'Region' },
+  beanProducer: { pl: 'Producent lub farma', en: 'Producer or farm' },
+  beanVariety: { pl: 'Odmiana', en: 'Variety' },
+  beanCountry: { pl: 'Kraj', en: 'Country' },
+  beanFlavor: { pl: 'Nuty smakowe (po przecinku)', en: 'Flavour notes (comma separated)' },
+  beanNotes: { pl: 'Notatki', en: 'Notes' },
+  purchasedOn: { pl: 'Data zakupu', en: 'Purchase date' },
+  openedOn: { pl: 'Data otwarcia', en: 'Opening date' },
+  beanTrack: { pl: 'Śledź, ile zostało', en: 'Track how much is left' },
+  beanTrackHint: { pl: 'Wpisz, ile kawy jest teraz w opakowaniu. Wcześniejsze parzenia nie zostaną odjęte.', en: 'Enter how much coffee is in the bag now. Earlier brews are not subtracted.' },
+  beanGrams: { pl: 'Waga w opakowaniu (g)', en: 'Weight in the bag (g)' },
+  beanPrice: { pl: 'Cena', en: 'Price' },
+  beanCurrency: { pl: 'Waluta', en: 'Currency' },
+  beanImage: { pl: 'Zdjęcie opakowania', en: 'Package image' },
+  beanImagePick: { pl: 'Wybierz zdjęcie', en: 'Choose a picture' },
+  beanImageRemove: { pl: 'Usuń zdjęcie', en: 'Remove picture' },
+  beanImageFailed: { pl: 'Nie udało się odczytać zdjęcia.', en: 'The picture could not be read.' },
+  beanRemaining: { pl: 'Zostało', en: 'Left' },
+  beanCheckStock: { pl: 'Sprawdź zapas', en: 'Check stock' },
+  beanShortfall: { pl: 'Brakuje {g} w zapasie', en: '{g} more than the stock' },
+  beanLeftAfter: { pl: 'Zostanie ≈ {g}', en: '{g} left' },
+  beanWeigh: { pl: 'Zważ opakowanie', en: 'Weigh the bag' },
+  beanNewBag: { pl: 'Nowe opakowanie', en: 'New bag' },
+  beanReview: { pl: 'Przejrzyj parzenia', en: 'Review brews' },
+  beanSetRemaining: { pl: 'Ustaw, ile zostało', en: 'Set remaining to' },
+  beanWaste: { pl: 'Strata', en: 'Waste' },
+  beanWasteHint: { pl: 'Przedmuch młynka, rozsypana kawa', en: 'Grinder purge, spill' },
+  beanEventNote: { pl: 'Notatka', en: 'Note' },
+  beanAdjust: { pl: 'Korekta', en: 'Correction' },
+  beanSkip: { pl: 'Nie odliczono parzenia', en: 'Brew not deducted' },
+  beanSkipAction: { pl: 'Nie odliczaj', en: 'Do not deduct' },
+  beanUndone: { pl: 'cofnięte', en: 'undone' },
+  undo: { pl: 'Cofnij', en: 'Undo' },
+  beanNotice: { pl: '−{g} z {name}', en: '−{g} from {name}' },
+  beanEmpty: { pl: 'Zapas się skończył.', en: 'The stock is used up.' },
+  beanEstimate: { pl: 'szacunek', en: 'estimate' },
+  beanEstimateBasis: { pl: 'Szacunek: średnia z ostatnich 5 parzeń.', en: 'Estimate: average of your last 5 brews.' },
+  beanBrewsLeft: { pl: 'Na ile parzeń', en: 'Brews left' },
+  beanSinceRoast: { pl: 'Od palenia', en: 'Since roast' },
+  beanSinceOpening: { pl: 'Od otwarcia', en: 'Since opening' },
+  beanCostGram: { pl: 'Koszt grama', en: 'Cost per gram' },
+  beanCostBrew: { pl: 'Koszt parzenia', en: 'Cost per brew' },
+  beanCurrentBag: { pl: 'Obecne opakowanie', en: 'Current bag' },
+  beanStatsTitle: { pl: 'Statystyki', en: 'Statistics' },
+  beanBrews: { pl: 'Parzenia', en: 'Brews' },
+  beanAvgRating: { pl: 'Średnia ocena', en: 'Average rating' },
+  beanBestRecipe: { pl: 'Najlepszy przepis', en: 'Best recipe' },
+  beanBestGrind: { pl: 'Najlepsze mielenie', en: 'Best grind' },
+  beanLatest: { pl: 'Ostatnie parzenie', en: 'Latest brew' },
+  beanRepeatBest: { pl: 'Powtórz najlepsze', en: 'Repeat best' },
+  beanStart: { pl: 'Parz tę kawę', en: 'Brew this coffee' },
+  beanCompareLast: { pl: 'Porównaj dwa ostatnie', en: 'Compare the last two' },
+  beanTimeline: { pl: 'Historia', en: 'History' },
+  beanArchive: { pl: 'Archiwizuj', en: 'Archive' },
+  beanUnarchive: { pl: 'Przywróć z archiwum', en: 'Restore from archive' },
+  beanUnfinish: { pl: 'Jeszcze jest', en: 'Not finished' },
+  beanArchived: { pl: 'Archiwum', en: 'Archived' },
+  beanNoBrews: { pl: 'Brak parzeń tej kawy.', en: 'No brews of this coffee yet.' },
+  beanRecipeGone: { pl: 'Przepis niedostępny', en: 'Recipe unavailable' },
+  beanImagesOut: { pl: 'Zdjęcia opakowań nie są dołączone.', en: 'Package images are not included.' },
+  beanImagesIn: { pl: 'Dołącz zdjęcia (+{size})', en: 'Include images (+{size})' },
+  beanImagesMissing: { pl: 'Kawy bez zdjęcia (nie było go w pliku): {n}', en: 'Beans without their image (not in the file): {n}' },
+  beanEvents: { pl: 'nowe wpisy zapasu', en: 'new stock records' },
+  beanOpen: { pl: 'Otwórz kawę', en: 'Open bean' },
+  beanRecord: { pl: 'Zapisz', en: 'Save' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;
 export const tr = (lang: Lang, k: Key) => dict[k][lang];
+/** tr with {name} placeholders filled in. */
+export const trf = (lang: Lang, k: Key, vars: Record<string, string | number>) => tr(lang, k).replace(/\{(\w+)\}/g, (m, v) => (v in vars ? String(vars[v]) : m));
+/** "1 dzień, 2 dni" / "1 day, 2 days": pl [one, few, many], en [one, many]. */
+export function countN(lang: Lang, n: number, pl: [string, string, string], en: [string, string]) {
+  const a = Math.abs(n);
+  if (lang === 'en') return `${n} ${a === 1 ? en[0] : en[1]}`;
+  const few = a % 10 >= 2 && a % 10 <= 4 && (a % 100 < 12 || a % 100 > 14);
+  return `${n} ${a === 1 ? pl[0] : few ? pl[1] : pl[2]}`;
+}
+/** A number in the app language: 182,4 / 182.4. */
+export const num = (lang: Lang, x: number, digits = 1) => x.toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+export const gramsText = (lang: Lang, g: number) => `${num(lang, g, 1).replace(/^-/, '−')} g`;
 /** "1 przepis, 2 przepisy, 5 przepisów" / "1 recipe, 2 recipes". */
 export function recipesN(lang: Lang, n: number) {
   if (lang === 'en') return `${n} ${n === 1 ? 'recipe' : 'recipes'}`;

@@ -21,6 +21,12 @@ import app.coffeecalc.domain.Bean
 import app.coffeecalc.domain.BeanRecord
 import app.coffeecalc.domain.BeanStore
 import app.coffeecalc.domain.validBean
+import app.coffeecalc.domain.BagEvent
+import app.coffeecalc.domain.Deduction
+import app.coffeecalc.domain.BeanImage
+import app.coffeecalc.domain.BeanImageStore
+import app.coffeecalc.domain.StockEvent
+import app.coffeecalc.domain.beanLedger
 import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.JournalStore
 import app.coffeecalc.domain.sortJournal
@@ -178,9 +184,21 @@ class AppState(private val context: Context) {
         return ok
     }
     fun saveJournal(entry: JournalEntry): Boolean {
+        val bean = entry.beanId?.let(::bean)
+        val before = bean?.let { beanLedger(it, journal.toList()) }
         // upsertJournal checks the entry it stores (an update keeps the stored snapshot), and refuses an invalid one.
-        return replaceJournal(runCatching { upsertJournal(journal.toList(), entry) }.getOrElse { return false })
+        val ok = replaceJournal(runCatching { upsertJournal(journal.toList(), entry) }.getOrElse { return false })
+        // A brew newly deducted from a tracked bean gets the notice with Undo (a skip event); nothing else changes the stock.
+        if (ok && bean != null && before != null) {
+            val after = beanLedger(bean, journal.toList())
+            val saved = journal.firstOrNull { it.id == entry.id }
+            if (saved != null && entry.id in after.counted && entry.id !in before.counted)
+                deduction = Deduction(bean.id, bean.name, entry.id, saved.dose, after.remaining ?: 0.0, after.negative)
+        }
+        return ok
     }
+    /** The last deduction, shown once after Save ("−15 g from Kenya · Undo"); null when dismissed. */
+    var deduction by mutableStateOf<Deduction?>(null)
     fun deleteJournal(id: String) = replaceJournal(journal.filterNot { it.id == id })
 
     private var beansBlocked = importStore.pending
@@ -199,7 +217,36 @@ class AppState(private val context: Context) {
         if (!validBean(bean)) return false
         return writeBean(bean.id, bean)
     }
-    fun deleteBean(id: String) = writeBean(id, null)
+    fun deleteBean(id: String): Boolean {
+        val image = bean(id)?.image
+        return writeBean(id, null).also { if (it && image != null) imageStore.delete(image.id) }
+    }
+    fun bean(id: String) = beans.firstOrNull { it.id == id }
+    private val imageStore = BeanImageStore(java.io.File(context.filesDir, "bean-images"))
+    fun imageBytes(id: String) = imageStore.read(id)
+    val localImages get() = imageStore.ids()
+    /** A new picture gets a new id; the old file goes only after the bean points at the new one. */
+    fun saveBeanImage(id: String, bytes: ByteArray, type: String, width: Int?, height: Int?): Boolean {
+        val bean = bean(id) ?: return false
+        val image = BeanImage("img-${java.util.UUID.randomUUID()}", type, bytes.size.toLong(), width, height)
+        if (runCatching { imageStore.write(image.id, bytes) }.isFailure) { storageError = true; return false }
+        if (!saveBean(bean.copy(image = image))) { imageStore.delete(image.id); return false }
+        bean.image?.let { imageStore.delete(it.id) }
+        return true
+    }
+    fun removeBeanImage(id: String): Boolean {
+        val bean = bean(id) ?: return false
+        val image = bean.image ?: return true
+        return saveBean(bean.copy(image = null)).also { if (it) imageStore.delete(image.id) }
+    }
+    /** Ledger events are appended, never edited: a correction is an undo plus a new event. */
+    fun addStockEvent(id: String, event: StockEvent): Boolean {
+        val bean = bean(id) ?: return false
+        val stock = bean.stock ?: return false
+        val next = bean.copy(stock = stock.copy(events = stock.events + event))
+        return saveBean(if (event is BagEvent) next.copy(finished = null, archived = null) else next)
+    }
+    fun newEventId() = "ev-${java.util.UUID.randomUUID()}"
     private fun writeBean(id: String, bean: Bean?): Boolean {
         val previous = beanRecords.firstOrNull { it.id == id }
         val records = beanRecords.filterNot { it.id == id } + BeanRecord(id, (previous?.revision ?: 0) + 1, bean)
@@ -209,11 +256,18 @@ class AppState(private val context: Context) {
     }
 
     /** Publish only after every write succeeds; restore the previous files when a later write fails. */
-    fun importData(recipes: List<Recipe>, entries: List<JournalEntry>, importedBeans: List<Bean> = beans.toList()): Boolean {
+    fun importData(recipes: List<Recipe>, entries: List<JournalEntry>, importedBeans: List<Bean> = beans.toList(), images: Map<String, String> = emptyMap()): Boolean {
         if (blocked || journalBlocked || beansBlocked) { storageError = true; return false }
         val beforeJournal = journal.toList()
         val beforeBeans = beanRecords
-        val records = beanRecords + importedBeans.filter { bean -> beanRecords.none { it.id == bean.id } }.map { BeanRecord(it.id, 1, it) }
+        // Image files first: an unreferenced file after a failed import is harmless, a bean without its file is not.
+        // One image that cannot be stored is skipped: its bean comes in without the picture, the rest of the import goes on.
+        val failed = images.filter { (id, data) -> runCatching { imageStore.write(id, java.util.Base64.getDecoder().decode(data)) }.isFailure }.keys
+        val importedBeans = importedBeans.map { b -> if (b.image?.id in failed) b.copy(image = null) else b }
+        // A merged ledger changes an existing bean: a new revision. New beans start at 1; tombstones stay.
+        val merged = importedBeans.associateBy { it.id }
+        val records = beanRecords.map { r -> merged[r.id]?.takeIf { r.bean != null && it != r.bean }?.let { BeanRecord(r.id, r.revision + 1, it) } ?: r } +
+            importedBeans.filter { bean -> beanRecords.none { it.id == bean.id } }.map { BeanRecord(it.id, 1, it) }
         val ok = runCatching {
             importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans), ImportedData(recipes, entries, records), ::applyImport)
         }.isSuccess

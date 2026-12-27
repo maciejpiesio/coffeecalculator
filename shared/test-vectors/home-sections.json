@@ -1046,6 +1046,56 @@
           "kind": "gear"
         }
       ]
+    },
+    {
+      "id": "archived-bean-skipped-for-newest-open",
+      "input": {
+        "active": false,
+        "journal": true,
+        "recent": null,
+        "beans": [
+          {
+            "id": "b1"
+          },
+          {
+            "id": "b2",
+            "archived": true
+          }
+        ],
+        "favorites": [],
+        "personal": false,
+        "entries": [
+          {
+            "id": "j1",
+            "recipeId": "a",
+            "brewedAt": 100,
+            "exact": false,
+            "available": true,
+            "beanId": "b1",
+            "rating": 4
+          },
+          {
+            "id": "j2",
+            "recipeId": "b",
+            "brewedAt": 200,
+            "exact": false,
+            "available": true,
+            "beanId": "b2",
+            "rating": 5
+          }
+        ]
+      },
+      "expect": [
+        {
+          "kind": "best",
+          "entry": "j1",
+          "recipe": "a",
+          "bean": "b1"
+        },
+        {
+          "kind": "gear"
+        }
+      ]
     }
   ]
 }

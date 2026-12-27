@@ -123,10 +123,11 @@
     : grinder ? { id: grinder.id, name: grinder.name, settingText: repeatedGrind } : null);
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
-  const availableBeans = $derived(beans.list.filter(b => !b.finished));
+  const availableBeans = $derived(beans.list.filter(b => !b.finished && !b.archived));
   // A repeated entry keeps its bean without re-applying bestFor over the restored brew.
-  const repeatBeanId = snap ? snap.bean?.id : repeated?.beanId;
-  let beanId = $state(repeatBeanId && beans.list.some(b => b.id === repeatBeanId && !b.finished) ? repeatBeanId : '');
+  // ?bean= comes from the bean detail's Start.
+  const repeatBeanId = snap ? snap.bean?.id : repeated ? repeated.beanId : page.url.searchParams.get('bean');
+  let beanId = $state(repeatBeanId && beans.list.some(b => b.id === repeatBeanId && !b.finished && !b.archived) ? repeatBeanId : '');
   let beanPicked = $state(false);
   const chosenBean = $derived(availableBeans.find(b => b.id === beanId));
   // A snapshot keeps its recorded coffee, finished or deleted; only an explicit choice substitutes it.
