@@ -6,6 +6,9 @@ import { confidence, current, curveConfidence, label, notationOnly, readingFor, 
 export const confText = (L: Lang, c: Confidence) => tr(L, c === 'high' ? 'confHigh' : c === 'medium' ? 'confMedium' : 'confLow');
 const BASIS: Record<string, Key> = { manufacturer: 'gBasisManufacturer', measured: 'gBasisMeasured', community: 'gBasisCommunity', estimate: 'gBasisEstimate' };
 export const basisText = (L: Lang, g: Grinder) => tr(L, BASIS[g.basis ?? ''] ?? 'gBasisUnknown');
+/** "źródło: tabela producenta", or "źródło nie podane" when the basis is unknown. */
+export const sourceText = (L: Lang, g: Grinder, personal = false) =>
+  personal ? trf(L, 'sourceIs', { basis: tr(L, 'gBasisPersonal') }) : g.basis && BASIS[g.basis] ? trf(L, 'sourceIs', { basis: basisText(L, g) }) : tr(L, 'gBasisUnknown');
 /** "≈ 600–690 µm · szacowany ruch żaren (niska pewność)". */
 export function estimateText(L: Lang, um: readonly number[], c: Confidence | null, perStep = false): string {
   const [a, b] = um.map(u => Math.round(u));

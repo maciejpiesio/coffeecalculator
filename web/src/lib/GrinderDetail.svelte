@@ -6,8 +6,8 @@
   import { tr, trf } from '#lib/i18n.ts';
   import { settings, toggleGrinder } from '#lib/settings.svelte.ts';
   import { myGrinders, saveGrinderEntry, removeGrinderEntry } from '#lib/swiss.svelte.ts';
-  import { archive, confidence, current, edit, label, maxStep, mechanism, newInstance, notationOnly, parseSetting, readingUm, recalibrate, validGrinderInstance, type GrinderInstance, type Point } from '#lib/grinder.ts';
-  import { basisText, confText, estimateText, modelEstimate } from '#lib/grinder-copy.ts';
+  import { archive, current, edit, label, maxStep, mechanism, newInstance, notationOnly, parseSetting, readingUm, recalibrate, validGrinderInstance, type GrinderInstance, type Point } from '#lib/grinder.ts';
+  import { estimateText, modelEstimate, sourceText } from '#lib/grinder-copy.ts';
   import SettingControl from '#lib/SettingControl.svelte';
   let { id }: { id: string } = $props();
   const L = $derived(settings.lang);
@@ -91,10 +91,10 @@
   <h2>{model?.name ?? x.model}{#if x.archived} <span class="muted">· {tr(L, 'grinderArchived')}</span>{/if}</h2>
   {#if model}
     <dl class="facts">
-      <dt>{tr(L, 'grinderRange')}</dt><dd>{label(model, 0)}{max != null ? `–${label(model, max)}` : '…'} {model.unit[L]} · {tr(L, MECH[mechanism(model)])}</dd>
+      <dt>{tr(L, 'grinderRange')}</dt><dd>{max != null ? `${label(model, 0)}–${label(model, max)}` : `${label(model, 0)}+`} {model.unit[L]}{mechanism(model) === 'linear' ? '' : ' · ' + tr(L, MECH[mechanism(model)])}</dd>
       {#if notationOnly(model)}<dt>µm</dt><dd class="muted">{tr(L, 'notationOnlyHint')}</dd>
       {:else}<dt>µm</dt><dd>{modelEstimate(L, model)}
-        <small class="muted block">{basisText(L, model)} · {confText(L, confidence(model) ?? 'low')}{#if model.source} · <a href={model.source} target="_blank" rel="noopener">{tr(L, 'grinderSourceOpen')}</a>{/if}</small></dd>{/if}
+        <small class="muted block">{sourceText(L, model)}{#if model.source}{' · '}<a href={model.source} target="_blank" rel="noopener">{tr(L, 'grinderSourceOpen')}</a>{/if}</small></dd>{/if}
     </dl>
   {/if}
   <div class="row hair"><label class="label" for="g-name">{tr(L, 'name')}</label><input id="g-name" bind:value={name} /></div>
@@ -107,7 +107,7 @@
   <h2>{tr(L, 'calibration')} · {current(x).rev}</h2>
   {#if model}
     <SettingControl grinder={model} bind:value={probe} id="g-probe" labelText={tr(L, 'readingCheck')} />
-    {#if probeStep != null}<p class="t-caption" role="status">{label(model, probeStep)} {model.unit[L]}{#if probeUm} · {estimateText(L, [probeUm.um, probeUm.um], probeUm.confidence)} · {probeUm.basis === 'personal' ? tr(L, 'gBasisPersonal') : basisText(L, model)}{:else if !notationOnly(model) || (current(x).points?.length ?? 0) >= 2} · {tr(L, 'convertNoEstimate')}{/if}</p>{/if}
+    {#if probeStep != null}<p class="t-caption" role="status">{label(model, probeStep)} {model.unit[L]}{#if probeUm}{' · ' + estimateText(L, [probeUm.um, probeUm.um], probeUm.confidence) + ' · ' + sourceText(L, model, probeUm.basis === 'personal')}{:else if !notationOnly(model) || (current(x).points?.length ?? 0) >= 2}{' · ' + tr(L, 'convertNoEstimate')}{/if}</p>{/if}
   {/if}
   <div class="row hair"><label class="label" for="g-zero">{tr(L, 'zeroOffset')}</label><input id="g-zero" inputmode="numeric" bind:value={zero} /></div>
   <p class="muted hint">{tr(L, 'zeroOffsetHint')}</p>

@@ -471,7 +471,7 @@ const dict = {
   mechanismRotation: { pl: 'obroty i kliki', en: 'rotations and clicks' },
   mechanismStepless: { pl: 'bezstopniowy', en: 'stepless' },
   grinderRange: { pl: 'Zakres', en: 'Range' },
-  grinderSourceOpen: { pl: 'Źródło danych', en: 'Data source' },
+  grinderSourceOpen: { pl: 'Zobacz dane', en: 'See the figures' },
   perStep: { pl: 'na krok', en: 'per step' },
   deleteForGood: { pl: 'Usuń na stałe', en: 'Delete for good' },
   convertOpen: { pl: 'Przelicz na inny młynek', en: 'Convert to another grinder' },
@@ -481,6 +481,7 @@ const dict = {
   pointsN: { pl: 'punkty: {n}', en: 'points: {n}' },
   grinderInvalid: { pl: 'Sprawdź pola: odczyty i µm punktów muszą rosnąć.', en: 'Check the fields: point readings and µm must increase.' },
   readingCheck: { pl: 'Sprawdź odczyt', en: 'Check a reading' },
+  sourceIs: { pl: 'źródło: {basis}', en: 'source: {basis}' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;

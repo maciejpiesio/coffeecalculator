@@ -15,7 +15,7 @@
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
   import { swiss, brew, beans, journal, waters, myGrinders, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import { carry, current, journalGrinder, observedRange, parseSetting } from '#lib/grinder.ts';
-  import { basisText, estimateText, grinderName, rangeText, resolveGrinder, settingRange, showsUm } from '#lib/grinder-copy.ts';
+  import { sourceText, estimateText, grinderName, rangeText, resolveGrinder, settingRange, showsUm } from '#lib/grinder-copy.ts';
   import { pickable, profileResult, repeatWater, snapshotFor, waterList, type WaterProfile } from '#lib/waterProfiles.ts';
   import { hardText } from '#lib/water-copy.ts';
   import DialControl from '#lib/DialControl.svelte';
@@ -338,11 +338,10 @@
   </div>
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{#if repeatedGrind}{repeatedGrind}{:else if setRange}{setRange.labels[0] === setRange.labels[1] ? setRange.labels[0] : `${setRange.labels[0]}–${setRange.labels[1]}`} {grinder?.unit[L]}{:else}{descriptor?.text[L]}{/if}
     {#if repeatedGrind}<small>{#if repeatedGrind !== wasGrind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {wasGrind}{:else}{descriptor?.text[L]}{/if}{#if keepGrinder && !grinder} · {snap?.grinder?.name ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')}){/if}</small>
-    {:else}<small class="muted">{#if setRange}{descriptor?.text[L]}{/if}{#if keepGrinder && !grinder && snap?.grinder?.name} · {snap.grinder.name} ({tr(L, 'unavailable')}){/if}{#if grinder} · {instance?.name ?? grinder.name}{/if}</small>{/if}
+    {:else}<small class="muted">{[setRange ? descriptor?.text[L] : null, keepGrinder && !grinder && snap?.grinder?.name ? `${snap.grinder.name} (${tr(L, 'unavailable')})` : null, grinder ? instance?.name ?? grinder.name : null].filter(Boolean).join(' · ')}</small>{/if}
     {#if carried}<small role="status">{carried}</small>{/if}
-    {#if umShown}<small class="muted um-line">{estimateText(L, [base.grindUm[0], base.grindUm[1]], setRange?.confidence ?? null)}{#if grinder} · {cal?.points?.length ? tr(L, 'gBasisPersonal') : basisText(L, grinder)}{/if}
-      <button type="button" class="link" aria-expanded={umWhy} onclick={() => (umWhy = !umWhy)}>{tr(L, 'grinderWhat')}</button></small>
-      {#if umWhy}<small class="muted">{tr(L, 'grinderWhatText')}{#if grinder?.source} <a href={grinder.source} target="_blank" rel="noopener">{tr(L, 'grinderSourceOpen')}</a>{/if}</small>{/if}{/if}
+    {#if umShown}<small class="muted um-line">{estimateText(L, [base.grindUm[0], base.grindUm[1]], setRange?.confidence ?? null)}{#if grinder}{' · ' + sourceText(L, grinder, !!cal?.points?.length)}{/if}
+      <button type="button" class="link" aria-expanded={umWhy} onclick={() => (umWhy = !umWhy)}>{tr(L, 'grinderWhat')}</button></small>{/if}
     {#if personal && (personal.level !== null || personal.n > 0)}<small class="muted">{rangeText(L, personal)}</small>{/if}
     <!-- In a snapshot preview one owned grinder other than the recorded one is already a substitution to offer. -->
     {#if owned.length > 1 || (snap && owned.some(g => g !== snap.grinder?.id))}
@@ -354,6 +353,7 @@
     {/if}
     {#if grinder && umShown}<a class="link conv" href={resolve('/settings') + '?s=grinders&v=convert&from=' + encodeURIComponent(grinderId ?? grinder.id) + (setRange ? '&set=' + encodeURIComponent(setRange.labels[0]) : '')}>{tr(L, 'convertOpen')}</a>{/if}</span></div>
 
+  {#if umWhy && umShown}<p class="t-caption muted why">{tr(L, 'grinderWhatText')}{#if grinder?.source}{' '}<a href={grinder.source} target="_blank" rel="noopener">{tr(L, 'grinderSourceOpen')}</a>{/if}</p>{/if}
   {#if beanGone}<div class="sum"><span class="t-summary-key">{tr(L, 'beanPicker')}</span><span class="t-summary-value">{snap?.bean?.name} <small class="muted">({tr(L, 'unavailable')})</small></span></div>{/if}
   {#if availableBeans.length}
     <label class="sum"><span class="t-summary-key">{tr(L, 'beanPicker')}</span>
@@ -465,6 +465,7 @@
   .grind small { font-size: 0.875rem; font-weight: 600; }
   .grind small { text-align: end; }
   .grind small.muted { font-weight: 400; }
+  .why { margin: 0 0 16px; }
   .conv { display: inline-flex; align-items: center; font-size: 0.875rem; }
   .link { min-height: var(--hit); padding: 0 0 0 8px; border: 0; background: none; color: inherit; text-decoration: underline; font: inherit; }
   .section { margin-top: 24px; }

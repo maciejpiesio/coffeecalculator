@@ -6,7 +6,7 @@
   import { settings } from '#lib/settings.svelte.ts';
   import { myGrinders } from '#lib/swiss.svelte.ts';
   import { convertGrind, current, parseSetting } from '#lib/grinder.ts';
-  import { basisText, confText, estimateText, reasonText, resolveGrinder } from '#lib/grinder-copy.ts';
+  import { confText, estimateText, reasonText, resolveGrinder, sourceText } from '#lib/grinder-copy.ts';
   import SettingControl from '#lib/SettingControl.svelte';
   let { from: from0 = null, setting: setting0 = '' }: { from?: string | null; setting?: string } = $props();
   const L = $derived(settings.lang);
@@ -34,7 +34,7 @@
 <section class="rule">
   <p class="muted hint">{tr(L, 'convertHint')}</p>
   {@render picker('cv-from', tr(L, 'convertFrom'), from, v => (from = v))}
-  <div class="row hair"><span class="label">{tr(L, 'grind')}</span><SettingControl grinder={a.model} bind:value={setting} id="cv-setting" labelText={a.model ? a.model.unit[L] : ''} /></div>
+  <div class="hair cv"><SettingControl grinder={a.model} bind:value={setting} id="cv-setting" labelText={tr(L, 'grind') + (a.model ? ' · ' + a.model.unit[L] : '')} /></div>
   {@render picker('cv-to', tr(L, 'convertTo'), to, v => (to = v))}
 </section>
 
@@ -42,7 +42,7 @@
 <section class="rule result" aria-live="polite">
   {#if out.result && b.model}
     <p class="t-method big">≈ {out.result.labels[0] === out.result.labels[1] ? out.result.labels[0] : `${out.result.labels[0]}–${out.result.labels[1]}`} {b.model.unit[L]}</p>
-    <p class="t-caption">{confText(L, out.result.confidence)} · {tr(L, 'source')}: {b.instance?.calibrations.at(-1)?.points?.length ? tr(L, 'gBasisPersonal') : basisText(L, b.model)}</p>
+    <p class="t-caption">{confText(L, out.result.confidence) + ' · ' + sourceText(L, b.model, !!b.instance?.calibrations.at(-1)?.points?.length)}</p>
     <p class="t-caption muted">{estimateText(L, out.result.um, null)}</p>
     <details>
       <summary>{tr(L, 'whyNotExact')}</summary>
@@ -59,6 +59,7 @@
   .row { display: grid; grid-template-columns: 4fr 8fr; align-items: center; gap: 24px; padding: 16px 0; }
   .muted { color: var(--muted); }
   .hint { margin: 8px 0; }
+  .cv { padding: 16px 0; }
   .big { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 8px 0; }
   details { margin-top: 16px; }
   summary { min-height: var(--hit); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
