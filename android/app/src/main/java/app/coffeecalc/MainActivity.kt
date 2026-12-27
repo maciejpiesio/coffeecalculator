@@ -3,7 +3,12 @@ package app.coffeecalc
 import android.os.Bundle
 import android.content.Intent
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -235,15 +240,18 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
                 Column {
                     if (top !is Dest.Recipe) DeductionNotice(state)
                     HorizontalDivider(thickness = Swiss.rule, color = c.ink)
-                    ShortNavigationBar(containerColor = c.bg, modifier = Modifier.heightIn(min = Swiss.nav)) {
+                    val names = tabs.map { stringResource(it.second) }
+                    var barWidth by remember { mutableStateOf(0) }
+                    val labelStyle = navLabelStyle(names, barWidth)
+                    ShortNavigationBar(containerColor = c.bg, modifier = Modifier.heightIn(min = Swiss.nav).onSizeChanged { barWidth = it.width }) {
                         tabs.forEach { (d, label, icon) ->
                             val selected = stack.first() == d
                             ShortNavigationBarItem(
                                 selected = selected,
                                 onClick = { tab(d) },
                                 icon = { Icon(painterResource(if (selected && d == Dest.Brew) R.drawable.ic_brew_filled else icon), contentDescription = null) },
-                                label = { Text(stringResource(label), style = Swiss.label.copy(letterSpacing = 0.sp),
-                                    maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = Swiss.label.fontSize, stepSize = 0.5.sp)) },
+                                // The item measures its label intrinsically: no BoxWithConstraints/SubcomposeLayout here (release crash).
+                                label = { Text(stringResource(label), style = labelStyle, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                                 // selected icon, selected text, indicator (none: colour and weight mark the tab), unselected icon/text, disabled.
                                 colors = ShortNavigationBarItemDefaults.colors(
                                     selectedIconColor = c.accent, selectedTextColorTopIconPosition = c.accent, selectedTextColorStartIconPosition = c.accent,
@@ -332,4 +340,27 @@ internal fun Dest.enabled(journal: Boolean, water: Boolean): Boolean = when (thi
     Dest.Journal, is Dest.Bean, Dest.Stats -> journal
     Dest.Water -> water
     else -> true
+}
+
+/**
+ * One size for every bar label: the largest (up to Swiss.label) at which the widest visible name fits a tab
+ * (bar width / tabs minus 8 dp padding each side). The floor is 10 dp in absolute terms (font scale does not
+ * multiply it); a name that still does not fit ends with an ellipsis. Width 0 (not measured yet): Swiss.label.
+ */
+@Composable
+private fun navLabelStyle(names: List<String>, barWidth: Int): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = Swiss.label.copy(letterSpacing = 0.sp)
+    val size = remember(names, barWidth, density.density, density.fontScale) {
+        val max = base.fontSize.value
+        if (barWidth <= 0 || names.isEmpty()) return@remember max
+        val width = barWidth / names.size - with(density) { 16.dp.roundToPx() }
+        val floor = with(density) { 10.dp.toSp() }.value.coerceAtMost(max)
+        fun fits(v: Float) = names.all { measurer.measure(it, base.copy(fontSize = v.sp), maxLines = 1, softWrap = false).size.width <= width }
+        var v = max
+        while (v > floor && !fits(v)) v = (v - 0.25f).coerceAtLeast(floor)
+        v
+    }
+    return base.copy(fontSize = size.sp)
 }

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.19.3",
+    "date": "2026-12-28",
+    "items": [
+      { "en": "Android: with very large text, all bottom bar labels share one size and none is cut off.", "pl": "Android: przy bardzo dużym tekście wszystkie podpisy dolnego paska mają jeden rozmiar i żaden nie jest ucięty." }
+    ]
+  },
+  {
     "version": "1.19.2",
     "date": "2026-12-27",
     "items": [
