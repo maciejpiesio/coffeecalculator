@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.0",
+    "date": "2026-12-29",
+    "items": [
+      { "en": "A smarter next-brew suggestion: strength first, then extraction; uneven flow, astringency and flat cups get their own advice, and each method uses its own levers (steep time for immersion and cold brew, ice and bypass for iced and concentrates).", "pl": "Mądrzejsza podpowiedź: najpierw moc, potem ekstrakcja; nierówny przepływ, cierpkość i płaskie filiżanki mają własne rady, a każda metoda swoje dźwignie (czas parzenia dla immersji i cold brew, lód i bypass dla mrożonych i koncentratów)." },
+      { "en": "Grind changes are sized in microns for your grinder, so one notch means a similar change on every grinder.", "pl": "Zmiana mielenia jest liczona w mikronach dla Twojego młynka, więc jeden krok to podobna zmiana na każdym młynku." },
+      { "en": "The suggestion learns: it does not repeat a change that did not help, does not swing between two settings, and can take you back to your best brew.", "pl": "Podpowiedź się uczy: nie powtarza zmiany, która nie pomogła, nie skacze między dwiema nastawami i potrafi wrócić do najlepszego parzenia." },
+      { "en": "New taste tags: hollow, heavy, pleasant acidity, sweet and clean. Good notes never trigger a change.", "pl": "Nowe tagi smaku: puste, ciężkie, przyjemna kwasowość, słodkie i czyste. Dobre nuty nigdy nie wywołują zmiany." },
+      { "en": "A result card: Try, Previously, why, Brew with this, Repeat unchanged, Explain and Dismiss.", "pl": "Karta wyniku: Spróbuj, Poprzednio, dlaczego, Zaparz z tą zmianą, Powtórz bez zmian, Wyjaśnij i Odrzuć." },
+      { "en": "Grinders: your only grinder shows as on and says why it cannot be turned off; names like J-Ultra no longer look spaced out.", "pl": "Młynki: jedyny młynek wygląda na włączony i mówi, czemu nie da się go wyłączyć; nazwy jak J-Ultra nie są już rozstrzelone." }
+    ]
+  },
+  {
     "version": "1.16.0",
     "date": "2026-12-28",
     "items": [

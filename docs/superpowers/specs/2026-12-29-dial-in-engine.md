@@ -262,7 +262,7 @@ Grind notch targets (review: filter ~30–50 µm, espresso ~10–20 µm, heurist
 
 ## ENGINE-008: knowledge base
 
-`shared/test-vectors/dial-in-rules.json`: every rule a record may cite (R1–R12, H8, H9, L10, L1–L3, C1, C2, N1), each with scope, change, rationale, basis (evidence names the read sources S1–S9), exceptions, bounds, review state and the vectors that test it. Tests (client task): every `dial-in-decision.json` case's `rule` is listed; every listed vector exists. Conflicting feedback, unknown equipment, missing ratings, missing beans and unsupported adjustments each have decision cases (mixed, uneven, mixedAcidity; unknown method and grinder, no grind; missing rating; missing bean; espresso at the limit, moka strong, iced without a snapshot).
+`shared/data/dial-in-rules.json`: every rule a record may cite (R1–R12, H8, H9, L10, L1–L3, C1, C2, N1), each with scope, change, rationale, basis (evidence names the read sources S1–S9), exceptions, bounds, review state and the vectors that test it. Tests (client task): every `dial-in-decision.json` case's `rule` is listed; every listed vector exists. Conflicting feedback, unknown equipment, missing ratings, missing beans and unsupported adjustments each have decision cases (mixed, uneven, mixedAcidity; unknown method and grinder, no grind; missing rating; missing bean; espresso at the limit, moka strong, iced without a snapshot).
 
 ## Vectors
 

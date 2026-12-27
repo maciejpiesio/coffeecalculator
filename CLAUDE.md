@@ -306,6 +306,13 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
 
+## Dial-in engine (1.17.0)
+
+- Spec `docs/superpowers/specs/2026-12-29-dial-in-engine.md` (extends the 1.12.2 engine); science review findings summarised there; rules R1-R13 with rationale in `shared/data/dial-in-rules.json` (PL/EN, bundled, shown by Explain); vectors `dial-in-*.json`; schema `recommendation.schema.json`, journal `tasteDetail` and `recommendation`.
+- Strength first, then extraction; per-family levers (grind, ratio, steep time, ice/bypass; temperature only as a fallback; espresso temperature not adjustable). Grind notch is a µm target via `umPerStep` (1 step for notation-only grinders). Positive taste tags never trigger a change.
+- Learning guards: no repeated failed change, no oscillation, only comparable pairs, revert to best. All copy lives in `dial-in-copy.json`, so web and Android render the same text.
+- Grinder names are shown with U+2011 (display only; Inter's tnum widens U+002D); data and stored names keep U+002D.
+
 ## Grinder Lab (1.16.0)
 
 - Spec `docs/superpowers/specs/2026-12-28-grinder-lab.md`; grinders schema revision 3 (mechanism linear | dial | rotation | stepless, calibration `umPerStep` or `points`, or none = notation-only), `grinder-instance.schema.json` (physical grinders, append-only calibration revisions, union merge), journal `grinderInstanceId` / `calibrationRev`; vectors `grinder-model.json`, `grinder-calibration.json`, `grinder-observed.json`, `grinder-convert.json` (web `lib/grinder.ts`, Android `domain/GrinderLab.kt`).
