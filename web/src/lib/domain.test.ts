@@ -67,7 +67,7 @@ describe('data integrity', () => {
       expect(grinderErrors(g), g.id).toEqual({ layer: null, errors: [] }); // Grinder Lab validGrinder on every catalog entry
       if (g.subLabels) expect(g.subLabels[0], g.id).toBe('');
     }
-    expect(grinders.filter(g => g.id.startsWith('fellow-')).map(g => g.id)).toEqual(['fellow-ode2', 'fellow-opus']);
+    expect(grinders.filter(g => g.id.startsWith('fellow-')).map(g => g.id)).toEqual(['fellow-ode1', 'fellow-ode2', 'fellow-opus']);
     expect(grinders[0].id).toBe('c40'); // default grinder stays first
     expect(waterRecipes[0].id).toBe('holy-water'); // default water: the app creator's pick
   });

@@ -51,7 +51,15 @@ export function label(g: Grinder, step: number): string {
   }
 }
 
-const inRange = (g: Grinder, step: number | null) => {
+/** round((value − min) / inc) half-up (Math.round) in exact decimals, as BigDecimal on Android: doubles turn 0.35 / 0.1 into 3.4999…. */
+function steplessStep(value: string, min: number, inc: number): number {
+  const d = Math.max(value.split('.')[1]?.length ?? 0, decimals(min), decimals(inc));
+  const big = (s: string | number) => { const [i, f = ''] = (typeof s === 'number' ? s.toFixed(decimals(s)) : s).split('.'); return BigInt(i + f.padEnd(d, '0')); };
+  const n = 2n * (big(value) - big(min)) + big(inc), q = 2n * big(inc);
+  return Number(n / q - (n % q < 0n ? 1n : 0n)); // floor((x + inc/2) / inc)
+}
+
+const inRange =(g: Grinder, step: number | null) => {
   if (step == null || !Number.isInteger(step) || step < 0) return null;
   const max = maxStep(g);
   return max != null && step > max ? null : step;
@@ -78,7 +86,7 @@ export function parseSetting(g: Grinder, text: string | null | undefined): numbe
     }
     case 'stepless': {
       if (!/^\d+(?:[.,]\d+)?$/.test(token)) return null;
-      return inRange(g, roundQ((Number(token.replace(',', '.')) - (g.scaleMin ?? 0)) / g.increment!));
+      return inRange(g, steplessStep(token.replace(',', '.'), g.scaleMin ?? 0, g.increment!));
     }
   }
 }

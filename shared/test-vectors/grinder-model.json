@@ -1,5 +1,5 @@
 {
- "$comment": "GRIND-002 (docs/superpowers/specs/2026-12-28-grinder-lab.md). grinders: fixtures in the grinders.schema.json shape; c40 and fellow-ode2 are copied from shared/data/grinders.json, every t-* id is a test fixture with made-up numbers, never catalog data. mechanism absent = dial when numbers is present, else linear. label(grinder, step): linear String(step); dial as grinder-dial.json; rotation r = firstRotation(0) + floor(step / stepsPerRotation), w = step % stepsPerRotation, label 'r.floor(w/marks).(w%marks)' with marks, else 'r.w'; stepless the scale value scaleMin(0) + step*increment, rounded to the increment's decimals, trailing zeros removed. parse(grinder, text): first whitespace token of the trimmed text; linear a non-negative integer; dial a canonical label; rotation a canonical label only (a bare integer is ambiguous and gives null); stepless a number with '.' or ',' rounded half-up to the nearest increment; null when unrecognised or outside 0..maxStep. Notation-only (no umPerStep and no points, t-n-*): labels and parsing work, um and step are null, range confidence null. um(grinder, step) (step may be fractional): null outside 0..maxStep; points: linear interpolation, null outside the first..last point; else (firstUm ?? 0) + step*umPerStep. step(grinder, um): half-up rounding; points: inverse interpolation, below the first point the first step (clamped low), above the last the last step (clamped high); else round((um - (firstUm ?? 0)) / umPerStep) clamped to 0..maxStep; clamped is low | high | null. range: maxStep (dial derived, else maxStep, else the last point, else null = no upper bound) and confidence (absent: verified ? medium : low). validation: layer schema = grinders.schema.json#/$defs/grinder refuses it; semantic = the schema passes and validGrinder refuses it with these error codes (sorted). um compares with absolute tolerance 5e-4; everything else exactly.",
+ "$comment": "GRIND-002 (docs/superpowers/specs/2026-12-28-grinder-lab.md). grinders: fixtures in the grinders.schema.json shape; c40, fellow-ode2 and sculptor-064s (notation-only, increment 0.1: decimal parses where binary noise matters, 0.35 / 0.1 is 3.4999… in doubles; the step is the exact decimal quotient rounded half-up) are copied from shared/data/grinders.json, every t-* id is a test fixture with made-up numbers, never catalog data. mechanism absent = dial when numbers is present, else linear. label(grinder, step): linear String(step); dial as grinder-dial.json; rotation r = firstRotation(0) + floor(step / stepsPerRotation), w = step % stepsPerRotation, label 'r.floor(w/marks).(w%marks)' with marks, else 'r.w'; stepless the scale value scaleMin(0) + step*increment, rounded to the increment's decimals, trailing zeros removed. parse(grinder, text): first whitespace token of the trimmed text; linear a non-negative integer; dial a canonical label; rotation a canonical label only (a bare integer is ambiguous and gives null); stepless a number with '.' or ',' rounded half-up (toward +infinity at a tie, as Math.round; exact decimal arithmetic, never binary doubles) to the nearest increment, so a value up to half an increment below scaleMin is step 0 (t-stepless-min); null when unrecognised or outside 0..maxStep. Notation-only (no umPerStep and no points, t-n-*): labels and parsing work, um and step are null, range confidence null. um(grinder, step) (step may be fractional): null outside 0..maxStep; points: linear interpolation, null outside the first..last point; else (firstUm ?? 0) + step*umPerStep. step(grinder, um): half-up rounding; points: inverse interpolation, below the first point the first step (clamped low), above the last the last step (clamped high); else round((um - (firstUm ?? 0)) / umPerStep) clamped to 0..maxStep; clamped is low | high | null. range: maxStep (dial derived, else maxStep, else the last point, else null = no upper bound) and confidence (absent: verified ? medium : low). validation: layer schema = grinders.schema.json#/$defs/grinder refuses it; semantic = the schema passes and validGrinder refuses it with these error codes (sorted). um compares with absolute tolerance 5e-4; everything else exactly.",
  "grinders": [
   {
    "id": "c40",
@@ -178,6 +178,33 @@
    },
    "verified": false,
    "zero": "scale-start"
+  },
+  {
+   "id": "sculptor-064s",
+   "name": "Timemore Sculptor 064S",
+   "mechanism": "stepless",
+   "increment": 0.1,
+   "maxStep": 160,
+   "unit": {
+    "pl": "na tarczy",
+    "en": "on the dial"
+   },
+   "verified": false,
+   "zero": "scale-start"
+  },
+  {
+   "id": "t-stepless-min",
+   "name": "Test: stepless scale from 1 (fixture)",
+   "mechanism": "stepless",
+   "increment": 0.5,
+   "scaleMin": 1,
+   "maxStep": 10,
+   "unit": {
+    "pl": "na skali",
+    "en": "on the scale"
+   },
+   "verified": false,
+   "zero": "scale-start"
   }
  ],
  "label": [
@@ -320,6 +347,16 @@
    "grinder": "t-n-stepless",
    "step": 45,
    "label": "45"
+  },
+  {
+   "grinder": "sculptor-064s",
+   "step": 4,
+   "label": "0.4"
+  },
+  {
+   "grinder": "sculptor-064s",
+   "step": 160,
+   "label": "16"
   }
  ],
  "parse": [
@@ -501,6 +538,56 @@
   {
    "grinder": "t-n-stepless",
    "text": "91",
+   "step": null
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "0.35",
+   "step": 4
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "0,45",
+   "step": 5
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "1.15",
+   "step": 12
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "0.34999999999",
+   "step": 3
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "16.04",
+   "step": 160
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "16.05",
+   "step": null
+  },
+  {
+   "grinder": "t-stepless-min",
+   "text": "1.25",
+   "step": 1
+  },
+  {
+   "grinder": "t-stepless-min",
+   "text": "0.75",
+   "step": 0
+  },
+  {
+   "grinder": "t-stepless-min",
+   "text": "0.8",
+   "step": 0
+  },
+  {
+   "grinder": "t-stepless-min",
+   "text": "0.7",
    "step": null
   }
  ],
@@ -777,6 +864,12 @@
    "grinder": "t-n-stepless",
    "mechanism": "stepless",
    "maxStep": 90,
+   "confidence": null
+  },
+  {
+   "grinder": "sculptor-064s",
+   "mechanism": "stepless",
+   "maxStep": 160,
    "confidence": null
   }
  ],

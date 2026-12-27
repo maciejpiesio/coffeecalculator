@@ -80,7 +80,9 @@ fun parseSetting(grinder: Grinder, text: String?): Int? {
         "stepless" -> {
             if (!DECIMAL.matches(token)) return null
             val v = BigDecimal(token.replace(',', '.'))
-            (v - plain(grinder.scaleMin ?: 0.0)).divide(plain(grinder.increment ?: return null), 0, RoundingMode.HALF_UP).toInt()
+            val inc = plain(grinder.increment ?: return null)
+            // Half-up toward +infinity as Math.round: HALF_UP would round -0.5 away from zero.
+            (v - plain(grinder.scaleMin ?: 0.0) + inc.divide(BigDecimal(2))).divide(inc, 0, RoundingMode.FLOOR).toInt()
         }
         else -> token.takeIf { DIGITS.matches(it) }?.toIntOrNull()
     }
