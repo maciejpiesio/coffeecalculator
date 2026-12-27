@@ -3,10 +3,10 @@
 Paste into Play Console → Grow → Store presence → Main store listing. English (en-US) is the default language; add Polish (pl-PL) as a translation.
 
 Rules this copy follows:
-- Every claim is something the `play` flavor ships at 1.12.3 (checked against the code and `shared/data/changelog.json`, 2026-12-26). Nothing from the roadmap.
+- Every claim is something the `play` flavor ships at 1.19.1 (checked against the code and `shared/data/changelog.json`, 2026-12-27). Nothing from the roadmap.
 - No comparisons with other apps, no "best", "#1", "free download" or emoji (Play metadata policy).
-- Counts (57 recipes, 18 methods, 19 grinders, 5 water recipes) are written by hand, like on the landing page. Recheck them with `node scripts/catalog-counts.mjs` when the catalogue changes.
-- Limits: title 30, short description 80, full description 4000, release notes 500 characters per language.
+- Counts (57 recipes, 18 methods, 34 grinders of which 24 with µm, 5 water recipes) are written by hand, like on the landing page. Recheck them with `node scripts/catalog-counts.mjs --check` when the catalogue changes (2026-12-27: 57 / 18 / 34 / 5).
+- Limits: title 30, short description 80, full description 4000, release notes 500 characters per language. At 1.19.1 the full description is 3929 (en-US) and 3976 (pl-PL) characters.
 
 ## 1. App name (30)
 
@@ -28,35 +28,48 @@ Rules this copy follows:
 
 ### en-US
 
-Dial guides you through a brew, remembers what worked and suggests one change for the next cup. It works with the grinder you own and tells you how to make brewing water from distilled water. No account, no ads, no tracking.
+Dial guides you through a brew, remembers what worked and suggests one change for the next cup. It works with the grinder you own and tells you how to make brewing water. No account, no ads, no tracking.
 
 Precise guidance
 • 57 recipes for 18 brew methods: V60, Chemex, Kalita, AeroPress, OXO Rapid Brewer, French press, moka pot, siphon, phin, cold brew, espresso and more
 • Set the coffee, the water or the cup on the dial; the rest follows the recipe's ratio, and every pour scales with it
-• Full-screen brew timer: the grams to pour now, the time left in the step and what comes next
+• Full-screen brew timer: the scale target, the amount of this pour and what comes next
 • A sound and a vibration at each step, each with its own switch
 • Live Update notification with step progress on Android 16, on the lock screen too
 • The brew keeps running when you leave the app
 
 Remember what worked
 • When a brew ends, the journal form is already open: rating, taste, grind and a note
-• Each entry keeps the exact settings the brew started with: dose, ratio, grind, temperature, steps and time
-• Keep a list of your beans; with an open bag, a recipe can load its best-rated settings
-• "Brew again" opens a brew exactly as you started it
+• Each entry keeps the exact settings the brew started with: dose, ratio, grinder, grind, water, temperature, steps and time
+• Your coffees: roaster, origin, process, roast date, price and a package photo, all optional
+• Optional stock: each saved brew takes its dose from the bag once; see what is left and how many brews it makes
+• "Brew again" opens a brew exactly as you started it, two taps from the home screen
 
 Improve your next cup
-• From the taste you pick (sour, bitter, weak, strong, astringent, flat) and the measured time, Dial suggests one change: grind by one step, temperature by 2 °C or the ratio
-• If that change did not raise the rating for the same bean, the next suggestion tries another setting
-• "Changes since last time" and a compare mode show what differs between two brews
+• From the taste you pick and the measured time, Dial suggests one change: strength first, then extraction, with your method's levers (grind, ratio, steep time, ice or bypass)
+• Grind changes are sized in microns for your grinder
+• It does not repeat a change that did not help, does not swing between two settings, and can take you back to your best brew; Explain shows the rule behind it
+• Compare the last brew with your best, or any two brews
+
+Statistics
+• Brews, coffee used, estimated spending and favourite methods for 7, 30 or 90 days, this year or all time
+• Trends for rating, grind, time and temperature; every insight shows how many brews it is based on
 
 Your own grinder
-• Grind sizes in microns, converted into clicks or dial numbers for 19 grinders: Comandante C40, 1Zpresso, KINGrinder, Timemore, Fellow Ode Gen 2 and Opus
-• Tick the grinders you own and switch between them on a recipe
+• 34 grinders in their own notation: clicks, numbered dials, rotations or stepless: Comandante, 1Zpresso, KINGrinder, Timemore, Fellow and more
+• For 24 of them, a grind size in microns becomes a setting, with its confidence; the rest show settings only
+• Your own grinders with names, burrs and calibration, and your best range from at least three rated brews
 
 Design your brewing water
-• The "two bottles" method with baking soda and Epsom salt
-• 5 water recipes (Holy Water, SCA, Barista Hustle #4, Melbourne, Rao/Perger) or your own GH and KH
-• Concentrates in grams and millilitres, or salts straight into distilled water; results in ppm, °dH or gpg
+• The "two bottles" method with Epsom salt and baking soda, plus calcium chloride and potassium bicarbonate, one bottle per salt
+• 5 water recipes (Holy Water, SCA, Barista Hustle #4, Melbourne, Rao/Perger) or your own GH and KH, saved as profiles
+• Start from distilled, RO, filtered or bottled water, blend two waters, and see when a target needs dilution
+• A warning when your scale cannot weigh an amount; ppm, mg/L, °dH or gpg
+
+Share
+• Send a recipe or a brew as a link: everything is in the link itself, no account and no server
+• The other person sees a preview first and saves only if they choose
+• Brew cards: an image of your brew; private notes stay off unless you turn them on
 
 Honest sources
 • Recipes by known authors name the author and link the source
@@ -67,44 +80,57 @@ Wear OS
 • Needs Dial on the phone; install the watch app from Google Play on the watch
 
 Private by design
-• Recipes, journal, beans and settings stay on your device
-• No account, no ads, no analytics; the catalogue works offline
-• Export your recipes and journal to a file and import them on another device or in the web version
+• Recipes, journal, coffees, photos and settings stay on your device
+• No account, no ads, no analytics; works offline
+• Export to a file and import on another device or in the web version; CSV exports of the journal, coffees, brew history and grinder observations
 • Optional community recipes: a public file downloaded at most once a day, only if you turn it on
 
 Polish and English, metric and imperial units, light and dark theme with optional palettes. Free and open source (GPL-3.0).
 
 ### pl-PL
 
-Dial prowadzi przez parzenie, zapamiętuje, co zadziałało, i podpowiada jedną zmianę na następną filiżankę. Działa z młynkiem, który masz, i mówi, jak zrobić wodę do kawy z wody destylowanej. Bez konta, reklam i śledzenia.
+Dial prowadzi przez parzenie, zapamiętuje, co zadziałało, i podpowiada jedną zmianę na następną filiżankę. Działa z młynkiem, który masz, i mówi, jak zrobić wodę do kawy. Bez konta, reklam i śledzenia.
 
 Dokładne prowadzenie
 • 57 przepisów dla 18 metod: V60, Chemex, Kalita, AeroPress, OXO Rapid Brewer, french press, kawiarka, syfon, phin, cold brew, espresso i inne
 • Ustaw na pokrętle kawę, wodę albo napój; reszta wynika z proporcji przepisu, a każde nalewanie skaluje się razem z nią
-• Pełnoekranowy timer: ile gramów nalać teraz, ile czasu zostało w kroku i co dalej
+• Pełnoekranowy timer: cel na wadze, ilość tego nalewania i co dalej
 • Dźwięk i wibracja na każdym kroku, każde z osobnym przełącznikiem
 • Powiadomienie Live Update z postępem kroków na Androidzie 16, także na ekranie blokady
 • Parzenie trwa dalej po wyjściu z aplikacji
 
 Zapamiętaj, co zadziałało
 • Po parzeniu formularz dziennika jest już otwarty: ocena, smak, mielenie i notatka
-• Każdy wpis zachowuje dokładne ustawienia, z którymi zaczęło się parzenie: dawkę, proporcję, mielenie, temperaturę, kroki i czas
-• Prowadź listę swoich kaw; przy otwartej paczce przepis może wczytać jej najlepiej ocenione ustawienia
-• „Powtórz” otwiera parzenie dokładnie tak, jak je zacząłeś
+• Każdy wpis zachowuje dokładne ustawienia, z którymi zaczęło się parzenie: dawkę, proporcję, młynek, mielenie, wodę, temperaturę, kroki i czas
+• Twoje kawy: palarnia, pochodzenie, obróbka, data palenia, cena i zdjęcie opakowania, wszystko opcjonalne
+• Opcjonalny zapas: zapisane parzenie raz odejmuje dawkę z paczki; widzisz, ile zostało
+• „Powtórz” otwiera parzenie dokładnie tak, jak je zacząłeś, dwa dotknięcia od ekranu głównego
 
 Popraw następną filiżankę
-• Na podstawie wybranego smaku (kwaśne, gorzkie, wodniste, za mocne, cierpkie, płaskie) i zmierzonego czasu Dial proponuje jedną zmianę: mielenie o krok, temperaturę o 2 °C albo proporcję
-• Gdy zmiana nie podniosła oceny tej samej kawy, następna podpowiedź dotyczy innego parametru
-• „Zmiany względem poprzedniego” i tryb porównania pokazują różnice między dwoma parzeniami
+• Ze smaku i zmierzonego czasu Dial proponuje jedną zmianę: najpierw moc, potem ekstrakcja, parametrami Twojej metody (mielenie, proporcja, czas parzenia, lód albo bypass)
+• Zmiana mielenia jest liczona w mikronach dla Twojego młynka
+• Nie powtarza zmiany, która nie pomogła, nie skacze między dwoma ustawieniami i potrafi wrócić do Twojego najlepszego parzenia; „Wyjaśnij” pokazuje regułę
+• Porównaj ostatnie parzenie z najlepszym albo dowolne dwa
+
+Statystyki
+• Parzenia, zużyta kawa, szacowane wydatki i ulubione metody za 7, 30 lub 90 dni, ten rok albo cały czas
+• Trendy oceny, mielenia, czasu i temperatury; każdy wniosek podaje, na ilu parzeniach się opiera
 
 Twój młynek
-• Grubość mielenia w mikronach przeliczona na kliknięcia albo numery tarczy dla 19 młynków: Comandante C40, 1Zpresso, KINGrinder, Timemore, Fellow Ode Gen 2 i Opus
-• Zaznacz młynki, które masz, i przełączaj się między nimi w przepisie
+• 34 młynki w ich własnym zapisie: kliknięcia, numerowane tarcze, obroty albo regulacja bezstopniowa: Comandante, 1Zpresso, KINGrinder, Timemore, Fellow i inne
+• Dla 24 z nich grubość w mikronach zamienia się na ustawienie, z podaną pewnością; pozostałe pokazują same ustawienia
+• Własne młynki z nazwą, żarnami i kalibracją; najlepszy zakres z co najmniej trzech ocenionych parzeń
 
 Zaprojektuj wodę do kawy
-• Metoda „dwóch butelek” z sodą oczyszczoną i solą Epsom
-• 5 receptur wody (Holy Water, SCA, Barista Hustle #4, Melbourne, Rao/Perger) albo własne GH i KH
-• Koncentraty w gramach i mililitrach albo sole wprost do wody destylowanej; wyniki w ppm, °dH albo gpg
+• Metoda „dwóch butelek” z solą Epsom i sodą oczyszczoną, a także chlorkiem wapnia i wodorowęglanem potasu, jedna butelka na sól
+• 5 receptur wody (Holy Water, SCA, Barista Hustle #4, Melbourne, Rao/Perger) albo własne GH i KH zapisane jako profile
+• Zacznij od wody destylowanej, RO, filtrowanej albo butelkowanej, zmieszaj dwie wody i zobacz, kiedy cel wymaga rozcieńczenia
+• Ostrzeżenie, gdy Twoja waga nie odważy danej ilości; ppm, mg/L, °dH albo gpg
+
+Udostępnianie
+• Wyślij przepis lub parzenie jako link: wszystko jest w samym linku, bez konta i serwera
+• Odbiorca najpierw widzi podgląd i zapisuje tylko, jeśli chce
+• Karty parzenia: obraz Twojego parzenia; prywatne notatki są pomijane, chyba że je włączysz
 
 Uczciwe źródła
 • Przepisy znanych autorów podają autora i link do źródła
@@ -115,9 +141,9 @@ Wear OS
 • Wymaga Dial na telefonie; aplikację na zegarek zainstalujesz z Google Play na zegarku
 
 Prywatność od początku
-• Przepisy, dziennik, kawy i ustawienia zostają na Twoim urządzeniu
-• Bez konta, reklam i analityki; katalog działa offline
-• Eksportuj przepisy i dziennik do pliku i importuj je na innym urządzeniu albo w wersji przeglądarkowej
+• Przepisy, dziennik, kawy, zdjęcia i ustawienia zostają na Twoim urządzeniu
+• Bez konta, reklam i analityki; działa offline
+• Eksport do pliku i import na innym urządzeniu albo w przeglądarce; CSV dziennika, kaw, historii parzeń i obserwacji młynków
 • Opcjonalne przepisy społeczności: publiczny plik pobierany najwyżej raz dziennie, tylko gdy je włączysz
 
 Polski i angielski, jednostki metryczne i imperialne, jasny i ciemny motyw z opcjonalnymi paletami. Darmowy i otwarty (GPL-3.0).
@@ -149,9 +175,9 @@ Concept: the same system as `landing/assets/og.png`, recomposed for 1024×500.
 - No device frame, no screenshot, no badge or price text; keep the ring and the words inside the centre 80 % (Play may crop the edges).
 - Source to start from: `docs/brand/hero.png` and `docs/brand/mark.svg`.
 
-## 6. Release notes: 1.13.0 (500)
+## 6. Release notes: first Google Play release (500)
 
-The first Google Play release. Play shows these under "What's new"; GitHub gets the `changelog.json` entry. Only items already on the release line are listed. When the 1.13.0 UX changes merge, add their `changelog.json` lines here, shortest first, and recount the 500 characters.
+The first version uploaded to Play (1.19.1 or the next hardening release). Play shows these under "What's new"; GitHub gets the `changelog.json` entry. A first install has nothing to compare with, so the notes name the store change only; the features are in the full description.
 
 **en-US**:
 Dial is now on Google Play.
@@ -167,9 +193,9 @@ Dial jest teraz w Google Play.
 
 For the listing's last paragraph, the Data safety form ("No data collected or shared", see `console-answers.md`) and questions from testers.
 
-**en-US**: Dial has no account, no ads and no analytics. Your recipes, journal, beans and settings are stored only on your device; Dial never uploads them. It goes online only if you turn on community recipes, to download a public file; nothing about you is sent. The Wear OS app receives the current brew step from your phone through Google Play services. Export files are written only where you choose. Full policy: https://dial.piesio.cloud/privacy/
+**en-US**: Dial has no account, no ads and no analytics. Your recipes, journal, coffees, package photos, water profiles, grinders and settings are stored only on your device; Dial never uploads them, and statistics are computed there. It goes online only if you turn on community recipes, to download a public file; nothing about you is sent. Share links carry the recipe after the # in the address, which no server receives, and links and brew cards leave your device only when you share them yourself. The Wear OS app receives the current brew step from your phone through Google Play services. Export and CSV files are written only where you choose. Full policy: https://dial.piesio.cloud/privacy/
 
-**pl-PL**: Dial nie ma konta, reklam ani analityki. Twoje przepisy, dziennik, kawy i ustawienia są zapisane tylko na Twoim urządzeniu; Dial nigdy ich nie wysyła. Łączy się z siecią tylko wtedy, gdy włączysz przepisy społeczności, by pobrać publiczny plik; nie wysyła nic o Tobie. Aplikacja na Wear OS dostaje bieżący krok parzenia z telefonu przez usługi Google Play. Pliki eksportu zapisują się tylko tam, gdzie wskażesz. Pełna polityka: https://dial.piesio.cloud/privacy/
+**pl-PL**: Dial nie ma konta, reklam ani analityki. Twoje przepisy, dziennik, kawy, zdjęcia opakowań, profile wody, młynki i ustawienia są zapisane tylko na Twoim urządzeniu; Dial nigdy ich nie wysyła, a statystyki liczy na miejscu. Łączy się z siecią tylko wtedy, gdy włączysz przepisy społeczności, by pobrać publiczny plik; nie wysyła nic o Tobie. Linki do udostępniania niosą przepis po znaku # w adresie, którego nie dostaje żaden serwer, a linki i karty parzenia opuszczają urządzenie tylko wtedy, gdy sam je udostępnisz. Aplikacja na Wear OS dostaje bieżący krok parzenia z telefonu przez usługi Google Play. Pliki eksportu i CSV zapisują się tylko tam, gdzie wskażesz. Pełna polityka: https://dial.piesio.cloud/privacy/
 
 ## 8. Keywords
 
@@ -186,6 +212,7 @@ Play has no keyword field: it indexes the title, the short description and the f
 | grind size, grinder settings, Comandante, 1Zpresso, Timemore, KINGrinder, Fellow Ode | mielenie, ustawienia młynka, kliknięcia | full | People search their grinder model plus "settings" or "clicks"; only grinders in `grinders.json` are named. |
 | coffee water, water recipe, GH KH, Barista Hustle | woda do kawy, twardość wody | full | The water calculator answers a specific search; named sources are the ones Dial cites. |
 | Wear OS | Wear OS | full | Watch users filter for apps with a watch companion. |
+| coffee statistics, share recipe | statystyki, udostępnianie | full | The 1.18–1.19 features; section headings in the description, not repeated elsewhere. |
 | no ads, offline, open source | bez reklam, offline, open source | full | Not search terms as much as reasons to install; kept in the text, never in the title. |
 
 Left out on purpose: "best", "free", "#1", other apps' names, "scale" (Dial has no Bluetooth scale support), "espresso machine" (Dial does not control machines).
