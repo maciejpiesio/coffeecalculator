@@ -39,6 +39,9 @@ describe('water vectors', () => {
 });
 
 describe('data integrity', () => {
+  it('grinder names use U+2011, never hyphen-minus (Inter tnum widens it to "J - Ultra")', () => {
+    expect(grinders.filter(g => g.name.includes('-')).map(g => g.name)).toEqual([]);
+  });
   it('matches the default 4:6 light-roast temperature', () => {
     const base = recipes.find(r => r.id === 'v60-kasuya-46')!;
     expect(base.tempC).toBe(kasuya(base, 60, 3, 93).tempC);

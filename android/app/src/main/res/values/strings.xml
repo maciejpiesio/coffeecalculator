@@ -222,7 +222,8 @@
     <string name="ob_features">Features</string>
     <string name="grinders">Grinders</string>
     <string name="my_grinders">My grinders</string>
-    <string name="grinder_for_recipes">Grinder for recipes</string>
+    <string name="grinder_last_one">You need at least one grinder</string>
+<string name="grinder_for_recipes">Grinder for recipes</string>
     <string name="grinder_last_used">Last used</string>
     <string name="grinders_count">%1$d grinders</string>
     <string name="journal_save_finish">Save and finish</string>

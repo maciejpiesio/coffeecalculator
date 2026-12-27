@@ -17,6 +17,7 @@
   let heading: HTMLHeadingElement | undefined = $state();
   const list = $derived(orderGear(methods, gear.order));
   const owned = $derived(ownedGrinders(settings.grinders));
+  const lastOne = (id: string) => owned.length === 1 && owned.includes(id);
   const starters = $derived(starterRecipes(list.filter(m => !settings.hidden.includes(m.id)).map(m => m.id), recipes));
   const methodName = (id: string) => methods.find(m => m.id === id)?.name[L] ?? '';
   const methodIcon = (id: string) => methods.find(m => m.id === id)?.icon ?? '';
@@ -56,8 +57,9 @@
       <section class="rule">
         {#each grinders as g (g.id)}
           <label class="m hair">
-            <span></span><span>{g.name}</span>
-            <input type="checkbox" checked={owned.includes(g.id)} disabled={owned.length === 1 && owned.includes(g.id)}
+            <span></span><span class="gn"><span>{g.name}</span>{#if lastOne(g.id)}<span class="t-caption muted" id={'ob-g-' + g.id}>{tr(L, 'grinderLastOne')}</span>{/if}</span>
+            <input type="checkbox" checked={owned.includes(g.id)} aria-disabled={lastOne(g.id)} aria-describedby={lastOne(g.id) ? 'ob-g-' + g.id : undefined}
+              onclick={e => { if (lastOne(g.id)) e.preventDefault(); }}
               onchange={e => toggleGrinder(g.id, e.currentTarget.checked)} />
           </label>
         {/each}
@@ -124,6 +126,8 @@
   section { padding-top: 12px; }
   .rule > .hair:first-child, section:not(.rule) > .hair:first-child { border-top: 0; }
   .prefs { margin-top: 16px; }
+  .gn { display: flex; flex-direction: column; }
+  .gn .t-caption { font-weight: 400; }
   .m { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; min-height: var(--row); cursor: pointer; font-size: 1.125rem; font-weight: 700; }
   .m input { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--accent); }
   .row { display: grid; grid-template-columns: 4fr 8fr; align-items: center; gap: 24px; padding: 16px 0; }

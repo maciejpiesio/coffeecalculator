@@ -224,7 +224,8 @@
     <string name="ob_features">Funkcje</string>
     <string name="grinders">Młynki</string>
     <string name="my_grinders">Moje młynki</string>
-    <string name="grinder_for_recipes">Młynek w przepisach</string>
+    <string name="grinder_last_one">Musisz mieć co najmniej jeden młynek</string>
+<string name="grinder_for_recipes">Młynek w przepisach</string>
     <string name="grinder_last_used">Ostatnio używany</string>
     <string name="grinders_count">Młynki: %1$d</string>
     <string name="journal_save_finish">Zapisz i zakończ</string>

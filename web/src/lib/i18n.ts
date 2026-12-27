@@ -81,6 +81,7 @@ const dict = {
   imperial: { pl: 'Imperialne', en: 'Imperial' },
   myGrinders: { pl: 'Moje młynki', en: 'My grinders' },
   grinderForRecipes: { pl: 'Młynek w przepisach', en: 'Grinder for recipes' },
+  grinderLastOne: { pl: 'Musisz mieć co najmniej jeden młynek', en: 'You need at least one grinder' },
   lastUsed: { pl: 'Ostatnio używany', en: 'Last used' },
   grinders: { pl: 'Młynki', en: 'Grinders' },
   grindersCount: { pl: 'Młynki:', en: 'Grinders:' },
