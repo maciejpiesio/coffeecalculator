@@ -1,5 +1,5 @@
 {
- "$comment": "GRIND-005. convertGrind(grinders, from {grinderId, step, calibration?}, to {grinderId, calibration?}). calibration is one calibration revision of an instance (grinder-calibration.json rules); absent = the model. Source interval: a = um(max(step - 0.5, 0)), b = um(min(step + 0.5, maxStep)); null at a, b or step gives {result: null, reasons: ['no-estimate']}. confidence = the lowest of the source ends, the source step and the target curve (model confidence; >= 2 points medium; 1 point min(model, medium)); low when either measure is absent (measure-unknown) or they differ (measure-differs). Widen by w = high 0.05, medium 0.10, low 0.20: A = a(1 - w), B = b(1 + w); steps = step(target, A), step(target, B); labels in the target notation; um = [round(A), round(B)]. reasons (sorted): always burr-geometry; unverified when either model is not verified; extrapolated when a source end was extrapolated; clamped when a target step was clamped. Integers and strings compare exactly.",
+ "$comment": "GRIND-005. convertGrind(grinders, from {grinderId, step, calibration?}, to {grinderId, calibration?}). calibration is one calibration revision of an instance (grinder-calibration.json rules); absent = the model. Source interval: a = um(max(step - 0.5, 0)), b = um(min(step + 0.5, maxStep)); null at a, b or step, or a target with no curve (notation-only model), gives {result: null, reasons: ['no-estimate']}; a notation-only source with a calibration of >= 2 points converts through that personal curve. confidence = the lowest of the source ends, the source step and the target curve (model confidence; >= 2 points medium; 1 point min(model, medium)); low when either measure is absent (measure-unknown) or they differ (measure-differs). Widen by w = high 0.05, medium 0.10, low 0.20: A = a(1 - w), B = b(1 + w); steps = step(target, A), step(target, B); labels in the target notation; um = [round(A), round(B)]. reasons (sorted): always burr-geometry; unverified when either model is not verified; extrapolated when a source end was extrapolated; clamped when a target step was clamped. Integers and strings compare exactly.",
  "grinders": [
   {
    "id": "c40",
@@ -127,6 +127,30 @@
    "confidence": "high",
    "measure": "gap",
    "zero": "burrs-touch"
+  },
+  {
+   "id": "t-n-lin",
+   "name": "Test: notation-only clicks (fixture)",
+   "mechanism": "linear",
+   "maxStep": 24,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-n-stepless",
+   "name": "Test: notation-only stepless scale (fixture)",
+   "mechanism": "stepless",
+   "increment": 1,
+   "maxStep": 90,
+   "unit": {
+    "pl": "na skali",
+    "en": "on the scale"
+   },
+   "verified": false,
+   "zero": "scale-start"
   }
  ],
  "cases": [
@@ -450,6 +474,85 @@
     },
     "reasons": [
      "burr-geometry"
+    ]
+   }
+  },
+  {
+   "name": "notation-only source: no estimate",
+   "from": {
+    "grinderId": "t-n-lin",
+    "step": 12
+   },
+   "to": {
+    "grinderId": "t-gap"
+   },
+   "expect": {
+    "result": null,
+    "reasons": [
+     "no-estimate"
+    ]
+   }
+  },
+  {
+   "name": "notation-only target: no estimate",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 30
+   },
+   "to": {
+    "grinderId": "t-n-stepless"
+   },
+   "expect": {
+    "result": null,
+    "reasons": [
+     "no-estimate"
+    ]
+   }
+  },
+  {
+   "name": "notation-only source with a personal curve",
+   "from": {
+    "grinderId": "t-n-lin",
+    "step": 12,
+    "calibration": {
+     "rev": 2,
+     "at": 5000,
+     "zeroOffset": 0,
+     "points": [
+      {
+       "step": 8,
+       "um": 400
+      },
+      {
+       "step": 16,
+       "um": 640
+      }
+     ]
+    }
+   },
+   "to": {
+    "grinderId": "t-gap"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      404,
+      642
+     ],
+     "steps": [
+      20,
+      32
+     ],
+     "labels": [
+      "20",
+      "32"
+     ],
+     "confidence": "low"
+    },
+    "reasons": [
+     "burr-geometry",
+     "measure-unknown",
+     "unverified"
     ]
    }
   }

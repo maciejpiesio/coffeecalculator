@@ -6,9 +6,11 @@ Program: `.director/runs/roadmap/program.md` section 7. In scope: GRIND-002, 003
 
 ## Lead decisions
 
-- A mechanical setting is never presented as a measured particle size. Every µm number is labelled as an approximate burr-gap or grind-size estimate, with its source and confidence: "≈ 600 µm · szacunek (niska pewność)" / "≈ 600 µm · estimate (low confidence)".
+- A mechanical setting is never presented as a measured particle size. Every µm number is labelled as an estimate of burr travel, never as a particle size, with its source and confidence: "≈ 600 µm · szacowany ruch żaren (niska pewność)" / "≈ 600 µm · burr travel estimate (low confidence)".
+- A grinder without µm data is valid. A notation-only model (no `umPerStep`, no `points`) has labels, parsing, Repeat, suggestions and personal ranges, and shows no µm anywhere.
 - Journal entries keep their `grind` text and `grinderId` unchanged. Nothing is migrated, re-parsed into a stored step, or rewritten.
-- A calibration change creates a new revision. Old entries keep the revision they were brewed with.
+- A calibration change creates a new revision. Old entries keep the revision they were brewed with. A burrs change appends one automatically (`reason: "burrs"`), and personal ranges start again from it.
+- An import never drops a calibration revision: two copies of one instance merge as the union of their revisions by `rev`.
 - A personal range needs at least 3 rated observations and always shows the count.
 - **FILE_VERSION stays 1.** Every addition is optional. An older reader drops `grinders` (file), `grinderInstanceId` and `calibrationRev` (entry), and strips them on re-export, as with `waterSnapshot`.
 
@@ -18,6 +20,14 @@ Program: `.director/runs/roadmap/program.md` section 7. In scope: GRIND-002, 003
 - A **reading** is the step a physical grinder shows, in the model's notation. With a personal calibration, model step = reading − `zeroOffset`.
 - Rounding is half-up (`Math.round` on both sides, never Kotlin `round()`). µm values in the vectors compare with absolute tolerance 5e-4. Integers, labels, enums and error codes compare exactly.
 - Confidence is `high | medium | low`. `min` of confidences means the lowest.
+
+## What the µm mean
+
+Manufacturers advertise **vertical burr travel** per click. On conical burrs the particle size changes by only about 30–55 % of it. Honest Coffee Guide ("Why conical burr microns per step are always wrong", https://honestcoffeeguide.com/why-conical-burr-microns-per-step-are-always-wrong/, 2 May 2024) charts J-Max at ~2.6 µm against 8.8 µm advertised, Timemore S3 8.6 against 15, KINGrinder K4/K6 8.5 against 16 and Fellow Opus 23.5 against 50. So:
+
+- `verified: true` means "the source's figure was read", not "accurate particle size".
+- The apps label every µm value as a burr travel estimate. They never call it a particle size, also when the source does (`measure: particle`).
+- Dial does not correct the figures by a factor. A measured per-grinder coefficient would be a `points` table with basis `measured`.
 
 ## GRIND-002: grinder models (`grinders.schema.json` revision 3, vectors `grinder-model.json`)
 
@@ -33,10 +43,11 @@ Program: `.director/runs/roadmap/program.md` section 7. In scope: GRIND-002, 003
 | `unit` | As before: the word after the label ("klików / clicks", "na tarczy / on the dial"). |
 | `umPerStep`, `firstUm` | Linear calibration: µm = (`firstUm` ?? 0) + step × `umPerStep`. |
 | `points` | Lookup table / piecewise calibration `[{step, um, note?}]`, at least 2. It replaces `umPerStep`. |
+| neither | Notation only: the mechanism, its range and labels, no µm. `verified` then covers the notation and range. |
 | `verified`, `source` | As before. `source` is the URL of the calibration. |
 | `basis` | `manufacturer`, `measured`, `community`, `estimate`. Absent: unknown. |
-| `confidence` | Absent: `medium` when verified, else `low`. `high` needs `verified` and basis `manufacturer` or `measured`. |
-| `measure` | `gap` (burr movement per step, as a maker's table gives it) or `particle` (an estimated typical particle size, as grind guides give it). Absent: unknown. |
+| `confidence` | Absent: `medium` when verified, else `low`. `high` needs `verified` and basis `manufacturer` or `measured`. A notation-only entry has none. |
+| `measure` | What the source's figure is: `gap` (burr movement per step, as a maker's table gives it) or `particle` (the source states a typical particle size). It only feeds the converter's confidence; the copy says "burr travel estimate" either way. Absent: unknown. |
 
 Mechanism fields: dial `firstUm`, `numbers`, `subLabels` (as revision 2); rotation `stepsPerRotation`, `marks` (steps between printed numbers, divides a turn), `firstRotation` (0 or 1, default 0); stepless `increment` (the smallest division Dial stores; one step = one increment), `scaleMin` (default 0).
 
@@ -51,36 +62,38 @@ Historically, `firstUm` presence meant "dial". From revision 3 on, `firstUm` is 
 - `parseSetting(grinder, text)` (generalises `grindStep`): it reads the first whitespace token of the trimmed text.
   - linear: a non-negative integer.
   - dial: a canonical label.
-  - rotation: a canonical label, or a bare integer for the total steps from zero ("47" = "1.5.2").
+  - rotation: a canonical label only. A bare integer ("47") is refused: it could be total clicks, a turn or a printed number.
   - stepless: a number with `.` or `,`, rounded half-up to the nearest increment.
   - Anything else, or a step outside 0..maxStep, gives null. Null means "free text, not a setting": the entry keeps it and nothing adjusts it.
 - `repeatGrind` and `grindSuggestions` keep their contracts (`repeat-grind.json`, `journal-grind.json`) and work on steps of every mechanism. ±1 is one click, one sub-step or one increment.
 
 ### µm ↔ step
 
+- A notation-only model gives null from `umAt` and `stepFor`. Labels, parsing, `repeatGrind`, `grindSuggestions` and observed ranges work on its steps as on any other model.
 - `umAt(grinder, step)` takes a fractional step. It gives null outside 0..maxStep. With `points` it interpolates linearly and gives null outside the first..last point: Dial does not extrapolate a maker's table. Otherwise it uses the linear formula.
 - `stepFor(grinder, µm)` rounds half-up and returns `{step, clamped: low | high | null}`. With `points` it inverts the interpolation and clamps to the table's ends. Otherwise it clamps to 0..maxStep. For the linear and dial models, `step` equals today's `grindSetting`.
 
 ### Validation (`validGrinder`, after the schema)
 
-The schema rejects an unknown mechanism, a single calibration point, and an entry with neither `umPerStep` nor `points`. The semantic error codes are:
+The schema rejects an unknown mechanism and a single calibration point. An entry with neither `umPerStep` nor `points` is valid (notation only). The semantic error codes are:
 - `calibrationBoth`: both `umPerStep` and `points`.
 - `pointsOrder`: points not strictly increasing in step and µm.
 - `pointsRange`: a point beyond `maxStep`.
-- `dialFields`: a dial without `firstUm`, `numbers` and `subLabels`.
+- `dialFields`: a dial without `numbers` and `subLabels`, or with `umPerStep` but no `firstUm`.
 - `maxStep`: a dial whose `maxStep` differs from the derived one.
 - `rotationFields`: a rotation without `stepsPerRotation`.
 - `marks`: `marks` does not divide a turn.
 - `steplessFields`: a stepless entry without `increment`.
 - `mechanismFields`: the fields of another mechanism.
-- `confidence`: `high` without support.
+- `confidence`: `high` without support, or any confidence on a notation-only entry.
 
 The data-integrity test runs `validGrinder` on every catalog entry.
 
 ### Copy
 
-- The setting is the primary value. µm are secondary and always carry "≈" and the word "estimate".
-- With `measure: gap` the copy says "burr gap estimate" ("szacowana szczelina żaren"). With `particle` or unknown it says "grind size estimate" ("szacowana grubość mielenia").
+- The setting is the primary value. µm are secondary and always carry "≈" and "burr travel estimate" ("szacowany ruch żaren"), whatever `measure` says. No copy calls them a particle size.
+- The "what this means" sheet (one tap from the µm) states the 30–55 % caveat above.
+- A notation-only model shows the setting only: no µm line, no estimate, no conversion. The recipe's `grindUm` then shows only as its grind descriptor (`descriptors` in `grinders.json`, e.g. "drobno / fine"), not as a setting or a µm number.
 - The source and the confidence are one tap away. Low confidence is never shown in the accent colour.
 - An unknown `basis` says "source not stated".
 
@@ -98,10 +111,10 @@ The data-integrity test runs `validGrinder` on every catalog entry.
 `{rev, at, zeroOffset?, points?, reason?, note?}`.
 - `zeroOffset` (integer, in steps, default 0) is the reading of this grinder at the model's step 0. Example: a C40 that reads 2 where the model's zero is has offset 2. Then reading 22 = model step 20 = 600 µm.
 - `points` are the user's reference points `{step: reading, um}`. Examples: a feeler gauge, or "this reading matched my café's grind".
-  - Two or more points replace the model curve: piecewise inside them (confidence medium, basis personal), extrapolated linearly from the end segments outside them (confidence low, `extrapolated`). An estimate ≤ 0 µm gives null.
-  - One point shifts the model curve so that it passes through the point. Confidence is min(model, medium).
+  - Two or more points replace the model curve, also on a notation-only model: piecewise inside them (confidence medium, basis personal), extrapolated linearly from the end segments outside them (confidence low, `extrapolated`). An estimate ≤ 0 µm gives null.
+  - One point shifts the model curve so that it passes through the point. Confidence is min(model, medium). A notation-only model has no curve to shift: no estimate.
   - Personal points are never shown as high confidence.
-- No points: the model curve at reading − `zeroOffset`. A reading below the model's zero gives null.
+- No points: the model curve at reading − `zeroOffset`. A reading below the model's zero, or a notation-only model, gives null.
 - `recalibrate(instance, {zeroOffset, points, note}, now)` appends `rev = last + 1`. It sets `revision + 1` and `updatedAt = now`. Earlier revisions are never edited.
 - A change of `burrs` also appends a revision with the last `zeroOffset`, no points and `reason: "burrs"`. Other burrs make the old reference points and the personal ranges meaningless.
 - `edit` changes `revision`/`updatedAt` only when a field changes. `archive` never changes `revision` or `calibrations`.
@@ -121,12 +134,17 @@ The data-integrity test runs `validGrinder` on every catalog entry.
 
 - `validGrinderInstance` error codes:
   - `name`: blank name.
-  - `calibrationRev`: revisions not 1, 2, 3… in order, or `at` decreasing.
+  - `calibrationRev`: revisions not 1, 2, 3… in order. `at` may go back: a merge joins revisions made on two devices' clocks.
   - `pointsOrder`: points not strictly increasing.
   - `preferredRev`: a pinned setting names a missing revision.
 - An unknown `model` is valid and kept (shown by name, no µm, no conversion). A newer Dial may know the model.
-- `mergeGrinderInstances(existing, imported)` uses the water-profile rule: higher `revision` wins, then a newer `updatedAt`. Invalid imports count as rejected, and new ids are appended in file order. A second `legacy` instance of one model loses `legacy` (listed in `legacyCleared`).
-- Merge replaces whole records. Two devices that both recalibrated may diverge. The entries of the losing side then name a revision the instance may not have, and show "calibration unknown". This is accepted for 1.16 and named in the import summary.
+- `mergeGrinderInstances(existing, imported)` gives `{instances, rejected, legacyCleared, conflicts}`.
+  - Fields: the water-profile rule picks the winner (higher `revision`, then a newer `updatedAt`). The winner gives every field except `calibrations`.
+  - Calibrations: the union of both sides by `rev`, sorted by `rev`. A revision is never dropped.
+  - Same `rev` with equal content (null = absent) appears once. Same `rev` with different content keeps the existing one and lists `{id, rev}` in `conflicts`.
+  - When the union differs from the winner's calibrations, the record gets `revision` = max(both) + 1 and `updatedAt` = max(both). Otherwise it is the winner unchanged, so importing the same file twice changes nothing.
+  - Invalid imports count as rejected, and new ids are appended in file order. A second `legacy` instance of one model loses `legacy` (listed in `legacyCleared`).
+- A conflict means two devices made a different revision with the same number. The imported side's entries with that `rev` then read the existing revision's calibration. The import summary names the instance and the revision: "C40 dom: kalibracja 2 różni się na obu urządzeniach, zachowano tę z tego urządzenia" / "C40 dom: calibration 2 differs between the devices, this device's is kept".
 
 ## GRIND-004: observed personal range (vectors `grinder-observed.json`)
 
@@ -152,8 +170,8 @@ The data-integrity test runs `validGrinder` on every catalog entry.
 - **Dose** is reported as the observed `[min, max]` but not filtered. A dose filter would starve the count, and the dose shifts the grind less than the bean and the recipe do. **Roast** enters through the levels.
 - **Fewer than 3:** `{level: null, n, needed: 3}`. The screen says "2 z 3 ocenionych parzeń / 2 of 3 rated brews". It never shows a range.
 - The grind panel shows, in this order:
-  - the recipe recommendation (`grindUm`, as a setting on this grinder);
-  - the estimated range (with confidence and source, GRIND-002/003);
+  - the recipe recommendation (`grindUm`, as a setting on this grinder; a notation-only grinder shows the descriptor);
+  - the estimated range (with confidence and source, GRIND-002/003; absent for a notation-only grinder without personal points);
   - the personal range: "Twoje: 22–25 · 6 parzeń · metoda" / "Yours: 22–25 · 6 brews · method level";
   - the manufacturer guidance, when the catalog has it.
   - Each line names its basis. The personal range is not a recommendation engine: `nextChange` (1.12) stays the only suggestion.
@@ -162,7 +180,7 @@ The data-integrity test runs `validGrinder` on every catalog entry.
 
 `convertGrind(grinders, from {grinderId, step, calibration?}, to {grinderId, calibration?})` is an optional utility (Settings → Grinders → Convert, and the recipe screen's grinder menu). It gives an approximate range, never one number.
 
-1. The source µm interval covers half a step on each side: `a = umAt(step − 0.5)`, `b = umAt(step + 0.5)`, kept inside 0..maxStep. A null gives `no-estimate`.
+1. The source µm interval covers half a step on each side: `a = umAt(step − 0.5)`, `b = umAt(step + 0.5)`, kept inside 0..maxStep. A null gives `no-estimate`, and so does a notation-only target. A notation-only source converts only through a personal curve of 2 or more points.
 2. Confidence is the lowest of the source and the target curve. It is low when the two `measure` values differ or one is unknown. Comparing a burr gap with a particle estimate is not a conversion.
 3. The interval widens by the remaining uncertainty: ±5 % (high), ±10 % (medium), ±20 % (low).
 4. Both ends map to the target with `stepFor` (clamped flagged). The labels use the target's notation (rotations and sub-steps, dial numbers, scale values).
@@ -186,5 +204,5 @@ Today's catalog has no `measure`, so every conversion between catalog grinders i
   - validates an export with `grinders` against `recipe-file.schema.json`.
   - In each validation list, cases of layer `schema` fail the schema and cases of layer `semantic` pass it.
 - `ContractsTest` (Android) fails until `Grinder`, `JournalEntry` and `RecipeFile` have the new fields and the new `GrinderInstance` model exists. That is expected for this contract.
-- Copy rules: no µm without "≈" and "estimate", no range from fewer than 3 observations, a count on every personal range, and no confidence above what the rules give.
-- Not in 1.16: weighting by rating or recency, dose-normalised grind, and merging calibration revisions across devices.
+- Copy rules: no µm without "≈" and "burr travel estimate", no µm at all for a notation-only model, no range from fewer than 3 observations, a count on every personal range, and no confidence above what the rules give.
+- Not in 1.16: weighting by rating or recency, dose-normalised grind, renumbering conflicting calibration revisions, and a correction factor from burr travel to particle size.

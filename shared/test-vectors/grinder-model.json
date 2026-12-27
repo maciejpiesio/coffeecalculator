@@ -1,5 +1,5 @@
 {
- "$comment": "GRIND-002 (docs/superpowers/specs/2026-12-28-grinder-lab.md). grinders: fixtures in the grinders.schema.json shape; c40 and fellow-ode2 are copied from shared/data/grinders.json, every t-* id is a test fixture with made-up numbers, never catalog data. mechanism absent = dial when numbers is present, else linear. label(grinder, step): linear String(step); dial as grinder-dial.json; rotation r = firstRotation(0) + floor(step / stepsPerRotation), w = step % stepsPerRotation, label 'r.floor(w/marks).(w%marks)' with marks, else 'r.w'; stepless the scale value scaleMin(0) + step*increment, rounded to the increment's decimals, trailing zeros removed. parse(grinder, text): first whitespace token of the trimmed text; linear a non-negative integer; dial a canonical label; rotation a canonical label or a bare integer (total steps from zero); stepless a number with '.' or ',' rounded half-up to the nearest increment; null when unrecognised or outside 0..maxStep. um(grinder, step) (step may be fractional): null outside 0..maxStep; points: linear interpolation, null outside the first..last point; else (firstUm ?? 0) + step*umPerStep. step(grinder, um): half-up rounding; points: inverse interpolation, below the first point the first step (clamped low), above the last the last step (clamped high); else round((um - (firstUm ?? 0)) / umPerStep) clamped to 0..maxStep; clamped is low | high | null. range: maxStep (dial derived, else maxStep, else the last point, else null = no upper bound) and confidence (absent: verified ? medium : low). validation: layer schema = grinders.schema.json#/$defs/grinder refuses it; semantic = the schema passes and validGrinder refuses it with these error codes (sorted). um compares with absolute tolerance 5e-4; everything else exactly.",
+ "$comment": "GRIND-002 (docs/superpowers/specs/2026-12-28-grinder-lab.md). grinders: fixtures in the grinders.schema.json shape; c40 and fellow-ode2 are copied from shared/data/grinders.json, every t-* id is a test fixture with made-up numbers, never catalog data. mechanism absent = dial when numbers is present, else linear. label(grinder, step): linear String(step); dial as grinder-dial.json; rotation r = firstRotation(0) + floor(step / stepsPerRotation), w = step % stepsPerRotation, label 'r.floor(w/marks).(w%marks)' with marks, else 'r.w'; stepless the scale value scaleMin(0) + step*increment, rounded to the increment's decimals, trailing zeros removed. parse(grinder, text): first whitespace token of the trimmed text; linear a non-negative integer; dial a canonical label; rotation a canonical label only (a bare integer is ambiguous and gives null); stepless a number with '.' or ',' rounded half-up to the nearest increment; null when unrecognised or outside 0..maxStep. Notation-only (no umPerStep and no points, t-n-*): labels and parsing work, um and step are null, range confidence null. um(grinder, step) (step may be fractional): null outside 0..maxStep; points: linear interpolation, null outside the first..last point; else (firstUm ?? 0) + step*umPerStep. step(grinder, um): half-up rounding; points: inverse interpolation, below the first point the first step (clamped low), above the last the last step (clamped high); else round((um - (firstUm ?? 0)) / umPerStep) clamped to 0..maxStep; clamped is low | high | null. range: maxStep (dial derived, else maxStep, else the last point, else null = no upper bound) and confidence (absent: verified ? medium : low). validation: layer schema = grinders.schema.json#/$defs/grinder refuses it; semantic = the schema passes and validGrinder refuses it with these error codes (sorted). um compares with absolute tolerance 5e-4; everything else exactly.",
  "grinders": [
   {
    "id": "c40",
@@ -127,6 +127,57 @@
    "confidence": "high",
    "measure": "gap",
    "zero": "burrs-touch"
+  },
+  {
+   "id": "t-n-lin",
+   "name": "Test: notation-only clicks (fixture)",
+   "mechanism": "linear",
+   "maxStep": 24,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-n-dial",
+   "name": "Test: notation-only dial (fixture)",
+   "numbers": 4,
+   "subLabels": [
+    "",
+    ".1",
+    ".2"
+   ],
+   "unit": {
+    "pl": "na tarczy",
+    "en": "on the dial"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-n-rot",
+   "name": "Test: notation-only rotations (fixture)",
+   "mechanism": "rotation",
+   "stepsPerRotation": 10,
+   "maxStep": 49,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-n-stepless",
+   "name": "Test: notation-only stepless scale (fixture)",
+   "mechanism": "stepless",
+   "increment": 1,
+   "maxStep": 90,
+   "unit": {
+    "pl": "na skali",
+    "en": "on the scale"
+   },
+   "verified": false,
+   "zero": "scale-start"
   }
  ],
  "label": [
@@ -244,6 +295,31 @@
    "grinder": "t-table",
    "step": 40,
    "label": "40"
+  },
+  {
+   "grinder": "t-n-lin",
+   "step": 18,
+   "label": "18"
+  },
+  {
+   "grinder": "t-n-dial",
+   "step": 7,
+   "label": "3.1"
+  },
+  {
+   "grinder": "t-n-dial",
+   "step": 9,
+   "label": "4"
+  },
+  {
+   "grinder": "t-n-rot",
+   "step": 27,
+   "label": "2.7"
+  },
+  {
+   "grinder": "t-n-stepless",
+   "step": 45,
+   "label": "45"
   }
  ],
  "parse": [
@@ -305,7 +381,7 @@
   {
    "grinder": "t-rot",
    "text": "47",
-   "step": 47
+   "step": null
   },
   {
    "grinder": "t-rot",
@@ -340,7 +416,7 @@
   {
    "grinder": "t-rot1",
    "text": "17 clicks",
-   "step": 17
+   "step": null
   },
   {
    "grinder": "t-stepless",
@@ -380,6 +456,51 @@
   {
    "grinder": "t-table",
    "text": "41",
+   "step": null
+  },
+  {
+   "grinder": "t-rot",
+   "text": "0",
+   "step": null
+  },
+  {
+   "grinder": "t-n-lin",
+   "text": "18 klików",
+   "step": 18
+  },
+  {
+   "grinder": "t-n-lin",
+   "text": "25",
+   "step": null
+  },
+  {
+   "grinder": "t-n-dial",
+   "text": "3.1",
+   "step": 7
+  },
+  {
+   "grinder": "t-n-dial",
+   "text": "4.1",
+   "step": null
+  },
+  {
+   "grinder": "t-n-rot",
+   "text": "2.7",
+   "step": 27
+  },
+  {
+   "grinder": "t-n-rot",
+   "text": "27",
+   "step": null
+  },
+  {
+   "grinder": "t-n-stepless",
+   "text": "45,4",
+   "step": 45
+  },
+  {
+   "grinder": "t-n-stepless",
+   "text": "91",
    "step": null
   }
  ],
@@ -452,6 +573,26 @@
   {
    "grinder": "t-gap",
    "step": 61,
+   "um": null
+  },
+  {
+   "grinder": "t-n-lin",
+   "step": 18,
+   "um": null
+  },
+  {
+   "grinder": "t-n-dial",
+   "step": 7,
+   "um": null
+  },
+  {
+   "grinder": "t-n-rot",
+   "step": 27,
+   "um": null
+  },
+  {
+   "grinder": "t-n-stepless",
+   "step": 45,
    "um": null
   }
  ],
@@ -545,6 +686,30 @@
    "um": 2000,
    "step": 60,
    "clamped": "high"
+  },
+  {
+   "grinder": "t-n-lin",
+   "um": 600,
+   "step": null,
+   "clamped": null
+  },
+  {
+   "grinder": "t-n-dial",
+   "um": 600,
+   "step": null,
+   "clamped": null
+  },
+  {
+   "grinder": "t-n-rot",
+   "um": 600,
+   "step": null,
+   "clamped": null
+  },
+  {
+   "grinder": "t-n-stepless",
+   "um": 600,
+   "step": null,
+   "clamped": null
   }
  ],
  "range": [
@@ -589,6 +754,30 @@
    "mechanism": "linear",
    "maxStep": 60,
    "confidence": "high"
+  },
+  {
+   "grinder": "t-n-lin",
+   "mechanism": "linear",
+   "maxStep": 24,
+   "confidence": null
+  },
+  {
+   "grinder": "t-n-dial",
+   "mechanism": "dial",
+   "maxStep": 9,
+   "confidence": null
+  },
+  {
+   "grinder": "t-n-rot",
+   "mechanism": "rotation",
+   "maxStep": 49,
+   "confidence": null
+  },
+  {
+   "grinder": "t-n-stepless",
+   "mechanism": "stepless",
+   "maxStep": 90,
+   "confidence": null
   }
  ],
  "validation": [
@@ -721,7 +910,7 @@
    "layer": "schema"
   },
   {
-   "name": "neither umPerStep nor points",
+   "name": "notation only: neither umPerStep nor points",
    "grinder": {
     "id": "g-x",
     "name": "X",
@@ -731,8 +920,9 @@
     },
     "verified": false
    },
-   "valid": false,
-   "layer": "schema"
+   "valid": true,
+   "layer": null,
+   "errors": null
   },
   {
    "name": "both umPerStep and points",
@@ -974,6 +1164,71 @@
     "verified": true,
     "basis": "estimate",
     "confidence": "high"
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "confidence"
+   ]
+  },
+  {
+   "name": "notation-only dial without firstUm",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "numbers": 11,
+    "subLabels": [
+     "",
+     ".1",
+     ".2"
+    ]
+   },
+   "valid": true,
+   "layer": null,
+   "errors": null
+  },
+  {
+   "name": "dial with umPerStep but no firstUm",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "umPerStep": 20,
+    "numbers": 11,
+    "subLabels": [
+     "",
+     ".1",
+     ".2"
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "dialFields"
+   ]
+  },
+  {
+   "name": "notation only with a confidence",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "mechanism": "linear",
+    "maxStep": 24,
+    "confidence": "low"
    },
    "valid": false,
    "layer": "semantic",

@@ -3,7 +3,7 @@
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/grinder-instance.schema.json",
   "$comment": "Schema revision 1 (1.16.0 Grinder Lab).",
   "title": "My grinder (web IndexedDB dial / grinders, Android filesDir/grinders.json, export file grinders[])",
-  "description": "One physical grinder the user owns: a catalog model plus a name, burrs, notes and an append-only list of calibration revisions. Several instances may share a model. Readings stay in the model's notation (grinders.schema.json); the calibration only changes the µm estimate behind them. Rules no schema can state (validGrinderInstance, docs/superpowers/specs/2026-12-28-grinder-lab.md, vectors grinder-calibration.json): trimmed name not empty; calibrations numbered 1, 2, 3… in order with non-decreasing at; points in one calibration with step and um strictly increasing; every preferred.rev exists. An unknown model is kept (shown by name, no µm).",
+  "description": "One physical grinder the user owns: a catalog model plus a name, burrs, notes and an append-only list of calibration revisions. Several instances may share a model. Readings stay in the model's notation (grinders.schema.json); the calibration only changes the µm estimate behind them. Rules no schema can state (validGrinderInstance, docs/superpowers/specs/2026-12-28-grinder-lab.md, vectors grinder-calibration.json): trimmed name not empty; calibrations numbered 1, 2, 3… in order (at may go back: a merge joins two devices' clocks); points in one calibration with step and um strictly increasing; every preferred.rev exists. An unknown model is kept (shown by name, no µm).",
   "type": "object",
   "properties": {
     "id": {
@@ -41,7 +41,7 @@
       ]
     },
     "revision": {
-      "description": "1 when created; +1 on every saved change (name, burrs, notes, legacy, preferred, a new calibration). Import merge: higher revision wins, then newer updatedAt.",
+      "description": "1 when created; +1 on every saved change (name, burrs, notes, legacy, preferred, a new calibration). Import merge: higher revision wins, then newer updatedAt, for every field but calibrations, which are the union of both sides by rev (same rev, other content: the existing one is kept and counted as a conflict); a record whose union differs from the winner gets max(both) + 1.",
       "type": "integer",
       "minimum": 1
     },
@@ -113,7 +113,7 @@
           "type": "integer"
         },
         "points": {
-          "description": "The user's reference points: a reading and the µm they stand behind (feeler gauge, a known match). Two or more replace the model curve (piecewise, extrapolated at the ends with low confidence); one shifts the model curve through it.",
+          "description": "The user's reference points: a reading and the µm they stand behind (feeler gauge, a known match). Two or more replace the model curve (piecewise, extrapolated at the ends with low confidence), also on a notation-only model; one shifts the model curve through it (none on a notation-only model: no estimate).",
           "anyOf": [
             {
               "type": "array",

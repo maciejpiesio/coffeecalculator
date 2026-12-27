@@ -1,5 +1,5 @@
 {
- "$comment": "GRIND-003. instances: grinder-instance.schema.json; model is a catalog id (fixtures in grinders). A physical reading p of calibration revision c: points >= 2: um = piecewise linear over c.points (physical steps), linear extrapolation from the end segments outside them (extrapolated, confidence low; um <= 0: null), inside confidence medium, basis personal; one point: the model curve at p - zeroOffset shifted so it passes through the point, confidence min(model, medium), basis personal; no points: model um at p - zeroOffset (null below the model's zero or outside its range), model confidence, basis model. p outside 0..maxStep: null. step(instance, rev, um) is the inverse, half-up, clamped to 0..maxStep. carry(instance, fromRev, step): the reading on the current revision that matches a reading of an older one: offsets only (no points in either) = step - old.zeroOffset + new.zeroOffset (exact); else via um (exact false); unknown revision null. lifecycle: recalibrate appends {rev: last + 1, at: now, ...calibration}, revision + 1, updatedAt = now, older revisions unchanged; edit changes revision and updatedAt only when a field changes; a burrs change also appends a revision with the last zeroOffset, no points and reason 'burrs'; archive changes archived and updatedAt, never revision or calibrations. journal: what an entry stores at brew start (grinderId = model id, grinderName = instance name, calibrationRev = the current revision); grind text is kept as typed and never rewritten. owned: ownedGrinders(ids, instances): known catalog ids in grinders.json order, then known non-archived instance ids in instance order, no repeats; none left gives ['c40']. validation: as grinder-model.json (schema then validGrinderInstance). merge: mergeGrinderInstances(existing ids from instances, imported): imported replaces existing with the same id only when its revision is higher, or equal with a newer updatedAt; invalid imported count in rejected; new ids appended in file order; afterwards a second legacy instance of one model (in output order) loses legacy and is listed in legacyCleared.",
+ "$comment": "GRIND-003. instances: grinder-instance.schema.json; model is a catalog id (fixtures in grinders). A physical reading p of calibration revision c: points >= 2: um = piecewise linear over c.points (physical steps), linear extrapolation from the end segments outside them (extrapolated, confidence low; um <= 0: null), inside confidence medium, basis personal; one point: (no model curve, notation-only model: null) the model curve at p - zeroOffset shifted so it passes through the point, confidence min(model, medium), basis personal; no points: model um at p - zeroOffset (null below the model's zero, outside its range, or for a notation-only model), model confidence, basis model. p outside 0..maxStep: null. step(instance, rev, um) is the inverse, half-up, clamped to 0..maxStep. carry(instance, fromRev, step): the reading on the current revision that matches a reading of an older one: offsets only (no points in either) = step - old.zeroOffset + new.zeroOffset (exact); else via um (exact false); unknown revision, or no um on either side, null. lifecycle: recalibrate appends {rev: last + 1, at: now, ...calibration}, revision + 1, updatedAt = now, older revisions unchanged; edit changes revision and updatedAt only when a field changes; a burrs change also appends a revision with the last zeroOffset, no points and reason 'burrs'; archive changes archived and updatedAt, never revision or calibrations. journal: what an entry stores at brew start (grinderId = model id, grinderName = instance name, calibrationRev = the current revision); grind text is kept as typed and never rewritten. owned: ownedGrinders(ids, instances): known catalog ids in grinders.json order, then known non-archived instance ids in instance order, no repeats; none left gives ['c40']. validation: as grinder-model.json (schema then validGrinderInstance). merge: mergeGrinderInstances(existing ids from instances, imported): the winner (imported when its revision is higher, or equal with a newer updatedAt; else existing) gives every field except calibrations; calibrations are the union of both sides by rev, sorted by rev; a rev on both sides with equal content (null = absent) appears once; with different content the existing one is kept and {id, rev} is listed in conflicts; when the union differs from the winner's calibrations the record gets revision = max(both) + 1 and updatedAt = max(both), else it is the winner unchanged; invalid imported count in rejected; new ids appended in file order; afterwards a second legacy instance of one model (in output order) loses legacy and is listed in legacyCleared.",
  "grinders": [
   {
    "id": "c40",
@@ -42,6 +42,17 @@
    "confidence": "high",
    "measure": "gap",
    "zero": "burrs-touch"
+  },
+  {
+   "id": "t-n-lin",
+   "name": "Test: notation-only clicks (fixture)",
+   "mechanism": "linear",
+   "maxStep": 24,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
   }
  ],
  "instances": [
@@ -130,6 +141,47 @@
        "step": 11,
        "um": 640,
        "note": "feeler gauge"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grinder-note",
+   "model": "t-n-lin",
+   "name": "Timemore bez mikronów",
+   "revision": 3,
+   "createdAt": 1000,
+   "updatedAt": 7000,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1000,
+     "zeroOffset": 0
+    },
+    {
+     "rev": 2,
+     "at": 5000,
+     "zeroOffset": 0,
+     "points": [
+      {
+       "step": 8,
+       "um": 400
+      },
+      {
+       "step": 16,
+       "um": 640
+      }
+     ]
+    },
+    {
+     "rev": 3,
+     "at": 7000,
+     "zeroOffset": 0,
+     "points": [
+      {
+       "step": 10,
+       "um": 500
       }
      ]
     }
@@ -280,6 +332,40 @@
     "extrapolated": false,
     "confidence": "low"
    }
+  },
+  {
+   "instance": "grinder-note",
+   "rev": 1,
+   "step": 10,
+   "expect": null
+  },
+  {
+   "instance": "grinder-note",
+   "rev": 2,
+   "step": 12,
+   "expect": {
+    "um": 520,
+    "basis": "personal",
+    "extrapolated": false,
+    "confidence": "medium"
+   }
+  },
+  {
+   "instance": "grinder-note",
+   "rev": 2,
+   "step": 20,
+   "expect": {
+    "um": 760,
+    "basis": "personal",
+    "extrapolated": true,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-note",
+   "rev": 3,
+   "step": 10,
+   "expect": null
   }
  ],
  "step": [
@@ -342,6 +428,22 @@
     "clamped": null,
     "extrapolated": false
    }
+  },
+  {
+   "instance": "grinder-note",
+   "rev": 1,
+   "um": 520,
+   "expect": null
+  },
+  {
+   "instance": "grinder-note",
+   "rev": 2,
+   "um": 520,
+   "expect": {
+    "step": 12,
+    "clamped": null,
+    "extrapolated": false
+   }
   }
  ],
  "carry": [
@@ -393,6 +495,12 @@
    "instance": "grinder-home",
    "fromRev": 3,
    "step": 20,
+   "expect": null
+  },
+  {
+   "instance": "grinder-note",
+   "fromRev": 1,
+   "step": 10,
    "expect": null
   }
  ],
@@ -775,7 +883,7 @@
    ]
   },
   {
-   "name": "revision time goes back",
+   "name": "revision times out of order (two devices' clocks) stay valid",
    "instance": {
     "id": "grinder-v",
     "model": "c40",
@@ -796,11 +904,9 @@
      }
     ]
    },
-   "valid": false,
-   "layer": "semantic",
-   "errors": [
-    "calibrationRev"
-   ]
+   "valid": true,
+   "layer": null,
+   "errors": null
   },
   {
    "name": "points out of order",
@@ -1003,7 +1109,279 @@
     "rejected": 1,
     "legacyCleared": [
      "grinder-new"
+    ],
+    "conflicts": []
+   }
+  },
+  {
+   "name": "the newer record keeps the older side's extra revision",
+   "existing": [
+    "grinder-home"
+   ],
+   "imported": [
+    {
+     "id": "grinder-home",
+     "model": "c40",
+     "name": "C40 dom (laptop)",
+     "revision": 3,
+     "createdAt": 1000,
+     "updatedAt": 7000,
+     "calibrations": [
+      {
+       "rev": 1,
+       "at": 1000,
+       "zeroOffset": 0,
+       "points": null,
+       "note": null
+      }
+     ],
+     "burrs": null,
+     "legacy": true
+    }
+   ],
+   "expect": {
+    "instances": [
+     {
+      "id": "grinder-home",
+      "model": "c40",
+      "name": "C40 dom (laptop)",
+      "revision": 4,
+      "createdAt": 1000,
+      "updatedAt": 7000,
+      "calibrations": [
+       {
+        "rev": 1,
+        "at": 1000,
+        "zeroOffset": 0
+       },
+       {
+        "rev": 2,
+        "at": 5000,
+        "zeroOffset": 2,
+        "note": "after cleaning"
+       }
+      ],
+      "burrs": null,
+      "legacy": true
+     }
+    ],
+    "rejected": 0,
+    "legacyCleared": [],
+    "conflicts": []
+   }
+  },
+  {
+   "name": "a stale record still adds its new revision",
+   "existing": [
+    "grinder-work"
+   ],
+   "imported": [
+    {
+     "id": "grinder-work",
+     "model": "c40",
+     "name": "stale",
+     "revision": 1,
+     "createdAt": 1000,
+     "updatedAt": 1000,
+     "calibrations": [
+      {
+       "rev": 1,
+       "at": 1000,
+       "zeroOffset": -1
+      },
+      {
+       "rev": 2,
+       "at": 1000,
+       "zeroOffset": 0,
+       "note": "older client"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "instances": [
+     {
+      "id": "grinder-work",
+      "model": "c40",
+      "name": "C40 praca",
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 1001,
+      "calibrations": [
+       {
+        "rev": 1,
+        "at": 1000,
+        "zeroOffset": -1
+       },
+       {
+        "rev": 2,
+        "at": 1000,
+        "zeroOffset": 0,
+        "note": "older client"
+       }
+      ]
+     }
+    ],
+    "rejected": 0,
+    "legacyCleared": [],
+    "conflicts": []
+   }
+  },
+  {
+   "name": "same revision, other content: existing kept, conflict counted, later revision kept",
+   "existing": [
+    "grinder-pts"
+   ],
+   "imported": [
+    {
+     "id": "grinder-pts",
+     "model": "t-gap",
+     "name": "Gauge (laptop)",
+     "revision": 3,
+     "createdAt": 1000,
+     "updatedAt": 7000,
+     "calibrations": [
+      {
+       "rev": 1,
+       "at": 1000,
+       "zeroOffset": 0
+      },
+      {
+       "rev": 2,
+       "at": 6500,
+       "zeroOffset": 1
+      },
+      {
+       "rev": 3,
+       "at": 7000,
+       "zeroOffset": 1,
+       "note": "laptop"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "instances": [
+     {
+      "id": "grinder-pts",
+      "model": "t-gap",
+      "name": "Gauge (laptop)",
+      "revision": 4,
+      "createdAt": 1000,
+      "updatedAt": 7000,
+      "calibrations": [
+       {
+        "rev": 1,
+        "at": 1000,
+        "zeroOffset": 0
+       },
+       {
+        "rev": 2,
+        "at": 6000,
+        "zeroOffset": 0,
+        "points": [
+         {
+          "step": 10,
+          "um": 250
+         },
+         {
+          "step": 30,
+          "um": 650
+         }
+        ]
+       },
+       {
+        "rev": 3,
+        "at": 7000,
+        "zeroOffset": 1,
+        "note": "laptop"
+       }
+      ]
+     }
+    ],
+    "rejected": 0,
+    "legacyCleared": [],
+    "conflicts": [
+     {
+      "id": "grinder-pts",
+      "rev": 2
+     }
     ]
+   }
+  },
+  {
+   "name": "importing the same record again changes nothing",
+   "existing": [
+    "grinder-pts"
+   ],
+   "imported": [
+    {
+     "id": "grinder-pts",
+     "model": "t-gap",
+     "name": "Mine with a gauge",
+     "revision": 2,
+     "createdAt": 1000,
+     "updatedAt": 1002,
+     "calibrations": [
+      {
+       "rev": 1,
+       "at": 1000,
+       "zeroOffset": 0
+      },
+      {
+       "rev": 2,
+       "at": 6000,
+       "zeroOffset": 0,
+       "points": [
+        {
+         "step": 10,
+         "um": 250
+        },
+        {
+         "step": 30,
+         "um": 650
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "instances": [
+     {
+      "id": "grinder-pts",
+      "model": "t-gap",
+      "name": "Mine with a gauge",
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 1002,
+      "calibrations": [
+       {
+        "rev": 1,
+        "at": 1000,
+        "zeroOffset": 0
+       },
+       {
+        "rev": 2,
+        "at": 6000,
+        "zeroOffset": 0,
+        "points": [
+         {
+          "step": 10,
+          "um": 250
+         },
+         {
+          "step": 30,
+          "um": 650
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "rejected": 0,
+    "legacyCleared": [],
+    "conflicts": []
    }
   }
  ]
