@@ -105,6 +105,7 @@ import app.coffeecalc.domain.repeatBeanId
 import app.coffeecalc.domain.Method
 import app.coffeecalc.domain.SnapBean
 import app.coffeecalc.domain.Grinder
+import app.coffeecalc.domain.grindRangeLabel
 import app.coffeecalc.domain.SnapGrinder
 import app.coffeecalc.domain.json
 import app.coffeecalc.domain.Kasuya
@@ -496,7 +497,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                         if (l == "pl") "Cel: $target · było $was" else "Target: $target · was $was"
                     else target
                 } ?: (state.catalog.descriptor((base.grindUm[0] + base.grindUm[1]) / 2).text.of(l) +
-                    (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: "")))
+                    (g?.let { gr -> grindRangeLabel(base.grindUm, gr)?.let { " · ${gr.name}: $it ${gr.unit.of(l)}" } } ?: "")))
 
             if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
                 onClick = { journalDraft = json.encodeToString(snapshotNow().journal("manual", System.currentTimeMillis(), "journal-${java.util.UUID.randomUUID()}", suggestion = suggestion)

@@ -229,12 +229,3 @@ fun shiftGrind(grind: String?, grinder: Grinder?, change: NextChange?, l: String
     return "${grindLabel(target, grinder)} ${grinder.unit.of(l)}"
 }
 
-private fun maxStep(grinder: Grinder) = if (grinder.firstUm != null) (grinder.numbers!! - 1) * grinder.subLabels!!.size else null
-
-/** The grinder step a free-text grind names (its first word), or null when it is not recognised (repeat-grind.json). */
-fun grindStep(grind: String?, grinder: Grinder): Int? {
-    val label = grind?.trim()?.split(Regex("\\s+"), limit = 2)?.first() ?: return null
-    val max = maxStep(grinder)
-    return if (max != null) (0..max).firstOrNull { grindLabel(it, grinder) == label }
-        else label.toIntOrNull()?.takeIf { it >= 0 }
-}

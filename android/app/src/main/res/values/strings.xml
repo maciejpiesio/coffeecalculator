@@ -269,7 +269,7 @@
     <string name="journal_select_two">Select two entries (%1$d/2)</string>
     <string name="journal_rating_short">Rating</string>
     <string name="journal_taste_short">Taste</string>
-    <string name="grinder_per_step">%1$s µm per step</string>
+    <string name="grinder_per_step">≈ %1$s µm per step · burr travel estimate</string>
     <string name="time_left">left</string>
     <string name="in_time">in</string>
     <string name="ob_prefs">Modules and preferences</string>

@@ -34,7 +34,9 @@ data class RecipeFile(val version: Int, val recipes: List<Recipe>, val journal: 
     /** Revision 5: the user's water profiles, archived included; absent when there are none. Built-ins are never exported. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val water: List<WaterProfile>? = null,
     /** Revision 4: written whenever an exported bean has an image; never null in the file. */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val images: FileImages? = null)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val images: FileImages? = null,
+    /** Revision 6: the user's grinders, archived included; absent when there are none. Catalog models are never exported. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val grinders: List<GrinderInstance>? = null)
 
 /** included false (the default export): no bytes, the beans keep their metadata. included true: the bytes in base64. */
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -106,11 +108,12 @@ fun importBeans(raw: String, existing: List<Bean>, deleted: Set<String> = emptyS
 }
 
 /** The export (BEAN-005): images are metadata only unless [withImages] gives their bytes by id. */
-fun exportFile(recipes: List<Recipe>, journal: List<JournalEntry>, beans: List<Bean>, withImages: Map<String, ByteArray>? = null, water: List<WaterProfile> = emptyList()): RecipeFile {
+fun exportFile(recipes: List<Recipe>, journal: List<JournalEntry>, beans: List<Bean>, withImages: Map<String, ByteArray>? = null, water: List<WaterProfile> = emptyList(),
+    grinders: List<GrinderInstance> = emptyList()): RecipeFile {
     val pictured = beans.mapNotNull { it.image }
     val images = if (pictured.isEmpty()) null else if (withImages == null) FileImages(false) else FileImages(true,
         pictured.mapNotNull { i -> withImages[i.id]?.let { FileImage(i.id, i.type, it.size.toLong(), java.util.Base64.getEncoder().encodeToString(it)) } })
-    return RecipeFile(FILE_VERSION, recipes, sortJournal(journal), beans, water.ifEmpty { null }, images)
+    return RecipeFile(FILE_VERSION, recipes, sortJournal(journal), beans, water.ifEmpty { null }, images, grinders.ifEmpty { null })
 }
 
 /** What "include images" adds to the file, from the metadata only. */

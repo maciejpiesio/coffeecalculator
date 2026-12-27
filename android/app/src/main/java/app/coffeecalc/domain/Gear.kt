@@ -17,11 +17,11 @@ fun moveGear(ids: List<String>, id: String, by: Int): List<String> {
     return ids.toMutableList().also { it[i] = ids[j]; it[j] = ids[i] }
 }
 
-/** Known, unique owned ids in catalog order; an empty selection keeps the catalog default. */
-fun ownedGrinders(grinders: List<Grinder>, ids: List<String>): List<String> =
-    grinders.filter { it.id in ids }.map { it.id }.ifEmpty { listOf("c40") }
+/** Known catalog ids in catalog order, then known non-archived instance ids in instance order; none left keeps the catalog default. */
+fun ownedGrinders(grinders: List<Grinder>, ids: List<String>, instances: List<GrinderInstance> = emptyList()): List<String> =
+    (grinders.filter { it.id in ids }.map { it.id } + instances.filter { it.archived != true && it.id in ids }.map { it.id }).ifEmpty { listOf("c40") }
 
-fun pickGrinder(grinders: List<Grinder>, owned: List<String>, default: String?, last: String?): String {
-    val ids = ownedGrinders(grinders, owned)
+fun pickGrinder(grinders: List<Grinder>, owned: List<String>, default: String?, last: String?, instances: List<GrinderInstance> = emptyList()): String {
+    val ids = ownedGrinders(grinders, owned, instances)
     return default?.takeIf { it in ids } ?: last?.takeIf { it in ids } ?: ids.first()
 }

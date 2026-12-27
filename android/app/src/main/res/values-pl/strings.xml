@@ -271,7 +271,7 @@
     <string name="journal_select_two">Wybierz dwa wpisy (%1$d/2)</string>
     <string name="journal_rating_short">Ocena</string>
     <string name="journal_taste_short">Smak</string>
-    <string name="grinder_per_step">%1$s µm na krok</string>
+    <string name="grinder_per_step">≈ %1$s µm na krok · szacowany ruch żaren</string>
     <string name="time_left">pozostało</string>
     <string name="in_time">za</string>
     <string name="ob_prefs">Moduły i preferencje</string>

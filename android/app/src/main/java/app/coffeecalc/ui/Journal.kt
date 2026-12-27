@@ -113,7 +113,7 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     entry.grindUm?.let { range ->
         val grinder = entry.entryGrinder(state.catalog.grind.grinders)
         Kv(stringResource(R.string.grind), "${num(range[0], 1)}–${num(range[1], 1)} µm",
-            note = grinder?.let { "${it.name}: ${grindLabel(grindSetting(range[0], it), it)}–${grindLabel(grindSetting(range[1], it), it)} ${it.unit.of(l)}" })
+            note = grinder?.let { g -> grindRangeLabel(range, g)?.let { "${g.name}: $it ${g.unit.of(l)}" } })
     }
     entry.grind?.takeIf { it.isNotEmpty() }?.let { Kv(stringResource(R.string.grind), it) }
     entry.tempC?.let { Kv(stringResource(R.string.temp), fmtTemp(it, u)) }
