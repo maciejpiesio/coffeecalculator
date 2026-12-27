@@ -7,7 +7,7 @@ import convert from '../../../shared/test-vectors/grinder-convert.json';
 import type { Grinder } from './data';
 import {
   archive, canon, carry, confidence, convertGrind, edit, grinderErrors, instanceErrors, journalGrinder, label, maxStep, mechanism, mergeGrinderInstances,
-  observedRange, ownedIds, parseSetting, readingFor, readingUm, recalibrate, stepFor, umAt, type GrinderInstance
+  observedRange, ownedIds, parseSetting, readingFor, readingUm, recalibrate, snapshotGrinderId, stepFor, umAt, type GrinderInstance
 } from './grinder';
 
 const near = (a: number | null | undefined, b: number | null | undefined) => {
@@ -48,6 +48,15 @@ describe('grinder-calibration.json', () => {
     expect(readingFor(g(x(v.instance).model), revOf(v.instance, v.rev), v.um)).toEqual(v.expect));
   it.each(cal.carry)('carry $instance from $fromRev at $step', (v: any) =>
     expect(carry(g(x(v.instance).model), x(v.instance), v.fromRev, v.step)).toEqual(v.expect));
+  it('a snapshot Repeat runs on the entry\'s physical grinder while it is mine, active and of the snapshot model', () => {
+    const list = cal.instances as GrinderInstance[];
+    expect(snapshotGrinderId('c40', 'grinder-home', list)).toBe('grinder-home');
+    expect(snapshotGrinderId('c40', 'grinder-home', list.map(i => ({ ...i, archived: true })))).toBe('c40');
+    expect(snapshotGrinderId('c40', 'grinder-gone', list)).toBe('c40');
+    expect(snapshotGrinderId('fellow-ode2', 'grinder-home', list)).toBe('fellow-ode2');
+    expect(snapshotGrinderId('c40', null, list)).toBe('c40');
+    expect(snapshotGrinderId(null, null, list)).toBeNull();
+  });
   it.each(cal.lifecycle)('lifecycle $op $instance', (v: any) => {
     const before = structuredClone(x(v.instance));
     const got = v.op === 'recalibrate' ? recalibrate(before, v.calibration, v.now) : v.op === 'edit' ? edit(before, v.patch, v.now) : archive(before, v.archived, v.now);

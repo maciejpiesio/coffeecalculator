@@ -250,6 +250,12 @@ export function edit(x: GrinderInstance, patch: Patch, now: number): GrinderInst
 }
 export const archive = (x: GrinderInstance, archived: boolean, now: number): GrinderInstance => ({ ...x, archived, updatedAt: now });
 
+/** The grinder a snapshot Repeat runs on: the entry's physical grinder while it is mine, not archived and still of the snapshot's model; else the model. */
+export function snapshotGrinderId(model: string | null, instanceId: string | null | undefined, instances: readonly GrinderInstance[]): string | null {
+  const x = instanceId ? instances.find(i => i.id === instanceId) : undefined;
+  return x && !x.archived && x.model === model ? x.id : model;
+}
+
 /** What a journal entry records about the grinder at capture; no instance = the model only (nothing new). */
 export function journalGrinder(model: Grinder | null, x: GrinderInstance | null) {
   if (!x) return { grinderId: model?.id ?? null, grinderName: model?.name ?? null };

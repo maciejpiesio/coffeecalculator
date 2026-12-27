@@ -14,7 +14,7 @@
   import { community } from '#lib/community.svelte.ts';
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
   import { swiss, brew, beans, journal, waters, myGrinders, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
-  import { carry, current, journalGrinder, observedRange, parseSetting } from '#lib/grinder.ts';
+  import { carry, current, journalGrinder, observedRange, parseSetting, snapshotGrinderId } from '#lib/grinder.ts';
   import { sourceText, estimateText, grinderName, rangeText, resolveGrinder, settingRange, showsUm } from '#lib/grinder-copy.ts';
   import { pickable, profileResult, repeatWater, snapshotFor, waterList, type WaterProfile } from '#lib/waterProfiles.ts';
   import { hardText } from '#lib/water-copy.ts';
@@ -112,8 +112,9 @@
   let chosenGrinder = $state<string | null>(repeated && !snap ? repeatedOn ?? journalRestore(repeated).grinderId : null);
   let repeatGrindActive = $state(true), grinderPicked = $state(false);
   // A snapshot keeps its recorded grinder, even one gone from the catalog; only picking another one substitutes it.
+  // Its physical grinder (calibration, personal range, the calibration hint, the saved instance) resolves separately.
   const keepGrinder = $derived(!!snap && !grinderPicked);
-  const grinderId = $derived(keepGrinder ? snap!.grinder?.id ?? null : chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
+  const grinderId = $derived(keepGrinder ? snapshotGrinderId(snap!.grinder?.id ?? null, repeated?.grinderInstanceId, myGrinders.list) : chosenGrinder ?? pickGrinder(owned, settings.grinderDefault, settings.grinder));
   const picked = $derived(resolveGrinder(grinderId, myGrinders.list));
   const grinder = $derived(picked.model ?? undefined);
   const instance = $derived(picked.instance);
@@ -227,7 +228,7 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId ?? undefined, instance: keepGrinder ? null : instance?.id ?? null, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion, brewSnapshot: capture(), water: waterNow() });
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId ?? undefined, instance: instance?.id ?? null, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion, brewSnapshot: capture(), water: waterNow() });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);
@@ -235,7 +236,7 @@
   function addJournal() {
     if (!canStart || !scaled) return;
     const brewSnapshot = capture(), waterSnapshot = waterNow();
-    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now()), ...(instance && !keepGrinder ? journalGrinder(null, $state.snapshot(instance)) : { grinderId: startGrinder?.id ?? null, grinderName: startGrinder?.name ?? null }),
+    journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now()), ...(instance ? journalGrinder(null, $state.snapshot(instance)) : { grinderId: startGrinder?.id ?? null, grinderName: startGrinder?.name ?? null }),
       beanId: startBean?.id ?? undefined, bean: startBean?.name, grind: repeatedGrind, suggestion: suggestion ?? undefined, ...(brewSnapshot ? { brewSnapshot } : {}), ...(waterSnapshot ? { waterSnapshot } : {}) };
     journalSaved = false;
   }
