@@ -306,6 +306,12 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
 
+## Grinder Lab (1.16.0)
+
+- Spec `docs/superpowers/specs/2026-12-28-grinder-lab.md`; grinders schema revision 3 (mechanism linear | dial | rotation | stepless, calibration `umPerStep` or `points`, or none = notation-only), `grinder-instance.schema.json` (physical grinders, append-only calibration revisions, union merge), journal `grinderInstanceId` / `calibrationRev`; vectors `grinder-model.json`, `grinder-calibration.json`, `grinder-observed.json`, `grinder-convert.json` (web `lib/grinder.ts`, Android `domain/GrinderLab.kt`).
+- µm are always a burr travel estimate (`measure: gap`; `particle` only for a source that measured particles), never a particle size. Notation-only grinders show settings and no µm. Never invent a coefficient: a grinder without read data is notation-only.
+- Observed personal range needs at least 3 rated brews and shows the count; a calibration or burrs change starts a new revision, old entries keep theirs. Grind text and grinderId of an entry are never rewritten.
+
 ## Water Lab (1.15.0)
 
 - Spec `docs/superpowers/specs/2026-12-28-water-lab.md`, chemistry review `docs/superpowers/specs` findings summarised there; schema `water-profile.schema.json`, journal `waterSnapshot`, export `water[]`; vectors `water-base.json`, `water-blend.json`, `water-brew.json`, `water-profile.json`, `water-units.json` (web `lib/water*.ts`, Android `domain/WaterLab.kt`).
