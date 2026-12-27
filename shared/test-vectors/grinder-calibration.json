@@ -1,5 +1,5 @@
 {
- "$comment": "GRIND-003. instances: grinder-instance.schema.json; model is a catalog id (fixtures in grinders). A physical reading p of calibration revision c: points >= 2: um = piecewise linear over c.points (physical steps), linear extrapolation from the end segments outside them (extrapolated, confidence low; um <= 0: null), inside confidence medium, basis personal; one point: (no model curve, notation-only model: null) the model curve at p - zeroOffset shifted so it passes through the point, confidence min(model, medium), basis personal; no points: model um at p - zeroOffset (null below the model's zero, outside its range, or for a notation-only model), model confidence, basis model. p outside 0..maxStep: null. step(instance, rev, um) is the inverse, half-up, clamped to 0..maxStep. carry(instance, fromRev, step): the reading on the current revision that matches a reading of an older one: offsets only (no points in either) = step - old.zeroOffset + new.zeroOffset (exact); else via um (exact false); unknown revision, or no um on either side, null. lifecycle: recalibrate appends {rev: last + 1, at: now, ...calibration}, revision + 1, updatedAt = now, older revisions unchanged; edit changes revision and updatedAt only when a field changes; a burrs change also appends a revision with the last zeroOffset, no points and reason 'burrs'; archive changes archived and updatedAt, never revision or calibrations. journal: what an entry stores at brew start (grinderId = model id, grinderName = instance name, calibrationRev = the current revision); grind text is kept as typed and never rewritten. owned: ownedGrinders(ids, instances): known catalog ids in grinders.json order, then known non-archived instance ids in instance order, no repeats; none left gives ['c40']. validation: as grinder-model.json (schema then validGrinderInstance). merge: mergeGrinderInstances(existing ids from instances, imported): the winner (imported when its revision is higher, or equal with a newer updatedAt; else existing) gives every field except calibrations; calibrations are the union of both sides by rev, sorted by rev; a rev on both sides with equal content (null = absent) appears once; with different content the existing one is kept and {id, rev} is listed in conflicts; when the union differs from the winner's calibrations the record gets revision = max(both) + 1 and updatedAt = max(both), else it is the winner unchanged; invalid imported count in rejected; new ids appended in file order; afterwards a second legacy instance of one model (in output order) loses legacy and is listed in legacyCleared.",
+ "$comment": "GRIND-003. instances: grinder-instance.schema.json; model is a catalog id (fixtures in grinders). A physical reading p of calibration revision c: points >= 2: um = piecewise linear over c.points (physical steps), linear extrapolation from the end segments outside them (extrapolated, confidence low; um <= 0: null), inside confidence medium, basis personal; one point: (no model curve, notation-only model: null) the model curve at p - zeroOffset shifted so it passes through the point, confidence min(model, medium), basis personal; no points: model um at p - zeroOffset (null below the model's zero, outside its range, or for a notation-only model), model confidence, basis model. p outside 0..maxStep: null. step(instance, rev, um) is the inverse, half-up, clamped to 0..maxStep. carry(instance, fromRev, step): the reading on the current revision that matches a reading of an older one: offsets only (no points in either) = step - old.zeroOffset + new.zeroOffset (exact), clamped to 0..maxStep with clamped 'low' / 'high'; else via um (exact false); unknown revision, or no um on either side, null. lifecycle: recalibrate appends {rev: last + 1, at: now, ...calibration}, revision + 1, updatedAt = now, older revisions unchanged; edit changes revision and updatedAt only when a field changes; a burrs change also appends a revision with the last zeroOffset, no points and reason 'burrs'; archive changes archived and updatedAt, never revision or calibrations. journal: what an entry stores at brew start (grinderId = model id, grinderName = instance name, calibrationRev = the current revision); grind text is kept as typed and never rewritten. owned: ownedGrinders(ids, instances): known catalog ids in grinders.json order, then known non-archived instance ids in instance order, no repeats; none left gives ['c40']. validation: as grinder-model.json (schema then validGrinderInstance). merge: mergeGrinderInstances(existing ids from instances, imported): the winner (imported when its revision is higher, or equal with a newer updatedAt; else existing) gives every field except calibrations; calibrations are the union of both sides by rev, sorted by rev; a rev on both sides with equal content (null = absent) appears once; with different content the existing one is kept and {id, rev} is listed in conflicts; when the union differs from the winner's calibrations the record gets revision = max(both) + 1 and updatedAt = max(both), else it is the winner unchanged; invalid imported count in rejected; new ids appended in file order; afterwards a second legacy instance of one model (in output order) loses legacy and is listed in legacyCleared.",
  "grinders": [
   {
    "id": "c40",
@@ -184,6 +184,26 @@
        "um": 500
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": "grinder-ode",
+   "model": "fellow-ode2",
+   "name": "Ode po zerowaniu",
+   "revision": 2,
+   "createdAt": 1000,
+   "updatedAt": 5000,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1000,
+     "zeroOffset": 0
+    },
+    {
+     "rev": 2,
+     "at": 5000,
+     "zeroOffset": 1
     }
    ]
   }
@@ -502,6 +522,28 @@
    "fromRev": 1,
    "step": 10,
    "expect": null
+  },
+  {
+   "instance": "grinder-ode",
+   "fromRev": 1,
+   "step": 30,
+   "expect": {
+    "step": 30,
+    "label": "11",
+    "exact": true,
+    "clamped": "high"
+   }
+  },
+  {
+   "instance": "grinder-ode",
+   "fromRev": 1,
+   "step": 29,
+   "expect": {
+    "step": 30,
+    "label": "11",
+    "exact": true,
+    "clamped": null
+   }
   }
  ],
  "lifecycle": [

@@ -222,8 +222,9 @@ export function carry(g: Grinder, x: GrinderInstance, fromRev: number, step: num
   const old = calibrationOf(x, fromRev), now = current(x);
   if (!old) return null;
   if (!pts(old).length && !pts(now).length) {
-    const s = step - (old.zeroOffset ?? 0) + (now.zeroOffset ?? 0);
-    return s < 0 ? { step: 0, label: label(g, 0), exact: true, clamped: 'low' } : { step: s, label: label(g, s), exact: true, clamped: null };
+    const s = step - (old.zeroOffset ?? 0) + (now.zeroOffset ?? 0), max = maxStep(g);
+    const [t, clamped] = s < 0 ? [0, 'low' as const] : max != null && s > max ? [max, 'high' as const] : [s, null];
+    return { step: t, label: label(g, t), exact: true, clamped };
   }
   const u = readingUm(g, old, step), r = u && readingFor(g, now, u.um);
   return r ? { step: r.step, label: label(g, r.step), exact: false, clamped: r.clamped } : null;
