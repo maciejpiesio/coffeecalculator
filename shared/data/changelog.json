@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.16.0",
+    "date": "2026-12-28",
+    "items": [
+      { "en": "Grinder Lab: clicks, numbered dials, rotations and stepless grinders, each shown in its own notation; grinders without published data show settings only.", "pl": "Grinder Lab: kliki, tarcze z numerami, obroty i młynki bezstopniowe, każdy we własnym zapisie; młynki bez opublikowanych danych pokazują same nastawy." },
+      { "en": "Your own grinders: several of one model, names, burrs, a zero point and reference points; calibration changes keep the history of older brews.", "pl": "Twoje młynki: kilka sztuk jednego modelu, nazwy, żarna, punkt zero i punkty odniesienia; zmiana kalibracji zachowuje historię starszych parzeń." },
+      { "en": "Your best range: from at least three rated brews, with the number of brews it is based on.", "pl": "Twój najlepszy zakres: z co najmniej trzech ocenionych parzeń, z liczbą parzeń, na których się opiera." },
+      { "en": "A grinder converter gives an approximate range with its confidence and says why an exact match may not exist. µm are always an estimate of burr travel.", "pl": "Przelicznik młynków podaje przybliżony zakres z pewnością i wyjaśnia, czemu dokładny odpowiednik może nie istnieć. µm to zawsze szacunek ruchu żaren." },
+      { "en": "New grinders: KINGrinder K4, 1Zpresso JE and JE-Plus, Wilfa Uniform and more; KINGrinder K6 is now verified.", "pl": "Nowe młynki: KINGrinder K4, 1Zpresso JE i JE-Plus, Wilfa Uniform i inne; KINGrinder K6 jest teraz zweryfikowany." }
+    ]
+  },
+  {
     "version": "1.15.0",
     "date": "2026-12-28",
     "items": [
