@@ -272,6 +272,17 @@ fun waterGroups(es: List<JournalEntry>): List<Pair<WaterGroup, List<JournalEntry
             WaterGroup(c.key, newest(xs).waterSnapshot!!.name, c.gh, c.kh, xs.size, r.size, mean(r), r.size >= 3) to xs
         }
 
+/** previousEntry (Insight.kt) for many entries: each recipe + bean list in sortJournal order once, then a binary search per lookup. */
+internal fun previousIndex(entries: List<JournalEntry>): (JournalEntry) -> JournalEntry? {
+    val lists = sortJournal(entries).groupBy { it.recipeId to it.beanId }
+    return { entry ->
+        val l = lists[entry.recipeId to entry.beanId].orEmpty()
+        var lo = 0; var hi = l.size // first index with brewedAt < entry.brewedAt (brewedAt descending)
+        while (lo < hi) { val mid = (lo + hi) ushr 1; if (l[mid].brewedAt < entry.brewedAt) hi = mid else lo = mid + 1 }
+        l.getOrNull(lo)
+    }
+}
+
 fun trends(entries: List<JournalEntry>, range: StatsRange, tz: String, now: Long, grinders: List<Grinder>, beans: List<Bean> = emptyList()): Trends {
     val es = entriesIn(entries, range, tz)
     val g = granularity(range, es.map { localDate(it.brewedAt, tz) }, now, tz) ?: "day"
@@ -280,8 +291,9 @@ fun trends(entries: List<JournalEntry>, range: StatsRange, tz: String, now: Long
     val time = NumericChart("time", seriesBy(es, tz, g, { it.method }, { it.actualSec?.toDouble() }))
     val temp = NumericChart("temp", seriesBy(es, tz, g, { it.method }, { it.tempC }))
 
+    val previousOf = previousIndex(entries)
     val events = chrono(es).mapNotNull { e ->
-        previousEntry(entries, e)?.let { p -> differences(p, e, grinders).filter { it != "recipe" && it != "bean" }.takeIf { it.isNotEmpty() }?.let { ChangeEvent(e.id, p.id, it) } }
+        previousOf(e)?.let { p -> differences(p, e, grinders).filter { it != "recipe" && it != "bean" }.takeIf { it.isNotEmpty() }?.let { ChangeEvent(e.id, p.id, it) } }
     }
     val bars = PARAMS.map { p -> ParamBar(p, events.count { p in it.params }) }.filter { it.n > 0 }
     val changes = ChangesChart("changes", events.size, events.size >= 3, events, bars)
