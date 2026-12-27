@@ -258,6 +258,8 @@ export function saveBean(db: IDBDatabase, bean: Bean, image?: Blob | 'remove'): 
       const have = new Set(bean.stock.events.map(e => e.id));
       next = { ...bean, stock: { ...bean.stock, events: [...bean.stock.events, ...stored.events.filter(e => !have.has(e.id))] } };
     }
+    // No picture operation: keep the stored picture, never this tab's possibly stale copy of it.
+    if (!image && cur?.bean) { const { image: _drop, ...rest } = next; next = cur.bean.image ? { ...rest, image: cur.bean.image } : rest; }
     if (!validBean(next)) return false;
     await req(store.put({ id: bean.id, rev: (cur?.rev ?? 0) + 1, deleted: false, bean: next } satisfies BeanRec));
     const images = t.objectStore('images'), old = cur?.bean?.image?.id;

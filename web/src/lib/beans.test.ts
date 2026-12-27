@@ -180,6 +180,20 @@ describe('bean storage and files', () => {
     expect(await importRecipeFile(db, [], [], [pictured], images)).toMatchObject({ beansAdded: 0 });
     expect((await listBeans(db)).map(b => b.id)).toEqual(['bean-j']);
   });
+  it('a profile-only save from a stale tab keeps the stored picture', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = await open();
+    const img = (id: string) => ({ id, type: 'image/jpeg' as const, bytes: 1 });
+    const bean: Bean = { id: 'bean-s', name: 'S', image: img('img-a') };
+    expect(await saveBean(db, bean, new Blob([new Uint8Array([1])]))).toBe(true);
+    // Tab 1 replaces the picture; tab 2 still holds img-a and saves only a new name.
+    expect(await saveBean(db, { ...bean, image: img('img-b') }, new Blob([new Uint8Array([2])]))).toBe(true);
+    expect(await saveBean(db, { ...bean, name: 'S2' })).toBe(true);
+    const [stored] = await listBeans(db);
+    expect(stored.name).toBe('S2');
+    expect(stored.image?.id).toBe('img-b');
+    expect(await getImage(db, 'img-b')).not.toBeNull();
+  });
   it('replaces a picture together with the bean; a refused save keeps the old picture', async () => {
     vi.stubGlobal('indexedDB', new IDBFactory());
     const db = await open();

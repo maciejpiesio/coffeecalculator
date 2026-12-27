@@ -133,7 +133,8 @@ export function beanStats(bean: Bean, entries: JournalEntry[], today: string): B
   const list = firstById(entries);
   const byId = new Map(list.map(e => [e.id, e]));
   const recent = ledger.counted.slice(0, 5).map(id => tenths(byId.get(id)!.dose));
-  const avgTenths = recent.length ? Math.round(recent.reduce((s, t) => s + t, 0) / recent.length) : null;
+  // A rounded average of 0 (imported doses below 0.05 g) gives no estimate instead of Infinity.
+  const avgTenths = recent.length ? Math.round(recent.reduce((s, t) => s + t, 0) / recent.length) || null : null;
   const avgDose = avgTenths == null ? null : avgTenths / 10;
   const brewsLeft = ledger.remaining == null || avgTenths == null ? null : ledger.remaining <= 0 ? 0 : Math.floor(tenths(ledger.remaining) / avgTenths);
   const bag = currentBag(bean);

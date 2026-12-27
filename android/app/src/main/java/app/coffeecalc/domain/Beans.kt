@@ -249,7 +249,8 @@ fun beanStats(bean: Bean, entries: List<JournalEntry>, today: java.time.LocalDat
     val all = sortJournal(entries.distinctBy { it.id }.filter { it.beanId == bean.id })
     val byId = all.associateBy { it.id }
     val recent = ledger.counted.take(5).mapNotNull { byId[it] }
-    val avgTenths = if (recent.isEmpty()) null else Math.round(recent.sumOf { tenths(it.dose) }.toDouble() / recent.size)
+    // A rounded average of 0 (imported doses below 0.05 g) gives no estimate instead of a division by zero.
+    val avgTenths = if (recent.isEmpty()) null else Math.round(recent.sumOf { tenths(it.dose) }.toDouble() / recent.size).takeIf { it != 0L }
     val avgDose = avgTenths?.let { it / 10.0 }
     val remainingTenths = ledger.remaining?.let(::tenths)
     val brewsLeft = if (remainingTenths == null || avgTenths == null) null else if (remainingTenths <= 0) 0L else remainingTenths / avgTenths
