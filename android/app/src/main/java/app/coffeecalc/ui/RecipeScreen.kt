@@ -168,6 +168,9 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val repeatGrinder = if (start != null) start.grinder?.id.orEmpty() else journalEntry?.restoreGrinder(state.catalog.grind.grinders, state.recipeGrinder)
     var selectedGrinder by rememberSaveable(id) { mutableStateOf(repeatGrinder ?: state.recipeGrinder) }
     var selectedBeanId by rememberSaveable(id) { mutableStateOf(repeatBeanId(start, journalEntry)) }
+    // Water (1.15.0): None by default (pref water.brew); a Repeat preselects the recorded water while it still exists.
+    val waterRepeat = remember(journalEntry?.id) { app.coffeecalc.domain.repeatWater(journalEntry?.waterSnapshot, state.waterProfiles.toList(), state.catalog.water.recipes) }
+    var brewWaterId by rememberSaveable(id) { mutableStateOf(if (journalEntry?.waterSnapshot != null) waterRepeat.pick else state.brewWater) }
     // Picking a bean applies that bean's best brew, so the repeated entry's grind no longer applies.
     var beanPicked by rememberSaveable(id) { mutableStateOf(false) }
     val availableBeans = unfinishedBeans(state.beans.toList())
@@ -265,7 +268,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // A denied permission never blocks brewing; only the Live Update stays hidden.
         val s = snapshotNow()
-        if (TimerState.start(s.recipe, s.ratio, s.grinder?.id, s.grinder?.name, s.bean?.id, s.bean?.name, s.grinder?.settingText, suggestion, s)) {
+        if (TimerState.start(s.recipe, s.ratio, s.grinder?.id, s.grinder?.name, s.bean?.id, s.bean?.name, s.grinder?.settingText, suggestion, s, state.waterSnapshot(brewWaterId))) {
             fb(FeedbackEvent.START) // a session was really created: one start
             state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
                 kasuyaNow))
@@ -440,6 +443,26 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                         java.text.SimpleDateFormat("dd.MM", LocalConfiguration.current.locales[0]).format(java.util.Date(best.brewedAt))), style = Swiss.caption)
                 }
             }
+            if (state.waterEnabled) {
+                val none = stringResource(R.string.water_none)
+                val waters = listOf<String?>(null) + state.catalog.water.recipes.map { it.id } + app.coffeecalc.domain.activeProfiles(state.waterProfiles).map { it.id }
+                val waterName = { w: String? -> w?.let { i -> state.catalog.water.recipes.firstOrNull { it.id == i }?.name ?: state.waterProfiles.firstOrNull { it.id == i }?.name } ?: none }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.water_brew), Modifier.weight(1f), style = Swiss.summaryKey)
+                    Box(Modifier.weight(2f)) {
+                        Dropdown(null, waters, brewWaterId?.takeIf { it in waters }, waterName, { brewWaterId = it; state.updateBrewWater(it); fb(FeedbackEvent.SELECT) })
+                    }
+                }
+                journalEntry?.waterSnapshot?.let { s ->
+                    val stored = "GH ${fmtHard(state.hardness, s.result.gh)} · KH ${fmtHard(state.hardness, s.result.kh)}"
+                    when (waterRepeat.note) {
+                        "changed" -> state.waterSnapshot(waterRepeat.pick)?.result?.let { now ->
+                            Text(stringResource(R.string.water_repeat_changed, stored, "GH ${fmtHard(state.hardness, now.gh)} · KH ${fmtHard(state.hardness, now.kh)}"), style = Swiss.caption)
+                        }
+                        "archived", "missing" -> Text(stringResource(R.string.water_repeat_gone, s.name, stored), style = Swiss.caption)
+                    }
+                }
+            }
             start?.bean?.takeIf { !beanChanged }?.let { b ->
                 val gone = b.id != null && availableBeans.none { it.id == b.id }
                 SumRow(stringResource(R.string.bean_label), if (gone) stringResource(R.string.snapshot_unavailable, b.name) else b.name)
@@ -474,7 +497,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     (g?.let { " · ${it.name}: ${grindLabel(grindSetting(base.grindUm[0].toDouble(), it), it)}–${grindLabel(grindSetting(base.grindUm[1].toDouble(), it), it)} ${it.unit.of(l)}" } ?: "")))
 
             if (state.journalEnabled) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = valid,
-                onClick = { journalDraft = json.encodeToString(snapshotNow().journal("manual", System.currentTimeMillis(), "journal-${java.util.UUID.randomUUID()}", suggestion = suggestion)) }) {
+                onClick = { journalDraft = json.encodeToString(snapshotNow().journal("manual", System.currentTimeMillis(), "journal-${java.util.UUID.randomUUID()}", suggestion = suggestion)
+                    .copy(waterSnapshot = state.waterSnapshot(brewWaterId))) }) {
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->

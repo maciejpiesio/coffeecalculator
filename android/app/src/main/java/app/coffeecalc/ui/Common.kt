@@ -229,7 +229,7 @@ fun SumRow(name: String, value: String, prefix: String = "", note: String? = nul
 /** Decimal field that keeps the user's text while typing and reports parsed values. */
 @Composable
 fun NumberField(label: String, value: Double, onValue: (Double) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    var text by remember { mutableStateOf(num(value, 1)) }
+    var text by remember { mutableStateOf(if (value.isFinite()) num(value, 1) else "") }
     LaunchedEffect(value) { if (value.isFinite() && text.replace(',', '.').toDoubleOrNull() != value) text = num(value, 1) }
     OutlinedTextField(
         value = text,

@@ -82,11 +82,14 @@ internal fun comparisonValue(field: String, e: JournalEntry, grinders: List<Grin
     "actualSec" -> e.actualSec?.let(::fmtTime)
     "rating" -> e.rating?.let { "$it/5" }
     "taste" -> TASTES.filter { it in e.taste.orEmpty() }.joinToString(", ") { tasteName(it, l) }.takeIf { it.isNotEmpty() }
+    "waterProfile" -> e.waterSnapshot?.let { if (it.builtin) it.name else "${it.name} · ${if (l == "pl") "wer." else "rev."} ${it.revision}" }
+    "waterGh" -> e.waterSnapshot?.let { "${num(Math.round(it.result.gh * 10) / 10.0, 1)} ppm" }
+    "waterKh" -> e.waterSnapshot?.let { "${num(Math.round(it.result.kh * 10) / 10.0, 1)} ppm" }
     else -> null
 } ?: "—"
 
-internal fun comparisonSummary(changed: Int, manual: Boolean, l: String) =
-    if (manual) "${10 - changed} ${if (l == "pl") "bez zmian" else "unchanged"}"
+internal fun comparisonSummary(changed: Int, manual: Boolean, l: String, fields: Int = 10) =
+    if (manual) "${fields - changed} ${if (l == "pl") "bez zmian" else "unchanged"}"
     else if (changed == 0) { if (l == "pl") "Bez zmian" else "No changes" } else ""
 
 @Composable
@@ -114,7 +117,7 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
             Hair()
         } else Kv(label, "$old → $new")
     }
-    val summary = comparisonSummary(changes.size, manual, l)
+    val summary = comparisonSummary(changes.size, manual, l, if (a.waterSnapshot != null || b.waterSnapshot != null) 13 else 10)
     if (summary.isNotEmpty()) Text(summary, style = Swiss.body)
 }
 
@@ -122,5 +125,6 @@ internal fun comparisonLabel(field: String): Int = when (field) {
     "bean" -> R.string.coffee; "grinder" -> R.string.grinder; "grind" -> R.string.grind
     "dose" -> R.string.coffee; "water" -> R.string.water_in; "ratio" -> R.string.ratio
     "tempC" -> R.string.temp; "actualSec" -> R.string.time; "rating" -> R.string.journal_rating_short
+    "waterProfile" -> R.string.water_profile_short; "waterGh" -> R.string.water_gh; "waterKh" -> R.string.water_kh
     else -> R.string.journal_taste_short
 }

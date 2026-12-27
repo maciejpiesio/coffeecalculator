@@ -148,11 +148,13 @@ class AppState(private val context: Context) {
     private val journalStore = JournalStore(java.io.File(context.filesDir, "journal.json"))
     private val beanStore = BeanStore(java.io.File(context.filesDir, "beans.json"))
     private val importStore = ImportStore(java.io.File(context.filesDir, "import.json"))
+    private val waterStore = app.coffeecalc.domain.WaterStore(java.io.File(context.filesDir, "water-profiles.json"))
     private fun applyImport(data: ImportedData) {
         require(data.recipes.all { it.valid(catalog.brew.methods) })
         require(data.journal.all(::validEntry))
         journalStore.write(data.journal)
         beanStore.write(data.beans)
+        data.water?.let(waterStore::write)
         check(prefs.edit().putString("mine", json.encodeToString(data.recipes)).commit())
     }
     init {
@@ -255,9 +257,58 @@ class AppState(private val context: Context) {
         return ok
     }
 
+    // Water Lab (1.15.0): user profiles in filesDir/water-profiles.json; the built-ins of water.json are never stored.
+    val lab = app.coffeecalc.domain.WaterLab(catalog.water.molarMass)
+    private var waterBlocked = importStore.pending
+    val waterProfiles = mutableStateListOf<app.coffeecalc.domain.WaterProfile>().apply {
+        try {
+            val (list, damaged) = waterStore.load()
+            addAll(list)
+            if (damaged) storageError = true
+        } catch (_: Exception) { storageError = true; waterBlocked = true }
+    }
+    /** Adds or replaces one profile in place (list order is createdAt on screen); refuses an invalid one. */
+    fun saveWaterProfile(p: app.coffeecalc.domain.WaterProfile): Boolean {
+        if (!app.coffeecalc.domain.acceptWaterProfile(p)) return false
+        val i = waterProfiles.indexOfFirst { it.id == p.id }
+        val next = waterProfiles.toMutableList().apply { if (i < 0) add(p) else set(i, p) }
+        val ok = !waterBlocked && runCatching { waterStore.write(next) }.isSuccess
+        if (ok) { waterProfiles.clear(); waterProfiles.addAll(next) } else storageError = true
+        return ok
+    }
+    fun newWaterId() = "water-${java.util.UUID.randomUUID()}"
+    /** Water screen selection (pref water.profile): a built-in or profile id; unknown or archived: the first built-in. */
+    var waterPick by mutableStateOf(setting("water.profile", null as String?) { prefs.getString("water.profile", null) })
+        private set
+    val waterSelected get() = app.coffeecalc.domain.pickWater(waterPick, catalog.water.recipes, waterProfiles, catalog.water.recipes.first().id)!!
+    fun updateWaterPick(id: String?) { if (saveSetting("water.profile", id.orEmpty())) waterPick = id?.ifEmpty { null } }
+    /** Recipe screen water (pref water.brew): None by default; unknown or archived becomes None. */
+    var brewWaterPick by mutableStateOf(setting("water.brew", null as String?) { prefs.getString("water.brew", null)?.ifEmpty { null } })
+        private set
+    val brewWater get() = app.coffeecalc.domain.pickWater(brewWaterPick, catalog.water.recipes, waterProfiles, null)
+    fun updateBrewWater(id: String?) { if (saveSetting("water.brew", id.orEmpty())) brewWaterPick = id }
+    /** The immutable copy a brew records; null = nothing picked (or the module is off). */
+    fun waterSnapshot(id: String?): app.coffeecalc.domain.WaterSnapshot? = if (!waterEnabled || id == null) null else
+        catalog.water.recipes.firstOrNull { it.id == id }?.let(lab::snapshot) ?: waterProfiles.firstOrNull { it.id == id && it.archived != true }?.let(lab::snapshot)
+    /** Scale resolution in g (pref water.scale): 1, 0.1, 0.01 or 0.001; default 0.1. */
+    var waterScale by mutableStateOf(setting("water.scale", 0.1) { (prefs.getString("water.scale", null)?.toDouble() ?: 0.1).also { require(it in app.coffeecalc.domain.SCALES) } })
+        private set
+    fun updateWaterScale(v: Double) { if (v in app.coffeecalc.domain.SCALES && saveSetting("water.scale", v.toString())) waterScale = v }
+    /** "My machine's water spec" (pref water.machine), null by default, never exported. */
+    var machineSpec by mutableStateOf(setting("water.machine", null as app.coffeecalc.domain.MachineSpec?) {
+        prefs.getString("water.machine", null)?.ifEmpty { null }?.let { json.decodeFromString<app.coffeecalc.domain.MachineSpec>(it) }
+    })
+        private set
+    fun updateMachineSpec(v: app.coffeecalc.domain.MachineSpec?) {
+        val clean = v?.takeIf { listOfNotNull(it.gh?.min, it.gh?.max, it.kh?.min, it.kh?.max, it.chloride?.max).isNotEmpty() }
+        if (saveSetting("water.machine", clean?.let { json.encodeToString(it) }.orEmpty())) machineSpec = clean
+    }
+
     /** Publish only after every write succeeds; restore the previous files when a later write fails. */
-    fun importData(recipes: List<Recipe>, entries: List<JournalEntry>, importedBeans: List<Bean> = beans.toList(), images: Map<String, String> = emptyMap()): Boolean {
-        if (blocked || journalBlocked || beansBlocked) { storageError = true; return false }
+    fun importData(recipes: List<Recipe>, entries: List<JournalEntry>, importedBeans: List<Bean> = beans.toList(), images: Map<String, String> = emptyMap(),
+        water: List<app.coffeecalc.domain.WaterProfile> = waterProfiles.toList()): Boolean {
+        if (blocked || journalBlocked || beansBlocked || waterBlocked) { storageError = true; return false }
+        val beforeWater = waterProfiles.toList()
         val beforeJournal = journal.toList()
         val beforeBeans = beanRecords
         // Image files first: an unreferenced file after a failed import is harmless, a bean without its file is not.
@@ -269,16 +320,17 @@ class AppState(private val context: Context) {
         val records = beanRecords.map { r -> merged[r.id]?.takeIf { r.bean != null && it != r.bean }?.let { BeanRecord(r.id, r.revision + 1, it) } ?: r } +
             importedBeans.filter { bean -> beanRecords.none { it.id == bean.id } }.map { BeanRecord(it.id, 1, it) }
         val ok = runCatching {
-            importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans), ImportedData(recipes, entries, records), ::applyImport)
+            importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans, beforeWater), ImportedData(recipes, entries, records, water), ::applyImport)
         }.isSuccess
         if (!ok) {
-            if (importStore.pending) { blocked = true; journalBlocked = true; beansBlocked = true }
+            if (importStore.pending) { blocked = true; journalBlocked = true; beansBlocked = true; waterBlocked = true }
             storageError = true
             return false
         }
         mine.clear(); mine.addAll(recipes)
         journal.clear(); journal.addAll(sortJournal(entries))
         publishBeans(records)
+        waterProfiles.clear(); waterProfiles.addAll(water)
         return true
     }
 
