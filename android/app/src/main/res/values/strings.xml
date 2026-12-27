@@ -574,6 +574,7 @@
     <string name="share_no_record">This entry has no brew record, so there is no link.</string>
     <string name="share_link_whole">The link always carries the whole recipe.</string>
     <string name="share_format_full">Too many fields for this format (%1$d of %2$d)</string>
+    <string name="share_format_long">Text too long for this format</string>
     <string name="share_image_failed">The image could not be made.</string>
     <string name="share_action">Share</string>
     <string name="share_copy_text">Copy text</string>

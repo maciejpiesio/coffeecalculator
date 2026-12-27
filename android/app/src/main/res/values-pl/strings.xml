@@ -580,6 +580,7 @@
     <string name="share_no_record">Ten wpis nie ma zapisu parzenia, więc nie ma linku.</string>
     <string name="share_link_whole">Link zawsze zawiera cały przepis.</string>
     <string name="share_format_full">Za dużo pól na ten format (%1$d z %2$d)</string>
+    <string name="share_format_long">Za długi tekst na ten format</string>
     <string name="share_image_failed">Nie udało się przygotować obrazu.</string>
     <string name="share_action">Udostępnij</string>
     <string name="share_copy_text">Kopiuj tekst</string>

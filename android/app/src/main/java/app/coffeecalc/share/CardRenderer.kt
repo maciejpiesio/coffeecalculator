@@ -13,16 +13,16 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
-import android.text.Layout
-import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.TextUtils
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import app.coffeecalc.R
+import app.coffeecalc.domain.CardLayout
+import app.coffeecalc.domain.CardMeasure
 import app.coffeecalc.domain.ShareCard
 import app.coffeecalc.domain.ShareFormat
+import app.coffeecalc.domain.layoutCard
 import app.coffeecalc.ui.SwissColors
 import java.io.File
 
@@ -32,12 +32,10 @@ import java.io.File
  */
 object CardRenderer {
     private const val MARGIN = 72f
-    private const val GRID = 24f
-    private const val RULE = 6f
-    private const val HAIR = 3f
-    private const val ROW = 96f
 
-    private class Fonts(val w600: Typeface, val w700: Typeface, val w800: Typeface)
+    private class Fonts(val w600: Typeface, val w700: Typeface, val w800: Typeface) {
+        fun of(weight: Int) = when (weight) { 800 -> w800; 700 -> w700; else -> w600 }
+    }
 
     /** Never draws with a fallback font: a missing Inter weight throws, and the sheet offers the text instead. */
     private fun fonts(ctx: Context) = Fonts(
@@ -46,95 +44,33 @@ object CardRenderer {
         requireNotNull(ResourcesCompat.getFont(ctx, R.font.inter_800)),
     )
 
-    private fun paint(face: Typeface, size: Float, color: Int, tnum: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = face; textSize = size; this.color = color
+    private fun paint(face: Typeface, size: Float, tnum: Boolean) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = face; textSize = size
         if (tnum) fontFeatureSettings = "'tnum'"
     }
 
-    private fun layout(text: String, p: TextPaint, width: Int, line: Float, maxLines: Int, align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL): StaticLayout {
-        val fm = p.fontMetrics
-        return StaticLayout.Builder.obtain(text, 0, text.length, p, width).setAlignment(align).setIncludePad(false)
-            .setLineSpacing(line - (fm.descent - fm.ascent), 1f).setMaxLines(maxLines).setEllipsize(TextUtils.TruncateAt.END).build()
-    }
+    private fun measure(f: Fonts): CardMeasure = { text, weight, size, tnum -> paint(f.of(weight), size, tnum).measureText(text) }
 
-    private fun Canvas.draw(l: StaticLayout, x: Float, y: Float) { save(); translate(x, y); l.draw(this); restore() }
+    /** The full layout of [card] in [format], measured with the Inter the card is drawn with; overflow = the format cannot hold it. */
+    fun layout(ctx: Context, card: ShareCard, format: ShareFormat): CardLayout = layoutCard(card, format, measure(fonts(ctx)))
 
-    /** Renders [card] in [format] with palette roles bg, fg (ink), muted (secondary), hair (divider) and accent. */
+    /** Renders [card] in [format] with palette roles bg, fg (ink), muted (secondary), hair (divider) and accent. Refuses an overflowing layout. */
     fun render(ctx: Context, card: ShareCard, format: ShareFormat, colors: SwissColors): Bitmap {
         val f = fonts(ctx)
-        val bg = colors.bg.toArgb(); val fg = colors.ink.toArgb(); val muted = colors.secondary.toArgb()
-        val hair = colors.divider.toArgb(); val accent = colors.accent.toArgb()
-        val w = format.width; val h = format.height
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val l = layoutCard(card, format, measure(f))
+        check(!l.overflow) { "card does not fit ${format.id}" }
+        val role = mapOf("bg" to colors.bg, "fg" to colors.ink, "muted" to colors.secondary, "hair" to colors.divider, "accent" to colors.accent).mapValues { it.value.toArgb() }
+        val bmp = Bitmap.createBitmap(l.width, l.height, Bitmap.Config.ARGB_8888)
         val cv = Canvas(bmp)
-        cv.drawColor(bg)
-        val inner = (w - 2 * MARGIN).toInt()
-        val top = maxOf(MARGIN, format.safeTop.toFloat())
-        val bottom = h - maxOf(MARGIN, format.safeBottom.toFloat())
+        cv.drawColor(role.getValue("bg"))
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-
-        // 6 px rule in fg at the margin.
-        fill.color = fg
-        cv.drawRect(MARGIN, top, w - MARGIN, top + RULE, fill)
-        var y = top + RULE + GRID
-
-        // Title: Inter 800, 112/120, up to 3 lines; steps down 8 px at a time to 72, then ends its last line with "…".
-        var size = 112f
-        var title: StaticLayout
-        while (true) {
-            val p = paint(f.w800, size, fg)
-            title = layout(card.title, p, inner, size * 120f / 112f, Int.MAX_VALUE)
-            if (title.lineCount <= 3 || size <= 72f) {
-                if (title.lineCount > 3) title = layout(card.title, p, inner, size * 120f / 112f, 3)
-                break
-            }
-            size -= 8f
+        for (r in l.rects) { fill.color = role.getValue(r.fill); cv.drawRect(r.x, r.y, r.x + r.w, r.y + r.h, fill) }
+        for (t in l.texts) {
+            val p = paint(f.of(t.weight), t.size, t.tnum).apply { color = role.getValue(t.fill); if (t.end) textAlign = Paint.Align.RIGHT }
+            cv.drawText(t.text, t.x, t.y, p)
         }
-        cv.draw(title, MARGIN, y)
-        y += title.height + GRID
-
-        if (card.subtitle.isNotEmpty()) {
-            val sub = layout(card.subtitle, paint(f.w600, 40f, muted), inner, 56f, 2)
-            cv.draw(sub, MARGIN, y)
-            y += sub.height
-        }
-        y += 2 * GRID
-
-        // One 96 px row per field: 3 px hair above, label left (600 32/40 muted), value right (700 56/64, tabular figures).
-        for (row in card.rows) {
-            fill.color = hair
-            cv.drawRect(MARGIN, y, w - MARGIN, y + HAIR, fill)
-            val label = paint(f.w600, 32f, muted)
-            val labelW = label.measureText(row.label)
-            val avail = (inner - labelW - GRID).toInt().coerceAtLeast(1)
-            var vs = 56f
-            var value = paint(f.w700, vs, fg, tnum = true)
-            while (value.measureText(row.value) > avail && vs > 40f) { vs -= 8f; value = paint(f.w700, vs, fg, tnum = true) }
-            val two = value.measureText(row.value) > avail
-            val rowH = if (two) 2 * ROW else ROW
-            val mid = y + HAIR + (rowH - HAIR) / 2
-            cv.drawText(row.label, MARGIN, mid - (label.descent() + label.ascent()) / 2, label)
-            if (two) {
-                val l = layout(row.value, value, avail, vs * 64f / 56f, 2, Layout.Alignment.ALIGN_OPPOSITE)
-                cv.draw(l, w - MARGIN - avail, mid - l.height / 2f)
-            } else {
-                value.textAlign = Paint.Align.RIGHT
-                cv.drawText(row.value, w - MARGIN, mid - (value.descent() + value.ascent()) / 2, value)
-            }
-            y += rowH
-        }
-
-        // Footer at the bottom margin: the mark at 48 px, "Dial" (700 32/40) and the domain in muted.
-        if (card.brand) {
-            val mark = 48f
-            val my = bottom - mark
-            drawMark(cv, MARGIN, my, mark, fg, accent)
-            val dial = paint(f.w700, 32f, fg)
-            val base = my + mark / 2 - (dial.descent() + dial.ascent()) / 2
-            cv.drawText("Dial", MARGIN + mark + GRID, base, dial)
-            val domain = paint(f.w600, 32f, muted).apply { textAlign = Paint.Align.RIGHT }
-            cv.drawText("coffee.piesio.cloud", w - MARGIN, base, domain)
-        }
+        // The Dial mark at 48 px; red appears only in its arc.
+        l.markY?.let { drawMark(cv, MARGIN, it, 48f, role.getValue("fg"), role.getValue("accent")) }
         return bmp
     }
 

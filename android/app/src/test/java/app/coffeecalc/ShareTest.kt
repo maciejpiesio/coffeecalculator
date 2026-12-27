@@ -195,4 +195,65 @@ class ShareTest {
         assertEquals("dial-kenia-kiambu-aa-story.png", cardFileName("Kenia Kiambu AA", ShareFormat.STORY))
         assertTrue(cardFileName("x".repeat(80), ShareFormat.SQUARE).length <= "dial-".length + 40 + "-square.png".length)
     }
+
+    // ---------- 1.18.0 review: card layout and privacy of outputs (mirrors web card.test.ts) ----------
+
+    private val measure: CardMeasure = { t, _, size, _ -> t.codePointCount(0, t.length) * size * 0.56f }
+
+    @Test fun everyVectorCaseLaysOutWithinItsFormatExactlyWhenItFits() {
+        for (c in cards()) for ((f, fits) in c.getValue("fits").jsonObject)
+            assertEquals("${c.getValue("name").str} $f", !fits.jsonPrimitive.boolean, layoutCard(card(c), ShareFormat.entries.first { it.id == f }, measure).overflow)
+    }
+
+    @Test fun longTitleStepsDownAndEndsWithEllipsis() {
+        val titles = layoutCard(ShareCard("Zażółć gęślą jaźń ".repeat(20), "", emptyList(), false), ShareFormat.PORTRAIT, measure).texts.filter { it.weight == 800 }
+        assertEquals(3, titles.size)
+        assertEquals(72f, titles[0].size)
+        assertTrue(titles[2].text.endsWith("…"))
+    }
+
+    @Test fun longValueWrapsToTwoLinesAndTwoRows() {
+        val m = ShareCard("X", "", listOf(ShareRow("grinder", "Młynek", "Comandante C40 · " + "bardzo długie ustawienie ".repeat(3))), false)
+        val l = layoutCard(m, ShareFormat.STORY, measure)
+        val values = l.texts.filter { it.weight == 700 }
+        assertEquals(2, values.size)
+        assertEquals(Math.round(values[0].size * 64f / 56f).toFloat(), values[1].y - values[0].y, 1e-3f)
+        assertEquals(values[0].y, l.texts.first { it.text == "Młynek" }.y, 1e-3f)
+    }
+
+    /** P2: within the row count but wrapped rows, a long title and the footer do not fit: the format is not offered. */
+    @Test fun rowCountFitsButMeasuredLayoutOverflows() {
+        val long = "bardzo długie ustawienie młynka ".repeat(3)
+        val m = ShareCard("Zażółć gęślą jaźń ".repeat(6), "Podtytuł", List(6) { ShareRow("setting", "Mielenie", long) }, true)
+        assertTrue(m.fits(ShareFormat.SQUARE))
+        assertTrue(layoutCard(m, ShareFormat.SQUARE, measure).overflow)
+        // Every drawn element of a layout that does not overflow stays above the footer.
+        val ok = layoutCard(m.copy(rows = m.rows.take(2)), ShareFormat.STORY, measure)
+        assertTrue(!ok.overflow)
+        assertTrue(ok.texts.filter { it.text != "Dial" && it.text != "coffee.piesio.cloud" }.all { it.y <= ShareFormat.STORY.height - 240f - 48f })
+    }
+
+    /** P1: an image made for one card is never handed out for another (a field deselected while rendering). */
+    @Test fun stampedOutputOnlyForItsInputs() {
+        val with = ShareCard("Kenia", "", listOf(ShareRow("note", "Notatka", "prywatna")), false)
+        val without = with.copy(rows = emptyList())
+        val img = Stamped(listOf(with, ShareFormat.PORTRAIT, false, "swiss"), "bitmap")
+        assertEquals("bitmap", img.valueFor(listOf(with, ShareFormat.PORTRAIT, false, "swiss")))
+        assertNull(img.valueFor(listOf(without, ShareFormat.PORTRAIT, false, "swiss")))
+        assertNull(img.valueFor(listOf(with, ShareFormat.SQUARE, false, "swiss")))
+        assertNull(img.valueFor(listOf(with, ShareFormat.PORTRAIT, true, "swiss")))
+    }
+
+    /** P1 (link): the link is made from the current document, so a deselected note or coffee is never in it. */
+    @Test fun linkFollowsDeselectedFields() {
+        val entry = vectors("share-card.json").getValue("cases").jsonArray.first().jsonObject.getValue("doc").let(::doc).snapshot!!
+        val parts = ShareParts("Kenia", "Palarnia", "c40", "Comandante C40", "22", null, 4, listOf("balanced"), "prywatna notatka")
+        val all = SHARE_FIELDS.toSet()
+        val before = readShare(shareLink(brewDoc(entry, null, parts, all)).url, methods).doc!!
+        assertEquals("prywatna notatka", before.result!!.note)
+        val after = readShare(shareLink(brewDoc(entry, null, parts, all - "note" - "coffee")).url, methods).doc!!
+        assertNull(after.result?.note)
+        assertNull(after.coffee?.name) // roaster is its own field
+        assertNull(after.snapshot!!.bean)
+    }
 }

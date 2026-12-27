@@ -49,6 +49,7 @@ import app.coffeecalc.domain.FeedbackEvent
 import app.coffeecalc.domain.SHARE_FIELDS
 import app.coffeecalc.domain.ShareDoc
 import app.coffeecalc.domain.ShareFormat
+import app.coffeecalc.domain.Stamped
 import app.coffeecalc.domain.cardFileName
 import app.coffeecalc.domain.fits
 import app.coffeecalc.domain.passportText
@@ -60,6 +61,7 @@ import app.coffeecalc.domain.shareRows
 import app.coffeecalc.feedback.rememberFeedback
 import app.coffeecalc.share.CardRenderer
 import app.coffeecalc.share.ShareOut
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -100,20 +102,27 @@ fun ShareSheet(state: AppState, source: ShareSource, onDismiss: () -> Unit) {
     val link = remember(doc) { if (source.noLink == null) shareLink(doc) else null }
     val url = link?.takeIf { it.fits && linkOn }?.url
     val text = passportText(card, l, url)
-    // A format whose rows do not fit is offered disabled with the reason; the first one that fits is chosen.
-    LaunchedEffect(card) { if (!card.fits(format)) ShareFormat.entries.firstOrNull { card.fits(it) }?.let { format = it } }
-    val imageOk = imageOn && card.fits(format)
+    // A format is offered only when its full measured layout (title lines, wrapped rows, footer) fits; else disabled with the reason.
+    val fitOf = remember(card) { ShareFormat.entries.associateWith { f -> card.fits(f) && runCatching { !CardRenderer.layout(ctx, card, f).overflow }.getOrDefault(false) } }
+    LaunchedEffect(fitOf) { if (fitOf[format] != true) ShareFormat.entries.firstOrNull { fitOf[it] == true }?.let { format = it } }
+    val fits = fitOf[format] == true
+    val imageOk = imageOn && fits
     val palette = Palettes[state.palette] ?: Palettes.getValue("swiss")
-    var bitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    // The image is handed out only for exactly the card, format and colours it was drawn from (privacy: never an older card).
+    val cardKey = listOf(card, format, dark, state.palette)
+    var rendered by remember { mutableStateOf<Stamped<List<Any>, android.graphics.Bitmap>?>(null) }
     var preview by remember { mutableStateOf<ImageBitmap?>(null) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(card, format, dark, state.palette) {
-        preview = null; failed = false
-        if (!card.fits(format)) return@LaunchedEffect
+    LaunchedEffect(cardKey, fits) {
+        rendered = null; preview = null; failed = false
+        if (!fits) return@LaunchedEffect
         // Off the main thread; nothing is emitted from rendering.
-        runCatching { withContext(Dispatchers.Default) { CardRenderer.render(ctx, card, format, if (dark) palette.dark else palette.light) } }
-            .onSuccess { bitmap = it; preview = it.asImageBitmap() }.onFailure { bitmap = null; failed = true }
+        try {
+            val bmp = withContext(Dispatchers.Default) { CardRenderer.render(ctx, card, format, if (dark) palette.dark else palette.light) }
+            rendered = Stamped(cardKey, bmp); preview = bmp.asImageBitmap()
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { failed = true }
     }
+    val bitmap = rendered?.valueFor(cardKey)?.takeIf { imageOk && !failed }
     fun pick(f: String, on: Boolean) { fields = if (on) fields + f else fields - f; state.updateShareFields(fields) }
     fun done(ok: Boolean, note: String? = null) { fb(if (ok) FeedbackEvent.SAVE else FeedbackEvent.REJECT); message = note }
 
@@ -123,19 +132,20 @@ fun ShareSheet(state: AppState, source: ShareSource, onDismiss: () -> Unit) {
             // The card preview; screen readers hear the passport text instead.
             Box(Modifier.fillMaxWidth().aspectRatio(format.width.toFloat() / format.height).heightIn(max = 480.dp).semantics { contentDescription = text }, contentAlignment = Alignment.Center) {
                 when {
-                    preview != null && imageOk -> Image(preview!!, null, Modifier.fillMaxWidth())
+                    bitmap != null && preview != null -> Image(preview!!, null, Modifier.fillMaxWidth())
                     failed -> Text(stringResource(R.string.share_image_failed), style = Swiss.body, color = c.secondary)
-                    card.fits(format) -> ContainedLoadingIndicator(Modifier.size(48.dp))
+                    fits -> ContainedLoadingIndicator(Modifier.size(48.dp))
                 }
             }
             Label(stringResource(R.string.share_format))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ShareFormat.entries.forEach { f ->
-                    FilterChip(selected = format == f, onClick = { format = f }, enabled = card.fits(f), label = { Text(stringResource(FORMAT_LABELS.getValue(f))) })
+                    FilterChip(selected = format == f, onClick = { format = f }, enabled = fitOf[f] == true, label = { Text(stringResource(FORMAT_LABELS.getValue(f))) })
                 }
             }
-            ShareFormat.entries.filter { !card.fits(it) }.forEach { f ->
-                Text("${stringResource(FORMAT_LABELS.getValue(f))}: ${stringResource(R.string.share_format_full, card.rows.size, f.maxRows)}", style = Swiss.caption, color = c.secondary)
+            ShareFormat.entries.filter { fitOf[it] != true }.forEach { f ->
+                val why = if (card.fits(f)) stringResource(R.string.share_format_long) else stringResource(R.string.share_format_full, card.rows.size, f.maxRows)
+                Text("${stringResource(FORMAT_LABELS.getValue(f))}: $why", style = Swiss.caption, color = c.secondary)
             }
             Segmented(listOf(false to stringResource(R.string.theme_light), true to stringResource(R.string.theme_dark)), dark, { dark = it })
             Label(stringResource(R.string.share_fields))
@@ -146,19 +156,18 @@ fun ShareSheet(state: AppState, source: ShareSource, onDismiss: () -> Unit) {
             SwitchRow(stringResource(R.string.share_link), linkOn && link?.fits == true, link?.fits == true) { linkOn = it }
             val linkReason = source.noLink ?: R.string.share_too_long.takeIf { link?.fits == false }
             linkReason?.let { Text(stringResource(it), style = Swiss.caption, color = c.secondary) }
-            SwitchRow(stringResource(R.string.share_image), imageOk, card.fits(format) && !failed) { imageOn = it }
+            SwitchRow(stringResource(R.string.share_image), imageOk, fits && !failed) { imageOn = it }
 
             Button(onClick = {
-                val image = bitmap?.takeIf { imageOk && !failed }
-                done(runCatching { ShareOut.send(ctx, text, image?.let { ShareOut.png(ctx, it, cardFileName(card.title, format)) }, "image/png") }.isSuccess)
+                done(runCatching { ShareOut.send(ctx, text, bitmap?.let { ShareOut.png(ctx, it, cardFileName(card.title, format)) }, "image/png") }.isSuccess)
             }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = Swiss.primaryHeight)) {
                 Text(stringResource(R.string.share_action), style = Swiss.row)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { done(ShareOut.copy(ctx, text)) }) { Text(stringResource(R.string.share_copy_text)) }
                 if (url != null) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { done(ShareOut.copy(ctx, url)) }) { Text(stringResource(R.string.share_copy_link)) }
-                if (imageOk && bitmap != null) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = {
-                    val ok = ShareOut.savePicture(ctx, bitmap!!, cardFileName(card.title, format))
+                if (bitmap != null) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = {
+                    val ok = ShareOut.savePicture(ctx, bitmap, cardFileName(card.title, format))
                     done(ok, ctx.getString(if (ok) R.string.share_image_saved else R.string.share_save_failed))
                 }) { Text(stringResource(R.string.share_save_image)) }
                 // Past the budget a recipe goes as the recipe file of the existing export (the recipe only).

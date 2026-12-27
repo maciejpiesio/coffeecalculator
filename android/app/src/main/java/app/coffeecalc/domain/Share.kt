@@ -414,3 +414,109 @@ fun cardFileName(title: String, format: ShareFormat): String {
     val slug = folded.replace(Regex("[^a-z0-9]+"), "-").trim('-').take(40).trim('-').ifEmpty { "brew" }
     return "dial-$slug-${format.id}.png"
 }
+
+// ---------- Card layout (spec 7.2), the same rules as web card.ts layoutCard ----------
+
+/** Width in px of one line of text at the given weight and size (tabular figures for values). */
+typealias CardMeasure = (text: String, weight: Int, size: Float, tnum: Boolean) -> Float
+
+/** One line of text at baseline [y]; [end] = right-aligned at [x]. fill is a palette role: bg, fg, muted, hair, accent. */
+data class CardText(val x: Float, val y: Float, val text: String, val weight: Int, val size: Float, val fill: String, val end: Boolean = false, val tnum: Boolean = false)
+data class CardRect(val x: Float, val y: Float, val w: Float, val h: Float, val fill: String)
+/** [overflow]: the content does not fit the format; such a card is never offered as an image. */
+data class CardLayout(val width: Int, val height: Int, val texts: List<CardText>, val rects: List<CardRect>, val markY: Float?, val overflow: Boolean)
+
+private const val C_M = 72f; private const val C_GRID = 24f; private const val C_RULE = 6f; private const val C_HAIR = 3f; private const val C_ROW = 96f
+private const val ELLIPSIS = "…"
+
+private fun String.codePointStrings(): List<String> = codePoints().toArray().map { String(Character.toChars(it)) }
+
+/** Greedy word wrap; a word wider than the line is broken by characters. */
+private fun wrap(text: String, weight: Int, size: Float, width: Float, m: CardMeasure, tnum: Boolean = false): List<String> {
+    val lines = mutableListOf<String>()
+    var line = ""
+    for (word in text.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+        val next = if (line.isNotEmpty()) "$line $word" else word
+        if (m(next, weight, size, tnum) <= width) { line = next; continue }
+        if (line.isNotEmpty()) lines += line
+        var part = ""
+        for (ch in word.codePointStrings()) {
+            if (m(part + ch, weight, size, tnum) > width && part.isNotEmpty()) { lines += part; part = "" }
+            part += ch
+        }
+        line = part
+    }
+    if (line.isNotEmpty()) lines += line
+    return lines.ifEmpty { listOf("") }
+}
+
+/** Keeps [max] lines; the last one ends with "…" when text was cut. */
+private fun clamp(lines: List<String>, max: Int, weight: Int, size: Float, width: Float, m: CardMeasure, tnum: Boolean = false): List<String> {
+    if (lines.size <= max) return lines
+    var last = lines[max - 1]
+    while (last.isNotEmpty() && m(last + ELLIPSIS, weight, size, tnum) > width) last = last.codePointStrings().dropLast(1).joinToString("").trimEnd()
+    return lines.take(max - 1) + (last + ELLIPSIS)
+}
+
+// Baseline inside a line box: Inter's ascender and descender split the half-leading evenly.
+private fun base(top: Float, line: Float, size: Float) = top + (line - size) / 2 + size * 0.82f
+
+/** The largest title (112 down to 72) with which everything fits; the smallest one when nothing does (then overflow). */
+fun layoutCard(card: ShareCard, format: ShareFormat, m: CardMeasure): CardLayout {
+    var l = buildCard(card, format, m, 112f)
+    var size = 104f
+    while (l.overflow && card.fits(format) && size >= 72f) { l = buildCard(card, format, m, size); size -= 8f }
+    return l
+}
+
+private fun buildCard(card: ShareCard, format: ShareFormat, m: CardMeasure, start: Float): CardLayout {
+    val w = format.width; val h = format.height; val inner = w - 2 * C_M
+    val top = if (format.safeTop > 0) format.safeTop.toFloat() else C_M
+    val bottom = h - if (format.safeBottom > 0) format.safeBottom.toFloat() else C_M
+    val texts = mutableListOf<CardText>(); val rects = mutableListOf<CardRect>()
+    var y = top
+    rects += CardRect(C_M, y, inner, C_RULE, "fg")
+    y += C_RULE + C_GRID
+    // Title: 112/120 up to 3 lines, then 8 px smaller down to 72, then the last line ends with "…".
+    var size = start
+    var lines = listOf<String>()
+    while (size >= 72f) { lines = wrap(card.title, 800, size, inner, m); if (lines.size <= 3) break; size -= 8f }
+    size = maxOf(size, 72f)
+    lines = clamp(lines, 3, 800, size, inner, m)
+    val tLine = Math.round(size * 120f / 112f).toFloat()
+    for (t in lines) { texts += CardText(C_M, base(y, tLine, size), t, 800, size, "fg"); y += tLine }
+    if (card.subtitle.isNotEmpty()) {
+        for (t in clamp(wrap(card.subtitle, 600, 40f, inner, m), 2, 600, 40f, inner, m)) { texts += CardText(C_M, base(y, 56f, 40f), t, 600, 40f, "muted"); y += 56f }
+    }
+    y += C_GRID
+    val footer = if (card.brand) bottom - 48f else bottom
+    var overflow = !card.fits(format)
+    for (r in card.rows) {
+        val room = inner - m(r.label, 600, 32f, false) - C_GRID
+        var vs = 56f
+        var v = listOf(r.value)
+        while (vs > 40f && m(r.value, 700, vs, true) > room) vs -= 8f
+        if (m(r.value, 700, vs, true) > room) v = clamp(wrap(r.value, 700, vs, room, m, true), 2, 700, vs, room, m, true)
+        val rowH = if (v.size > 1) 2 * C_ROW else C_ROW
+        rects += CardRect(C_M, y, inner, C_HAIR, "hair")
+        val box = (C_ROW - C_HAIR - 64f) / 2
+        // Two lines keep the value's 56/64 leading, centred in the two rows; the label sits on the first line's baseline.
+        val vLine = if (v.size > 1) Math.round(vs * 64f / 56f).toFloat() else 64f
+        val vTop = if (v.size > 1) y + C_HAIR + (rowH - C_HAIR - 2 * vLine) / 2 else y + C_HAIR + box
+        texts += CardText(C_M, if (v.size > 1) base(vTop, vLine, vs) else base(y + C_HAIR + box, 64f, 32f), r.label, 600, 32f, "muted")
+        v.forEachIndexed { i, t -> texts += CardText(w - C_M, base(vTop + i * vLine, vLine, vs), t, 700, vs, "fg", end = true, tnum = true) }
+        y += rowH
+    }
+    if (y > footer - if (card.brand) C_GRID else 0f) overflow = true
+    if (card.brand) {
+        texts += CardText(C_M + 48f + 16f, base(footer + 4f, 40f, 32f), "Dial", 700, 32f, "fg")
+        texts += CardText(w - C_M, base(footer + 4f, 40f, 32f), "coffee.piesio.cloud", 600, 32f, "muted", end = true)
+    }
+    return CardLayout(w, h, texts, rects, footer.takeIf { card.brand }, overflow)
+}
+
+/**
+ * An output (the card bitmap) with the inputs it was made from. [valueFor] hands it out only for exactly those inputs,
+ * so an image rendered before a field was deselected can never be shared or saved (privacy).
+ */
+class Stamped<K, V>(val key: K, val value: V) { fun valueFor(k: K): V? = value.takeIf { key == k } }
