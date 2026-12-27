@@ -1,5 +1,8 @@
 // Water Lab (1.15.0): shared/test-vectors/water-base.json, water-blend.json, water-units.json, water-profile.json, water-brew.json.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
+import { importRecipeFile, listWater, openDb, saveWater } from './db';
+import { exportRecipes, readRecipeFile } from './recipes';
 import base from '../../../shared/test-vectors/water-base.json';
 import blend from '../../../shared/test-vectors/water-blend.json';
 import units from '../../../shared/test-vectors/water-units.json';
@@ -114,4 +117,28 @@ describe('water-brew', () => {
   for (const c of brew.repeat as any[]) it(`repeat: ${c.name}`, () => expect(repeatWater(c.water, c.profiles)).toEqual(c.expected));
   for (const c of brew.otherWater) it(`other water: ${c.name}`, () =>
     expect(sameBeanOtherWater(entries, entries.find(e => e.id === c.entry)!).map(e => e.id)).toEqual(c.expected));
+});
+
+describe('water profiles in IndexedDB and the export file', () => {
+  const p = profileV.validation[0].profile as WaterProfile;
+  it('save, stale save refused, archive keeps the revision, import merges, export round trip', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = (await openDb(() => {}))!;
+    try {
+      expect(await saveWater(db, p, null)).toBe(true);
+      expect(await saveWater(db, p, null)).toBe(false); // the id exists: a second "new" save is stale
+      const edited = editProfile(p, { target: { gh: 65, kh: 25 } }, 2000);
+      expect(await saveWater(db, edited, p)).toBe(true);
+      expect(await saveWater(db, editProfile(p, { name: 'Other' }, 3000), p)).toBe(false); // another tab saved first
+      const archived = archiveProfile(edited, true, 4000);
+      expect(await saveWater(db, archived, edited)).toBe(true);
+      expect(await listWater(db)).toEqual([archived]);
+      expect(await saveWater(db, { ...p, id: 'water-bad', liters: 0.01 }, null)).toBe(false);
+      const r = await importRecipeFile(db, [], [], [], null, [p, { ...p, id: 'water-new' }, { ...p, id: 'x' }]);
+      expect([r.waterAdded, r.waterReplaced, r.waterRejected]).toEqual([1, 0, 1]);
+      const file = readRecipeFile(exportRecipes([], [], [], null, await listWater(db)));
+      expect(file.water).toHaveLength(2);
+      expect(JSON.parse(exportRecipes([], [])).water).toBeUndefined();
+    } finally { db.close(); vi.unstubAllGlobals(); }
+  });
 });

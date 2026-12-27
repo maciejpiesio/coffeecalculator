@@ -12,6 +12,8 @@
   import JournalComparison from '#lib/JournalComparison.svelte';
   import type { JournalEntry } from '#lib/journal.ts';
   import { repeatMode } from '#lib/snapshot.ts';
+  import { sameBeanOtherWater } from '#lib/waterProfiles.ts';
+  import { hardText } from '#lib/water-copy.ts';
   import type { Recipe } from '#lib/data.ts';
   // recipe: the current recipe for the suggestion's limits (null: gone, or not given).
   let { entry, available, recipe = null }: { entry: JournalEntry; available: boolean; recipe?: Recipe | null } = $props();
@@ -20,6 +22,9 @@
   const mode = $derived(repeatMode(entry, available));
   const change = $derived(nextChange(entry, journal.list, entry.brewSnapshot?.recipe ?? recipe));
   const previous = $derived(previousEntry(journal.list, entry));
+  // Same coffee, other water: the newest such brew, compared oldest left.
+  const otherWater = $derived(sameBeanOtherWater(journal.list, entry)[0] ?? null);
+  const ws = $derived(entry.waterSnapshot);
   const grinder = $derived(grinders.find(g => g.id === entry.grinderId));
   const yieldBased = $derived(!!methodById(entry.method)?.yieldBased);
   const date = (at: number) => new Date(at).toLocaleString(L === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
@@ -36,10 +41,12 @@
   <dt>{tr(L, 'grinder')}</dt><dd>{entry.grinderName ?? grinder?.name ?? tr(L, 'unknownGrinder')}</dd>
   <dt>{tr(L, 'temp')}</dt><dd>{entry.tempC == null ? '—' : fmtTemp(entry.tempC, U)}</dd>
   <dt>{tr(L, entry.actualSec == null ? 'plannedTime' : 'time')}</dt><dd>{#if entry.actualSec != null}{fmtTime(entry.actualSec)}{#if entry.timeSec != null} · {tr(L, 'plannedTime').toLowerCase()} {fmtTime(entry.timeSec)}{/if}{:else}{entry.timeSec == null ? '—' : fmtTime(entry.timeSec)}{/if}</dd>
+  {#if ws}<dt>{tr(L, 'waterPick')}</dt><dd>{ws.name}{#if !ws.builtin} · r{ws.revision}{/if}<small class="muted"> · GH {hardText(ws.result.gh, settings.hardness, L)} · KH {hardText(ws.result.kh, settings.hardness, L)}</small></dd>{/if}
 </dl>
 <h4>{tr(L, 'nextTime')}</h4>
 <p>{suggestionText(entry, change, L, U)}</p>
 {#if previous}<h4>{tr(L, 'changesSince')}</h4><JournalComparison a={previous} b={entry} />{/if}
+{#if otherWater}<h4>{tr(L, 'otherWater')}</h4><JournalComparison a={otherWater.brewedAt < entry.brewedAt ? otherWater : entry} b={otherWater.brewedAt < entry.brewedAt ? entry : otherWater} manual />{/if}
 <div class="repeat-actions">
 {#if mode === 'reconstruct'}<p id="legacy-repeat" class="muted">{tr(L, 'legacyRepeat')}</p>{/if}
 {#if mode !== 'unavailable'}

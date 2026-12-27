@@ -13,7 +13,9 @@
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
-  import { swiss, brew, beans, journal, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
+  import { swiss, brew, beans, journal, waters, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
+  import { pickable, profileResult, repeatWater, snapshotFor, waterList, type WaterProfile } from '#lib/waterProfiles.ts';
+  import { hardText } from '#lib/water-copy.ts';
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
@@ -123,6 +125,28 @@
     : grinder ? { id: grinder.id, name: grinder.name, settingText: repeatedGrind } : null);
   const descriptor = $derived(base && grindDescriptors.find((d) => (base.grindUm[0] + base.grindUm[1]) / 2 <= d.maxUm));
 
+  // Water (Water Lab): None, the built-ins and the active profiles; the brew records a snapshot of the pick when it is planned.
+  const repeatedWater = repeated?.waterSnapshot ? repeatWater(repeated.waterSnapshot, waters.list) : null;
+  let waterPick = $state(repeatedWater ? repeatedWater.pick ?? '' : pickable(settings.brewWater, waters.list) ?? '');
+  const waterChoices = $derived(waterList(waters.list));
+  const waterNote = $derived.by(() => {
+    const s = repeated?.waterSnapshot, rw = repeatedWater;
+    if (!s || !rw?.note || rw.note === 'same') return null;
+    const was = `${hardText(s.result.gh, settings.hardness, L)} / ${hardText(s.result.kh, settings.hardness, L)}`;
+    if (rw.note === 'changed') {
+      const cur = waters.list.find(p => p.id === s.profileId), r = cur ? profileResult(cur) : null;
+      return tr(L, 'waterRepeatChanged').replace('{was}', was).replace('{now}', r ? `${hardText(r.gh, settings.hardness, L)} / ${hardText(r.kh, settings.hardness, L)}` : '—');
+    }
+    return tr(L, 'waterRepeatGone').replace('{name}', s.name).replace('{was}', was);
+  });
+  function chooseWater(value: string) {
+    waterPick = value;
+    settings.brewWater = value || null;
+    feedback('select');
+  }
+  /** The water snapshot of the current pick (none while the module is off or nothing is picked). */
+  const waterNow = () => (settings.water ? snapshotFor(waterPick, $state.snapshot(waters.list) as WaterProfile[]) : null);
+
   const availableBeans = $derived(beans.list.filter(b => !b.finished && !b.archived));
   // A repeated entry keeps its bean without re-applying bestFor over the restored brew.
   // ?bean= comes from the bean detail's Start.
@@ -181,16 +205,16 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId ?? undefined, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion, brewSnapshot: capture() });
+    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId ?? undefined, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion, brewSnapshot: capture(), water: waterNow() });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);
   let journalSaved = $state(false);
   function addJournal() {
     if (!canStart || !scaled) return;
-    const brewSnapshot = capture();
+    const brewSnapshot = capture(), waterSnapshot = waterNow();
     journalDraft = { ...journalSnapshot($state.snapshot(scaled) as Recipe, r, res.beverage, 'manual', Date.now()), grinderId: startGrinder?.id ?? null, grinderName: startGrinder?.name ?? null,
-      beanId: startBean?.id ?? undefined, bean: startBean?.name, grind: repeatedGrind, suggestion: suggestion ?? undefined, ...(brewSnapshot ? { brewSnapshot } : {}) };
+      beanId: startBean?.id ?? undefined, bean: startBean?.name, grind: repeatedGrind, suggestion: suggestion ?? undefined, ...(brewSnapshot ? { brewSnapshot } : {}), ...(waterSnapshot ? { waterSnapshot } : {}) };
     journalSaved = false;
   }
   let saveName = $state('');
@@ -313,6 +337,16 @@
     {#if chosenBean}
       <p class="t-caption muted" role="status">{#if best}{tr(L, 'bestBean')}: {best.grind || '—'} · {best.rating}/5 · {new Date(best.brewedAt).toLocaleDateString(L === 'pl' ? 'pl-PL' : 'en-GB', { day: '2-digit', month: '2-digit' })}{:else}{tr(L, 'noBeanRating')}{/if}</p>
     {/if}
+  {/if}
+  {#if settings.water}
+    <label class="sum"><span class="t-summary-key">{tr(L, 'waterPick')}</span>
+      <select aria-label={tr(L, 'waterPick')} disabled={!!active} value={waterPick} onchange={e => chooseWater(e.currentTarget.value)}>
+        <option value="">{tr(L, 'waterNone')}</option>
+        {#each waterChoices.builtins as w (w.id)}<option value={w.id}>{w.name}</option>{/each}
+        {#each waterChoices.active as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
+      </select>
+    </label>
+    {#if waterNote}<p class="t-caption muted" role="status">{waterNote}</p>{/if}
   {/if}
 
   <section class="section">

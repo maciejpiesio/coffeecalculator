@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { kasuya } from './brew';
-import { recipes } from './data';
+import { recipes, waterRecipes } from './data';
+import { archiveProfile, duplicateProfile, profileFromBuiltin, waterSnapshot } from './waterProfiles';
 import { journalSnapshot } from './journal';
 import { exportRecipes, importRecipes } from './recipes';
 import { suggestUrl } from './community';
@@ -133,6 +134,23 @@ describe('files the apps write match their schema', () => {
       expect(check('journal.schema.json', entry), name).toEqual([]);
       expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], [entry]))), name).toEqual([]);
     }
+  });
+  it('water profiles, the export with water and entries with waterSnapshot (Water Lab)', () => {
+    const v = read('test-vectors/water-profile.json'), b = read('test-vectors/water-brew.json');
+    // Validation vectors at the schema layer: semantic rejections pass the schema.
+    for (const c of v.validation) expect(check('water-profile.schema.json', c.profile).length === 0, c.name).toBe(c.valid || c.layer === 'semantic');
+    const written = [...v.validation.filter((c: any) => c.valid).map((c: any) => c.profile),
+      ...waterRecipes.map((w, i) => profileFromBuiltin(w.id, 'water-b' + i, 5, 'pl')!),
+      duplicateProfile(v.validation[0].profile, 'water-d', 6, 'en'), archiveProfile(v.validation[0].profile, true, 7)];
+    for (const p of written) expect(check('water-profile.schema.json', p), p.id).toEqual([]);
+    expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], b.entries, [], null, written)))).toEqual([]);
+    const snaps = [...waterRecipes.map(w => waterSnapshot(w)), ...written.map(p => waterSnapshot(p))];
+    const entry = journalSnapshot(recipes[0], recipes[0].water / recipes[0].dose, 220, 'manual', 123);
+    for (const s of snaps) {
+      expect(check('water-profile.schema.json', s, 'snapshot')).toEqual([]);
+      expect(check('journal.schema.json', { ...entry, waterSnapshot: s })).toEqual([]);
+    }
+    for (const e of b.entries) expect(check('journal.schema.json', e), e.id).toEqual([]);
   });
   it('favourites and last configuration', () => {
     expect(check('config.schema.json', { v: 1, favorites: ['a'], last: { recipeId: 'v60-hoffmann-ultimate', mode: 'dose', value: 15, ratio: null, kasuya: null } })).toEqual([]);

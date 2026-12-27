@@ -9,6 +9,16 @@
   import { canVibrate, feedback, preview, unlock } from '#lib/sensory.ts';
   import type { FeedbackPrefs } from '#lib/feedback.ts';
   import { LIST_FIELDS } from '#lib/listline.ts';
+  import { SCALES, UNIT_LABEL, validMachineSpec, type MachineSpec } from '#lib/water.ts';
+  /** One machine-spec field; an empty field drops it, no field at all clears the spec (never exported). */
+  function setSpec(p: 'gh' | 'kh' | 'chloride', k: 'min' | 'max', raw: string) {
+    const v = raw.trim() === '' ? null : Number(raw.replace(',', '.'));
+    if (v != null && !(Number.isFinite(v) && v >= 0)) return;
+    const spec: any = JSON.parse(JSON.stringify(settings.machineSpec ?? {}));
+    spec[p] = { ...spec[p], [k]: v ?? undefined };
+    for (const key of Object.keys(spec)) { spec[key] = JSON.parse(JSON.stringify(spec[key])); if (!Object.keys(spec[key]).length) delete spec[key]; }
+    settings.machineSpec = Object.keys(spec).length && validMachineSpec(spec) ? spec as MachineSpec : null;
+  }
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import changelog from '../../../../shared/data/changelog.json';
@@ -28,7 +38,7 @@
     feedback(v ? 'on' : 'off');
   }
   const paletteName: Record<string, string> = { gruvbox: 'Gruvbox', solarized: 'Solarized', catppuccin: 'Catppuccin', rosepine: 'Rosé Pine', nord: 'Nord' };
-  import { tr } from '#lib/i18n.ts';
+  import { num, tr } from '#lib/i18n.ts';
   import { gear, setGearOrder } from '#lib/swiss.svelte.ts';
   import { orderGear, moveGear, ownedGrinders, pickGrinder } from '#lib/gear.ts';
   import Icon from '#lib/Icon.svelte';
@@ -65,7 +75,8 @@
   const gname = $derived(myGrinders.length > 2 ? `${tr(L, 'grindersCount')} ${myGrinders.length}` : myGrinders.map(g => g.name).join(', '));
   const fieldNames = $derived(LIST_FIELDS.filter((f) => settings.listFields.includes(f)).map((f) => tr(L, f === 'dose' ? 'coffee' : f)).join(', '));
   const pages = $derived([
-    { id: 'general', title: tr(L, 'general'), summary: [settings.lang === 'pl' ? 'Polski' : 'English', tr(L, settings.units), settings.hardness === 'dh' ? '°dH' : settings.hardness, ...(['journal', 'water'] as const).filter(k => settings[k]).map(k => tr(L, k))].join(' · ') },
+    { id: 'general', title: tr(L, 'general'), summary: [settings.lang === 'pl' ? 'Polski' : 'English', tr(L, settings.units), UNIT_LABEL[settings.hardness], ...(['journal', 'water'] as const).filter(k => settings[k]).map(k => tr(L, k))].join(' · ') },
+    { id: 'water', title: tr(L, 'settingsWater'), summary: tr(L, 'machineTitle') + ' · ' + tr(L, settings.machineSpec ? 'on' : 'off') },
     { id: 'grinders', title: tr(L, 'grinders'), summary: [gname, myGrinders.find(g => g.id === settings.grinderDefault)?.name ?? tr(L, 'lastUsed')].join(' · ') },
     { id: 'appearance', title: tr(L, 'appearance'), summary: [tr(L, settings.theme === 'system' ? 'themeSystem' : settings.theme === 'light' ? 'themeLight' : 'themeDark'), paletteName[settings.palette] ?? tr(L, 'paletteSwiss')].join(' · ') },
     { id: 'list', title: tr(L, 'recipeList'), summary: fieldNames || '—' },
@@ -100,7 +111,9 @@
   <div class="row hair"><span class="label">{tr(L, 'units')}</span>
     <div class="seg"><button aria-pressed={settings.units === 'metric'} onclick={() => (settings.units = 'metric')}>{tr(L, 'metric')}</button><button aria-pressed={settings.units === 'imperial'} onclick={() => (settings.units = 'imperial')}>{tr(L, 'imperial')}</button></div></div>
   <div class="row hair"><span class="label">{tr(L, 'hardnessUnit')}</span>
-    <div class="seg">{#each ['ppm', 'dh', 'gpg'] as const as h}<button aria-pressed={settings.hardness === h} onclick={() => (settings.hardness = h)}>{h === 'dh' ? '°dH' : h}</button>{/each}</div></div>
+    <div class="seg">{#each ['ppm', 'mgl', 'dh', 'gpg'] as const as h}<button aria-pressed={settings.hardness === h} onclick={() => (settings.hardness = h)}>{UNIT_LABEL[h]}</button>{/each}</div></div>
+  <div class="row hair"><span class="label">{tr(L, 'scaleLabel')}</span>
+    <div class="seg">{#each SCALES as sc}<button aria-pressed={settings.waterScale === sc} onclick={() => (settings.waterScale = sc)}>{num(L, sc, 3)} g</button>{/each}</div></div>
 </section>
 <section class="rule">
   <h2>{tr(L, 'modules')}</h2>
@@ -110,6 +123,17 @@
       <input type="checkbox" bind:checked={settings[module]} />
     </label>
   {/each}
+</section>
+{:else if sec === 'water'}
+<section class="rule">
+  <h2>{tr(L, 'machineTitle')}</h2>
+  <p class="muted hint">{tr(L, 'machineHint')}</p>
+  {#each [['gh', 'min'], ['gh', 'max'], ['kh', 'min'], ['kh', 'max'], ['chloride', 'max']] as const as [p, k]}
+    <label class="row hair"><span class="label">{p === 'chloride' ? tr(L, 'machineChloride') + ' · mg/l' : (p === 'gh' ? 'GH' : 'KH') + ' · ppm CaCO3'} · {tr(L, k === 'min' ? 'rangeMin' : 'rangeMax')}</span>
+      <input type="number" inputmode="decimal" min="0" value={(settings.machineSpec as any)?.[p]?.[k] ?? ''} oninput={e => setSpec(p, k, e.currentTarget.value)} /></label>
+  {/each}
+  {#if settings.machineSpec}<p><button onclick={() => (settings.machineSpec = null)}>{tr(L, 'machineClear')}</button></p>{/if}
+  <p class="muted hint">{tr(L, 'machineCopy')}</p>
 </section>
 {:else if sec === 'grinders'}
 <section class="rule">

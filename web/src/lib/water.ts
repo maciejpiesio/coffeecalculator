@@ -62,6 +62,7 @@ export const validWater = (gh: number, kh: number, liters: number, direct: boole
 // ---- Units (WATER-005) ----
 
 export type HardnessUnit = 'ppm' | 'mgl' | 'dh' | 'gpg';
+export const UNIT_LABEL: Record<HardnessUnit, string> = { ppm: 'ppm', mgl: 'mg/l', dh: '°dH', gpg: 'gpg' };
 const UNIT_FACTOR: Record<string, number> = { ppm: 1, mgl: 1, mgLCaCO3: 1, dh: 17.848, gpg: 17.118 };
 /** A value in the display unit → ppm as CaCO3. */
 export const toPpm = (value: number, unit: string) => value * UNIT_FACTOR[unit];
