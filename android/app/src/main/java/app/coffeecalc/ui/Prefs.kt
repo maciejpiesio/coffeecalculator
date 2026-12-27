@@ -97,7 +97,7 @@ fun GrinderList(state: AppState) {
                 enabled = enabled,
                 shapes = ListItemDefaults.segmentedShapes(i, list.size),
                 modifier = Modifier.padding(bottom = 2.dp),
-                supportingContent = { Text(if (g.firstUm == null) stringResource(R.string.grinder_per_step, num(g.umPerStep, 1)) else "1–${g.numbers} ${g.unit.of(l)}") },
+                supportingContent = { Text(grinderSummary(g, l)) },
                 trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
             ) { Text(g.name, style = MaterialTheme.typography.titleMedium) }
         }
@@ -107,10 +107,9 @@ fun GrinderList(state: AppState) {
 @Composable
 fun GrinderDefaultChoice(state: AppState) {
     val last = stringResource(R.string.grinder_last_used)
-    val list = state.catalog.grind.grinders.filter { it.id in state.grinders }
-    Dropdown(stringResource(R.string.grinder_for_recipes), listOf<String?>(null) + list.map { it.id },
+    Dropdown(stringResource(R.string.grinder_for_recipes), listOf<String?>(null) + state.grinders,
         state.grinderDefault?.takeIf { it in state.grinders },
-        { id -> list.firstOrNull { it.id == id }?.name ?: last }, state::updateGrinderDefault)
+        { id -> id?.let { state.grinderName(it) } ?: last }, state::updateGrinderDefault)
 }
 
 @Composable
@@ -263,4 +262,14 @@ fun MachineSpecEditor(state: AppState) {
             { state.updateMachineSpec(spec.copy(chloride = app.coffeecalc.domain.SpecRange(max = opt(it)))) })
         Text(stringResource(R.string.water_machine_copy), style = Swiss.caption, color = LocalSwiss.current.secondary)
     }
+}
+
+/** One line per model: the notation, and µm only as a labelled burr travel estimate (none for a notation-only model). */
+@Composable
+fun grinderSummary(g: app.coffeecalc.domain.Grinder, l: String): String = grinderSummary(g, l, LocalContext.current.resources)
+
+fun grinderSummary(g: app.coffeecalc.domain.Grinder, l: String, res: android.content.res.Resources): String {
+    val range = app.coffeecalc.domain.maxStep(g)?.let { "${app.coffeecalc.domain.grindLabel(0, g)}–${app.coffeecalc.domain.grindLabel(it, g)} ${g.unit.of(l)}" }
+    val um = g.umPerStep?.takeIf { app.coffeecalc.domain.mechanism(g) != "dial" }?.let { res.getString(R.string.grinder_per_step, num(it, 1)) }
+    return listOfNotNull(range, um).joinToString(" · ").ifEmpty { g.unit.of(l) }
 }

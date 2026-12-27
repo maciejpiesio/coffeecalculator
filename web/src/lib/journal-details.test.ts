@@ -17,7 +17,7 @@ import { snapshotSummary, keepRepeat, type BrewSnapshot } from './snapshot';
 import vectors from '../../../shared/test-vectors/brew-snapshot.json';
 
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', units: 'metric', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, mine: { list: [] }, addMine: vi.fn(), storageStatus: {} }));
-vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, waters: { list: [] }, swiss: { last: null }, brew: { s: null }, startBrew: vi.fn(), isFavorite: () => false, toggleFavorite: vi.fn(), journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn() }));
+vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, waters: { list: [] }, myGrinders: { list: [] }, swiss: { last: null }, brew: { s: null }, startBrew: vi.fn(), isFavorite: () => false, toggleFavorite: vi.fn(), journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn() }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/recipe') } }));
 vi.mock('#lib/community.svelte.ts', () => ({ community: { list: [] } }));
 const recipe = recipes.find(r => r.method === 'espresso')!;

@@ -4,11 +4,12 @@
 import type { Recipe } from './data';
 import type { Session } from './session';
 import { mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
+import { mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
 import { mergeWaterProfiles, validWaterProfile, type WaterProfile } from './waterProfiles';
 import { matchingImage, mergeBeans, normalizeBean, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
 
 export const DB = 'dial';
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 /** id + monotonic revision; a deleted recipe keeps a tombstone so a late write cannot bring it back. */
 export type RecipeRec = { id: string; rev: number; deleted: boolean; recipe: Recipe | null };
 export type SessionRec = { rev: number; s: Session | null };
@@ -31,6 +32,8 @@ export function openDb(onNewerVersion: () => void): Promise<IDBDatabase | null> 
       if (!db.objectStoreNames.contains('images')) db.createObjectStore('images');
       // Water profiles (version 5): one record per profile id with a revision.
       if (!db.objectStoreNames.contains('water')) db.createObjectStore('water', { keyPath: 'id' });
+      // My grinders (version 6, Grinder Lab): one record per instance id with a revision and a delete tombstone.
+      if (!db.objectStoreNames.contains('grinders')) db.createObjectStore('grinders', { keyPath: 'id' });
     };
     r.onsuccess = () => {
       // A newer client in another tab upgrades the schema: close, and ask this (older) tab to reload, never write over it.
@@ -221,10 +224,11 @@ async function importJournalIn(store: IDBObjectStore, imported: unknown[]): Prom
   return { added, rejected: result.rejected };
 }
 export type ImportResult = { added: number; rejected: number; beansAdded?: number; beansRejected?: number; eventsAdded?: number; imagesMissing?: number;
-  waterAdded?: number; waterReplaced?: number; waterRejected?: number };
+  waterAdded?: number; waterReplaced?: number; waterRejected?: number;
+  grindersAdded?: number; grindersRejected?: number; grinderConflicts?: { id: string; name: string; rev: number }[] };
 /** All file sections commit together; a failed write leaves every section unchanged. */
-export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[], beans: unknown[] = [], images: FileImages = null, water: unknown[] = []): Promise<ImportResult> {
-  return tx(db, ['recipes', 'journal', 'beans', 'images', 'water'], 'readwrite', async t => {
+export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[], beans: unknown[] = [], images: FileImages = null, water: unknown[] = [], grinders: unknown[] = []): Promise<ImportResult> {
+  return tx(db, ['recipes', 'journal', 'beans', 'images', 'water', 'grinders'], 'readwrite', async t => {
     const store = t.objectStore('recipes');
     for (const r of recipes) {
       const w = await addRecipeIn(store, r);
@@ -233,7 +237,8 @@ export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: u
     const journal = await importJournalIn(t.objectStore('journal'), imported);
     const r = await importBeansIn(t.objectStore('beans'), t.objectStore('images'), beans, images);
     const w = water.length ? await importWaterIn(t.objectStore('water'), water) : null;
-    return { ...journal, ...(beans.length ? { beansAdded: r.added, beansRejected: r.rejected, eventsAdded: r.eventsAdded, imagesMissing: r.imagesMissing } : {}),
+    const g = grinders.length ? await importGrindersIn(t.objectStore('grinders'), grinders) : null;
+    return { ...(g ?? {}), ...journal, ...(beans.length ? { beansAdded: r.added, beansRejected: r.rejected, eventsAdded: r.eventsAdded, imagesMissing: r.imagesMissing } : {}),
       ...(w ? { waterAdded: w.added, waterReplaced: w.replaced, waterRejected: w.rejected } : {}) };
   });
 }
@@ -351,4 +356,50 @@ async function importBeansIn(store: IDBObjectStore, imageStore: IDBObjectStore, 
 
 export async function getImage(db: IDBDatabase, id: string): Promise<Blob | null> {
   return (await tx(db, ['images'], 'readonly', t => req(t.objectStore('images').get(id)))) ?? null;
+}
+
+export type GrinderRec = { id: string; rev: number; deleted: boolean; instance: GrinderInstance | null };
+export async function listGrinders(db: IDBDatabase): Promise<GrinderInstance[]> {
+  const all = await tx(db, ['grinders'], 'readonly', t => req(t.objectStore('grinders').getAll() as IDBRequest<GrinderRec[]>));
+  return all.filter(r => !r.deleted).map(r => r.instance).filter(validGrinderInstance).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+}
+/**
+ * Saves a new grinder (base null) or a change of `base`, the copy the form started from. Refused when the stored record is
+ * no longer that copy (another tab saved first) or was deleted, so a stale form never drops a calibration revision.
+ */
+export function saveGrinder(db: IDBDatabase, instance: GrinderInstance, base: GrinderInstance | null): Promise<boolean> {
+  return tx(db, ['grinders'], 'readwrite', async t => {
+    if (!validGrinderInstance(instance)) return false;
+    const store = t.objectStore('grinders');
+    const cur = await req(store.get(instance.id)) as GrinderRec | undefined;
+    if (cur?.deleted) return false;
+    if (base ? !cur?.instance || cur.instance.revision !== base.revision || cur.instance.updatedAt !== base.updatedAt : cur) return false;
+    await req(store.put({ id: instance.id, rev: (cur?.rev ?? 0) + 1, deleted: false, instance } satisfies GrinderRec));
+    return true;
+  });
+}
+/** Journal entries keep the grinder's name; a tombstone keeps an import from bringing it back. */
+export function deleteGrinder(db: IDBDatabase, id: string): Promise<void> {
+  return tx(db, ['grinders'], 'readwrite', async t => {
+    const store = t.objectStore('grinders');
+    const cur = await req(store.get(id)) as GrinderRec | undefined;
+    await req(store.put({ id, rev: (cur?.rev ?? 0) + 1, deleted: true, instance: null } satisfies GrinderRec));
+  });
+}
+/** Union merge (mergeGrinderInstances): a calibration revision is never dropped; a deleted grinder is never revived. */
+async function importGrindersIn(store: IDBObjectStore, imported: unknown[]) {
+  const records = await req(store.getAll()) as GrinderRec[];
+  const gone = new Set(records.filter(r => r.deleted).map(r => r.id));
+  const live = records.filter(r => !r.deleted).map(r => r.instance).filter(validGrinderInstance);
+  const kept = imported.filter(x => !gone.has((x as GrinderInstance)?.id));
+  const result = mergeGrinderInstances(live, kept);
+  let added = 0;
+  for (const x of result.instances) {
+    const cur = records.find(r => r.id === x.id);
+    if (cur && JSON.stringify(cur.instance) === JSON.stringify(x)) continue;
+    if (!cur) added++;
+    await req(store.put({ id: x.id, rev: (cur?.rev ?? 0) + 1, deleted: false, instance: x } satisfies GrinderRec));
+  }
+  return { grindersAdded: added, grindersRejected: result.rejected,
+    grinderConflicts: result.conflicts.map(c => ({ ...c, name: result.instances.find(x => x.id === c.id)?.name ?? c.id })) };
 }

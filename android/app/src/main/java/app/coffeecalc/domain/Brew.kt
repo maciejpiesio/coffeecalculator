@@ -76,14 +76,7 @@ fun scaleTo(recipe: Recipe, res: BrewResult, ret: Double = retention(recipe, 0.0
 
 val Recipe.ratio get() = water / dose
 
-fun grindSetting(um: Double, grinder: Grinder): Int {
-    val step = Math.round((um - (grinder.firstUm ?: 0.0)) / grinder.umPerStep).toInt()
-    return if (grinder.firstUm == null) step else step.coerceIn(0, (grinder.numbers!! - 1) * grinder.subLabels!!.size)
-}
-
-fun grindLabel(step: Int, grinder: Grinder): String = grinder.subLabels?.let {
-    "${1 + step / it.size}${it[step % it.size]}"
-} ?: step.toString()
+// grindSetting, grindLabel: GrinderLab.kt (every mechanism).
 
 /** OXO's ~160 ml chamber fill line is a nominal 160 g warning a recipe may lower but never raise; other methods use maxWater. Not a server capacity or a safety bound. */
 const val OXO_LIMIT = 160.0

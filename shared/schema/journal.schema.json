@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/journal.schema.json",
-  "$comment": "Schema revision 7: optional immutable waterSnapshot (FILE_VERSION stays 1).",
+  "$comment": "Schema revision 8: optional grinderInstanceId and calibrationRev (1.16.0 Grinder Lab; FILE_VERSION stays 1).",
   "title": "Brew journal entry (web IndexedDB dial / journal, Android journal, export file journal[])",
   "description": "One brew as it was made. Brew scalars and optional brewSnapshot never change when the recipe is edited or deleted. bean, beanId, grind, rating, taste and note are editable observations; brewSnapshot preserves the separate immutable start configuration. Legacy entries have no fabricated brewSnapshot.",
   "type": "object",
@@ -85,6 +85,30 @@
       "type": [
         "string",
         "null"
+      ]
+    },
+    "grinderInstanceId": {
+      "description": "The user's grinder (grinder-instance.schema.json) when one was picked; grinderId is then its model and grinderName its name at the time. null or absent: no instance (before 1.16, or a catalog model without an instance). Never rewritten.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^grinder-."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "calibrationRev": {
+      "description": "The instance's calibration revision at brew start. Kept when the grinder is recalibrated later; personal ranges never mix revisions. null or absent: none (legacy entries of a legacy instance count as revision 1).",
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "tempC": {

@@ -214,9 +214,10 @@ fun Recipe.forJournalRepeat(entry: JournalEntry, change: NextChange? = null): Re
 
 /** The grind a repeat carries into the recipe screen, its journal form and the session: only for the entry's own
  *  grinder, and none once the user picked a bean (that bean's best brew replaces the repeated one). */
-fun JournalEntry.repeatGrindFor(grinders: List<Grinder>, selected: String, change: NextChange?, l: String, beanPicked: Boolean): String? =
-    if (beanPicked || entryGrinder(grinders)?.id != selected) null
-    else repeatGrind(grinders.firstOrNull { it.id == selected }, change, l)
+fun JournalEntry.repeatGrindFor(grinders: List<Grinder>, selected: String, change: NextChange?, l: String, beanPicked: Boolean,
+    instances: List<GrinderInstance> = emptyList()): String? =
+    if (beanPicked || restoreGrinder(grinders, "", instances) != selected) null
+    else repeatGrind(modelOf(grinders, instances, selected), change, l)
 
 /** Unknown free text stays intact; numeric settings move by the grinder's actual step. */
 fun JournalEntry.repeatGrind(grinder: Grinder?, change: NextChange? = null, l: String): String? = shiftGrind(grind, grinder, change, l)
@@ -229,12 +230,3 @@ fun shiftGrind(grind: String?, grinder: Grinder?, change: NextChange?, l: String
     return "${grindLabel(target, grinder)} ${grinder.unit.of(l)}"
 }
 
-private fun maxStep(grinder: Grinder) = if (grinder.firstUm != null) (grinder.numbers!! - 1) * grinder.subLabels!!.size else null
-
-/** The grinder step a free-text grind names (its first word), or null when it is not recognised (repeat-grind.json). */
-fun grindStep(grind: String?, grinder: Grinder): Int? {
-    val label = grind?.trim()?.split(Regex("\\s+"), limit = 2)?.first() ?: return null
-    val max = maxStep(grinder)
-    return if (max != null) (0..max).firstOrNull { grindLabel(it, grinder) == label }
-        else label.toIntOrNull()?.takeIf { it >= 0 }
-}

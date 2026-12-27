@@ -11,10 +11,10 @@ class GrinderDialTest {
     private fun read(path: String) = File("../../shared/$path").readText()
 
     @Test fun integrity() {
+        // Revision 3: the dial is found by mechanism(g), never by firstUm; every catalog entry passes validGrinder.
         for (g in catalog.grind.grinders) {
-            assertEquals(g.id, g.firstUm != null, g.numbers != null)
-            assertEquals(g.id, g.firstUm != null, g.subLabels != null)
-            g.subLabels?.let { assertEquals(g.id, "", it.firstOrNull()) }
+            assertEquals(g.id, emptyList<String>(), validGrinder(g))
+            if (mechanism(g) == "dial") assertEquals(g.id, "", g.subLabels!!.firstOrNull())
         }
         assertTrue(catalog.grind.grinders.map { it.id }.containsAll(listOf("fellow-ode2", "fellow-opus")))
     }
@@ -32,7 +32,7 @@ class GrinderDialTest {
         for (raw in vectors.getValue("cases").jsonArray) {
             val c = raw.jsonObject
             val g = catalog.grind.grinders.first { it.id == c.getValue("grinder").jsonPrimitive.content }
-            val step = grindSetting(c.getValue("um").jsonPrimitive.double, g)
+            val step = grindSetting(c.getValue("um").jsonPrimitive.double, g)!!
             assertEquals(c.getValue("step").jsonPrimitive.int, step)
             assertEquals(c.getValue("label").jsonPrimitive.content, grindLabel(step, g))
         }

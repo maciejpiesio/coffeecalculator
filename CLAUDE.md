@@ -81,13 +81,16 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 - Optional recipe fields: `verification` (`primary | secondary | adapted | generic | unverified`, shown as a badge), `bypass`, `targetYield`, and `minDose`/`maxDose`/`maxWater`. The last three only warn, never block. Above `maxWater` (`exceedsCapacity`) the warning says the chamber is filled past its line and may overflow (OXO: `capacityLimit`, 160 g fill line, not a server capacity); start and save stay enabled. Steps may carry `tempC`, `valve` (`open | closed`) and `durationSec`.
 - `kasuya()` makes 4:6 interactive. The first 40% is split by taste (sweet, balanced or bright first pour). The last 60% is split into 2, 3 or 4 pours by strength. Temperature follows the roast: 93, 88 or 83 °C.
 - Grind: recipes store `grindUm: [min, max]`. Grinder setting is `round(µm / umPerStep)`.
-  - Hand grinders use the linear model. Electric grinders with a numbered dial use the dial model (`firstUm`, `numbers`, `subLabels`): step = round((µm − firstUm) / umPerStep) clamped to the dial, label = number + sub-label (Ode Gen 2 "4.2", Opus "6.5"). `grindSetting` gives the step and `grindLabel` the text on both sides; vectors `shared/test-vectors/grinder-dial.json`. Grinders with uneven steps (Encore, Niche, DF64) still need a table model.
+  - Hand grinders use the linear model. Electric grinders with a numbered dial use the dial model (`firstUm`, `numbers`, `subLabels`): step = round((µm − firstUm) / umPerStep) clamped to the dial, label = number + sub-label (Ode Gen 2 "4.2", Opus "6.5"). `grindSetting` gives the step and `grindLabel` the text on both sides; vectors `shared/test-vectors/grinder-dial.json`. Grinders with uneven or undocumented steps (Encore, Niche, DF64) need a table model before they get µm; Encore and DF64 ship notation-only.
   - The default grinder is the Comandante C40 at 30 µm/click.
   - Several grinders: the user picks the ones they own (web `settings.grinders`, Android pref `grinders`; Settings → Grinders and the Android onboarding grinder page) and a grinder for recipes (`settings.grinderDefault` / pref `grinder.default`, null or empty = last used). `grinder` keeps the last grinder chosen; the recipe screen has a dropdown of the owned grinders when there is more than one. `ownedGrinders` and `pickGrinder` (`gear.ts` / `Gear.kt`, vectors `shared/test-vectors/grinders-owned.json`) pick the grinder that recipes, lists and the journal show.
-  - `grinders.json` holds 17 hand grinders and 2 Fellow dial grinders (Ode Gen 2, Opus; `verified: false`, ranges from Honest Coffee Guide). Each has a `source` URL, which the apps ignore.
-    - The 1Zpresso values come from the manufacturer's table (https://1zpresso.coffee/grind-setting/) and are `verified: true`.
-    - Comandante, KINGrinder K6 and Timemore S3 come from retailers or reviews and are `verified: false`.
-  - Timemore C2/C3 are left out: sources give 83 µm/click, which does not fit typical pour-over click counts.
+  - `grinders.json` (schema revision 3) holds 34 grinders: 20 hand grinders with µm, 4 dial grinders (Fellow Ode Gen 1, Gen 2, Opus, Wilfa Uniform; `verified: false`, basis `estimate`: coefficients derived from Honest Coffee Guide ranges) and 10 notation-only models. Each entry with µm carries `manufacturer`, `model`, `mechanism`, `basis`, `confidence` and `measure: gap` (every figure is burr travel as the source states it, never a particle size) and a `source` URL, which the apps ignore.
+    - The 1Zpresso values (15 models, including JE 25 µm and JE-Plus 12.5 µm) come from the manufacturer's table (https://1zpresso.coffee/grind-setting/) and are `verified: true`. Names stay as they are; the table lists J-Max, JX-Pro and X-Pro as "S" models and does not name Q2/Q Air, so those 5 have confidence `medium`, the rest `high`.
+    - KINGrinder K6 (16 µm, 60 clicks/turn) comes from kingrinder.com/exterior-adjustment and is `verified: true`.
+    - Comandante C40, Red Clix (maxicoffee.com), KINGrinder K4 (16 µm per HCG) and Timemore S3 come from retailers or reviews and are `verified: false`.
+    - Notation-only (no `umPerStep`, no points, no `confidence`/`basis`/`measure`, `verified: false`; notation and range read on Honest Coffee Guide, its µm ranges are not stored): Timemore Chestnut C2, C3, C3S (clicks from zero, no upper bound: the chart axis and table disagree), Timemore Sculptor 064S/078 (stepless 0–16 / 0–18, increment 0.1), Turin DF64 Gen 2 and DF54 (stepless 0–90, increment 1), Baratza Encore, Virtuoso, Virtuoso+ (0–40). Never add a µm figure to them without a manufacturer table or a measurement.
+    - Not added yet: Comandante C60 (only a search snippet was seen); Niche Zero/Duo, Eureka Mignon, Baratza Vario/Sette and Encore ESP, Wilfa Svart Aroma (their notation has no model yet: rotation + number, macro × letter, two zones, reversed labels). Research: `.director/runs/grind-research/findings.md`.
+  - Timemore C2/C3 have no µm: sources give 83 µm/click, which does not fit typical pour-over click counts.
 
 ### Water (all values in ppm as CaCO3)
 - Each concentrate is 1000 ppm, so **1 g of concentrate per 1 L of finished water adds 1 ppm**.
@@ -178,7 +181,7 @@ Other conventions:
 - Theme: System / Light / Dark (`dial.site.theme`, `data-theme` on `<html>`). The colour tokens are copied from `web/src/app.css` (Swiss palette only); keep them in sync by hand.
 - Screenshots: `node scripts/landing-shots.mjs` captures them from the live web app into `landing/assets/shots/<screen>-<lang>-<theme>.webp` (needs Chrome and `cwebp`). `main.js` loads only the variant shown. Recapture after a visible UI change.
 - `node scripts/landing-check.mjs` checks the pl/en pairs, ids, anchors, assets and alt texts; `deploy.sh` runs it.
-- The numbers on the page (57 recipes, 18 methods, 19 grinders, 5 water recipes) are written by hand. Update them when the catalogue changes.
+- The numbers on the page (57 recipes, 18 methods, 34 grinders, 5 water recipes) are written by hand. Update them when the catalogue changes.
 - Served by the same `coffee` container: `deploy/Caddyfile` has a host-matched `http://dial.piesio.cloud` block (own 404, no SPA fallback) next to the app's `:80`. DNS: A `dial` → 179.67.213.209 in the `piesio.cloud` zone.
 
 ## Android (android/)
@@ -302,6 +305,12 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
   4. Google Play: `scripts/play-bundle.sh` builds the signed `play` bundles (`dist/play/dial-<v>.aab`, `dial-wear-<v>.aab`) and prints their versionCodes; upload both in Play Console. Play needs a distinct versionCode per bundle: phone `dialVersionCode`, watch `dialVersionCode + 1000000` (play flavor only; github keeps `dialVersionCode` for both, the watch auto-update compares them). Play App Signing uses the same `dial-release.jks` key (uploaded with PEPK), so GitHub and Play installs update each other. Listing copy: `docs/play/listing.md`; policy answers: `docs/play/console-answers.md`; privacy policy: `landing/privacy/` (https://dial.piesio.cloud/privacy/).
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
+
+## Grinder Lab (1.16.0)
+
+- Spec `docs/superpowers/specs/2026-12-28-grinder-lab.md`; grinders schema revision 3 (mechanism linear | dial | rotation | stepless, calibration `umPerStep` or `points`, or none = notation-only), `grinder-instance.schema.json` (physical grinders, append-only calibration revisions, union merge), journal `grinderInstanceId` / `calibrationRev`; vectors `grinder-model.json`, `grinder-calibration.json`, `grinder-observed.json`, `grinder-convert.json` (web `lib/grinder.ts`, Android `domain/GrinderLab.kt`).
+- µm are always a burr travel estimate (`measure: gap`; `particle` only for a source that measured particles), never a particle size. Notation-only grinders show settings and no µm. Never invent a coefficient: a grinder without read data is notation-only.
+- Observed personal range needs at least 3 rated brews and shows the count; a calibration or burrs change starts a new revision, old entries keep theirs. Grind text and grinderId of an entry are never rewritten.
 
 ## Water Lab (1.15.0)
 

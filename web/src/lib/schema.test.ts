@@ -4,9 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { kasuya } from './brew';
-import { recipes, waterRecipes } from './data';
+import { grinders, recipes, waterRecipes } from './data';
 import { archiveProfile, duplicateProfile, profileFromBuiltin, waterSnapshot } from './waterProfiles';
-import { journalSnapshot } from './journal';
+import { journalSnapshot, validEntry } from './journal';
+import { archive, edit, journalGrinder, newInstance, recalibrate } from './grinder';
 import { exportRecipes, importRecipes } from './recipes';
 import { suggestUrl } from './community';
 import { KEYWORDS, makeValidator } from './jsonschema';
@@ -151,6 +152,29 @@ describe('files the apps write match their schema', () => {
       expect(check('journal.schema.json', { ...entry, waterSnapshot: s })).toEqual([]);
     }
     for (const e of b.entries) expect(check('journal.schema.json', e), e.id).toEqual([]);
+  });
+  it('Grinder Lab: model fixtures, instances, lifecycle and merge results, journal fields and the export with grinders', () => {
+    const m = read('test-vectors/grinder-model.json'), c = read('test-vectors/grinder-calibration.json'), o = read('test-vectors/grinder-observed.json');
+    const grinder = (g: unknown) => check('grinders.schema.json', g, 'grinder');
+    for (const g of [...m.grinders, ...c.grinders, ...read('test-vectors/grinder-convert.json').grinders]) expect(grinder(g), g.id).toEqual([]);
+    for (const v of m.validation) expect(grinder(v.grinder).length === 0, v.name).toBe(v.valid || v.layer === 'semantic');
+    const instance = (x: unknown) => check('grinder-instance.schema.json', x);
+    for (const x of [...c.instances, ...o.instances]) expect(instance(x), x.id).toEqual([]);
+    for (const v of c.validation) expect(instance(v.instance).length === 0, v.name).toBe(v.valid || v.layer === 'semantic');
+    for (const v of c.lifecycle) expect(instance(v.expect), v.op).toEqual([]);
+    for (const v of c.merge) for (const x of v.expect.instances) expect(instance(x), x.id).toEqual([]);
+    const made = newInstance('c40', 'C40 dom', 5, 'grinder-made', true);
+    const calibrated = recalibrate(made, { zeroOffset: 2, points: [{ step: 10, um: 300 }], note: 'n' }, 6);
+    const burrs = edit(calibrated, { burrs: 'SSP' }, 7);
+    for (const x of [made, calibrated, burrs, archive(burrs, true, 8)]) expect(instance(x), x.id).toEqual([]);
+    const base = journalSnapshot(recipes[0], recipes[0].water / recipes[0].dose, 220, 'manual', 123);
+    const entries = [{ ...base, ...journalGrinder(null, burrs), grind: '22 klików' }, { ...base, id: 'journal-model', ...journalGrinder(grinders[0], null) }];
+    for (const e of entries) { expect(check('journal.schema.json', e)).toEqual([]); expect(validEntry(e)).toBe(true); }
+    expect(validEntry({ ...base, grinderInstanceId: 'c40' })).toBe(false);
+    const file = JSON.parse(exportRecipes([], entries, [], null, [], [made, burrs]));
+    expect(file.grinders).toHaveLength(2);
+    expect(check('recipe-file.schema.json', file)).toEqual([]);
+    expect(JSON.parse(exportRecipes([], entries)).grinders).toBeUndefined();
   });
   it('favourites and last configuration', () => {
     expect(check('config.schema.json', { v: 1, favorites: ['a'], last: { recipeId: 'v60-hoffmann-ultimate', mode: 'dose', value: 15, ratio: null, kasuya: null } })).toEqual([]);

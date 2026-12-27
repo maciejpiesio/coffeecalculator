@@ -1,0 +1,560 @@
+{
+ "$comment": "GRIND-005. convertGrind(grinders, from {grinderId, step, calibration?}, to {grinderId, calibration?}). calibration is one calibration revision of an instance (grinder-calibration.json rules); absent = the model. Source interval: a = um(max(step - 0.5, 0)), b = um(min(step + 0.5, maxStep)); null at a, b or step, or a target with no curve (notation-only model), gives {result: null, reasons: ['no-estimate']}; a notation-only source with a calibration of >= 2 points converts through that personal curve. confidence = the lowest of the source ends, the source step and the target curve (model confidence; >= 2 points medium; 1 point min(model, medium)); low when either measure is absent (measure-unknown) or they differ (measure-differs). Widen by w = high 0.05, medium 0.10, low 0.20: A = a(1 - w), B = b(1 + w); steps = step(target, A), step(target, B); labels in the target notation; um = [round(A), round(B)]. reasons (sorted): always burr-geometry; unverified when either model is not verified; extrapolated when a source end was extrapolated; clamped when a target step was clamped. Integers and strings compare exactly.",
+ "grinders": [
+  {
+   "id": "c40",
+   "name": "Comandante C40",
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "fellow-ode2",
+   "name": "Fellow Ode Gen 2",
+   "umPerStep": 29.5,
+   "firstUm": 275,
+   "numbers": 11,
+   "subLabels": [
+    "",
+    ".1",
+    ".2"
+   ],
+   "unit": {
+    "pl": "na tarczy",
+    "en": "on the dial"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-rot",
+   "name": "Test: rotations, numbers and clicks (fixture)",
+   "mechanism": "rotation",
+   "stepsPerRotation": 30,
+   "marks": 3,
+   "maxStep": 119,
+   "umPerStep": 12.5,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": true,
+   "basis": "manufacturer",
+   "confidence": "high",
+   "measure": "gap",
+   "zero": "burrs-touch"
+  },
+  {
+   "id": "t-rot1",
+   "name": "Test: rotations from 1 (fixture)",
+   "mechanism": "rotation",
+   "stepsPerRotation": 12,
+   "firstRotation": 1,
+   "maxStep": 47,
+   "umPerStep": 25,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false,
+   "measure": "gap",
+   "zero": "burrs-touch"
+  },
+  {
+   "id": "t-stepless",
+   "name": "Test: stepless scale (fixture)",
+   "mechanism": "stepless",
+   "increment": 0.5,
+   "maxStep": 40,
+   "firstUm": 150,
+   "umPerStep": 20,
+   "unit": {
+    "pl": "na skali",
+    "en": "on the scale"
+   },
+   "verified": false,
+   "basis": "estimate",
+   "confidence": "low",
+   "measure": "particle",
+   "zero": "scale-start"
+  },
+  {
+   "id": "t-table",
+   "name": "Test: calibration table (fixture)",
+   "mechanism": "linear",
+   "maxStep": 40,
+   "points": [
+    {
+     "step": 0,
+     "um": 200
+    },
+    {
+     "step": 10,
+     "um": 400
+    },
+    {
+     "step": 20,
+     "um": 700
+    },
+    {
+     "step": 30,
+     "um": 1100
+    }
+   ],
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": true,
+   "basis": "measured",
+   "confidence": "medium",
+   "measure": "particle",
+   "zero": "burrs-touch"
+  },
+  {
+   "id": "t-gap",
+   "name": "Test: manufacturer clicks (fixture)",
+   "umPerStep": 20,
+   "maxStep": 60,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": true,
+   "basis": "manufacturer",
+   "confidence": "high",
+   "measure": "gap",
+   "zero": "burrs-touch"
+  },
+  {
+   "id": "t-n-lin",
+   "name": "Test: notation-only clicks (fixture)",
+   "mechanism": "linear",
+   "maxStep": 24,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-n-stepless",
+   "name": "Test: notation-only stepless scale (fixture)",
+   "mechanism": "stepless",
+   "increment": 1,
+   "maxStep": 90,
+   "unit": {
+    "pl": "na skali",
+    "en": "on the scale"
+   },
+   "verified": false,
+   "zero": "scale-start"
+  }
+ ],
+ "cases": [
+  {
+   "name": "same measure, both manufacturer: high",
+   "from": {
+    "grinderId": "t-rot",
+    "step": 47
+   },
+   "to": {
+    "grinderId": "t-gap"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      552,
+      623
+     ],
+     "steps": [
+      28,
+      31
+     ],
+     "labels": [
+      "28",
+      "31"
+     ],
+     "confidence": "high"
+    },
+    "reasons": [
+     "burr-geometry"
+    ]
+   }
+  },
+  {
+   "name": "to rotation notation",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 30
+   },
+   "to": {
+    "grinderId": "t-rot"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      561,
+      641
+     ],
+     "steps": [
+      45,
+      51
+     ],
+     "labels": [
+      "1.5.0",
+      "1.7.0"
+     ],
+     "confidence": "high"
+    },
+    "reasons": [
+     "burr-geometry"
+    ]
+   }
+  },
+  {
+   "name": "unknown measure: low",
+   "from": {
+    "grinderId": "c40",
+    "step": 20
+   },
+   "to": {
+    "grinderId": "fellow-ode2"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      468,
+      738
+     ],
+     "steps": [
+      7,
+      16
+     ],
+     "labels": [
+      "3.1",
+      "6.1"
+     ],
+     "confidence": "low"
+    },
+    "reasons": [
+     "burr-geometry",
+     "measure-unknown",
+     "unverified"
+    ]
+   }
+  },
+  {
+   "name": "gap to particle estimate: low",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 30
+   },
+   "to": {
+    "grinderId": "t-table"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      472,
+      732
+     ],
+     "steps": [
+      12,
+      21
+     ],
+     "labels": [
+      "12",
+      "21"
+     ],
+     "confidence": "low"
+    },
+    "reasons": [
+     "burr-geometry",
+     "measure-differs"
+    ]
+   }
+  },
+  {
+   "name": "to a stepless scale",
+   "from": {
+    "grinderId": "t-table",
+    "step": 15
+   },
+   "to": {
+    "grinderId": "t-stepless"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      428,
+      678
+     ],
+     "steps": [
+      14,
+      26
+     ],
+     "labels": [
+      "7",
+      "13"
+     ],
+     "confidence": "low"
+    },
+    "reasons": [
+     "burr-geometry",
+     "unverified"
+    ]
+   }
+  },
+  {
+   "name": "beyond the target range",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 60
+   },
+   "to": {
+    "grinderId": "t-rot1"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      952,
+      1440
+     ],
+     "steps": [
+      38,
+      47
+     ],
+     "labels": [
+      "4.2",
+      "4.11"
+     ],
+     "confidence": "low"
+    },
+    "reasons": [
+     "burr-geometry",
+     "clamped",
+     "unverified"
+    ]
+   }
+  },
+  {
+   "name": "no estimate at the source",
+   "from": {
+    "grinderId": "t-table",
+    "step": 35
+   },
+   "to": {
+    "grinderId": "t-gap"
+   },
+   "expect": {
+    "result": null,
+    "reasons": [
+     "no-estimate"
+    ]
+   }
+  },
+  {
+   "name": "personal source calibration",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 20,
+    "calibration": {
+     "rev": 2,
+     "at": 6000,
+     "zeroOffset": 0,
+     "points": [
+      {
+       "step": 10,
+       "um": 250
+      },
+      {
+       "step": 30,
+       "um": 650
+      }
+     ]
+    }
+   },
+   "to": {
+    "grinderId": "t-rot"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      396,
+      506
+     ],
+     "steps": [
+      32,
+      40
+     ],
+     "labels": [
+      "1.0.2",
+      "1.3.1"
+     ],
+     "confidence": "medium"
+    },
+    "reasons": [
+     "burr-geometry"
+    ]
+   }
+  },
+  {
+   "name": "personal source, extrapolated",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 45,
+    "calibration": {
+     "rev": 2,
+     "at": 6000,
+     "zeroOffset": 0,
+     "points": [
+      {
+       "step": 10,
+       "um": 250
+      },
+      {
+       "step": 30,
+       "um": 650
+      }
+     ]
+    }
+   },
+   "to": {
+    "grinderId": "t-rot"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      752,
+      1152
+     ],
+     "steps": [
+      60,
+      92
+     ],
+     "labels": [
+      "2.0.0",
+      "3.0.2"
+     ],
+     "confidence": "low"
+    },
+    "reasons": [
+     "burr-geometry",
+     "extrapolated"
+    ]
+   }
+  },
+  {
+   "name": "finest step",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 0
+   },
+   "to": {
+    "grinderId": "t-rot"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      0,
+      11
+     ],
+     "steps": [
+      0,
+      1
+     ],
+     "labels": [
+      "0.0.0",
+      "0.0.1"
+     ],
+     "confidence": "high"
+    },
+    "reasons": [
+     "burr-geometry"
+    ]
+   }
+  },
+  {
+   "name": "notation-only source: no estimate",
+   "from": {
+    "grinderId": "t-n-lin",
+    "step": 12
+   },
+   "to": {
+    "grinderId": "t-gap"
+   },
+   "expect": {
+    "result": null,
+    "reasons": [
+     "no-estimate"
+    ]
+   }
+  },
+  {
+   "name": "notation-only target: no estimate",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 30
+   },
+   "to": {
+    "grinderId": "t-n-stepless"
+   },
+   "expect": {
+    "result": null,
+    "reasons": [
+     "no-estimate"
+    ]
+   }
+  },
+  {
+   "name": "notation-only source with a personal curve",
+   "from": {
+    "grinderId": "t-n-lin",
+    "step": 12,
+    "calibration": {
+     "rev": 2,
+     "at": 5000,
+     "zeroOffset": 0,
+     "points": [
+      {
+       "step": 8,
+       "um": 400
+      },
+      {
+       "step": 16,
+       "um": 640
+      }
+     ]
+    }
+   },
+   "to": {
+    "grinderId": "t-gap"
+   },
+   "expect": {
+    "result": {
+     "um": [
+      404,
+      642
+     ],
+     "steps": [
+      20,
+      32
+     ],
+     "labels": [
+      "20",
+      "32"
+     ],
+     "confidence": "low"
+    },
+    "reasons": [
+     "burr-geometry",
+     "measure-unknown",
+     "unverified"
+    ]
+   }
+  }
+ ]
+}

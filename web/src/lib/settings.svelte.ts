@@ -45,9 +45,9 @@ const defaults: Settings = { lang: navigator.language.startsWith('pl') ? 'pl' : 
 const allowed: { [K in keyof Settings]: (v: unknown) => boolean } = {
   lang: v => v === 'pl' || v === 'en',
   units: v => v === 'metric' || v === 'imperial',
-  grinder: v => grinders.some(g => g.id === v),
+  grinder: v => grinders.some(g => g.id === v) || typeof v === 'string' && /^grinder-./.test(v), // a catalog model or one of my grinders
   grinders: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
-  grinderDefault: v => v === null || grinders.some(g => g.id === v),
+  grinderDefault: v => v === null || grinders.some(g => g.id === v) || typeof v === 'string' && /^grinder-./.test(v),
   hardness: v => v === 'ppm' || v === 'mgl' || v === 'dh' || v === 'gpg',
   hidden: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   community: v => typeof v === 'boolean',

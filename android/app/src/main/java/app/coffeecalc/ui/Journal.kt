@@ -68,11 +68,28 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
             singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
         BeanChoices(state.beans.toList(), beanId) { beanId = it.id; bean = it.name }
         RemainingPreview(state, entry, beanId)
-        OutlinedTextField(grind, { grind = it }, label = { Text(stringResource(R.string.grind)) },
-            singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
-        if (entry.grindUm != null && grinder != null) {
+        // The calibration the brew was made with (journal revision 8); suggestions are readings on that grinder.
+        val cal = entry.grinderInstanceId?.let { state.grinderInstance(it) }?.let { i -> entry.calibrationRev?.let(i::calibration) }
+        val suggestions = if (entry.grindUm != null && grinder != null) calibratedSuggestions(entry.grindUm, grinder, cal) else emptyList()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(grind, { grind = it }, label = { Text(stringResource(R.string.grind)) },
+                singleLine = true, modifier = Modifier.weight(1f), textStyle = Swiss.body)
+            if (grinder != null) GrindStepper(grinder, grind, suggestions.getOrNull(suggestions.size / 2)) { grind = it }
+        }
+        val pinInstance = entry.grinderInstanceId?.let { state.grinderInstance(it) }?.takeIf { it.archived != true }
+        val pinStep = grinder?.let { parseSetting(it, grind) }
+        val pinRev = entry.calibrationRev?.takeIf { r -> pinInstance?.calibration(r) != null }
+        if (pinInstance != null && pinStep != null && pinRev != null) {
+            val method = state.catalog.brew.methods.firstOrNull { it.id == entry.method }?.name?.of(l) ?: entry.method
+            val pinned = pinInstance.preferred.orEmpty().any { it.method == entry.method && it.step == pinStep && it.rev == pinRev }
+            TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), enabled = !pinned, onClick = {
+                if (state.saveGrinderInstance(pinPreferred(pinInstance, entry.method, pinStep, pinRev, System.currentTimeMillis()))) fb(FeedbackEvent.SAVE)
+                else fb(FeedbackEvent.REJECT)
+            }) { Text(stringResource(R.string.grind_pin, pinInstance.name, method)) }
+        }
+        if (suggestions.isNotEmpty() && grinder != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (value in grindSuggestions(entry.grindUm, grinder)) {
+                for (value in suggestions) {
                     val text = "${grindLabel(value, grinder)} ${grinder.unit.of(l)}"
                     OutlinedButton(onClick = { grind = text }, shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
@@ -109,11 +126,20 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     Kv(stringResource(if (method?.yieldBased == true) R.string.yield_out else R.string.water_in), fmtMass(entry.water, u))
     if (entry.showCup(method?.yieldBased == true)) Kv(stringResource(R.string.beverage), fmtMass(entry.cup!!, u))
     Kv(stringResource(R.string.ratio), "1:${num(entry.ratio, 1)}")
-    Kv(stringResource(R.string.grinder), entry.entryGrinder(state.catalog.grind.grinders)?.name ?: entry.grinderName ?: stringResource(R.string.journal_unknown_grinder))
+    // An instance entry keeps the name it was brewed with; its revision is unknown when the grinder is not on this device.
+    val instance = entry.grinderInstanceId?.let { state.grinderInstance(it) }
+    Kv(stringResource(R.string.grinder), (if (entry.grinderInstanceId != null) entry.grinderName else null)
+        ?: entry.entryGrinder(state.catalog.grind.grinders)?.name ?: entry.grinderName ?: stringResource(R.string.journal_unknown_grinder),
+        note = entry.grinderInstanceId?.let { if (instance?.calibration(entry.calibrationRev ?: 0) == null) stringResource(R.string.calibration_unknown)
+            else stringResource(R.string.calibration_rev, entry.calibrationRev!!) })
     entry.grindUm?.let { range ->
         val grinder = entry.entryGrinder(state.catalog.grind.grinders)
-        Kv(stringResource(R.string.grind), "${num(range[0], 1)}–${num(range[1], 1)} µm",
-            note = grinder?.let { "${it.name}: ${grindLabel(grindSetting(range[0], it), it)}–${grindLabel(grindSetting(range[1], it), it)} ${it.unit.of(l)}" })
+        val descriptor = state.catalog.descriptor(((range[0] + range[1]) / 2).toInt()).text.of(l)
+        val advice = grinder?.let { grindAdvice(it, entry.calibrationRev?.let { r -> instance?.calibration(r) }, range) }
+        // The setting is primary; µm only as a labelled burr travel estimate, never for a notation-only grinder.
+        Kv(stringResource(R.string.grind), advice?.let { a -> "${if (a.lo == a.hi) grindLabel(a.lo, grinder) else "${grindLabel(a.lo, grinder)}–${grindLabel(a.hi, grinder)}"} ${grinder.unit.of(l)}" } ?: descriptor,
+            note = listOfNotNull(advice?.let { descriptor }, advice?.um?.let { um ->
+                stringResource(R.string.grind_estimate, "${Math.round(um[0])}–${Math.round(um[1])}", confidenceText(advice.confidence!!)) }).joinToString(" · ").ifEmpty { null })
     }
     entry.grind?.takeIf { it.isNotEmpty() }?.let { Kv(stringResource(R.string.grind), it) }
     entry.tempC?.let { Kv(stringResource(R.string.temp), fmtTemp(it, u)) }

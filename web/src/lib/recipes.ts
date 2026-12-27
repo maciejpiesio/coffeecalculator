@@ -3,6 +3,7 @@ import { brewCup, retention, scaleTo, validBrew, type BrewResult, type Mode } fr
 import { sortJournal, type JournalEntry } from './journal';
 import type { Bean, FileImages } from './beans';
 import type { WaterProfile } from './waterProfiles';
+import type { GrinderInstance } from './grinder';
 import recipeSchema from '../../../shared/schema/recipe.schema.json';
 const text = (x: any) => x && typeof x.pl === 'string' && typeof x.en === 'string';
 const finite = (x: any) => typeof x === 'number' && Number.isFinite(x);
@@ -87,12 +88,12 @@ export function planBrew(base: Recipe, mode: Mode, value: number, ratio: number,
 }
 
 /** Validate file sections before any store is changed. Invalid journal entries and beans are skipped individually. */
-export function readRecipeFile(raw: string): { version: number; recipes: unknown[]; journal?: unknown[] | null; beans?: unknown[] | null; images?: FileImages; water?: unknown[] | null } {
+export function readRecipeFile(raw: string): { version: number; recipes: unknown[]; journal?: unknown[] | null; beans?: unknown[] | null; images?: FileImages; water?: unknown[] | null; grinders?: unknown[] | null } {
   let file: any;
   try { file = JSON.parse(raw); } catch { throw new FileError('invalid'); }
   const v = file?.version;
   if (Number.isInteger(v) && v > FILE_VERSION) throw new FileError('newer', v);
-  if (v !== FILE_VERSION || !Array.isArray(file.recipes) || (file.journal != null && !Array.isArray(file.journal)) || (file.beans != null && !Array.isArray(file.beans)) || (file.water != null && !Array.isArray(file.water)) ||
+  if (v !== FILE_VERSION || !Array.isArray(file.recipes) || (file.journal != null && !Array.isArray(file.journal)) || (file.beans != null && !Array.isArray(file.beans)) || (file.water != null && !Array.isArray(file.water)) || (file.grinders != null && !Array.isArray(file.grinders)) ||
     (file.images != null && (typeof file.images !== 'object' || typeof file.images.included !== 'boolean' || (file.images.items != null && !Array.isArray(file.images.items))))) throw new FileError('invalid');
   if (!file.recipes.map(normalizeRecipe).every(validRecipe)) throw new FileError('invalid');
   return file;
@@ -101,9 +102,9 @@ export function readRecipeFile(raw: string): { version: number; recipes: unknown
  * images: written whenever an exported bean has an image; {included: false} unless the user chose to include them
  * (then items carry the bytes in base64).
  */
-export function exportRecipes(recipes: Recipe[], journal: JournalEntry[], beans: Bean[] = [], images: FileImages = null, water: WaterProfile[] = []): string {
+export function exportRecipes(recipes: Recipe[], journal: JournalEntry[], beans: Bean[] = [], images: FileImages = null, water: WaterProfile[] = [], grinders: GrinderInstance[] = []): string {
   const withImage = beans.some(b => b.image);
   // water: every user profile, archived included; absent when there are none. Built-ins are never exported.
   return JSON.stringify({ version: FILE_VERSION, recipes, journal: sortJournal(journal), beans, ...(withImage ? { images: images ?? { included: false } } : {}),
-    ...(water.length ? { water } : {}) }, null, 2);
+    ...(water.length ? { water } : {}), ...(grinders.length ? { grinders } : {}) }, null, 2); // grinders: my instances, archived included; models never
 }

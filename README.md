@@ -21,7 +21,7 @@ The app needs Android 16 (API 36) or newer; the watch app needs Wear OS 4 (API 3
   - It scales every pour step to the new amounts.
   - The step timer shows an Android 16 Live Update notification.
 - **Water:** 5 water recipes (SCA, Barista Hustle #4, Melbourne, Rao/Perger, Holy Water) or your own GH/KH, as concentrates or salts added directly, using baking soda and Epsom salt. Results in ppm, °dH or gpg.
-- **Grind:** each recipe's µm range is converted to a setting for 19 grinders: clicks on hand grinders (Comandante, 1Zpresso, KINGrinder, Timemore) and the Fellow Ode Gen 2 and Opus on their numbered dials. Pick the grinders you own; a recipe lets you switch between them.
+- **Grind:** each recipe's µm range is converted to a setting for 34 grinders: clicks on hand grinders (Comandante, 1Zpresso, KINGrinder, Timemore) and the Fellow Ode Gen 1, Gen 2, Opus and Wilfa Uniform on their numbered dials. Timemore C2/C3, Sculptor, Turin DF64/DF54 and Baratza Encore/Virtuoso show the setting notation only, without µm. Pick the grinders you own; a recipe lets you switch between them.
 - **Journal (optional):** save a brew at the end of the timer or from the recipe screen, with a rating, taste tags, the grind and a note.
   - Beans are optional: add the coffees you own, and the recipe screen offers the best-rated settings for that bean.
   - From taste and brew time it suggests one change for the next brew (grind, temperature or ratio), and "Brew again with this change" opens the recipe with it applied.

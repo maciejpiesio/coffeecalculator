@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/grinders.schema.json",
-  "$comment": "Schema revision 2: optional dial model (firstUm, numbers, subLabels).",
+  "$comment": "Schema revision 3 (1.16.0 Grinder Lab): optional manufacturer, model, variant, mechanism (linear, dial, rotation, stepless), adjustment, maxStep, zero, rotation and stepless notation, calibration points instead of umPerStep, notation-only entries (neither umPerStep nor points), basis, confidence and measure. Revision 2 entries stay valid unchanged.",
   "title": "Grinders (shared/data/grinders.json)",
   "type": "object",
   "properties": {
@@ -28,7 +28,7 @@
   "additionalProperties": false,
   "$defs": {
     "grinder": {
-      "description": "Linear model: step = round(µm / umPerStep), label = the step. Dial model (firstUm present, for stepped electric grinders): step = round((µm - firstUm) / umPerStep) clamped to 0..(numbers-1)*len(subLabels), label = (1 + floor(step / len(subLabels))) + subLabels[step % len(subLabels)]. Vectors: shared/test-vectors/grinder-dial.json. firstUm, numbers and subLabels come together (checked by the data-integrity tests, not the schema subset).",
+      "description": "A grinder model. Notation (mechanism) and calibration are separate: the mechanism turns a step index (0 = the zero reference, finest) into the label printed on the grinder; the optional calibration turns a step into an approximate µm value, always shown as an estimate of burr travel, never as a particle size (on conical burrs the particle size changes by only about 30–55 % of the advertised travel, Honest Coffee Guide). Calibration: points (piecewise linear, a lookup table when there is a point on every step), or (firstUm ?? 0) + step × umPerStep, or none: a notation-only entry (no umPerStep, no points) has labels and parsing but no µm anywhere, no conversion and no confidence. Rules no schema can state (validGrinder, docs/superpowers/specs/2026-12-28-grinder-lab.md, vectors grinder-model.json): at most one of umPerStep and points; points sorted with step and um strictly increasing, the last step at most maxStep; dial needs numbers and subLabels, firstUm too when umPerStep is given, and a maxStep, when given, equal to (numbers − 1) × len(subLabels); rotation needs stepsPerRotation, and marks divides it; stepless needs increment; fields of another mechanism are refused; confidence high needs verified and basis manufacturer or measured, and a notation-only entry has no confidence. Mechanism absent: dial when numbers is present, else linear (all revision 2 entries). Vectors for the revision 2 models: grinder-dial.json.",
       "type": "object",
       "properties": {
         "id": {
@@ -37,7 +37,52 @@
         "name": {
           "type": "string"
         },
+        "manufacturer": {
+          "description": "Maker as printed, e.g. \"1Zpresso\". Display only.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "Model as printed, e.g. \"K-Ultra\". Display only.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "variant": {
+          "description": "Variant that changes the calibration, e.g. \"Red Clix\", \"Gen 2\", a burr set. A variant with other numbers is its own entry with its own id.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mechanism": {
+          "description": "How the setting is read. linear: numbered clicks from zero; dial: numbered dial with sub-steps (firstUm, numbers, subLabels); rotation: full turns plus a position inside the turn (stepsPerRotation, marks, firstRotation); stepless: a printed scale read to increment. Absent: dial when numbers is present, else linear.",
+          "enum": [
+            "linear",
+            "dial",
+            "rotation",
+            "stepless"
+          ]
+        },
+        "adjustment": {
+          "description": "Where the adjustment is: external (ring or dial outside) or internal (under the burr, needs disassembly). Display only.",
+          "anyOf": [
+            {
+              "enum": [
+                "external",
+                "internal"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "umPerStep": {
+          "description": "µm of burr travel per step (per increment on a stepless scale), as the source states it. Absent when points carry the calibration, or on a notation-only entry.",
           "type": "number",
           "exclusiveMinimum": 0
         },
@@ -45,14 +90,80 @@
           "$ref": "common.schema.json#/$defs/text"
         },
         "verified": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "The figures (the calibration, or for a notation-only entry the notation and range) were read at the source."
         },
         "source": {
-          "description": "Where umPerStep comes from. The apps do not read it.",
+          "description": "Where the calibration comes from (a URL). The apps do not read it.",
           "type": "string"
         },
+        "basis": {
+          "description": "What the µm numbers rest on: manufacturer (the maker's published table), measured (a documented measurement, e.g. laser diffraction or burr-gap gauge, with its source), community (a guide or forum consensus), estimate (derived by Dial's editors). Absent: unknown.",
+          "anyOf": [
+            {
+              "enum": [
+                "manufacturer",
+                "measured",
+                "community",
+                "estimate"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confidence": {
+          "description": "How far the µm estimate may be trusted for this model: high, medium, low. Absent: medium when verified, else low; none on a notation-only entry (then it must be absent). Never high unless verified with basis manufacturer or measured.",
+          "anyOf": [
+            {
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "measure": {
+          "description": "What the source's µm stand for: gap (burr movement per step, as a manufacturer table gives it) or particle (the source states a typical particle size). Dial still labels every µm value as a burr travel estimate; the converter treats two different or unknown measures as low confidence. Absent: unknown.",
+          "anyOf": [
+            {
+              "enum": [
+                "gap",
+                "particle"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "zero": {
+          "description": "What step 0 is: burrs-touch (the burrs touch, counting from there), dial-start (the first mark of the dial, not touching), scale-start (the start of a stepless scale). Absent: not stated.",
+          "anyOf": [
+            {
+              "enum": [
+                "burrs-touch",
+                "dial-start",
+                "scale-start"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maxStep": {
+          "description": "Coarsest valid step index (positions 0..maxStep). Absent: derived for dial, the last point for a table, else no upper bound (step(um) then clamps only at 0).",
+          "type": "integer",
+          "minimum": 1
+        },
         "firstUm": {
-          "description": "Dial model: µm at the finest position (dial 1).",
+          "description": "µm at step 0 (dial: at dial 1). Default 0. Revision 2 used it only for the dial model; a new non-dial entry with firstUm must state its mechanism.",
           "type": "number",
           "minimum": 0
         },
@@ -68,12 +179,46 @@
             "type": "string"
           },
           "minItems": 1
+        },
+        "stepsPerRotation": {
+          "description": "Rotation: steps in one full turn.",
+          "type": "integer",
+          "minimum": 2
+        },
+        "marks": {
+          "description": "Rotation: steps between two printed numbers; divides stepsPerRotation. Label r.n.c. Absent: label r.w (turn and step inside the turn).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "firstRotation": {
+          "description": "Rotation: the number of the first turn as the grinder or its community counts it. Default 0.",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "increment": {
+          "description": "Stepless: the smallest scale division Dial shows and stores (step = one increment).",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "scaleMin": {
+          "description": "Stepless: the scale value at step 0. Default 0.",
+          "type": "number",
+          "minimum": 0
+        },
+        "points": {
+          "description": "Calibration table (piecewise linear between the points). Outside the first..last point Dial gives no µm estimate; step(um) clamps to the ends.",
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/point"
+          }
         }
       },
       "required": [
         "id",
         "name",
-        "umPerStep",
         "unit",
         "verified"
       ],
@@ -93,6 +238,31 @@
       "required": [
         "maxUm",
         "text"
+      ],
+      "additionalProperties": false
+    },
+    "point": {
+      "description": "One calibration point: a step index and its approximate µm.",
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "um": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "step",
+        "um"
       ],
       "additionalProperties": false
     }

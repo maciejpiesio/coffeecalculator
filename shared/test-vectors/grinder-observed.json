@@ -1,0 +1,726 @@
+{
+ "$comment": "GRIND-004. observedRange(grinders, instances, beans, entries, query). An observation is an entry with rating >= 4 whose grind parses (grinder-model.json parse) for query.grinderId, with the same method and grinderId. With query.instanceId: entries of that instance, plus entries without grinderInstanceId when the instance is legacy (they count as calibration revision 1); only the query's calibrationRev (default: the instance's current revision). Without instanceId: only entries without grinderInstanceId. Levels in order, the first with >= 3 observations wins: bean (same recipeId and beanId; needs query.beanId), recipe-roast (same recipeId, entry's bean has the query bean's roast; needs a roast), recipe, method-roast, method. Statistics over the steps: quartiles by linear interpolation (h = (n - 1) p, numpy default / R type 7), lo = round(q1), hi = round(q3) half-up. confidence: n < 5 low; else medium; high only when n >= 10, level bean, recipe-roast or recipe, and hi - lo <= 2. dose: [min, max] of the observations, shown, not filtered. No level reaches 3: {level: null, n: observations in the grinder/revision/method group, needed: 3}. median, q1, q3 compare with tolerance 5e-4.",
+ "grinders": [
+  {
+   "id": "c40",
+   "name": "Comandante C40",
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-gap",
+   "name": "Test: manufacturer clicks (fixture)",
+   "umPerStep": 20,
+   "maxStep": 60,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": true,
+   "basis": "manufacturer",
+   "confidence": "high",
+   "measure": "gap",
+   "zero": "burrs-touch"
+  }
+ ],
+ "instances": [
+  {
+   "id": "grinder-home",
+   "model": "c40",
+   "name": "C40 dom",
+   "revision": 2,
+   "createdAt": 1000,
+   "updatedAt": 1002,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1000,
+     "zeroOffset": 0
+    },
+    {
+     "rev": 2,
+     "at": 5000,
+     "zeroOffset": 2,
+     "note": "after cleaning"
+    }
+   ],
+   "burrs": null,
+   "legacy": true
+  },
+  {
+   "id": "grinder-work",
+   "model": "c40",
+   "name": "C40 praca",
+   "revision": 1,
+   "createdAt": 1000,
+   "updatedAt": 1001,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1000,
+     "zeroOffset": -1
+    }
+   ]
+  }
+ ],
+ "beans": [
+  {
+   "id": "bean-k",
+   "name": "Kenya",
+   "roast": "light"
+  },
+  {
+   "id": "bean-e",
+   "name": "Ethiopia",
+   "roast": "light"
+  },
+  {
+   "id": "bean-b",
+   "name": "Brazil",
+   "roast": "dark"
+  }
+ ],
+ "entries": [
+  {
+   "id": "journal-l0",
+   "brewedAt": 1000,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-k",
+   "grind": "20 klików",
+   "rating": 5
+  },
+  {
+   "id": "journal-l1",
+   "brewedAt": 1001,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-k",
+   "grind": "22",
+   "rating": 4
+  },
+  {
+   "id": "journal-l2",
+   "brewedAt": 1002,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-k",
+   "grind": "21 clicks",
+   "rating": 4
+  },
+  {
+   "id": "journal-l3",
+   "brewedAt": 1003,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-k",
+   "grind": "35",
+   "rating": 4
+  },
+  {
+   "id": "journal-l4",
+   "brewedAt": 1004,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-k",
+   "grind": "19",
+   "rating": 3
+  },
+  {
+   "id": "journal-l5",
+   "brewedAt": 1005,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-k",
+   "grind": "fine",
+   "rating": 5
+  },
+  {
+   "id": "journal-l6",
+   "brewedAt": 1006,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-k",
+   "grind": "24",
+   "rating": null
+  },
+  {
+   "id": "journal-h0",
+   "brewedAt": 1007,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-home",
+   "calibrationRev": 2,
+   "beanId": "bean-k",
+   "grind": "22",
+   "rating": 5
+  },
+  {
+   "id": "journal-h1",
+   "brewedAt": 1008,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 16,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-home",
+   "calibrationRev": 2,
+   "beanId": "bean-k",
+   "grind": "23",
+   "rating": 4
+  },
+  {
+   "id": "journal-h2",
+   "brewedAt": 1009,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 17,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-home",
+   "calibrationRev": 2,
+   "beanId": "bean-e",
+   "grind": "24",
+   "rating": 4
+  },
+  {
+   "id": "journal-h3",
+   "brewedAt": 1010,
+   "recipeId": "v60-b",
+   "method": "v60",
+   "dose": 18,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-home",
+   "calibrationRev": 2,
+   "beanId": "bean-e",
+   "grind": "25",
+   "rating": 4
+  },
+  {
+   "id": "journal-h4",
+   "brewedAt": 1011,
+   "recipeId": "v60-b",
+   "method": "v60",
+   "dose": 19,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-home",
+   "calibrationRev": 2,
+   "beanId": "bean-b",
+   "grind": "26",
+   "rating": 4
+  },
+  {
+   "id": "journal-h5",
+   "brewedAt": 1012,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 20,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-home",
+   "calibrationRev": 2,
+   "beanId": "bean-k",
+   "grind": "22",
+   "rating": 2
+  },
+  {
+   "id": "journal-h6",
+   "brewedAt": 1013,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 21,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-home",
+   "calibrationRev": 2,
+   "beanId": null,
+   "grind": "21",
+   "rating": 4
+  },
+  {
+   "id": "journal-w0",
+   "brewedAt": 1014,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-work",
+   "calibrationRev": 1,
+   "beanId": null,
+   "grind": "18",
+   "rating": 5
+  },
+  {
+   "id": "journal-w1",
+   "brewedAt": 1015,
+   "recipeId": "v60-a",
+   "method": "v60",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-work",
+   "calibrationRev": 1,
+   "beanId": null,
+   "grind": "19",
+   "rating": 4
+  },
+  {
+   "id": "journal-o0",
+   "brewedAt": 1016,
+   "recipeId": "chemex-a",
+   "method": "chemex",
+   "dose": 15,
+   "grinderId": "c40",
+   "grinderInstanceId": "grinder-home",
+   "calibrationRev": 2,
+   "beanId": null,
+   "grind": "30",
+   "rating": 5
+  },
+  {
+   "id": "journal-p0",
+   "brewedAt": 1017,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "40",
+   "rating": 4
+  },
+  {
+   "id": "journal-p1",
+   "brewedAt": 1018,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "41",
+   "rating": 5
+  },
+  {
+   "id": "journal-p2",
+   "brewedAt": 1019,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "42",
+   "rating": 4
+  },
+  {
+   "id": "journal-p3",
+   "brewedAt": 1020,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "40",
+   "rating": 5
+  },
+  {
+   "id": "journal-p4",
+   "brewedAt": 1021,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "41",
+   "rating": 4
+  },
+  {
+   "id": "journal-p5",
+   "brewedAt": 1022,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "42",
+   "rating": 5
+  },
+  {
+   "id": "journal-p6",
+   "brewedAt": 1023,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "40",
+   "rating": 4
+  },
+  {
+   "id": "journal-p7",
+   "brewedAt": 1024,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "41",
+   "rating": 5
+  },
+  {
+   "id": "journal-p8",
+   "brewedAt": 1025,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "42",
+   "rating": 4
+  },
+  {
+   "id": "journal-p9",
+   "brewedAt": 1026,
+   "recipeId": "t-r",
+   "method": "aeropress",
+   "dose": 15,
+   "grinderId": "t-gap",
+   "grinderInstanceId": null,
+   "calibrationRev": null,
+   "beanId": "bean-e",
+   "grind": "40",
+   "rating": 5
+  }
+ ],
+ "cases": [
+  {
+   "name": "instance, current revision: 2 brews of the bean, falls back to the same roast",
+   "query": {
+    "grinderId": "c40",
+    "instanceId": "grinder-home",
+    "method": "v60",
+    "recipeId": "v60-a",
+    "beanId": "bean-k"
+   },
+   "expect": {
+    "level": "recipe-roast",
+    "n": 3,
+    "median": 23,
+    "q1": 22.5,
+    "q3": 23.5,
+    "lo": 23,
+    "hi": 24,
+    "labels": [
+     "23",
+     "24"
+    ],
+    "dose": [
+     15,
+     17
+    ],
+    "confidence": "low",
+    "entries": [
+     "journal-h0",
+     "journal-h1",
+     "journal-h2"
+    ]
+   }
+  },
+  {
+   "name": "dark bean: every narrower level has fewer than 3, method level",
+   "query": {
+    "grinderId": "c40",
+    "instanceId": "grinder-home",
+    "method": "v60",
+    "recipeId": "v60-b",
+    "beanId": "bean-b"
+   },
+   "expect": {
+    "level": "method",
+    "n": 6,
+    "median": 23.5,
+    "q1": 22.25,
+    "q3": 24.75,
+    "lo": 22,
+    "hi": 25,
+    "labels": [
+     "22",
+     "25"
+    ],
+    "dose": [
+     15,
+     21
+    ],
+    "confidence": "medium",
+    "entries": [
+     "journal-h0",
+     "journal-h1",
+     "journal-h2",
+     "journal-h3",
+     "journal-h4",
+     "journal-h6"
+    ]
+   }
+  },
+  {
+   "name": "instance, method level for another recipe",
+   "query": {
+    "grinderId": "c40",
+    "instanceId": "grinder-home",
+    "method": "v60",
+    "recipeId": "v60-b",
+    "beanId": null
+   },
+   "expect": {
+    "level": "method",
+    "n": 6,
+    "median": 23.5,
+    "q1": 22.25,
+    "q3": 24.75,
+    "lo": 22,
+    "hi": 25,
+    "labels": [
+     "22",
+     "25"
+    ],
+    "dose": [
+     15,
+     21
+    ],
+    "confidence": "medium",
+    "entries": [
+     "journal-h0",
+     "journal-h1",
+     "journal-h2",
+     "journal-h3",
+     "journal-h4",
+     "journal-h6"
+    ]
+   }
+  },
+  {
+   "name": "instance, old revision 1 = the legacy entries",
+   "query": {
+    "grinderId": "c40",
+    "instanceId": "grinder-home",
+    "calibrationRev": 1,
+    "method": "v60",
+    "recipeId": "v60-a",
+    "beanId": "bean-k"
+   },
+   "expect": {
+    "level": "bean",
+    "n": 4,
+    "median": 21.5,
+    "q1": 20.75,
+    "q3": 25.25,
+    "lo": 21,
+    "hi": 25,
+    "labels": [
+     "21",
+     "25"
+    ],
+    "dose": [
+     15,
+     15
+    ],
+    "confidence": "low",
+    "entries": [
+     "journal-l0",
+     "journal-l1",
+     "journal-l2",
+     "journal-l3"
+    ]
+   }
+  },
+  {
+   "name": "no instance: only entries without an instance id",
+   "query": {
+    "grinderId": "c40",
+    "instanceId": null,
+    "method": "v60",
+    "recipeId": "v60-a",
+    "beanId": "bean-k"
+   },
+   "expect": {
+    "level": "bean",
+    "n": 4,
+    "median": 21.5,
+    "q1": 20.75,
+    "q3": 25.25,
+    "lo": 21,
+    "hi": 25,
+    "labels": [
+     "21",
+     "25"
+    ],
+    "dose": [
+     15,
+     15
+    ],
+    "confidence": "low",
+    "entries": [
+     "journal-l0",
+     "journal-l1",
+     "journal-l2",
+     "journal-l3"
+    ]
+   }
+  },
+  {
+   "name": "second physical grinder of the model: too few",
+   "query": {
+    "grinderId": "c40",
+    "instanceId": "grinder-work",
+    "method": "v60",
+    "recipeId": "v60-a",
+    "beanId": null
+   },
+   "expect": {
+    "level": null,
+    "n": 2,
+    "needed": 3
+   }
+  },
+  {
+   "name": "another method never mixes",
+   "query": {
+    "grinderId": "c40",
+    "instanceId": "grinder-home",
+    "method": "chemex",
+    "recipeId": "chemex-a",
+    "beanId": null
+   },
+   "expect": {
+    "level": null,
+    "n": 1,
+    "needed": 3
+   }
+  },
+  {
+   "name": "ten consistent brews: high",
+   "query": {
+    "grinderId": "t-gap",
+    "instanceId": null,
+    "method": "aeropress",
+    "recipeId": "t-r",
+    "beanId": "bean-e"
+   },
+   "expect": {
+    "level": "bean",
+    "n": 10,
+    "median": 41,
+    "q1": 40,
+    "q3": 41.75,
+    "lo": 40,
+    "hi": 42,
+    "labels": [
+     "40",
+     "42"
+    ],
+    "dose": [
+     15,
+     15
+    ],
+    "confidence": "high",
+    "entries": [
+     "journal-p0",
+     "journal-p1",
+     "journal-p2",
+     "journal-p3",
+     "journal-p4",
+     "journal-p5",
+     "journal-p6",
+     "journal-p7",
+     "journal-p8",
+     "journal-p9"
+    ]
+   }
+  },
+  {
+   "name": "ten consistent brews at method level stay medium",
+   "query": {
+    "grinderId": "t-gap",
+    "instanceId": null,
+    "method": "aeropress",
+    "recipeId": "other",
+    "beanId": null
+   },
+   "expect": {
+    "level": "method",
+    "n": 10,
+    "median": 41,
+    "q1": 40,
+    "q3": 41.75,
+    "lo": 40,
+    "hi": 42,
+    "labels": [
+     "40",
+     "42"
+    ],
+    "dose": [
+     15,
+     15
+    ],
+    "confidence": "medium",
+    "entries": [
+     "journal-p0",
+     "journal-p1",
+     "journal-p2",
+     "journal-p3",
+     "journal-p4",
+     "journal-p5",
+     "journal-p6",
+     "journal-p7",
+     "journal-p8",
+     "journal-p9"
+    ]
+   }
+  }
+ ]
+}

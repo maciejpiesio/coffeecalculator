@@ -30,7 +30,16 @@ export type Recipe = {
   inverted?: boolean | null;
 };
 export type Method = { id: string; group: string; name: Text; icon: string; absorption: number; yieldBased?: boolean };
-export type Grinder = { id: string; name: string; umPerStep: number; firstUm?: number; numbers?: number; subLabels?: string[]; unit: Text; verified: boolean };
+/** grinders.schema.json revision 3 (Grinder Lab, grinder.ts). Neither umPerStep nor points: a notation-only model (no µm anywhere). */
+export type Grinder = {
+  id: string; name: string; unit: Text; verified: boolean; source?: string;
+  manufacturer?: string | null; model?: string | null; variant?: string | null;
+  mechanism?: 'linear' | 'dial' | 'rotation' | 'stepless'; adjustment?: 'external' | 'internal' | null;
+  maxStep?: number; zero?: 'burrs-touch' | 'dial-start' | 'scale-start' | null;
+  umPerStep?: number; firstUm?: number; points?: { step: number; um: number; note?: string | null }[];
+  numbers?: number; subLabels?: string[]; stepsPerRotation?: number; marks?: number; firstRotation?: 0 | 1; increment?: number; scaleMin?: number;
+  basis?: 'manufacturer' | 'measured' | 'community' | 'estimate' | null; confidence?: 'high' | 'medium' | 'low' | null; measure?: 'gap' | 'particle' | null;
+};
 export type WaterRecipe = {
   id: string; name: string; gh: number; kh: number; verified: boolean; note: Text;
   source: { author: string; url: string };
@@ -49,7 +58,7 @@ export function description(id: string, lang: Lang): string | null {
   const d = descriptions[id];
   return d?.[lang]?.trim() || d?.en?.trim() || null;
 }
-export const grinders: Grinder[] = grindersJson.grinders;
+export const grinders: Grinder[] = grindersJson.grinders as Grinder[];
 export const grindDescriptors: { maxUm: number; text: Text }[] = grindersJson.descriptors;
 export const water = waterJson;
 export const waterRecipes: WaterRecipe[] = waterJson.recipes;

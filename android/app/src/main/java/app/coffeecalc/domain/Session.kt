@@ -57,6 +57,8 @@ data class Session(
     val brewSnapshot: BrewSnapshot? = null,
     /** The water picked for this brew, captured at Start (1.15.0); null = none picked. */
     val brewWater: WaterSnapshot? = null,
+    /** The user's grinder and its calibration revision at Start (1.16.0); null = a catalog model or none. */
+    val brewGrinderInstance: String? = null, val brewCalibrationRev: Int? = null,
 ) {
     val end get() = recipe.timeSec * 1000L
     fun activeMs(now: Long) = if (status == Status.RUNNING && anchor != null) active + maxOf(0L, now - anchor) else active

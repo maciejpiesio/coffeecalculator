@@ -1,0 +1,1333 @@
+{
+ "$comment": "GRIND-002 (docs/superpowers/specs/2026-12-28-grinder-lab.md). grinders: fixtures in the grinders.schema.json shape; c40, fellow-ode2 and sculptor-064s (notation-only, increment 0.1: decimal parses where binary noise matters, 0.35 / 0.1 is 3.4999… in doubles; the step is the exact decimal quotient rounded half-up) are copied from shared/data/grinders.json, every t-* id is a test fixture with made-up numbers, never catalog data. mechanism absent = dial when numbers is present, else linear. label(grinder, step): linear String(step); dial as grinder-dial.json; rotation r = firstRotation(0) + floor(step / stepsPerRotation), w = step % stepsPerRotation, label 'r.floor(w/marks).(w%marks)' with marks, else 'r.w'; stepless the scale value scaleMin(0) + step*increment, rounded to the increment's decimals, trailing zeros removed. parse(grinder, text): first whitespace token of the trimmed text; linear a non-negative integer; dial a canonical label; rotation a canonical label only (a bare integer is ambiguous and gives null); stepless a number with '.' or ',' rounded half-up (toward +infinity at a tie, as Math.round; exact decimal arithmetic, never binary doubles) to the nearest increment, so a value up to half an increment below scaleMin is step 0 (t-stepless-min); null when unrecognised or outside 0..maxStep. Notation-only (no umPerStep and no points, t-n-*): labels and parsing work, um and step are null, range confidence null. um(grinder, step) (step may be fractional): null outside 0..maxStep; points: linear interpolation, null outside the first..last point; else (firstUm ?? 0) + step*umPerStep. step(grinder, um): half-up rounding; points: inverse interpolation, below the first point the first step (clamped low), above the last the last step (clamped high); else round((um - (firstUm ?? 0)) / umPerStep) clamped to 0..maxStep; clamped is low | high | null. range: maxStep (dial derived, else maxStep, else the last point, else null = no upper bound) and confidence (absent: verified ? medium : low). validation: layer schema = grinders.schema.json#/$defs/grinder refuses it; semantic = the schema passes and validGrinder refuses it with these error codes (sorted). um compares with absolute tolerance 5e-4; everything else exactly.",
+ "grinders": [
+  {
+   "id": "c40",
+   "name": "Comandante C40",
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "fellow-ode2",
+   "name": "Fellow Ode Gen 2",
+   "umPerStep": 29.5,
+   "firstUm": 275,
+   "numbers": 11,
+   "subLabels": [
+    "",
+    ".1",
+    ".2"
+   ],
+   "unit": {
+    "pl": "na tarczy",
+    "en": "on the dial"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-rot",
+   "name": "Test: rotations, numbers and clicks (fixture)",
+   "mechanism": "rotation",
+   "stepsPerRotation": 30,
+   "marks": 3,
+   "maxStep": 119,
+   "umPerStep": 12.5,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": true,
+   "basis": "manufacturer",
+   "confidence": "high",
+   "measure": "gap",
+   "zero": "burrs-touch"
+  },
+  {
+   "id": "t-rot1",
+   "name": "Test: rotations from 1 (fixture)",
+   "mechanism": "rotation",
+   "stepsPerRotation": 12,
+   "firstRotation": 1,
+   "maxStep": 47,
+   "umPerStep": 25,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false,
+   "measure": "gap",
+   "zero": "burrs-touch"
+  },
+  {
+   "id": "t-stepless",
+   "name": "Test: stepless scale (fixture)",
+   "mechanism": "stepless",
+   "increment": 0.5,
+   "maxStep": 40,
+   "firstUm": 150,
+   "umPerStep": 20,
+   "unit": {
+    "pl": "na skali",
+    "en": "on the scale"
+   },
+   "verified": false,
+   "basis": "estimate",
+   "confidence": "low",
+   "measure": "particle",
+   "zero": "scale-start"
+  },
+  {
+   "id": "t-table",
+   "name": "Test: calibration table (fixture)",
+   "mechanism": "linear",
+   "maxStep": 40,
+   "points": [
+    {
+     "step": 0,
+     "um": 200
+    },
+    {
+     "step": 10,
+     "um": 400
+    },
+    {
+     "step": 20,
+     "um": 700
+    },
+    {
+     "step": 30,
+     "um": 1100
+    }
+   ],
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": true,
+   "basis": "measured",
+   "confidence": "medium",
+   "measure": "particle",
+   "zero": "burrs-touch"
+  },
+  {
+   "id": "t-gap",
+   "name": "Test: manufacturer clicks (fixture)",
+   "umPerStep": 20,
+   "maxStep": 60,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": true,
+   "basis": "manufacturer",
+   "confidence": "high",
+   "measure": "gap",
+   "zero": "burrs-touch"
+  },
+  {
+   "id": "t-n-lin",
+   "name": "Test: notation-only clicks (fixture)",
+   "mechanism": "linear",
+   "maxStep": 24,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-n-dial",
+   "name": "Test: notation-only dial (fixture)",
+   "numbers": 4,
+   "subLabels": [
+    "",
+    ".1",
+    ".2"
+   ],
+   "unit": {
+    "pl": "na tarczy",
+    "en": "on the dial"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-n-rot",
+   "name": "Test: notation-only rotations (fixture)",
+   "mechanism": "rotation",
+   "stepsPerRotation": 10,
+   "maxStep": 49,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-n-stepless",
+   "name": "Test: notation-only stepless scale (fixture)",
+   "mechanism": "stepless",
+   "increment": 1,
+   "maxStep": 90,
+   "unit": {
+    "pl": "na skali",
+    "en": "on the scale"
+   },
+   "verified": false,
+   "zero": "scale-start"
+  },
+  {
+   "id": "sculptor-064s",
+   "name": "Timemore Sculptor 064S",
+   "mechanism": "stepless",
+   "increment": 0.1,
+   "maxStep": 160,
+   "unit": {
+    "pl": "na tarczy",
+    "en": "on the dial"
+   },
+   "verified": false,
+   "zero": "scale-start"
+  },
+  {
+   "id": "t-stepless-min",
+   "name": "Test: stepless scale from 1 (fixture)",
+   "mechanism": "stepless",
+   "increment": 0.5,
+   "scaleMin": 1,
+   "maxStep": 10,
+   "unit": {
+    "pl": "na skali",
+    "en": "on the scale"
+   },
+   "verified": false,
+   "zero": "scale-start"
+  }
+ ],
+ "label": [
+  {
+   "grinder": "c40",
+   "step": 0,
+   "label": "0"
+  },
+  {
+   "grinder": "c40",
+   "step": 20,
+   "label": "20"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "step": 0,
+   "label": "1"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "step": 11,
+   "label": "4.2"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "step": 30,
+   "label": "11"
+  },
+  {
+   "grinder": "t-rot",
+   "step": 0,
+   "label": "0.0.0"
+  },
+  {
+   "grinder": "t-rot",
+   "step": 1,
+   "label": "0.0.1"
+  },
+  {
+   "grinder": "t-rot",
+   "step": 3,
+   "label": "0.1.0"
+  },
+  {
+   "grinder": "t-rot",
+   "step": 29,
+   "label": "0.9.2"
+  },
+  {
+   "grinder": "t-rot",
+   "step": 30,
+   "label": "1.0.0"
+  },
+  {
+   "grinder": "t-rot",
+   "step": 47,
+   "label": "1.5.2"
+  },
+  {
+   "grinder": "t-rot",
+   "step": 119,
+   "label": "3.9.2"
+  },
+  {
+   "grinder": "t-rot1",
+   "step": 0,
+   "label": "1.0"
+  },
+  {
+   "grinder": "t-rot1",
+   "step": 11,
+   "label": "1.11"
+  },
+  {
+   "grinder": "t-rot1",
+   "step": 12,
+   "label": "2.0"
+  },
+  {
+   "grinder": "t-rot1",
+   "step": 47,
+   "label": "4.11"
+  },
+  {
+   "grinder": "t-stepless",
+   "step": 0,
+   "label": "0"
+  },
+  {
+   "grinder": "t-stepless",
+   "step": 1,
+   "label": "0.5"
+  },
+  {
+   "grinder": "t-stepless",
+   "step": 5,
+   "label": "2.5"
+  },
+  {
+   "grinder": "t-stepless",
+   "step": 40,
+   "label": "20"
+  },
+  {
+   "grinder": "t-table",
+   "step": 0,
+   "label": "0"
+  },
+  {
+   "grinder": "t-table",
+   "step": 15,
+   "label": "15"
+  },
+  {
+   "grinder": "t-table",
+   "step": 40,
+   "label": "40"
+  },
+  {
+   "grinder": "t-n-lin",
+   "step": 18,
+   "label": "18"
+  },
+  {
+   "grinder": "t-n-dial",
+   "step": 7,
+   "label": "3.1"
+  },
+  {
+   "grinder": "t-n-dial",
+   "step": 9,
+   "label": "4"
+  },
+  {
+   "grinder": "t-n-rot",
+   "step": 27,
+   "label": "2.7"
+  },
+  {
+   "grinder": "t-n-stepless",
+   "step": 45,
+   "label": "45"
+  },
+  {
+   "grinder": "sculptor-064s",
+   "step": 4,
+   "label": "0.4"
+  },
+  {
+   "grinder": "sculptor-064s",
+   "step": 160,
+   "label": "16"
+  }
+ ],
+ "parse": [
+  {
+   "grinder": "c40",
+   "text": "20 klików",
+   "step": 20
+  },
+  {
+   "grinder": "c40",
+   "text": "20.5",
+   "step": null
+  },
+  {
+   "grinder": "c40",
+   "text": "fine",
+   "step": null
+  },
+  {
+   "grinder": "c40",
+   "text": null,
+   "step": null
+  },
+  {
+   "grinder": "fellow-ode2",
+   "text": "4.2 on the dial",
+   "step": 11
+  },
+  {
+   "grinder": "fellow-ode2",
+   "text": "4.3",
+   "step": null
+  },
+  {
+   "grinder": "t-rot",
+   "text": "1.5.2",
+   "step": 47
+  },
+  {
+   "grinder": "t-rot",
+   "text": "0.0.0",
+   "step": 0
+  },
+  {
+   "grinder": "t-rot",
+   "text": "1.5.3",
+   "step": null
+  },
+  {
+   "grinder": "t-rot",
+   "text": "1.10.0",
+   "step": null
+  },
+  {
+   "grinder": "t-rot",
+   "text": "4.0.0",
+   "step": null
+  },
+  {
+   "grinder": "t-rot",
+   "text": "47",
+   "step": null
+  },
+  {
+   "grinder": "t-rot",
+   "text": "120",
+   "step": null
+  },
+  {
+   "grinder": "t-rot",
+   "text": "1.5",
+   "step": null
+  },
+  {
+   "grinder": "t-rot1",
+   "text": "2.5",
+   "step": 17
+  },
+  {
+   "grinder": "t-rot1",
+   "text": "1.0",
+   "step": 0
+  },
+  {
+   "grinder": "t-rot1",
+   "text": "0.3",
+   "step": null
+  },
+  {
+   "grinder": "t-rot1",
+   "text": "2.05",
+   "step": null
+  },
+  {
+   "grinder": "t-rot1",
+   "text": "17 clicks",
+   "step": null
+  },
+  {
+   "grinder": "t-stepless",
+   "text": "2.5",
+   "step": 5
+  },
+  {
+   "grinder": "t-stepless",
+   "text": "2,5 na skali",
+   "step": 5
+  },
+  {
+   "grinder": "t-stepless",
+   "text": "2.3",
+   "step": 5
+  },
+  {
+   "grinder": "t-stepless",
+   "text": "20",
+   "step": 40
+  },
+  {
+   "grinder": "t-stepless",
+   "text": "20.5",
+   "step": null
+  },
+  {
+   "grinder": "t-stepless",
+   "text": "-1",
+   "step": null
+  },
+  {
+   "grinder": "t-table",
+   "text": "35",
+   "step": 35
+  },
+  {
+   "grinder": "t-table",
+   "text": "41",
+   "step": null
+  },
+  {
+   "grinder": "t-rot",
+   "text": "0",
+   "step": null
+  },
+  {
+   "grinder": "t-n-lin",
+   "text": "18 klików",
+   "step": 18
+  },
+  {
+   "grinder": "t-n-lin",
+   "text": "25",
+   "step": null
+  },
+  {
+   "grinder": "t-n-dial",
+   "text": "3.1",
+   "step": 7
+  },
+  {
+   "grinder": "t-n-dial",
+   "text": "4.1",
+   "step": null
+  },
+  {
+   "grinder": "t-n-rot",
+   "text": "2.7",
+   "step": 27
+  },
+  {
+   "grinder": "t-n-rot",
+   "text": "27",
+   "step": null
+  },
+  {
+   "grinder": "t-n-stepless",
+   "text": "45,4",
+   "step": 45
+  },
+  {
+   "grinder": "t-n-stepless",
+   "text": "91",
+   "step": null
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "0.35",
+   "step": 4
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "0,45",
+   "step": 5
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "1.15",
+   "step": 12
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "0.34999999999",
+   "step": 3
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "16.04",
+   "step": 160
+  },
+  {
+   "grinder": "sculptor-064s",
+   "text": "16.05",
+   "step": null
+  },
+  {
+   "grinder": "t-stepless-min",
+   "text": "1.25",
+   "step": 1
+  },
+  {
+   "grinder": "t-stepless-min",
+   "text": "0.75",
+   "step": 0
+  },
+  {
+   "grinder": "t-stepless-min",
+   "text": "0.8",
+   "step": 0
+  },
+  {
+   "grinder": "t-stepless-min",
+   "text": "0.7",
+   "step": null
+  }
+ ],
+ "um": [
+  {
+   "grinder": "c40",
+   "step": 20,
+   "um": 600
+  },
+  {
+   "grinder": "c40",
+   "step": 0,
+   "um": 0
+  },
+  {
+   "grinder": "fellow-ode2",
+   "step": 11,
+   "um": 599.5
+  },
+  {
+   "grinder": "fellow-ode2",
+   "step": 31,
+   "um": null
+  },
+  {
+   "grinder": "t-rot",
+   "step": 47,
+   "um": 587.5
+  },
+  {
+   "grinder": "t-stepless",
+   "step": 5,
+   "um": 250
+  },
+  {
+   "grinder": "t-stepless",
+   "step": 41,
+   "um": null
+  },
+  {
+   "grinder": "t-table",
+   "step": 0,
+   "um": 200
+  },
+  {
+   "grinder": "t-table",
+   "step": 5,
+   "um": 300
+  },
+  {
+   "grinder": "t-table",
+   "step": 25,
+   "um": 900
+  },
+  {
+   "grinder": "t-table",
+   "step": 30,
+   "um": 1100
+  },
+  {
+   "grinder": "t-table",
+   "step": 31,
+   "um": null
+  },
+  {
+   "grinder": "t-table",
+   "step": 14.5,
+   "um": 535
+  },
+  {
+   "grinder": "t-gap",
+   "step": 61,
+   "um": null
+  },
+  {
+   "grinder": "t-n-lin",
+   "step": 18,
+   "um": null
+  },
+  {
+   "grinder": "t-n-dial",
+   "step": 7,
+   "um": null
+  },
+  {
+   "grinder": "t-n-rot",
+   "step": 27,
+   "um": null
+  },
+  {
+   "grinder": "t-n-stepless",
+   "step": 45,
+   "um": null
+  }
+ ],
+ "step": [
+  {
+   "grinder": "c40",
+   "um": 600,
+   "step": 20,
+   "clamped": null
+  },
+  {
+   "grinder": "c40",
+   "um": 10,
+   "step": 0,
+   "clamped": null
+  },
+  {
+   "grinder": "fellow-ode2",
+   "um": 200,
+   "step": 0,
+   "clamped": "low"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "um": 1500,
+   "step": 30,
+   "clamped": "high"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "um": 600,
+   "step": 11,
+   "clamped": null
+  },
+  {
+   "grinder": "t-rot",
+   "um": 600,
+   "step": 48,
+   "clamped": null
+  },
+  {
+   "grinder": "t-rot",
+   "um": 2000,
+   "step": 119,
+   "clamped": "high"
+  },
+  {
+   "grinder": "t-stepless",
+   "um": 100,
+   "step": 0,
+   "clamped": "low"
+  },
+  {
+   "grinder": "t-stepless",
+   "um": 250,
+   "step": 5,
+   "clamped": null
+  },
+  {
+   "grinder": "t-stepless",
+   "um": 255,
+   "step": 5,
+   "clamped": null
+  },
+  {
+   "grinder": "t-table",
+   "um": 150,
+   "step": 0,
+   "clamped": "low"
+  },
+  {
+   "grinder": "t-table",
+   "um": 550,
+   "step": 15,
+   "clamped": null
+  },
+  {
+   "grinder": "t-table",
+   "um": 1200,
+   "step": 30,
+   "clamped": "high"
+  },
+  {
+   "grinder": "t-table",
+   "um": 900,
+   "step": 25,
+   "clamped": null
+  },
+  {
+   "grinder": "t-gap",
+   "um": 2000,
+   "step": 60,
+   "clamped": "high"
+  },
+  {
+   "grinder": "t-n-lin",
+   "um": 600,
+   "step": null,
+   "clamped": null
+  },
+  {
+   "grinder": "t-n-dial",
+   "um": 600,
+   "step": null,
+   "clamped": null
+  },
+  {
+   "grinder": "t-n-rot",
+   "um": 600,
+   "step": null,
+   "clamped": null
+  },
+  {
+   "grinder": "t-n-stepless",
+   "um": 600,
+   "step": null,
+   "clamped": null
+  }
+ ],
+ "range": [
+  {
+   "grinder": "c40",
+   "mechanism": "linear",
+   "maxStep": null,
+   "confidence": "low"
+  },
+  {
+   "grinder": "fellow-ode2",
+   "mechanism": "dial",
+   "maxStep": 30,
+   "confidence": "low"
+  },
+  {
+   "grinder": "t-rot",
+   "mechanism": "rotation",
+   "maxStep": 119,
+   "confidence": "high"
+  },
+  {
+   "grinder": "t-rot1",
+   "mechanism": "rotation",
+   "maxStep": 47,
+   "confidence": "low"
+  },
+  {
+   "grinder": "t-stepless",
+   "mechanism": "stepless",
+   "maxStep": 40,
+   "confidence": "low"
+  },
+  {
+   "grinder": "t-table",
+   "mechanism": "linear",
+   "maxStep": 40,
+   "confidence": "medium"
+  },
+  {
+   "grinder": "t-gap",
+   "mechanism": "linear",
+   "maxStep": 60,
+   "confidence": "high"
+  },
+  {
+   "grinder": "t-n-lin",
+   "mechanism": "linear",
+   "maxStep": 24,
+   "confidence": null
+  },
+  {
+   "grinder": "t-n-dial",
+   "mechanism": "dial",
+   "maxStep": 9,
+   "confidence": null
+  },
+  {
+   "grinder": "t-n-rot",
+   "mechanism": "rotation",
+   "maxStep": 49,
+   "confidence": null
+  },
+  {
+   "grinder": "t-n-stepless",
+   "mechanism": "stepless",
+   "maxStep": 90,
+   "confidence": null
+  },
+  {
+   "grinder": "sculptor-064s",
+   "mechanism": "stepless",
+   "maxStep": 160,
+   "confidence": null
+  }
+ ],
+ "validation": [
+  {
+   "name": "linear, today's shape",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false
+   },
+   "valid": true
+  },
+  {
+   "name": "dial, today's shape (Ode Gen 2)",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 29.5,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "firstUm": 275,
+    "numbers": 11,
+    "subLabels": [
+     "",
+     ".1",
+     ".2"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "rotation with marks",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "mechanism": "rotation",
+    "stepsPerRotation": 30,
+    "marks": 3,
+    "maxStep": 119
+   },
+   "valid": true
+  },
+  {
+   "name": "table instead of umPerStep",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "points": [
+     {
+      "step": 0,
+      "um": 200
+     },
+     {
+      "step": 10,
+      "um": 400
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "name": "high confidence from the manufacturer",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": true,
+    "basis": "manufacturer",
+    "confidence": "high"
+   },
+   "valid": true
+  },
+  {
+   "name": "unknown mechanism",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "mechanism": "lever"
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "one calibration point",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "points": [
+     {
+      "step": 0,
+      "um": 200
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "schema"
+  },
+  {
+   "name": "notation only: neither umPerStep nor points",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false
+   },
+   "valid": true,
+   "layer": null,
+   "errors": null
+  },
+  {
+   "name": "both umPerStep and points",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "points": [
+     {
+      "step": 0,
+      "um": 200
+     },
+     {
+      "step": 10,
+      "um": 400
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "calibrationBoth"
+   ]
+  },
+  {
+   "name": "points out of order",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "points": [
+     {
+      "step": 0,
+      "um": 400
+     },
+     {
+      "step": 10,
+      "um": 200
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "pointsOrder"
+   ]
+  },
+  {
+   "name": "points beyond maxStep",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "maxStep": 5,
+    "points": [
+     {
+      "step": 0,
+      "um": 200
+     },
+     {
+      "step": 10,
+      "um": 400
+     }
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "pointsRange"
+   ]
+  },
+  {
+   "name": "dial without subLabels",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "mechanism": "dial",
+    "firstUm": 275,
+    "numbers": 11
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "dialFields"
+   ]
+  },
+  {
+   "name": "dial with a wrong maxStep",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "firstUm": 275,
+    "numbers": 11,
+    "subLabels": [
+     "",
+     ".5"
+    ],
+    "maxStep": 30
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "maxStep"
+   ]
+  },
+  {
+   "name": "rotation without stepsPerRotation",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "mechanism": "rotation"
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "rotationFields"
+   ]
+  },
+  {
+   "name": "marks do not divide a rotation",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "mechanism": "rotation",
+    "stepsPerRotation": 30,
+    "marks": 4
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "marks"
+   ]
+  },
+  {
+   "name": "stepless without increment",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "mechanism": "stepless"
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "steplessFields"
+   ]
+  },
+  {
+   "name": "rotation fields on a linear grinder",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "stepsPerRotation": 30
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "mechanismFields"
+   ]
+  },
+  {
+   "name": "high confidence, unverified",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "basis": "manufacturer",
+    "confidence": "high"
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "confidence"
+   ]
+  },
+  {
+   "name": "high confidence from an estimate",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "umPerStep": 20,
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": true,
+    "basis": "estimate",
+    "confidence": "high"
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "confidence"
+   ]
+  },
+  {
+   "name": "notation-only dial without firstUm",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "numbers": 11,
+    "subLabels": [
+     "",
+     ".1",
+     ".2"
+    ]
+   },
+   "valid": true,
+   "layer": null,
+   "errors": null
+  },
+  {
+   "name": "dial with umPerStep but no firstUm",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "umPerStep": 20,
+    "numbers": 11,
+    "subLabels": [
+     "",
+     ".1",
+     ".2"
+    ]
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "dialFields"
+   ]
+  },
+  {
+   "name": "notation only with a confidence",
+   "grinder": {
+    "id": "g-x",
+    "name": "X",
+    "unit": {
+     "pl": "klików",
+     "en": "clicks"
+    },
+    "verified": false,
+    "mechanism": "linear",
+    "maxStep": 24,
+    "confidence": "low"
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "confidence"
+   ]
+  }
+ ]
+}

@@ -1,12 +1,13 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { methodById, grinders } from '#lib/data.ts';
-  import { grindSetting, grindLabel } from '#lib/brew.ts';
-  import { tr } from '#lib/i18n.ts';
+  import { methodById, grinders, grindDescriptors } from '#lib/data.ts';
+  import { estimateText, settingRange } from '#lib/grinder-copy.ts';
+  import { calibrationOf, notationOnly } from '#lib/grinder.ts';
+  import { tr, trf } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime } from '#lib/units.ts';
   import { settings } from '#lib/settings.svelte.ts';
-  import { journal } from '#lib/swiss.svelte.ts';
+  import { journal, myGrinders } from '#lib/swiss.svelte.ts';
   import { nextChange, previousEntry } from '#lib/insight.ts';
   import { suggestionText } from '#lib/insight-copy.ts';
   import JournalComparison from '#lib/JournalComparison.svelte';
@@ -26,6 +27,13 @@
   const otherWater = $derived(sameBeanOtherWater(journal.list, entry)[0] ?? null);
   const ws = $derived(entry.waterSnapshot);
   const grinder = $derived(grinders.find(g => g.id === entry.grinderId));
+  // The recipe's µm as settings on the model (never from the current calibration); a notation-only model shows the descriptor.
+  const setRange = $derived(entry.grindUm && grinder ? settingRange(grinder, null, entry.grindUm) : null);
+  const descriptor = $derived(entry.grindUm ? grindDescriptors.find(d => (entry.grindUm![0] + entry.grindUm![1]) / 2 <= d.maxUm)?.text[L] : null);
+  // A grinder deleted, archived elsewhere or unknown on this device keeps its name; its revision is then unknown.
+  const instance = $derived(entry.grinderInstanceId ? myGrinders.list.find(x => x.id === entry.grinderInstanceId) ?? null : null);
+  const calNote = $derived(!entry.grinderInstanceId ? null : instance && entry.calibrationRev != null && calibrationOf(instance, entry.calibrationRev)
+    ? trf(L, 'calibrationN', { rev: entry.calibrationRev }) : tr(L, 'calibrationUnknown'));
   const yieldBased = $derived(!!methodById(entry.method)?.yieldBased);
   const date = (at: number) => new Date(at).toLocaleString(L === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
 </script>
@@ -37,8 +45,9 @@
   <dt>{tr(L, yieldBased ? 'yield' : 'waterIn')}</dt><dd>{fmtMass(entry.water, U)}</dd>
   {#if !yieldBased}<dt>{tr(L, 'beverage')}</dt><dd>{entry.cup == null ? '—' : fmtMass(entry.cup, U)}</dd>{/if}
   <dt>{tr(L, 'ratio')}</dt><dd>1:{fmt(entry.ratio, 1)}</dd>
-  <dt>{tr(L, 'grind')}</dt><dd>{#if entry.grind}<span>{entry.grind} · </span>{/if}{entry.grindUm ? `${entry.grindUm[0]}–${entry.grindUm[1]} µm` : '—'}{#if entry.grindUm && grinder}<small class="muted"> · {grinder.name}: {grindLabel(grindSetting(entry.grindUm[0], grinder), grinder)}–{grindLabel(grindSetting(entry.grindUm[1], grinder), grinder)} {grinder.unit[L]}</small>{/if}</dd>
-  <dt>{tr(L, 'grinder')}</dt><dd>{entry.grinderName ?? grinder?.name ?? tr(L, 'unknownGrinder')}</dd>
+  <dt>{tr(L, 'grind')}</dt><dd>{#if entry.grind}<span>{entry.grind}</span>{:else if !entry.grindUm}—{/if}{#if setRange}<small class="muted">{entry.grind ? ' · ' : ''}{grinder?.name}: {setRange.labels[0]}–{setRange.labels[1]} {grinder?.unit[L]}</small>{/if}
+    {#if entry.grindUm && (!grinder || !notationOnly(grinder))}<small class="muted"> · {estimateText(L, entry.grindUm, null)}</small>{:else if entry.grindUm && descriptor}<small class="muted"> · {descriptor}</small>{/if}</dd>
+  <dt>{tr(L, 'grinder')}</dt><dd>{entry.grinderName ?? grinder?.name ?? tr(L, 'unknownGrinder')}{#if calNote}<small class="muted"> · {calNote}</small>{/if}</dd>
   <dt>{tr(L, 'temp')}</dt><dd>{entry.tempC == null ? '—' : fmtTemp(entry.tempC, U)}</dd>
   <dt>{tr(L, entry.actualSec == null ? 'plannedTime' : 'time')}</dt><dd>{#if entry.actualSec != null}{fmtTime(entry.actualSec)}{#if entry.timeSec != null} · {tr(L, 'plannedTime').toLowerCase()} {fmtTime(entry.timeSec)}{/if}{:else}{entry.timeSec == null ? '—' : fmtTime(entry.timeSec)}{/if}</dd>
   {#if ws}<dt>{tr(L, 'waterPick')}</dt><dd>{ws.name}{#if !ws.builtin} · r{ws.revision}{/if}<small class="muted"> · GH {hardText(ws.result.gh, settings.hardness, L)} · KH {hardText(ws.result.kh, settings.hardness, L)}</small></dd>{/if}

@@ -1,7 +1,8 @@
 // Favourites, last started configuration and the brew session, kept above the routes.
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
 import { beanLedger, eventId, mergeBeans, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
-import { listBeans, saveBean, deleteBean, addBeanEvents, getImage, listWater, saveWater, type ImportResult } from './db';
+import { listBeans, saveBean, deleteBean, addBeanEvents, getImage, listWater, saveWater, listGrinders, saveGrinder, deleteGrinder, type ImportResult } from './db';
+import { journalGrinder, mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
 import { mergeWaterProfiles, validWaterProfile, validWaterSnapshot, type WaterProfile, type WaterSnapshot } from './waterProfiles';
 import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
@@ -96,7 +97,7 @@ export const brew = $state({
 });
 let db: IDBDatabase | null = null;
 let channel: BroadcastChannel | null = null;
-const notify = (kind: 'session' | 'recipes' | 'journal' | 'beans' | 'favorites' | 'water') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
+const notify = (kind: 'session' | 'recipes' | 'journal' | 'beans' | 'favorites' | 'water' | 'grinders') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
 
 function show(rec: SessionRec) {
   if (rec.rev < brew.rev) return; // an older read finished late
@@ -136,17 +137,20 @@ const boundary = (s: Session | null) => (s ? `${s.id}:${s.status === 'done' ? 'd
  * brewSnapshot: the start configuration captured at this Start (snapshot.ts). It is persisted with the session's journal draft,
  * so reload, completion, journal save and session-completion Repeat all keep this one object; recipe, ratio and cup come from it.
  */
-export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string; bean?: Bean; grind?: string | null; suggestion?: Suggestion | null; brewSnapshot?: BrewSnapshot; water?: WaterSnapshot | null }) {
+export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: number; cup: number; grinder?: string; instance?: string | null; bean?: Bean; grind?: string | null; suggestion?: Suggestion | null; brewSnapshot?: BrewSnapshot; water?: WaterSnapshot | null }) {
   const now = Date.now(), id = crypto.randomUUID();
   const start = snapshot?.brewSnapshot && validSnapshot(snapshot.brewSnapshot) ? copySnapshot(snapshot.brewSnapshot) : null;
   if (start) recipe = start.recipe;
   const ratio = start?.ratio ?? snapshot?.ratio ?? last.ratio ?? ratioOf(recipe);
   const cup = start?.cup ?? snapshot?.cup ?? brewCup(recipe, 'dose', recipe.dose, ratioOf(recipe), methods.find(m => m.id === recipe.method)?.absorption ?? 2).beverage;
   // The start grinder and bean, even when the grinder left the catalog or the bean is finished (never today's preferred one).
-  const g = start ? start.grinder : grinders.find(x => x.id === snapshot?.grinder);
+  // grinder may be a catalog id or one of my grinders (its model then names the catalog grinder).
+  const inst = myGrinders.list.find(x => x.id === (snapshot?.instance ?? snapshot?.grinder)) ?? null;
+  const g = start ? start.grinder : grinders.find(x => x.id === (inst?.model ?? snapshot?.grinder));
+  const who = inst ? journalGrinder(null, inst) : { grinderId: g?.id ?? null, grinderName: g?.name ?? null };
   const bean = start ? start.bean : snapshot?.bean;
   const started = await apply(cur => (cur && cur.status !== 'done' ? undefined : {
-    ...begin(recipe, now, id), grinder: g?.id ?? snapshot?.grinder, journal: { ...journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id), grinderId: g?.id ?? null, grinderName: g?.name ?? null,
+    ...begin(recipe, now, id), grinder: g?.id ?? snapshot?.grinder, journal: { ...journalSnapshot(recipe, ratio, cup, 'session', now, 'journal-' + id), ...who,
       beanId: bean?.id ?? undefined, bean: bean?.name, grind: start ? start.grinder?.settingText ?? null : snapshot?.grind, suggestion: snapshot?.suggestion, ...(start ? { brewSnapshot: start } : {}),
       ...(snapshot?.water && validWaterSnapshot(snapshot.water) ? { waterSnapshot: JSON.parse(JSON.stringify(snapshot.water)) as WaterSnapshot } : {}) }
   })); // never two clocks
@@ -263,9 +267,9 @@ export async function initStorage() {
   }
   if (!db && !storageStatus.reload) storageStatus.temporary = true;
   channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dial');
-  channel?.addEventListener('message', e => { if (e.data === 'water') void refreshWater(); if (e.data === 'beans') void refreshBeans(); if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
+  channel?.addEventListener('message', e => { if (e.data === 'water') void refreshWater(); if (e.data === 'grinders') void refreshGrinders(); if (e.data === 'beans') void refreshBeans(); if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
   useRecipeDb(db, () => notify('recipes'));
-  if (db) { await refreshFavorites(); await refreshMine(); await refreshSession(); await refreshJournal(); await refreshBeans(); await refreshWater(); }
+  if (db) { await refreshFavorites(); await refreshMine(); await refreshSession(); await refreshJournal(); await refreshBeans(); await refreshWater(); await refreshGrinders(); }
   else {
     mine.list = [...legacyMine];
     show({ rev: 1, s: legacySession });
@@ -277,7 +281,7 @@ export async function initStorage() {
   if (typeof window !== 'undefined') {
     const wake = () => {
       if (document.visibilityState === 'visible' && !owner) void claim(true);
-      void refreshSession(); void refreshMine(); void refreshJournal(); void refreshBeans(); void refreshWater(); void refreshFavorites(); step(); void syncLock();
+      void refreshSession(); void refreshMine(); void refreshJournal(); void refreshBeans(); void refreshWater(); void refreshGrinders(); void refreshFavorites(); step(); void syncLock();
     };
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('pageshow', wake);
@@ -326,19 +330,20 @@ export async function removeJournalEntry(id: string): Promise<boolean> {
   try { await deleteJournal(db, id); await refreshJournal(); notify('journal'); return true; }
   catch { storageStatus.failed = true; return false; }
 }
-export async function importRecipeEntries(recipes: Recipe[], imported: unknown[], importedBeans: unknown[] = [], images: FileImages = null, importedWater: unknown[] = []): Promise<ImportResult | null> {
+export async function importRecipeEntries(recipes: Recipe[], imported: unknown[], importedBeans: unknown[] = [], images: FileImages = null, importedWater: unknown[] = [], importedGrinders: unknown[] = []): Promise<ImportResult | null> {
   if (storageStatus.reload) return null;
   if (!db) {
     await addMine(...recipes);
     const result = mergeJournal(journal.list, imported); journal.list = result.entries;
     beans.list = mergeBeans(beans.list, importedBeans).beans;
     waters.list = mergeWaterProfiles(waters.list, importedWater).profiles;
+    myGrinders.list = mergeGrinderInstances(myGrinders.list, importedGrinders).instances;
     return null;
   }
   try {
-    const result = await importRecipeFile(db, recipes, imported, importedBeans, images, importedWater);
-    await refreshMine(); await refreshJournal(); await refreshBeans(); await refreshWater();
-    notify('recipes'); notify('journal'); notify('beans'); notify('water');
+    const result = await importRecipeFile(db, recipes, imported, importedBeans, images, importedWater, importedGrinders);
+    await refreshMine(); await refreshJournal(); await refreshBeans(); await refreshWater(); await refreshGrinders();
+    notify('recipes'); notify('journal'); notify('beans'); notify('water'); notify('grinders');
     return result;
   } catch { storageStatus.failed = true; return null; }
 }
@@ -359,6 +364,30 @@ export async function saveWaterEntry(profile: WaterProfile, base: WaterProfile |
     if (ok) { notify('water'); feedback('save'); }
     return ok;
   } catch { storageStatus.failed = true; return false; }
+}
+
+// My grinders (Grinder Lab): physical grinders with append-only calibration revisions; same connection and notifications.
+export const myGrinders = $state({ list: [] as GrinderInstance[] });
+async function refreshGrinders() {
+  if (!db) return;
+  try { myGrinders.list = await listGrinders(db); } catch { storageStatus.failed = true; }
+}
+/** Saves a new grinder (base null) or a change of the copy the form started from; a stale copy is refused. */
+export async function saveGrinderEntry(instance: GrinderInstance, base: GrinderInstance | null): Promise<boolean> {
+  if (storageStatus.reload || !validGrinderInstance(instance)) return false;
+  if (!db) { myGrinders.list = [...myGrinders.list.filter(x => x.id !== instance.id), instance]; return true; }
+  try {
+    const ok = await saveGrinder(db, instance, base);
+    await refreshGrinders();
+    if (ok) { notify('grinders'); feedback('save'); }
+    return ok;
+  } catch { storageStatus.failed = true; return false; }
+}
+export async function removeGrinderEntry(id: string): Promise<boolean> {
+  if (storageStatus.reload) return false;
+  if (!db) { myGrinders.list = myGrinders.list.filter(x => x.id !== id); return true; }
+  try { await deleteGrinder(db, id); await refreshGrinders(); notify('grinders'); return true; }
+  catch { storageStatus.failed = true; return false; }
 }
 
 export const beans = $state({ list: [] as Bean[] });

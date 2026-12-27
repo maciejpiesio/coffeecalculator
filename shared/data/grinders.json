@@ -1,196 +1,423 @@
 {
-  "_note": "Linear model: setting = round(um / umPerStep), for hand grinders. Dial model (firstUm, numbers, subLabels) for stepped electric grinders with a numbered dial: see grinders.schema.json. Approximate; burr wear and calibration shift it. verified=true only for steps read on the manufacturer's page (source).",
+  "_note": "Schema revision 3 (grinders.schema.json, docs/superpowers/specs/2026-12-28-grinder-lab.md). Linear model: setting = round(um / umPerStep), for hand grinders. Dial model (firstUm, numbers, subLabels) for stepped grinders with a numbered dial. Every µm figure is burr travel as the source states it (measure gap), not a particle size. verified=true only for figures read on the manufacturer's page (source); dial coefficients are derived by Dial from Honest Coffee Guide ranges (basis estimate). Notation-only entries (no umPerStep, no points: Timemore C2/C3/C3S, Sculptor, DF64/DF54, Baratza Encore/Virtuoso) carry the setting notation and range read on Honest Coffee Guide and no µm; their HCG µm ranges are not stored.",
   "grinders": [
     {
       "id": "c40",
       "name": "Comandante C40",
+      "manufacturer": "Comandante",
+      "model": "C40",
+      "mechanism": "linear",
+      "adjustment": "internal",
+      "zero": "burrs-touch",
       "umPerStep": 30,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": false,
-      "source": "https://www.idrinkcoffee.com/products/comandante-red-clix-rx-35"
+      "source": "https://www.idrinkcoffee.com/products/comandante-red-clix-rx-35",
+      "basis": "community",
+      "confidence": "low",
+      "measure": "gap"
     },
     {
       "id": "c40-redclix",
       "name": "Comandante C40 + Red Clix",
+      "manufacturer": "Comandante",
+      "model": "C40",
+      "variant": "Red Clix RX35",
+      "mechanism": "linear",
+      "adjustment": "internal",
+      "zero": "burrs-touch",
       "umPerStep": 15,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": false,
-      "source": "https://www.idrinkcoffee.com/products/comandante-red-clix-rx-35"
+      "source": "https://www.maxicoffee.com/en-eu/comandante-red-clix-rx35-kit-p-73551.html",
+      "basis": "community",
+      "confidence": "low",
+      "measure": "gap"
     },
     {
       "id": "jultra",
       "name": "1Zpresso J-Ultra",
+      "manufacturer": "1Zpresso",
+      "model": "J-Ultra",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 8,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
     },
     {
       "id": "jmax",
       "name": "1Zpresso J-Max",
+      "manufacturer": "1Zpresso",
+      "model": "J-Max",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 8.8,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "medium",
+      "measure": "gap"
     },
     {
       "id": "j",
       "name": "1Zpresso J",
+      "manufacturer": "1Zpresso",
+      "model": "J",
+      "mechanism": "linear",
+      "adjustment": "internal",
+      "zero": "burrs-touch",
       "umPerStep": 25,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
     },
     {
       "id": "jxpro",
       "name": "1Zpresso JX-Pro",
+      "manufacturer": "1Zpresso",
+      "model": "JX-Pro",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 12.5,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "medium",
+      "measure": "gap"
     },
     {
       "id": "xultra",
       "name": "1Zpresso X-Ultra",
+      "manufacturer": "1Zpresso",
+      "model": "X-Ultra",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 12.5,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
     },
     {
       "id": "xpro",
       "name": "1Zpresso X-Pro",
+      "manufacturer": "1Zpresso",
+      "model": "X-Pro",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 12.5,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "medium",
+      "measure": "gap"
     },
     {
       "id": "kultra",
       "name": "1Zpresso K-Ultra",
+      "manufacturer": "1Zpresso",
+      "model": "K-Ultra",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 20,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
     },
     {
       "id": "kmax",
       "name": "1Zpresso K-Max",
+      "manufacturer": "1Zpresso",
+      "model": "K-Max",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 22,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
     },
     {
       "id": "kplus",
       "name": "1Zpresso K-Plus",
+      "manufacturer": "1Zpresso",
+      "model": "K-Plus",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 22,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
     },
     {
       "id": "kpro",
       "name": "1Zpresso K-Pro",
+      "manufacturer": "1Zpresso",
+      "model": "K-Pro",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 22,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
     },
     {
       "id": "zp6",
       "name": "1Zpresso ZP6 Special",
+      "manufacturer": "1Zpresso",
+      "model": "ZP6 Special",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 22,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
     },
     {
       "id": "q2",
       "name": "1Zpresso Q2",
+      "manufacturer": "1Zpresso",
+      "model": "Q2",
+      "mechanism": "linear",
+      "adjustment": "internal",
+      "zero": "burrs-touch",
       "umPerStep": 25,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "medium",
+      "measure": "gap"
     },
     {
       "id": "qair",
       "name": "1Zpresso Q Air",
+      "manufacturer": "1Zpresso",
+      "model": "Q Air",
+      "mechanism": "linear",
+      "adjustment": "internal",
+      "zero": "burrs-touch",
       "umPerStep": 25,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": true,
-      "source": "https://1zpresso.coffee/grind-setting/"
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "medium",
+      "measure": "gap"
+    },
+    {
+      "id": "je",
+      "name": "1Zpresso JE",
+      "manufacturer": "1Zpresso",
+      "model": "JE",
+      "mechanism": "linear",
+      "adjustment": "internal",
+      "zero": "burrs-touch",
+      "umPerStep": 25,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
+    },
+    {
+      "id": "jeplus",
+      "name": "1Zpresso JE-Plus",
+      "manufacturer": "1Zpresso",
+      "model": "JE-Plus",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
+      "umPerStep": 12.5,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://1zpresso.coffee/grind-setting/",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
     },
     {
       "id": "k6",
       "name": "KINGrinder K6",
+      "manufacturer": "KINGrinder",
+      "model": "K6",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
+      "umPerStep": 16,
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": true,
+      "source": "https://www.kingrinder.com/exterior-adjustment",
+      "basis": "manufacturer",
+      "confidence": "high",
+      "measure": "gap"
+    },
+    {
+      "id": "k4",
+      "name": "KINGrinder K4",
+      "manufacturer": "KINGrinder",
+      "model": "K4",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 16,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": false,
-      "source": "https://www.9barbenchmark.com/grinders/kingrinder-k6-review"
+      "source": "https://honestcoffeeguide.com/kingrinder-k4-grind-settings",
+      "basis": "community",
+      "confidence": "low",
+      "measure": "gap"
     },
     {
       "id": "s3",
       "name": "Timemore Chestnut S3",
+      "manufacturer": "Timemore",
+      "model": "Chestnut S3",
+      "mechanism": "linear",
+      "adjustment": "external",
+      "zero": "burrs-touch",
       "umPerStep": 15,
       "unit": {
         "pl": "klików",
         "en": "clicks"
       },
       "verified": false,
-      "source": "https://www.corvuscoffee.com/products/timemore-hand-grinder"
+      "source": "https://www.corvuscoffee.com/products/timemore-hand-grinder",
+      "basis": "community",
+      "confidence": "low",
+      "measure": "gap"
+    },
+    {
+      "id": "fellow-ode1",
+      "name": "Fellow Ode Gen 1",
+      "manufacturer": "Fellow",
+      "model": "Ode",
+      "variant": "Gen 1",
+      "mechanism": "dial",
+      "adjustment": "external",
+      "zero": "dial-start",
+      "umPerStep": 28.33,
+      "firstUm": 550,
+      "numbers": 11,
+      "subLabels": [
+        "",
+        ".1",
+        ".2"
+      ],
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/fellow-ode-brew-grinder-gen-1-grind-settings/",
+      "basis": "estimate",
+      "confidence": "low",
+      "measure": "gap"
     },
     {
       "id": "fellow-ode2",
       "name": "Fellow Ode Gen 2",
+      "manufacturer": "Fellow",
+      "model": "Ode",
+      "variant": "Gen 2",
+      "mechanism": "dial",
+      "adjustment": "external",
+      "zero": "dial-start",
       "umPerStep": 29.5,
       "firstUm": 275,
       "numbers": 11,
@@ -204,11 +431,19 @@
         "en": "on the dial"
       },
       "verified": false,
-      "source": "https://honestcoffeeguide.com/fellow-ode-brew-grinder-gen-2-grind-settings/"
+      "source": "https://honestcoffeeguide.com/fellow-ode-brew-grinder-gen-2-grind-settings/",
+      "basis": "estimate",
+      "confidence": "low",
+      "measure": "gap"
     },
     {
       "id": "fellow-opus",
       "name": "Fellow Opus",
+      "manufacturer": "Fellow",
+      "model": "Opus",
+      "mechanism": "dial",
+      "adjustment": "external",
+      "zero": "dial-start",
       "umPerStep": 23.25,
       "firstUm": 230,
       "numbers": 11,
@@ -223,7 +458,183 @@
         "en": "on the dial"
       },
       "verified": false,
-      "source": "https://honestcoffeeguide.com/fellow-opus-grind-settings"
+      "source": "https://honestcoffeeguide.com/fellow-opus-grind-settings",
+      "basis": "estimate",
+      "confidence": "low",
+      "measure": "gap"
+    },
+    {
+      "id": "wilfa-uniform",
+      "name": "Wilfa Uniform",
+      "manufacturer": "Wilfa",
+      "model": "Uniform",
+      "mechanism": "dial",
+      "adjustment": "external",
+      "zero": "dial-start",
+      "umPerStep": 19.75,
+      "firstUm": 220,
+      "numbers": 41,
+      "subLabels": [
+        ""
+      ],
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/wilfa-uniform-grind-settings/",
+      "basis": "estimate",
+      "confidence": "low",
+      "measure": "gap"
+    },
+    {
+      "id": "timemore-c2",
+      "name": "Timemore Chestnut C2",
+      "manufacturer": "Timemore",
+      "model": "Chestnut C2",
+      "mechanism": "linear",
+      "zero": "burrs-touch",
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/timemore-c2-grind-settings/"
+    },
+    {
+      "id": "timemore-c3",
+      "name": "Timemore Chestnut C3",
+      "manufacturer": "Timemore",
+      "model": "Chestnut C3",
+      "mechanism": "linear",
+      "zero": "burrs-touch",
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/timemore-c3-grind-settings/"
+    },
+    {
+      "id": "timemore-c3s",
+      "name": "Timemore Chestnut C3S",
+      "manufacturer": "Timemore",
+      "model": "Chestnut C3S",
+      "mechanism": "linear",
+      "zero": "burrs-touch",
+      "unit": {
+        "pl": "klików",
+        "en": "clicks"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/timemore-c3s-grind-settings/"
+    },
+    {
+      "id": "sculptor-064s",
+      "name": "Timemore Sculptor 064S",
+      "manufacturer": "Timemore",
+      "model": "Sculptor 064S",
+      "mechanism": "stepless",
+      "increment": 0.1,
+      "maxStep": 160,
+      "zero": "scale-start",
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/timemore-sculptor-064s-grind-settings/"
+    },
+    {
+      "id": "sculptor-078",
+      "name": "Timemore Sculptor 078",
+      "manufacturer": "Timemore",
+      "model": "Sculptor 078",
+      "mechanism": "stepless",
+      "increment": 0.1,
+      "maxStep": 180,
+      "zero": "scale-start",
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/timemore-sculptor-078-grind-settings/"
+    },
+    {
+      "id": "df64-gen2",
+      "name": "Turin DF64 Gen 2",
+      "manufacturer": "Turin",
+      "model": "DF64",
+      "mechanism": "stepless",
+      "variant": "Gen 2",
+      "increment": 1,
+      "maxStep": 90,
+      "zero": "scale-start",
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/turin-df64-gen-2-grind-settings/"
+    },
+    {
+      "id": "df54",
+      "name": "Turin DF54",
+      "manufacturer": "Turin",
+      "model": "DF54",
+      "mechanism": "stepless",
+      "increment": 1,
+      "maxStep": 90,
+      "zero": "scale-start",
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/turin-df54-grind-settings/"
+    },
+    {
+      "id": "baratza-encore",
+      "name": "Baratza Encore",
+      "manufacturer": "Baratza",
+      "model": "Encore",
+      "mechanism": "linear",
+      "maxStep": 40,
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/baratza-encore-grind-settings/"
+    },
+    {
+      "id": "baratza-virtuoso",
+      "name": "Baratza Virtuoso",
+      "manufacturer": "Baratza",
+      "model": "Virtuoso",
+      "mechanism": "linear",
+      "maxStep": 40,
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/baratza-virtuoso-grind-settings/"
+    },
+    {
+      "id": "baratza-virtuoso-plus",
+      "name": "Baratza Virtuoso+",
+      "manufacturer": "Baratza",
+      "model": "Virtuoso+",
+      "mechanism": "linear",
+      "maxStep": 40,
+      "unit": {
+        "pl": "na tarczy",
+        "en": "on the dial"
+      },
+      "verified": false,
+      "source": "https://honestcoffeeguide.com/baratza-virtuoso-plus-grind-settings/"
     }
   ],
   "descriptors": [
