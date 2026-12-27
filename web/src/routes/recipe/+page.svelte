@@ -21,10 +21,10 @@
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
-  import { nextChange, repeatTemps, type Suggestion } from '#lib/insight.ts';
-  import { suggestionText } from '#lib/insight-copy.ts';
+  import { recommend, repeatTemps, type Suggestion } from '#lib/insight.ts';
+  import { recommendationText } from '#lib/insight-copy.ts';
   import { bestFor, repeatGrind, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
-  import { applyChange, captureSnapshot, directPlan, replanSnapshot, takeRepeat, takeRepeatWater, validSnapshot } from '#lib/snapshot.ts';
+  import { applyChange, shiftSteep, captureSnapshot, directPlan, replanSnapshot, takeRepeat, takeRepeatWater, validSnapshot } from '#lib/snapshot.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
@@ -34,8 +34,11 @@
   // or not). It is shown and started as stored: no recipe lookup, no calc / scaleTo / planBrew until the user edits a mass or the ratio.
   const source = repeated?.brewSnapshot ?? (page.url.searchParams.has('repeat') ? takeRepeat() : null);
   const exact = source && source.recipe.id === id ? source : null;
-  const change = repeated && page.url.searchParams.has('change') ? nextChange(repeated, journal.list, exact?.recipe ?? original ?? null) : null;
-  const applied = exact ? applyChange(exact, change && (change.kind === 'grind' || change.kind === 'temp' || change.kind === 'ratio') ? { kind: change.kind, delta: change.delta } : null, settings.lang) : null;
+  // "Brew again with this change": the same record the journal card shows (same journal, recipe and bean); revert opens its own entry.
+  const rec = repeated && page.url.searchParams.has('change')
+    ? recommend(repeated, journal.list, exact?.recipe ?? original ?? null, { bean: beans.list.find(b => b.id === repeated.beanId) ?? null }) : null;
+  const change = rec && rec.kind !== 'none' && rec.kind !== 'keep' && rec.kind !== 'revert' ? { kind: rec.kind, delta: rec.delta, reason: rec.reason } : null;
+  const applied = exact ? applyChange(exact, change, settings.lang) : null;
   const snap = applied?.snapshot ?? null; // the preview: a deep copy, the stored snapshot never changes
   // A legacy entry (no snapshot) rebuilds from today's recipe, disclosed below.
   const rebuilt = !!repeated && !snap;
@@ -45,10 +48,12 @@
   const base = $derived.by(() => {
     if (snap) return snap.recipe;
     if (!original) return undefined;
-    const recipe = kasuya(original, balance, strength, roast);
+    let recipe = kasuya(original, balance, strength, roast);
     if (!repeated) return recipe;
     // Explicit step temperatures move by the same offset; never above 100 °C or below 0 °C.
     const temps = repeatTemps(repeated, recipe, change);
+    // Steep: the plan and every step after the last pour move (snapshot entries change in applyChange).
+    if (change?.kind === 'steep') recipe = shiftSteep(recipe, change.delta);
     return { ...recipe, tempC: temps.tempC, steps: recipe.steps.map((st, i) => temps.steps[i] == null ? st : { ...st, tempC: temps.steps[i]! }) };
   });
   const method = methodById(snap?.recipe.method ?? original?.method ?? '');
@@ -301,7 +306,7 @@
       {#if !yieldBased}<button aria-pressed={mode === 'beverage'} onclick={() => switchMode('beverage')}>{tr(L, 'beverage')}</button>{/if}
     </div>
   </fieldset>
-  {#if repeatGrindActive && repeated && change?.kind === 'grind' && (!applied || applied.applied)}<p role="status">{suggestionText(repeated, change, L, U)}</p>{/if}
+  {#if repeatGrindActive && repeated && change?.kind === 'grind' && (!applied || applied.applied)}<p role="status">{recommendationText(rec!, L, U).title}</p>{/if}
   <p class="parameters t-caption">{valid ? fmtMass(res.water, U) : '—'} {tr(L, yieldBased ? 'yieldAmount' : 'waterAmount')} · {fmtTemp(base.tempC, U)} · {fmtTime(base.timeSec)}</p>
   </div>
 

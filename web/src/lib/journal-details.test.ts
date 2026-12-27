@@ -22,6 +22,7 @@ vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/recipe') }
 vi.mock('#lib/community.svelte.ts', () => ({ community: { list: [] } }));
 const recipe = recipes.find(r => r.method === 'espresso')!;
 const entry = journalSnapshot(recipe, 2, 36, 'manual', 123, 'journal-test', grinders[0]);
+const filterEntry = journalSnapshot(recipes.find(r => r.method === 'v60')!, 16, 220, 'manual', 123, 'journal-filter', grinders[0]);
 
 for (const lang of ['en', 'pl'] as const) it(`shows a single espresso yield in the list and detail (${lang})`, () => {
   settings.lang = lang;
@@ -144,12 +145,13 @@ it('applies temperature and ratio changes to the restored recipe and displays gr
   vi.stubGlobal('document', { documentElement: {} });
   vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
   try {
-    journal.list = [{ ...saved, taste: ['sour'] }];
+    // 1.17.0: temperature only at the grind limit (R12); sour and slow is uneven flow (R6).
+    journal.list = [{ ...saved, actualSec: 180, grinderId: 'c40', grind: '0 clicks', taste: ['sour'] }];
     expect(render(RecipePage).body).toContain('98 °C');
     journal.list = [{ ...saved, taste: ['weak'] }];
     expect(render(RecipePage).body).toContain('value="15"');
     journal.list = [{ ...saved, actualSec: 180, taste: ['sour'], grind: '22 clicks' }];
-    expect(render(RecipePage).body).toContain('finer than „22 clicks”');
+    expect(render(RecipePage).body).toContain('Grind 1 step finer');
   } finally { vi.unstubAllGlobals(); }
 });
 
@@ -171,9 +173,10 @@ it('rounds visible repeated ratios without rounding the brew plan', () => {
 
 for (const lang of ['en', 'pl'] as const) it(`shows the repeated grind target in the summary (${lang})`, () => {
   settings.lang = lang;
-  const saved = { ...entry, id: 'target', grinderId: 'c40', grind: lang === 'pl' ? '20 klików' : '20 clicks', taste: ['sour'] as ['sour'] };
+  // A filter brew: espresso sour is a yield change in 1.17.0 (R8).
+  const saved = { ...filterEntry, id: 'target', grinderId: 'c40', grind: lang === 'pl' ? '20 klików' : '20 clicks', taste: ['sour'] as ['sour'] };
   journal.list = [saved];
-  page.url = new URL(`http://localhost/recipe?id=${recipe.id}&journal=target&change=1`);
+  page.url = new URL(`http://localhost/recipe?id=${filterEntry.recipeId}&journal=target&change=1`);
   vi.stubGlobal('document', { documentElement: {} });
   vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
   try {
@@ -186,12 +189,13 @@ for (const lang of ['en', 'pl'] as const) it(`shows the repeated grind target in
 for (const grinder of grinders.filter(g => g.firstUm != null)) it(`shows a dial target for ${grinder.id}`, async () => {
   const { grindLabel } = await import('./brew');
   settings.lang = 'en';
-  const saved = { ...entry, id: 'dial-target', grinderId: grinder.id, grind: grindLabel(5, grinder), taste: ['sour'] as ['sour'] };
+  const { grindNotch } = await import('./insight');
+  const saved = { ...filterEntry, id: 'dial-target', grinderId: grinder.id, grind: grindLabel(5, grinder), taste: ['sour'] as ['sour'] };
   journal.list = [saved];
-  page.url = new URL(`http://localhost/recipe?id=${recipe.id}&journal=dial-target&change=1`);
+  page.url = new URL(`http://localhost/recipe?id=${filterEntry.recipeId}&journal=dial-target&change=1`);
   vi.stubGlobal('document', { documentElement: {} });
   vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
-  try { expect(render(RecipePage).body).toContain(`Target: ${grindLabel(4, grinder)} ${grinder.unit.en} · was ${saved.grind}`); }
+  try { expect(render(RecipePage).body).toContain(`Target: ${grindLabel(5 - grindNotch(saved), grinder)} ${grinder.unit.en} · was ${saved.grind}`); }
   finally { vi.unstubAllGlobals(); }
 });
 
