@@ -8,8 +8,8 @@
   import { fmt, fmtMass, fmtTemp, fmtTime } from '#lib/units.ts';
   import { settings } from '#lib/settings.svelte.ts';
   import { beans, journal, myGrinders, recommendationEvent } from '#lib/swiss.svelte.ts';
-  import { currentRecommendation, previousEntry, recommend, recommendationStatus } from '#lib/insight.ts';
-  import { actionLabel, recommendationActions, recommendationText, type RecommendationAction } from '#lib/insight-copy.ts';
+  import { cardRecommendation, previousEntry, recommendationStatus, revertTarget } from '#lib/insight.ts';
+  import { actionLabel, recommendationActions, recommendationText, revertGoneText, type RecommendationAction } from '#lib/insight-copy.ts';
   import JournalComparison from '#lib/JournalComparison.svelte';
   import type { JournalEntry } from '#lib/journal.ts';
   import { repeatMode } from '#lib/snapshot.ts';
@@ -22,8 +22,10 @@
   // With a start snapshot Repeat opens that brew and needs no recipe; without one it is a disclosed rebuild (FIX-006).
   const mode = $derived(repeatMode(entry, available));
   // ENGINE-001/007: the stored record while its inputs hold (events), else the one computed now; nothing applies without a tap.
-  const fresh = $derived(recommend(entry, journal.list, entry.brewSnapshot?.recipe ?? recipe, { bean: beans.list.find(b => b.id === entry.beanId) ?? null }));
-  const rec = $derived(currentRecommendation(entry, fresh));
+  const rec = $derived(cardRecommendation(entry, journal.list, entry.brewSnapshot?.recipe ?? recipe, { bean: beans.list.find(b => b.id === entry.beanId) ?? null }));
+  // A revert acts only while its target brew exists and can be repeated; never a silent fallback to this entry.
+  const back = $derived(revertTarget(rec, journal.list, available));
+  const revertGone = $derived(rec.kind === 'revert' && !back);
   const dismissed = $derived(recommendationStatus(rec, journal.list).status === 'dismissed');
   const text = $derived(recommendationText(rec, L, U));
   const actions = $derived(recommendationActions(rec, mode !== 'unavailable'));
@@ -36,8 +38,8 @@
     if (a === 'explain') { explain = !explain; return; }
     if (a === 'dismiss') { await recommendationEvent(rec, 'dismissed'); return; }
     if (a === 'brewWith') {
+      if (revertGone) return;
       await recommendationEvent(rec, 'accepted');
-      const back = rec.kind === 'revert' ? journal.list.find(e => e.id === rec.revertTo) : null;
       return back ? open(back.id, back.recipeId) : open(entry.id, entry.recipeId, true);
     }
     return open(entry.id, entry.recipeId); // repeat, edit: the restored brew unchanged
@@ -84,9 +86,10 @@
   {#if text.ask}<p class="t-caption">{text.ask}</p>{/if}
   <div class="rec-actions">
     {#each actions as a}<button aria-expanded={a === 'explain' ? explain : undefined} aria-controls={a === 'explain' ? 'rec-explain' : undefined}
-      aria-describedby={(a === 'repeat' || a === 'edit' || a === 'brewWith') && mode === 'reconstruct' ? 'legacy-repeat' : undefined}
-      onclick={() => act(a)}>{actionLabel(a, rec, L)}</button>{/each}
+      aria-describedby={a === 'brewWith' && revertGone ? 'revert-gone' : (a === 'repeat' || a === 'edit' || a === 'brewWith') && mode === 'reconstruct' ? 'legacy-repeat' : undefined}
+      disabled={a === 'brewWith' && revertGone} onclick={() => act(a)}>{actionLabel(a, rec, L)}</button>{/each}
   </div>
+  {#if revertGone && actions.includes('brewWith')}<p id="revert-gone" class="t-caption muted">{revertGoneText(L)}</p>{/if}
   {#if explain}
     <div id="rec-explain" class="explain">
       {#if text.confidence}<p class="t-caption">{text.confidence} · {text.basis}</p>{/if}

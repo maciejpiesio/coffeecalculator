@@ -8,8 +8,8 @@ import decision from '../../../shared/test-vectors/dial-in-decision.json';
 import status from '../../../shared/test-vectors/recommendation-status.json';
 import copy from '../../../shared/test-vectors/dial-in-copy.json';
 import rules from '../../../shared/data/dial-in-rules.json';
-import { beanAge, comparable, currentRecommendation, withEvent, grindNotch, nextChange, observations, recommend, recommendationStatus, strategyFor, tasteModel, timeSignal, type Recommendation } from './insight';
-import { recommendationActions, recommendationText } from './insight-copy';
+import { beanAge, cardRecommendation, comparable, currentRecommendation, revertTarget, withEvent, grindNotch, nextChange, observations, recommend, recommendationStatus, strategyFor, tasteModel, timeSignal, type Recommendation } from './insight';
+import { actionLabel, recommendationActions, recommendationText, revertGoneText } from './insight-copy';
 import { validEntry, validRecommendation, type JournalEntry } from './journal';
 import type { Recipe } from './data';
 import type { Units } from './units';
@@ -52,6 +52,36 @@ describe('recommend', () => {
     expect(validEntry({ ...c.entry, recommendation: { ...rec, from: 'journal-y', id: 'rec-journal-y' } })).toBe(false);
     expect(validEntry({ ...c.entry, recommendation: null, tasteDetail: ['sweet', 'clean'] })).toBe(true);
     expect(validEntry({ ...c.entry, tasteDetail: ['sour'] })).toBe(false);
+  });
+});
+describe('card and action agree', () => {
+  it('"Brew with this" uses the stored record the card shows, never a recomputed one', () => {
+    const c = decision.cases[0], entry = c.entry as JournalEntry, history = c.history as JournalEntry[];
+    const fresh = recommend(entry, history, null, null);
+    // An accepted record whose inputs still hold, but whose context (bean, history) would now give another change.
+    const stored = { ...withEvent(entry, fresh, { status: 'accepted', at: 5 }), kind: 'ratio', delta: 1 } as Recommendation;
+    const shown = cardRecommendation({ ...entry, recommendation: stored }, history, null, null);
+    expect(shown).toBe(stored);
+    expect(shown.kind).not.toBe(fresh.kind);
+  });
+  it('a revert acts only while its target brew exists and can be repeated', () => {
+    const c = decision.cases.find(d => d.expected.kind === 'revert')!, rec = c.expected as unknown as Recommendation;
+    const history = c.history as JournalEntry[], target = history.find(e => e.id === rec.revertTo)!;
+    expect(revertTarget(rec, history, true)).toBe(target);
+    expect(revertTarget(rec, history.filter(e => e.id !== target.id), true)).toBeNull();
+    const plain = history.map(e => e.id === target.id ? { ...e, brewSnapshot: undefined } : e);
+    expect(revertTarget(rec, plain, false)).toBeNull();
+    const fixed = decision.cases[0].expected as unknown as Recommendation;
+    expect(revertTarget(fixed, history, true)).toBeNull();
+  });
+  it('button and disabled-reason text match the copy table', () => {
+    for (const l of ['pl', 'en'] as const) {
+      const t = copy.labels[l], rev = { kind: 'revert' } as Recommendation, grind = { kind: 'grind' } as Recommendation;
+      expect(actionLabel('brewWith', grind, l)).toBe(t.brewWith);
+      expect(actionLabel('brewWith', rev, l)).toBe(t.brewWithRevert);
+      for (const a of ['repeat', 'edit', 'explain', 'dismiss'] as const) expect(actionLabel(a, grind, l)).toBe(t[a]);
+      expect(revertGoneText(l)).toBe(t.revertGone);
+    }
   });
 });
 describe('recommendationStatus', () => {

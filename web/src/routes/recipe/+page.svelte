@@ -21,7 +21,7 @@
   import DialControl from '#lib/DialControl.svelte';
   import Icon from '#lib/Icon.svelte';
   import JournalForm from '#lib/JournalForm.svelte';
-  import { recommend, repeatTemps, type Suggestion } from '#lib/insight.ts';
+  import { cardRecommendation, repeatTemps, type Suggestion } from '#lib/insight.ts';
   import { recommendationText } from '#lib/insight-copy.ts';
   import { bestFor, repeatGrind, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
   import { applyChange, shiftSteep, captureSnapshot, directPlan, replanSnapshot, takeRepeat, takeRepeatWater, validSnapshot } from '#lib/snapshot.ts';
@@ -36,7 +36,7 @@
   const exact = source && source.recipe.id === id ? source : null;
   // "Brew again with this change": the same record the journal card shows (same journal, recipe and bean); revert opens its own entry.
   const rec = repeated && page.url.searchParams.has('change')
-    ? recommend(repeated, journal.list, exact?.recipe ?? original ?? null, { bean: beans.list.find(b => b.id === repeated.beanId) ?? null }) : null;
+    ? cardRecommendation(repeated, journal.list, exact?.recipe ?? original ?? null, { bean: beans.list.find(b => b.id === repeated.beanId) ?? null }) : null;
   const change = rec && rec.kind !== 'none' && rec.kind !== 'keep' && rec.kind !== 'revert' ? { kind: rec.kind, delta: rec.delta, reason: rec.reason } : null;
   const applied = exact ? applyChange(exact, change, settings.lang) : null;
   const snap = applied?.snapshot ?? null; // the preview: a deep copy, the stored snapshot never changes

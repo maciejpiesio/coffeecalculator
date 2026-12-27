@@ -1,5 +1,5 @@
 {
-  "$comment": "recommendationText(record, lang, units) -> {title, previous, reason, keep, positives, ask, confidence, basis, observations} and recommendationActions(record, recipeExists) (ENGINE-007; spec, Result format). record is the expected record of the dial-in-decision.json case named by decision; a case without decision covers a path no decision case reaches and carries a valid record of its own. rationale is the record's rule rationale from shared/data/dial-in-rules.json (Explain). Strings compare exactly (metric; numbers as fmt with '.'; temperatures via fmtTemp; times via fmtTime). Grind: label of proposed.step and previous.step with the grinder unit; without a proposed step 'Zmiel o N {klik|kliki|klików / krok|kroki|kroków} drobniej|grubiej' / 'Grind N {click(s)|step(s)} finer|coarser' (N = |delta|). Steep spans: whole hours 'N h', whole minutes 'N min', else 'N s'. Time: onTarget with 0 'zgodnie z planem / as planned', else 'N s krócej|dłużej niż plan / N s shorter|longer than planned'. Positives ('Zachowaj / Keep') for a lever change or a revert. Actions in this order: brewWith (kinds grind, temp, ratio, steep, bypass, ice, revert; recipe exists), repeat (recipe exists; not for noTaste), edit, explain (observations not empty), dismiss. labels: button text; brewWith of a revert uses brewWithRevert. reasons, asks, taste, keepPositives: the full copy tables.",
+  "$comment": "recommendationText(record, lang, units) -> {title, previous, reason, keep, positives, ask, confidence, basis, observations} and recommendationActions(record, recipeExists) (ENGINE-007; spec, Result format). record is the expected record of the dial-in-decision.json case named by decision; a case without decision covers a path no decision case reaches and carries a valid record of its own. rationale is the record's rule rationale from shared/data/dial-in-rules.json (Explain). Strings compare exactly (metric; numbers as fmt with '.'; temperatures via fmtTemp; times via fmtTime). Grind: label of proposed.step and previous.step with the grinder unit; without a proposed step 'Zmiel o N {klik|kliki|klików / krok|kroki|kroków} drobniej|grubiej' / 'Grind N {click(s)|step(s)} finer|coarser' (N = |delta|). Steep spans: whole hours 'N h', whole minutes 'N min', else 'N s'. Time: onTarget with 0 'zgodnie z planem / as planned', else 'N s krócej|dłużej niż plan / N s shorter|longer than planned'. Positives ('Zachowaj / Keep') for a lever change or a revert. Actions in this order: brewWith (kinds grind, temp, ratio, steep, bypass, ice, revert; recipe exists), repeat (recipe exists; not for noTaste), edit, explain (observations not empty), dismiss. labels: button text; brewWith of a revert uses brewWithRevert. revertGone: the reason under a disabled revert action when its target brew is deleted or cannot be repeated (revertTarget null). reasons, asks, taste, keepPositives: the full copy tables.",
   "labels": {
     "pl": {
       "brewWith": "Powtórz z tą zmianą",
@@ -7,7 +7,8 @@
       "repeat": "Powtórz bez zmian",
       "edit": "Zmień ręcznie",
       "explain": "Dlaczego?",
-      "dismiss": "Odrzuć"
+      "dismiss": "Odrzuć",
+      "revertGone": "Najlepsze parzenie zostało usunięte"
     },
     "en": {
       "brewWith": "Brew again with this change",
@@ -15,7 +16,8 @@
       "repeat": "Repeat unchanged",
       "edit": "Edit manually",
       "explain": "Explain",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "revertGone": "The best brew was deleted"
     }
   },
   "reasons": {

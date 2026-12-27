@@ -475,6 +475,14 @@ export function withEvent(entry: JournalEntry, fresh: Recommendation, event: Rec
 /** The record the card shows: the stored one while its inputs hold, else the fresh one. */
 export const currentRecommendation = (entry: JournalEntry, fresh: Recommendation) =>
   entry.recommendation && entry.recommendation.id === fresh.id && sameInputs(entry, entry.recommendation.inputs) ? entry.recommendation : fresh;
+/** The record the journal card shows and "Brew with this" applies: one place for both, so the action never recomputes. */
+export const cardRecommendation = (entry: JournalEntry, history: JournalEntry[], recipe: Recipe | null, context: DialInContext) =>
+  currentRecommendation(entry, recommend(entry, history, recipe, context));
+/** A revert's target brew while it exists and can be repeated (own snapshot, or the recipe still exists); else null. */
+export function revertTarget(r: Recommendation, entries: JournalEntry[], recipeExists: boolean): JournalEntry | null {
+  const t = r.kind === 'revert' ? entries.find(e => e.id === r.revertTo) : undefined;
+  return t && (t.brewSnapshot || recipeExists) ? t : null;
+}
 /** ENGINE-001 status, derived from the record's events and the journal; never stored. */
 export function recommendationStatus(record: Recommendation, entries: JournalEntry[]): { status: RecStatus; outcome: (Outcome & { entry: string }) | null } {
   const src = entries.find(e => e.id === record.from);

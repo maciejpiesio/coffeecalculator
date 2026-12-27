@@ -234,6 +234,8 @@ export function recommendationActions(r: Recommendation, recipeExists: boolean):
   out.push('dismiss');
   return out;
 }
+/** Why a revert's "Brew that again" is disabled: its target brew was deleted (or cannot be repeated). */
+export const revertGoneText = (lang: Lang) => lang === 'pl' ? 'Najlepsze parzenie zostało usunięte' : 'The best brew was deleted';
 /** Button text of an action (brewWith of a revert says so). */
 export const actionLabel = (a: RecommendationAction, r: Recommendation, lang: Lang) => ({
   brewWith: r.kind === 'revert' ? ['Wróć do tego parzenia', 'Brew that again'] : ['Powtórz z tą zmianą', 'Brew again with this change'],
