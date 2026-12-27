@@ -1,0 +1,1471 @@
+{
+  "$comment": "BEAN-002 beanLedger(bean, entries) and remainingAfter(bean, entries, draft). entries are the stored, valid, not deleted journal entries in any order; the first occurrence of an id wins. Deducted: entries with beanId = bean.id and brewedAt >= stock.since and no active skip event for their id; grams = entry.dose. An event is active unless an undo targets it; an undo targeting an undo or an unknown id has no effect. remaining = grams + bag + adjust − waste − deducted doses, summed in integer tenths (Math.round(g × 10), half-up on both sides) and divided by 10; -0 is written 0. remaining is null when the bean has no stock (not tracked). negative = remaining < 0; nothing is clamped. counted and skipped are entry ids in sortJournal order (newest brewedAt first, ties by id); undone are event ids, ascending. remainingAfter upserts draft by id before computing: the warning shown in the journal form before Save.",
+  "ledger": [
+    {
+      "name": "not tracked: no stock",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu"
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": false,
+        "remaining": null,
+        "negative": false,
+        "used": 0,
+        "counted": [],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "tracked, no brews",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [],
+      "expected": {
+        "tracked": true,
+        "remaining": 250,
+        "negative": false,
+        "used": 0,
+        "counted": [],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "three saved brews are deducted (tenths: 250 − 15 − 15.2 − 18)",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-3",
+          "brewedAt": 1766966400000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 18,
+          "water": 300,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 201.8,
+        "negative": false,
+        "used": 48.2,
+        "counted": [
+          "journal-3",
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "the same entry twice (saved twice, restored session, duplicate import) counts once",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 219.8,
+        "negative": false,
+        "used": 30.2,
+        "counted": [
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "dose edited: the entry's current dose counts",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 20,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 230,
+        "negative": false,
+        "used": 20,
+        "counted": [
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "entry deleted: no longer listed, so no longer deducted",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 234.8,
+        "negative": false,
+        "used": 15.2,
+        "counted": [
+          "journal-2"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "entry of another bean or without a bean is not deducted",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-other",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-3",
+          "brewedAt": 1766966400000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 18,
+          "water": 300,
+          "ratio": 16.666666666666668,
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 235,
+        "negative": false,
+        "used": 15,
+        "counted": [
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "entry brewed before tracking started is not deducted",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-0",
+          "brewedAt": 1766793599999,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 235,
+        "negative": false,
+        "used": 15,
+        "counted": [
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "entry brewed exactly at since is deducted",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-0",
+          "brewedAt": 1766793600000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 235,
+        "negative": false,
+        "used": 15,
+        "counted": [
+          "journal-0"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "manual adjustment up and down",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766800800000,
+              "kind": "adjust",
+              "grams": 12.5
+            },
+            {
+              "id": "ev-2",
+              "at": 1766804400000,
+              "kind": "adjust",
+              "grams": -2.3
+            }
+          ]
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 245.2,
+        "negative": false,
+        "used": 15,
+        "counted": [
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "grinder purge is deducted",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766800800000,
+              "kind": "waste",
+              "grams": 2,
+              "note": "purge"
+            }
+          ]
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 233,
+        "negative": false,
+        "used": 15,
+        "counted": [
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "new bag of the same coffee adds its weight",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1767052800000,
+              "kind": "bag",
+              "grams": 1000,
+              "roastedOn": "2026-12-28"
+            }
+          ]
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-3",
+          "brewedAt": 1766966400000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 18,
+          "water": 300,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 1201.8,
+        "negative": false,
+        "used": 48.2,
+        "counted": [
+          "journal-3",
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "undo of a waste event",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766800800000,
+              "kind": "waste",
+              "grams": 20
+            },
+            {
+              "id": "ev-2",
+              "at": 1766800800001,
+              "kind": "undo",
+              "target": "ev-1"
+            }
+          ]
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 235,
+        "negative": false,
+        "used": 15,
+        "counted": [
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": [
+          "ev-1"
+        ]
+      }
+    },
+    {
+      "name": "undo of an undo has no effect (re-add instead)",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "waste",
+              "grams": 20
+            },
+            {
+              "id": "ev-2",
+              "at": 1766793600001,
+              "kind": "undo",
+              "target": "ev-1"
+            },
+            {
+              "id": "ev-3",
+              "at": 1766793600002,
+              "kind": "undo",
+              "target": "ev-2"
+            }
+          ]
+        }
+      },
+      "entries": [],
+      "expected": {
+        "tracked": true,
+        "remaining": 250,
+        "negative": false,
+        "used": 0,
+        "counted": [],
+        "skipped": [],
+        "undone": [
+          "ev-1"
+        ]
+      }
+    },
+    {
+      "name": "undo of an unknown id has no effect",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "undo",
+              "target": "ev-404"
+            }
+          ]
+        }
+      },
+      "entries": [],
+      "expected": {
+        "tracked": true,
+        "remaining": 250,
+        "negative": false,
+        "used": 0,
+        "counted": [],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "skip: Undo on the deduction notice keeps the entry but does not deduct it",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766800800000,
+              "kind": "skip",
+              "entryId": "journal-1"
+            }
+          ]
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 234.8,
+        "negative": false,
+        "used": 15.2,
+        "counted": [
+          "journal-2"
+        ],
+        "skipped": [
+          "journal-1"
+        ],
+        "undone": []
+      }
+    },
+    {
+      "name": "undo of a skip deducts the entry again",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766800800000,
+              "kind": "skip",
+              "entryId": "journal-1"
+            },
+            {
+              "id": "ev-2",
+              "at": 1766804400000,
+              "kind": "undo",
+              "target": "ev-1"
+            }
+          ]
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 235,
+        "negative": false,
+        "used": 15,
+        "counted": [
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": [
+          "ev-1"
+        ]
+      }
+    },
+    {
+      "name": "events in any stored order give the same result",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-2",
+              "at": 1766804400000,
+              "kind": "undo",
+              "target": "ev-1"
+            },
+            {
+              "id": "ev-1",
+              "at": 1766800800000,
+              "kind": "waste",
+              "grams": 5
+            }
+          ]
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 235,
+        "negative": false,
+        "used": 15,
+        "counted": [
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": [
+          "ev-1"
+        ]
+      }
+    },
+    {
+      "name": "negative remaining is computed, flagged, never clamped",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 30,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-3",
+          "brewedAt": 1766966400000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 18,
+          "water": 300,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": -18.2,
+        "negative": true,
+        "used": 48.2,
+        "counted": [
+          "journal-3",
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "exactly 0 g is not negative",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 30.2,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 0,
+        "negative": false,
+        "used": 30.2,
+        "counted": [
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "resolution by adjusting to the real weight (typed 0 g → adjust +18.2)",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 30,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1767052800000,
+              "kind": "adjust",
+              "grams": 18.2,
+              "note": "set to 0 g"
+            }
+          ]
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-3",
+          "brewedAt": 1766966400000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 18,
+          "water": 300,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "expected": {
+        "tracked": true,
+        "remaining": 0,
+        "negative": false,
+        "used": 48.2,
+        "counted": [
+          "journal-3",
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "float sums are made in tenths (0.1 + 0.2 problem)",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 0.3,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "adjust",
+              "grams": 0.1
+            },
+            {
+              "id": "ev-2",
+              "at": 1766793600000,
+              "kind": "adjust",
+              "grams": 0.2
+            }
+          ]
+        }
+      },
+      "entries": [],
+      "expected": {
+        "tracked": true,
+        "remaining": 0.6,
+        "negative": false,
+        "used": 0,
+        "counted": [],
+        "skipped": [],
+        "undone": []
+      }
+    }
+  ],
+  "remainingAfter": [
+    {
+      "name": "saving a new brew",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "draft": {
+        "id": "journal-2",
+        "brewedAt": 1766880000000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-ultimate",
+        "recipeName": {
+          "pl": "V60 Hoffmann",
+          "en": "V60 Hoffmann"
+        },
+        "method": "v60",
+        "dose": 15.2,
+        "water": 253,
+        "ratio": 16.666666666666668,
+        "beanId": "bean-k",
+        "bean": "Kenya Kiambu"
+      },
+      "expected": {
+        "tracked": true,
+        "remaining": 219.8,
+        "negative": false,
+        "used": 30.2,
+        "counted": [
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "saving the same entry again changes nothing",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "draft": {
+        "id": "journal-2",
+        "brewedAt": 1766880000000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-ultimate",
+        "recipeName": {
+          "pl": "V60 Hoffmann",
+          "en": "V60 Hoffmann"
+        },
+        "method": "v60",
+        "dose": 15.2,
+        "water": 253,
+        "ratio": 16.666666666666668,
+        "beanId": "bean-k",
+        "bean": "Kenya Kiambu"
+      },
+      "expected": {
+        "tracked": true,
+        "remaining": 219.8,
+        "negative": false,
+        "used": 30.2,
+        "counted": [
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "dose edit preview replaces the old dose",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        },
+        {
+          "id": "journal-2",
+          "brewedAt": 1766880000000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15.2,
+          "water": 253,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "draft": {
+        "id": "journal-2",
+        "brewedAt": 1766880000000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-ultimate",
+        "recipeName": {
+          "pl": "V60 Hoffmann",
+          "en": "V60 Hoffmann"
+        },
+        "method": "v60",
+        "dose": 22,
+        "water": 253,
+        "ratio": 16.666666666666668,
+        "beanId": "bean-k",
+        "bean": "Kenya Kiambu"
+      },
+      "expected": {
+        "tracked": true,
+        "remaining": 213,
+        "negative": false,
+        "used": 37,
+        "counted": [
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    },
+    {
+      "name": "a brew that would go below 0 g warns (negative) but is never blocked",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 20,
+          "events": []
+        }
+      },
+      "entries": [
+        {
+          "id": "journal-1",
+          "brewedAt": 1766797200000,
+          "origin": "session",
+          "recipeId": "v60-hoffmann-ultimate",
+          "recipeName": {
+            "pl": "V60 Hoffmann",
+            "en": "V60 Hoffmann"
+          },
+          "method": "v60",
+          "dose": 15,
+          "water": 250,
+          "ratio": 16.666666666666668,
+          "beanId": "bean-k",
+          "bean": "Kenya Kiambu"
+        }
+      ],
+      "draft": {
+        "id": "journal-2",
+        "brewedAt": 1766880000000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-ultimate",
+        "recipeName": {
+          "pl": "V60 Hoffmann",
+          "en": "V60 Hoffmann"
+        },
+        "method": "v60",
+        "dose": 15.2,
+        "water": 253,
+        "ratio": 16.666666666666668,
+        "beanId": "bean-k",
+        "bean": "Kenya Kiambu"
+      },
+      "expected": {
+        "tracked": true,
+        "remaining": -10.2,
+        "negative": true,
+        "used": 30.2,
+        "counted": [
+          "journal-2",
+          "journal-1"
+        ],
+        "skipped": [],
+        "undone": []
+      }
+    }
+  ]
+}

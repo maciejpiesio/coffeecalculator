@@ -1,0 +1,510 @@
+{
+  "$comment": "BEAN-001 bean validation (validBean after normalizeBean). normalizeBean drops null and unknown top-level fields; nested objects (image, stock, events) are kept as they are. layer schema: bean.schema.json refuses it; layer semantic: the schema accepts it and validBean refuses it (event ids unique within the bean, adjust grams not 0, undo target not its own id). A refused bean is counted as rejected on import and never saved. Calendar validity of dates is not a rule (2026-02-30 stays valid; statistics treat it as no date).",
+  "valid": [
+    {
+      "name": "name only",
+      "bean": {
+        "id": "bean-a",
+        "name": "Etiopia"
+      },
+      "valid": true,
+      "normalized": {
+        "id": "bean-a",
+        "name": "Etiopia"
+      }
+    },
+    {
+      "name": "revision 1 bean loads unchanged",
+      "bean": {
+        "id": "bean-r1",
+        "name": "Kenya",
+        "roaster": "X",
+        "roast": "medium",
+        "roastedOn": "2026-12-01",
+        "origin": "Kenia",
+        "process": "natural",
+        "finished": true
+      },
+      "valid": true,
+      "normalized": {
+        "id": "bean-r1",
+        "name": "Kenya",
+        "roaster": "X",
+        "roast": "medium",
+        "roastedOn": "2026-12-01",
+        "origin": "Kenia",
+        "process": "natural",
+        "finished": true
+      }
+    },
+    {
+      "name": "full profile",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "roaster": "Palarnia Przykład",
+        "roast": "light",
+        "roastedOn": "2026-12-10",
+        "origin": "Kenia",
+        "region": "Kiambu",
+        "producer": "Kamundu Estate",
+        "variety": "SL28, SL34",
+        "process": "washed",
+        "flavorNotes": [
+          "czarna porzeczka",
+          "grejpfrut"
+        ],
+        "notes": "Najlepsza po tygodniu.",
+        "purchasedOn": "2026-12-14",
+        "openedOn": "2026-12-15",
+        "price": 64.9,
+        "currency": "PLN",
+        "image": {
+          "id": "img-1",
+          "type": "image/jpeg",
+          "bytes": 182344,
+          "width": 1024,
+          "height": 768
+        },
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766797200000,
+              "kind": "waste",
+              "grams": 2,
+              "note": "purge"
+            }
+          ]
+        },
+        "finished": false,
+        "archived": false
+      },
+      "valid": true,
+      "normalized": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "roaster": "Palarnia Przykład",
+        "roast": "light",
+        "roastedOn": "2026-12-10",
+        "origin": "Kenia",
+        "region": "Kiambu",
+        "producer": "Kamundu Estate",
+        "variety": "SL28, SL34",
+        "process": "washed",
+        "flavorNotes": [
+          "czarna porzeczka",
+          "grejpfrut"
+        ],
+        "notes": "Najlepsza po tygodniu.",
+        "purchasedOn": "2026-12-14",
+        "openedOn": "2026-12-15",
+        "price": 64.9,
+        "currency": "PLN",
+        "image": {
+          "id": "img-1",
+          "type": "image/jpeg",
+          "bytes": 182344,
+          "width": 1024,
+          "height": 768
+        },
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766797200000,
+              "kind": "waste",
+              "grams": 2,
+              "note": "purge"
+            }
+          ]
+        },
+        "finished": false,
+        "archived": false
+      }
+    },
+    {
+      "name": "nulls for every optional field",
+      "bean": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu",
+        "roaster": null,
+        "roast": null,
+        "roastedOn": null,
+        "origin": null,
+        "region": null,
+        "producer": null,
+        "variety": null,
+        "process": null,
+        "flavorNotes": null,
+        "notes": null,
+        "purchasedOn": null,
+        "openedOn": null,
+        "price": null,
+        "currency": null,
+        "image": null,
+        "stock": null,
+        "finished": null,
+        "archived": null
+      },
+      "valid": true,
+      "normalized": {
+        "id": "bean-k",
+        "name": "Kenya Kiambu"
+      }
+    },
+    {
+      "name": "unknown field is dropped, not refused",
+      "bean": {
+        "id": "bean-a",
+        "name": "Etiopia",
+        "score": 88
+      },
+      "valid": true,
+      "normalized": {
+        "id": "bean-a",
+        "name": "Etiopia"
+      }
+    },
+    {
+      "name": "stock with no events",
+      "bean": {
+        "id": "bean-a",
+        "name": "Etiopia",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      },
+      "valid": true,
+      "normalized": {
+        "id": "bean-a",
+        "name": "Etiopia",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": []
+        }
+      }
+    },
+    {
+      "name": "every event kind",
+      "bean": {
+        "id": "bean-a",
+        "name": "Etiopia",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "adjust",
+              "grams": -3.5,
+              "note": "scale check"
+            },
+            {
+              "id": "ev-2",
+              "at": 1766793600000,
+              "kind": "waste",
+              "grams": 1
+            },
+            {
+              "id": "ev-3",
+              "at": 1766793600000,
+              "kind": "bag",
+              "grams": 1000,
+              "roastedOn": "2026-12-20",
+              "price": 199,
+              "currency": "PLN"
+            },
+            {
+              "id": "ev-4",
+              "at": 1766793600000,
+              "kind": "skip",
+              "entryId": "journal-x"
+            },
+            {
+              "id": "ev-5",
+              "at": 1766793600000,
+              "kind": "undo",
+              "target": "ev-2"
+            }
+          ]
+        }
+      },
+      "valid": true,
+      "normalized": {
+        "id": "bean-a",
+        "name": "Etiopia",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "adjust",
+              "grams": -3.5,
+              "note": "scale check"
+            },
+            {
+              "id": "ev-2",
+              "at": 1766793600000,
+              "kind": "waste",
+              "grams": 1
+            },
+            {
+              "id": "ev-3",
+              "at": 1766793600000,
+              "kind": "bag",
+              "grams": 1000,
+              "roastedOn": "2026-12-20",
+              "price": 199,
+              "currency": "PLN"
+            },
+            {
+              "id": "ev-4",
+              "at": 1766793600000,
+              "kind": "skip",
+              "entryId": "journal-x"
+            },
+            {
+              "id": "ev-5",
+              "at": 1766793600000,
+              "kind": "undo",
+              "target": "ev-2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty name",
+      "bean": {
+        "id": "bean-a",
+        "name": ""
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "missing name",
+      "bean": {
+        "id": "bean-a"
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "roast outside the enum",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "roast": "medium-light"
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "date not YYYY-MM-DD",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "openedOn": "15.12.2026"
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "negative price",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "price": -1
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "currency not an ISO code",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "price": 10,
+        "currency": "zł"
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "empty flavour note",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "flavorNotes": [
+          ""
+        ]
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "image type not allowed",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "image": {
+          "id": "img-1",
+          "type": "image/gif",
+          "bytes": 10
+        }
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "stock without initial weight",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "stock": {
+          "since": 1766793600000,
+          "events": []
+        }
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "stock initial weight 0",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 0,
+          "events": []
+        }
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "waste of 0 g",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "waste",
+              "grams": 0
+            }
+          ]
+        }
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "unknown event kind",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "gift",
+              "grams": 5
+            }
+          ]
+        }
+      },
+      "valid": false,
+      "layer": "schema"
+    },
+    {
+      "name": "adjust of 0 g (semantic)",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "adjust",
+              "grams": 0
+            }
+          ]
+        }
+      },
+      "valid": false,
+      "layer": "semantic"
+    },
+    {
+      "name": "duplicate event id (semantic)",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "waste",
+              "grams": 1
+            },
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "waste",
+              "grams": 1
+            }
+          ]
+        }
+      },
+      "valid": false,
+      "layer": "semantic"
+    },
+    {
+      "name": "undo of itself (semantic)",
+      "bean": {
+        "id": "bean-a",
+        "name": "E",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "undo",
+              "target": "ev-1"
+            }
+          ]
+        }
+      },
+      "valid": false,
+      "layer": "semantic"
+    }
+  ]
+}
