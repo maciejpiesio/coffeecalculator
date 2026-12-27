@@ -5,7 +5,9 @@ import java.io.File
 import java.io.FileOutputStream
 
 @Serializable
-data class ImportedData(val recipes: List<Recipe>, val journal: List<JournalEntry>, val beans: List<BeanRecord>)
+data class ImportedData(val recipes: List<Recipe>, val journal: List<JournalEntry>, val beans: List<BeanRecord>,
+    /** null: a commit staged before 1.15.0, which leaves the water profiles alone. */
+    val water: List<WaterProfile>? = null)
 
 /** One durable commit point for imports spanning preferences and two files; replay before reading any of them. */
 class ImportStore(private val file: File) {

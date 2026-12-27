@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.coffeecalc.domain.BrewSnapshot
+import app.coffeecalc.domain.WaterSnapshot
 import app.coffeecalc.domain.JournalSuggestion
 import app.coffeecalc.domain.Recipe
 import app.coffeecalc.domain.Session
@@ -59,10 +60,10 @@ object TimerState {
     }
 
     /** Validated, already scaled recipe. Returns false when another session is still active (never two clocks). */
-    fun start(recipe: Recipe, ratio: Double = recipe.water / recipe.dose, grinder: String? = null, grinderName: String? = null, beanId: String? = null, bean: String? = null, grind: String? = null, suggestion: JournalSuggestion? = null, snapshot: BrewSnapshot? = null): Boolean {
+    fun start(recipe: Recipe, ratio: Double = recipe.water / recipe.dose, grinder: String? = null, grinderName: String? = null, beanId: String? = null, bean: String? = null, grind: String? = null, suggestion: JournalSuggestion? = null, snapshot: BrewSnapshot? = null, water: WaterSnapshot? = null): Boolean {
         if (!ratio.isFinite() || ratio <= 0) return false
         if (session?.status.let { it == Status.RUNNING || it == Status.PAUSED }) return false
-        set(Session.begin(recipe, clock(), UUID.randomUUID().toString()).copy(brewedAt = System.currentTimeMillis(), brewRatio = ratio, brewGrinder = grinder, brewGrinderName = grinderName, brewBeanId = beanId, brewBean = bean, brewGrind = grind, brewSuggestion = suggestion, brewSnapshot = snapshot))
+        set(Session.begin(recipe, clock(), UUID.randomUUID().toString()).copy(brewedAt = System.currentTimeMillis(), brewRatio = ratio, brewGrinder = grinder, brewGrinderName = grinderName, brewBeanId = beanId, brewBean = bean, brewGrind = grind, brewSuggestion = suggestion, brewSnapshot = snapshot, brewWater = water))
         recovered = false
         visible = true
         return true // the screen gives the one start signal; the first step needs none

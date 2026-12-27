@@ -186,7 +186,8 @@ fun diffEntries(a: JournalEntry, b: JournalEntry): List<EntryDiff> {
     }
     val av = values(a)
     val bv = values(b)
-    return av.mapNotNull { (field, value) -> if (value == bv.getValue(field)) null else EntryDiff(field, value, bv.getValue(field)) }
+    return av.mapNotNull { (field, value) -> if (value == bv.getValue(field)) null else EntryDiff(field, value, bv.getValue(field)) } +
+        waterDiff(a.waterSnapshot, b.waterSnapshot)
 }
 
 @Serializable

@@ -34,6 +34,8 @@ data class JournalEntry(
     val suggestion: JournalSuggestion? = null,
     /** Revision 6: the immutable start configuration; null = legacy entry, Repeat rebuilds from today's recipe after a disclosure. */
     val brewSnapshot: BrewSnapshot? = null,
+    /** Revision 7: the water the brew was planned with (not [water], the brew water in grams); null = no water picked. */
+    val waterSnapshot: WaterSnapshot? = null,
 )
 
 @Serializable
@@ -50,7 +52,8 @@ fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 
     (e.taste == null || e.taste.all { it in TASTES } && e.taste.distinct().size == e.taste.size) &&
     (e.suggestion == null || e.suggestion.kind in listOf("grind", "temp", "ratio") && e.suggestion.delta.isFinite() &&
         e.suggestion.reason.isNotEmpty() && e.suggestion.from.isNotEmpty()) &&
-    (e.brewSnapshot == null || e.brewSnapshot.valid() && e.agreesWithSnapshot())
+    (e.brewSnapshot == null || e.brewSnapshot.valid() && e.agreesWithSnapshot()) &&
+    (e.waterSnapshot == null || validWaterSnapshot(e.waterSnapshot))
 
 /** Check JSON types too: serialization otherwise accepts quoted numbers and numbers as strings. */
 fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
@@ -76,6 +79,7 @@ fun readJournalEntry(raw: JsonElement): JournalEntry? = runCatching {
     // A supplied snapshot that fails is a rejected entry, never quietly a legacy one.
     o["brewSnapshot"]?.takeUnless { it == JsonNull }?.let { require(readBrewSnapshot(it) != null) }
     val normalized = o.toMutableMap()
+    o["waterSnapshot"]?.takeUnless { it == JsonNull }?.let { normalized["waterSnapshot"] = requireNotNull(readWaterSnapshot(it)).let { s -> json.encodeToJsonElement(s) } }
     for (key in listOf("brewedAt", "timeSec", "actualSec", "rating")) {
         o[key]?.takeUnless { it == JsonNull }?.jsonPrimitive?.let { value ->
             val integer = value.longOrNull ?: value.double.let { n ->
@@ -169,7 +173,7 @@ fun JournalEntry.restoreGrinder(grinders: List<Grinder>, fallback: String) = ent
 
 /** The entry of a finished session: from the snapshot captured at Start when there is one (never recaptured here). */
 fun Session.journalSnapshot(cup: Double, legacyStart: Long) = brewSnapshot?.journal("session", brewedAt ?: legacyStart, "journal-$id",
-    Math.round(active / 1000.0).toInt(), brewSuggestion) ?: journalSnapshot(
+    Math.round(active / 1000.0).toInt(), brewSuggestion)?.copy(waterSnapshot = brewWater) ?: journalSnapshot(
     recipe, cup, brewRatio ?: recipe.ratio, "session", brewedAt ?: legacyStart, "journal-$id",
     brewGrinder, brewGrinderName, Math.round(active / 1000.0).toInt(),
-).copy(beanId = brewBeanId, bean = brewBean, grind = brewGrind, suggestion = brewSuggestion)
+).copy(beanId = brewBeanId, bean = brewBean, grind = brewGrind, suggestion = brewSuggestion, waterSnapshot = brewWater)

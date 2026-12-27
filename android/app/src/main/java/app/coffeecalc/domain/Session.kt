@@ -55,6 +55,8 @@ data class Session(
     val brewSuggestion: JournalSuggestion? = null,
     /** Immutable start configuration captured at Start (FIX-006); null for sessions started before it. */
     val brewSnapshot: BrewSnapshot? = null,
+    /** The water picked for this brew, captured at Start (1.15.0); null = none picked. */
+    val brewWater: WaterSnapshot? = null,
 ) {
     val end get() = recipe.timeSec * 1000L
     fun activeMs(now: Long) = if (status == Status.RUNNING && anchor != null) active + maxOf(0L, now - anchor) else active
