@@ -4,10 +4,10 @@
 import type { Recipe } from './data';
 import type { Session } from './session';
 import { mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
-import { mergeBeans, normalizeBean, validBean, type Bean } from './beans';
+import { matchingImage, mergeBeans, normalizeBean, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
 
 export const DB = 'dial';
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 /** id + monotonic revision; a deleted recipe keeps a tombstone so a late write cannot bring it back. */
 export type RecipeRec = { id: string; rev: number; deleted: boolean; recipe: Recipe | null };
 export type SessionRec = { rev: number; s: Session | null };
@@ -26,6 +26,8 @@ export function openDb(onNewerVersion: () => void): Promise<IDBDatabase | null> 
       if (!db.objectStoreNames.contains('journal')) db.createObjectStore('journal', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('beans')) db.createObjectStore('beans', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      // Bean package images (version 4): key = image id, value = Blob.
+      if (!db.objectStoreNames.contains('images')) db.createObjectStore('images');
     };
     r.onsuccess = () => {
       // A newer client in another tab upgrades the schema: close, and ask this (older) tab to reload, never write over it.
@@ -215,17 +217,18 @@ async function importJournalIn(store: IDBObjectStore, imported: unknown[]): Prom
   }
   return { added, rejected: result.rejected };
 }
+export type ImportResult = { added: number; rejected: number; beansAdded?: number; beansRejected?: number; eventsAdded?: number; imagesMissing?: number };
 /** All file sections commit together; a failed write leaves every section unchanged. */
-export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[], beans: unknown[] = []): Promise<{ added: number; rejected: number; beansAdded?: number; beansRejected?: number }> {
-  return tx(db, ['recipes', 'journal', 'beans'], 'readwrite', async t => {
+export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[], beans: unknown[] = [], images: FileImages = null): Promise<ImportResult> {
+  return tx(db, ['recipes', 'journal', 'beans', 'images'], 'readwrite', async t => {
     const store = t.objectStore('recipes');
     for (const r of recipes) {
       const w = await addRecipeIn(store, r);
       if (w === 'conflict' || w === 'deleted') await addRecipeIn(store, { ...r, id: 'mine-' + crypto.randomUUID() });
     }
     const journal = await importJournalIn(t.objectStore('journal'), imported);
-    const result = await importBeansIn(t.objectStore('beans'), beans);
-    return beans.length ? { ...journal, beansAdded: result.added, beansRejected: result.rejected } : journal;
+    const r = await importBeansIn(t.objectStore('beans'), t.objectStore('images'), beans, images);
+    return beans.length ? { ...journal, beansAdded: r.added, beansRejected: r.rejected, eventsAdded: r.eventsAdded, imagesMissing: r.imagesMissing } : journal;
   });
 }
 
@@ -234,30 +237,80 @@ export async function listBeans(db: IDBDatabase): Promise<Bean[]> {
   const all = await tx(db, ['beans'], 'readonly', t => req(t.objectStore('beans').getAll() as IDBRequest<BeanRec[]>));
   return all.filter(r => !r.deleted).map(r => normalizeBean(r.bean)).filter(validBean);
 }
+/**
+ * Saves a profile edit. The ledger is append-only: events stored by another tab are kept (union by id), and a bean saved
+ * without stock keeps the stored stock, so a stale form never drops inventory history.
+ */
 export function saveBean(db: IDBDatabase, bean: Bean): Promise<boolean> {
   return tx(db, ['beans'], 'readwrite', async t => {
     if (!validBean(bean)) return false;
     const store = t.objectStore('beans');
     const cur = await req(store.get(bean.id)) as BeanRec | undefined;
     if (cur?.deleted) return false;
-    await req(store.put({ id: bean.id, rev: (cur?.rev ?? 0) + 1, deleted: false, bean } satisfies BeanRec));
+    const stored = cur?.bean?.stock;
+    let next = bean;
+    if (stored && !bean.stock) next = { ...bean, stock: stored };
+    else if (stored && bean.stock) {
+      const have = new Set(bean.stock.events.map(e => e.id));
+      next = { ...bean, stock: { ...bean.stock, events: [...bean.stock.events, ...stored.events.filter(e => !have.has(e.id))] } };
+    }
+    if (!validBean(next)) return false;
+    await req(store.put({ id: bean.id, rev: (cur?.rev ?? 0) + 1, deleted: false, bean: next } satisfies BeanRec));
     return true;
   });
 }
-export function deleteBean(db: IDBDatabase, id: string): Promise<void> {
+/** Appends ledger events to the stored bean (never this tab's copy); false when the bean is gone or untracked. */
+export function addBeanEvents(db: IDBDatabase, id: string, events: StockEvent[], patch: Partial<Bean> = {}): Promise<boolean> {
   return tx(db, ['beans'], 'readwrite', async t => {
     const store = t.objectStore('beans');
     const cur = await req(store.get(id)) as BeanRec | undefined;
+    const bean = cur?.bean && !cur.deleted ? normalizeBean(cur.bean) as Bean : null;
+    if (!bean?.stock && !patch.stock) return false;
+    const next = withEvents({ ...bean!, ...patch }, events);
+    if (!validBean(next)) return false;
+    await req(store.put({ id, rev: cur!.rev + 1, deleted: false, bean: next } satisfies BeanRec));
+    return true;
+  });
+}
+/** Deletes the bean and its image; journal entries keep their bean text. */
+export function deleteBean(db: IDBDatabase, id: string): Promise<void> {
+  return tx(db, ['beans', 'images'], 'readwrite', async t => {
+    const store = t.objectStore('beans');
+    const cur = await req(store.get(id)) as BeanRec | undefined;
+    if (cur?.bean?.image) await req(t.objectStore('images').delete(cur.bean.image.id));
     await req(store.put({ id, rev: (cur?.rev ?? 0) + 1, deleted: true, bean: null } satisfies BeanRec));
   });
 }
-async function importBeansIn(store: IDBObjectStore, imported: unknown[]) {
-  const result = mergeBeans([], imported);
-  let added = 0;
+async function importBeansIn(store: IDBObjectStore, imageStore: IDBObjectStore, imported: unknown[], images: FileImages) {
+  const records = await req(store.getAll()) as BeanRec[];
+  const gone = new Set(records.filter(r => r.deleted).map(r => r.id));
+  const live = records.filter(r => !r.deleted).map(r => normalizeBean(r.bean)).filter(validBean);
+  const local = (await req(imageStore.getAllKeys())).map(String);
+  // A deleted bean is never revived by an import.
+  const result = mergeBeans(live, imported.filter(b => !gone.has((b as Bean)?.id)), images, local);
   for (const bean of result.beans) {
-    if (await req(store.get(bean.id))) continue;
-    await req(store.put({ id: bean.id, rev: 1, deleted: false, bean } satisfies BeanRec));
-    added++;
+    const cur = records.find(r => r.id === bean.id);
+    if (cur && JSON.stringify(normalizeBean(cur.bean)) === JSON.stringify(bean)) continue;
+    await req(store.put({ id: bean.id, rev: (cur?.rev ?? 0) + 1, deleted: false, bean } satisfies BeanRec));
+    if (!cur && bean.image && result.imagesAdded.includes(bean.image.id)) {
+      const bytes = matchingImage(bean.image, images)!;
+      await req(imageStore.put(new Blob([bytes as BlobPart], { type: bean.image.type }), bean.image.id));
+    }
   }
-  return { added, rejected: result.rejected };
+  return result;
+}
+
+export async function getImage(db: IDBDatabase, id: string): Promise<Blob | null> {
+  return (await tx(db, ['images'], 'readonly', t => req(t.objectStore('images').get(id)))) ?? null;
+}
+/** Stores a new picture and removes the one it replaces. */
+export function putImage(db: IDBDatabase, id: string, blob: Blob, replaces?: string | null): Promise<void> {
+  return tx(db, ['images'], 'readwrite', async t => {
+    const store = t.objectStore('images');
+    if (replaces && replaces !== id) await req(store.delete(replaces));
+    await req(store.put(blob, id));
+  });
+}
+export function deleteImage(db: IDBDatabase, id: string): Promise<void> {
+  return tx(db, ['images'], 'readwrite', async t => { await req(t.objectStore('images').delete(id)); });
 }

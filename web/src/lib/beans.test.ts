@@ -7,7 +7,7 @@ import stats from '../../../shared/test-vectors/bean-stats.json';
 import exported from '../../../shared/test-vectors/bean-export.json';
 import { bestFor, journalSnapshot, normalizeEntry, mergeJournal, validEntry, type JournalEntry } from './journal';
 import { base64Length, beanLedger, beanStats, mergeBeans, normalizeBean, remainingAfter, validBean, type Bean, type FileImages } from './beans';
-import { DB, openDb, listBeans, saveBean, deleteBean, importRecipeFile, listJournal, saveJournal, listRecipes, tx } from './db';
+import { DB, openDb, listBeans, saveBean, deleteBean, importRecipeFile, listJournal, saveJournal, listRecipes, tx, addBeanEvents, getImage, putImage } from './db';
 import { recipes } from './data';
 import { exportRecipes, FileError, readRecipeFile } from './recipes';
 
@@ -109,7 +109,7 @@ describe('bean storage and files', () => {
     await saveBean(db, bean);
     const file = readRecipeFile(exportRecipes([], await listJournal(db), await listBeans(db)));
     const result = await importRecipeFile(db, [], file.journal!, [{ ...bean, name: 'Changed' }, { id: 'new', name: 'New' }, {}]);
-    expect(result).toEqual({ added: 0, rejected: 0, beansAdded: 1, beansRejected: 1 });
+    expect(result).toEqual({ added: 0, rejected: 0, beansAdded: 1, beansRejected: 1, eventsAdded: 0, imagesMissing: 0 });
     expect((await listBeans(db)).find(b => b.id === bean.id)).toEqual(bean);
     vi.stubGlobal('indexedDB', new IDBFactory());
     const destination = await open();
@@ -135,5 +135,52 @@ describe('bean storage and files', () => {
     expect(await listRecipes(db)).toEqual([]);
     expect(await listJournal(db)).toEqual([]);
     expect(await listBeans(db)).toEqual([]);
+  });
+  it('upgrades v3 to v4 with an images store, keeping beans', async () => {
+    const factory = new IDBFactory(); vi.stubGlobal('indexedDB', factory);
+    const old = await new Promise<IDBDatabase>(ok => {
+      const r = factory.open(DB, 3);
+      r.onupgradeneeded = () => { for (const s of ['recipes', 'journal', 'beans']) r.result.createObjectStore(s, { keyPath: 'id' }); r.result.createObjectStore('kv'); };
+      r.onsuccess = () => ok(r.result);
+    });
+    await new Promise(ok => { const t = old.transaction('beans', 'readwrite'); t.objectStore('beans').put({ id: bean.id, rev: 1, deleted: false, bean }); t.oncomplete = ok; });
+    old.close();
+    const db = await open();
+    expect(db.objectStoreNames.contains('images')).toBe(true);
+    expect(await listBeans(db)).toEqual([bean]);
+  });
+  it('keeps ledger events another tab stored and appends events to the stored bean', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const a = await open(), b = await open();
+    const tracked: Bean = { id: 'bean-s', name: 'S', stock: { since: 1, grams: 250, events: [] } };
+    await saveBean(a, tracked);
+    expect(await addBeanEvents(b, tracked.id, [{ id: 'ev-1', at: 2, kind: 'waste', grams: 2 }])).toBe(true);
+    await saveBean(a, { ...tracked, name: 'Renamed' }); // a stale form without ev-1
+    await saveBean(a, { id: tracked.id, name: 'No stock in form' });
+    expect(await listBeans(a)).toEqual([{ id: tracked.id, name: 'No stock in form', stock: { since: 1, grams: 250, events: [{ id: 'ev-1', at: 2, kind: 'waste', grams: 2 }] } }]);
+    expect(await addBeanEvents(a, tracked.id, [{ id: 'ev-1', at: 3, kind: 'waste', grams: 1 }])).toBe(false); // duplicate id refused
+    expect(await addBeanEvents(a, 'missing', [{ id: 'ev-9', at: 3, kind: 'waste', grams: 1 }])).toBe(false);
+    await saveBean(a, { id: 'bean-u', name: 'U' });
+    expect(await addBeanEvents(a, 'bean-u', [{ id: 'ev-9', at: 3, kind: 'waste', grams: 1 }])).toBe(false); // not tracked
+  });
+  it('imports included images once, drops missing ones, never revives deleted beans, removes images with the bean', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = await open();
+    const pictured: Bean = { id: 'bean-i', name: 'I', image: { id: 'img-1', type: 'image/png', bytes: 3 }, stock: { since: 1, grams: 250, events: [{ id: 'ev-1', at: 2, kind: 'waste', grams: 2 }] } };
+    const images = { included: true, items: [{ id: 'img-1', type: 'image/png', bytes: 3, data: 'AAEC' }] };
+    const file = readRecipeFile(exportRecipes([], [], [pictured, { id: 'bean-j', name: 'J', image: { id: 'img-2', type: 'image/png', bytes: 3 } }], images));
+    expect(await importRecipeFile(db, [], [], file.beans!, file.images)).toMatchObject({ beansAdded: 2, beansRejected: 0, imagesMissing: 1, eventsAdded: 0 });
+    expect([...new Uint8Array(await (await getImage(db, 'img-1'))!.arrayBuffer())]).toEqual([0, 1, 2]);
+    expect((await listBeans(db)).find(b => b.id === 'bean-j')).toEqual({ id: 'bean-j', name: 'J' });
+    expect(await importRecipeFile(db, [], [], file.beans!, file.images)).toMatchObject({ beansAdded: 0, eventsAdded: 0, imagesMissing: 0 });
+    const more = { ...pictured, stock: { ...pictured.stock!, events: [...pictured.stock!.events, { id: 'ev-2', at: 3, kind: 'adjust' as const, grams: 5 }] } };
+    expect(await importRecipeFile(db, [], [], [more], null)).toMatchObject({ beansAdded: 0, eventsAdded: 1 });
+    await deleteBean(db, pictured.id);
+    expect(await getImage(db, 'img-1')).toBeNull();
+    expect(await importRecipeFile(db, [], [], [pictured], images)).toMatchObject({ beansAdded: 0 });
+    expect((await listBeans(db)).map(b => b.id)).toEqual(['bean-j']);
+    await putImage(db, 'img-3', new Blob([new Uint8Array([1])]), null);
+    await putImage(db, 'img-4', new Blob([new Uint8Array([2])]), 'img-3');
+    expect(await getImage(db, 'img-3')).toBeNull();
   });
 });

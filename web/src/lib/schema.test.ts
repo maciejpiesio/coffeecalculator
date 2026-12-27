@@ -146,6 +146,24 @@ describe('files the apps write match their schema', () => {
     expect(check('recipe-file.schema.json', JSON.parse(exportRecipes([], [{ ...withBean, taste: ['balanced'] }], beans)))).toEqual([]);
     expect(check('journal.schema.json', { ...journal[0], bean: null, grind: null, note: null, rating: null })).toEqual([]);
   });
+  it('revision 2 beans as written (stock, every event kind, image) and an export with images in both forms', () => {
+    const bean = {
+      id: 'bean-r2', name: 'Kenya Kiambu', region: 'Kiambu', producer: 'Kamundu', variety: 'SL28', flavorNotes: ['porzeczka'], notes: 'n',
+      purchasedOn: '2026-12-14', openedOn: '2026-12-15', price: 64.9, currency: 'PLN', archived: false,
+      image: { id: 'img-1', type: 'image/png' as const, bytes: 3, width: 1, height: 1 },
+      stock: { since: 1, grams: 250, events: [
+        { id: 'ev-1', at: 2, kind: 'adjust' as const, grams: -1.5 }, { id: 'ev-2', at: 3, kind: 'waste' as const, grams: 2, note: 'purge' },
+        { id: 'ev-3', at: 4, kind: 'bag' as const, grams: 1000, roastedOn: '2026-12-20', price: 180, currency: 'EUR' },
+        { id: 'ev-4', at: 5, kind: 'skip' as const, entryId: 'journal-1' }, { id: 'ev-5', at: 6, kind: 'undo' as const, target: 'ev-2' }] }
+    };
+    expect(check('bean.schema.json', bean)).toEqual([]);
+    const without = JSON.parse(exportRecipes([], [], [bean]));
+    expect(without.images).toEqual({ included: false });
+    expect(check('recipe-file.schema.json', without)).toEqual([]);
+    const withImages = JSON.parse(exportRecipes([], [], [bean], { included: true, items: [{ id: 'img-1', type: 'image/png', bytes: 3, data: 'AAEC' }] }));
+    expect(check('recipe-file.schema.json', withImages)).toEqual([]);
+    expect(JSON.parse(exportRecipes([], [], [{ id: 'b', name: 'x' }])).images).toBeUndefined();
+  });
   it('brew snapshots: every vector at the schema layer (semantic rejections pass the schema), and written entries', () => {
     const v = read('test-vectors/brew-snapshot.json');
     const patch = (value: any, set: Record<string, unknown> = {}, remove: string[] = []) => {
