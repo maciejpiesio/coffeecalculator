@@ -206,3 +206,5 @@ Today's catalog has no `measure`, so every conversion between catalog grinders i
 - `ContractsTest` (Android) fails until `Grinder`, `JournalEntry` and `RecipeFile` have the new fields and the new `GrinderInstance` model exists. That is expected for this contract.
 - Copy rules: no µm without "≈" and "burr travel estimate", no µm at all for a notation-only model, no range from fewer than 3 observations, a count on every personal range, and no confidence above what the rules give.
 - Not in 1.16: weighting by rating or recency, dose-normalised grind, renumbering conflicting calibration revisions, and a correction factor from burr travel to particle size.
+
+- `measure: particle` is allowed only when the cited source measured particle size (for example a laser-diffraction or sieve test); every value from a manufacturer step size or a range is `measure: travel` and its copy says "burr travel estimate" (lead decision, 1.16.0).
