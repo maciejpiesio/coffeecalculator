@@ -9,7 +9,7 @@
   import { copyText } from '#lib/community.ts';
   import { FILE_VERSION } from '#lib/recipes.ts';
   import Icon from '#lib/Icon.svelte';
-  import { CARD_FORMATS, SHARE_FIELDS, cardFileName, cardFits, passportText, pickParts, shareLink, shareRows, type CardFormat, type ShareDoc, type ShareField } from '#lib/share.ts';
+  import { CARD_FORMATS, SHARE_FIELDS, cardFileName, cardFits, fresh, passportText, pickParts, shareLink, shareOutputs, shareRows, stampKey, type CardFormat, type ShareDoc, type ShareField, type Stamped } from '#lib/share.ts';
   import { cardColors, cardFonts, cardSvg, domMeasure, layoutCard, renderPng, type Measure } from '#lib/card.ts';
 
   let { doc, linkable = true, recipe = null, onclose }: {
@@ -38,13 +38,16 @@
   const systemDark = typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches;
   let mode = $state<'light' | 'dark'>(untrack(() => (settings.theme === 'system' ? (systemDark ? 'dark' : 'light') : settings.theme)));
   let linkOn = $state(true);
-  let url = $state<string | null>(null), fits = $state(true);
+  // The link is stamped with the document it was made from: a changed pick invalidates it at once, before the new one is ready.
+  const linkKey = $derived(stampKey(linkDoc));
+  let made = $state<Stamped<{ url: string; fits: boolean }> | null>(null);
   $effect(() => {
-    const d = linkDoc; let live = true;
-    void shareLink($state.snapshot(d) as ShareDoc).then(r => { if (live) { url = r.url; fits = r.fits; } });
+    const d = $state.snapshot(linkDoc) as ShareDoc, key = linkKey; let live = true;
+    void shareLink(d).then(r => { if (live) made = { key, value: r }; });
     return () => { live = false; };
   });
-  const link = $derived(linkable && linkOn && fits ? url : null);
+  const out = $derived(shareOutputs(linkable, linkOn, fresh(made, linkKey)));
+  const fits = $derived(out.fits), link = $derived(out.link);
   const text = $derived(passportText(model, L, link));
 
   // Card: fonts first (never a fallback font), then layout, SVG, PNG.
@@ -54,18 +57,22 @@
     cardFonts().then(css => { fontCss = css; measure = domMeasure(); }).catch(() => (failed = true));
   });
   const fitOf = $derived(Object.fromEntries(FORMATS.map(f => [f, cardFits(model, f) && (!measure || !layoutCard(model, f, measure).overflow)])) as Record<CardFormat, boolean>);
-  let png = $state<Blob | null>(null), preview = $state<string | null>(null);
+  // The card is stamped like the link: only the image of the current rows, format and theme is shown, shared or saved.
+  const cardKey = $derived(stampKey(format, model, mode, !!measure));
+  let rendered = $state<Stamped<Blob> | null>(null), preview = $state<string | null>(null);
+  const png = $derived(fresh(rendered, cardKey));
   $effect(() => {
-    const f = format, m = model, me = measure, c = mode;
-    png = null;
+    const f = format, m = model, me = measure, c = mode, key = cardKey;
     if (!f || !me || !fitOf[f]) return;
     let live = true;
     const l = layoutCard(m, f, me);
     renderPng(cardSvg(l, cardColors(c), fontCss), l)
-      .then(b => { if (!live) return; png = b; if (preview) URL.revokeObjectURL(preview); preview = URL.createObjectURL(b); })
+      .then(b => { if (!live) return; rendered = { key, value: b }; if (preview) URL.revokeObjectURL(preview); preview = URL.createObjectURL(b); })
       .catch(() => { if (live) failed = true; });
     return () => { live = false; };
   });
+  // Share waits for both: the link of this document and, with a format picked, its card.
+  const cardPending = $derived(!!format && fitOf[format] && !failed && !png);
   const fileName = $derived(format ? cardFileName(model.title, format) : '');
 
   let status = $state<string | null>(null), manual = $state(false);
@@ -132,8 +139,8 @@
   {:else if !fits}<p class="t-caption muted" role="status">{tr(L, 'shareTooLong')}</p>{/if}
 
   <div class="actions">
-    {#if typeof navigator !== 'undefined' && 'share' in navigator}<button class="primary" onclick={share}>{tr(L, 'share')}</button>{/if}
-    <button onclick={() => copy(text)}>{tr(L, 'copyText')}</button>
+    {#if typeof navigator !== 'undefined' && 'share' in navigator}<button class="primary" disabled={out.pending || cardPending} onclick={share}>{tr(L, 'share')}</button>{/if}
+    <button disabled={out.pending} onclick={() => copy(text)}>{tr(L, 'copyText')}</button>
     {#if link}<button onclick={() => copy(link!)}>{tr(L, 'copyLink')}</button>{/if}
     {#if png && format}<button onclick={() => download(png!, fileName)}>{tr(L, 'saveImage')}</button>{/if}
     {#if linkable && !fits && recipe}<button onclick={recipeFile}>{tr(L, 'shareFile')}</button>{/if}

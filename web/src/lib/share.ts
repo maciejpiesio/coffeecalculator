@@ -114,6 +114,16 @@ export async function shareLink(doc: ShareDoc): Promise<{ url: string; fits: boo
   return { url, fits: url.length <= SHARE_LINK_BUDGET };
 }
 
+/** A result made for one document; it counts only while that document is still the one on screen (privacy: a field deselected a moment ago never leaves in an older result). */
+export type Stamped<T> = { key: string; value: T };
+export const stampKey = (...parts: unknown[]) => JSON.stringify(parts);
+export const fresh = <T>(s: Stamped<T> | null, key: string): T | null => (s && s.key === key ? s.value : null);
+/** What the sheet may emit: the link only when made from the current document; while it is being made, nothing that carries a link. */
+export function shareOutputs(linkable: boolean, linkOn: boolean, made: { url: string; fits: boolean } | null) {
+  const wanted = linkable && linkOn;
+  return { pending: wanted && !made, fits: made ? made.fits : true, link: wanted && made?.fits ? made.url : null };
+}
+
 /** Known fields only at every modelled level, and only the parts of the kind. Validate afterwards. */
 export function normalizeShare(v: Record<string, any>): Record<string, any> {
   const kind = v.kind as ShareKind;
@@ -158,7 +168,6 @@ const recipeParts = (d: ShareDoc): any[] => (d.kind === 'recipe' ? [d.recipe] : 
 export async function readShare(url: string): Promise<ShareRead> {
   const hash = url.indexOf('#');
   const frag = hash < 0 ? '' : url.slice(hash + 1);
-  const bad = (reason: string): ShareRead => ({ outcome: 'invalid', reason });
   if (!frag) return { outcome: 'empty' };
   if (frag.length > MAX_FRAGMENT) return { outcome: 'too-large' };
   const m = /^(\d+)([a-z])\.(.+)$/s.exec(frag);
@@ -182,6 +191,11 @@ export async function readShare(url: string): Promise<ShareRead> {
   try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return bad('utf8'); }
   let v: unknown;
   try { v = JSON.parse(text); } catch { return bad('json'); }
+  return readDoc(v);
+}
+const bad = (reason: string): ShareRead => ({ outcome: 'invalid', reason });
+/** Checks 10 on (section 4) of a parsed document: version, kind, normalise, schema, limits, recipe, method. */
+function readDoc(v: unknown): ShareRead {
   if (!obj(v)) return bad('json');
   if (typeof v.v === 'number' && v.v > SHARE_VERSION) return { outcome: 'newer', version: v.v };
   if (v.v !== SHARE_VERSION) return bad('version');
@@ -384,11 +398,17 @@ export function roasterBean(doc: ShareDoc, id: string) {
     flavorNotes: ro.coffee.flavorNotes?.length ? [...ro.coffee.flavorNotes] : null };
 }
 
-/** A roaster file (My recipes → Import): the same checks as a link, as kind roaster. */
-export async function readRoasterFile(raw: string): Promise<ShareRead | null> {
+/** A roaster file (My recipes → Import): the document checks of a link, as kind roaster, with the MAX_JSON limit and no fragment limit. */
+export function readRoasterFile(raw: string): ShareRead | null {
   let v: unknown;
   try { v = JSON.parse(raw); } catch { return null; }
   if (!obj(v) || v.format !== 'dial-roaster') return null;
-  const json = new TextEncoder().encode(JSON.stringify({ v: 1, kind: 'roaster', roaster: v }));
-  return readShare(`${SHARE_BASE}#1j.${toBase64Url(json)}`);
+  if (new TextEncoder().encode(raw).length > MAX_JSON) return { outcome: 'too-large' };
+  return readDoc({ v: SHARE_VERSION, kind: 'roaster', roaster: v });
 }
+
+// A file read in My recipes opens the /s preview in memory: a file may be past MAX_FRAGMENT, so it never goes through a link.
+let opened: ShareRead | null = null;
+export const openShareFile = (r: ShareRead) => { opened = r; };
+/** The file waiting for the preview, once. */
+export const takeShareFile = () => { const r = opened; opened = null; return r; };

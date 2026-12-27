@@ -15,7 +15,7 @@
   import Icon from '#lib/Icon.svelte';
   import ShareSheet from '#lib/ShareSheet.svelte';
   import { goto } from '$app/navigation';
-  import { readRoasterFile, recipeDoc, shareLink, type ShareDoc } from '#lib/share.ts';
+  import { openShareFile, readRoasterFile, recipeDoc, type ShareDoc } from '#lib/share.ts';
   import type { Recipe } from '#lib/data.ts';
   import type { Key } from '#lib/i18n.ts';
   let message = $state('');
@@ -28,12 +28,12 @@
     try {
       const raw = await file.text();
       // A roaster file (format dial-roaster) opens the share preview; nothing is stored until Save there.
-      const roaster = await readRoasterFile(raw);
+      const roaster = readRoasterFile(raw);
       if (roaster) {
         (event.target as HTMLInputElement).value = '';
         if (roaster.outcome !== 'ok') { console.info('Dial roaster file refused:', roaster.outcome, roaster.reason ?? ''); message = trf(L, LINK_MESSAGE[roaster.outcome], { n: roaster.version ?? '' }); feedback('reject'); return; }
-        const { url } = await shareLink(roaster.doc!);
-        await goto(resolve('/s') + url.slice(url.indexOf('#')));
+        openShareFile(roaster);
+        await goto(resolve('/s'));
         return;
       }
       const fileData = readRecipeFile(raw);

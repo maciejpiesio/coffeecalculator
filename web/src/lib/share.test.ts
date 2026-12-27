@@ -10,7 +10,7 @@ import { recipes } from './data';
 import { snapshotSummary } from './snapshot';
 import {
   CARD_FORMATS, DEFAULT_OFF, MAX_FRAGMENT, MAX_JSON, MAX_NAME, MAX_STEPS, MAX_TEXT, SHARE_BASE, SHARE_FIELDS, SHARE_LINK_BUDGET,
-  brewDoc, cardFileName, cardFits, passportText, pickParts, readRoasterFile, readShare, recipeDoc, resolveShare, savedRecipe, shareLink, shareRows,
+  brewDoc, cardFileName, cardFits, fresh, openShareFile, passportText, pickParts, readRoasterFile, readShare, shareOutputs, stampKey, takeShareFile, recipeDoc, resolveShare, savedRecipe, shareLink, shareRows,
   toBase64Url, type CardFormat, type ShareDoc
 } from './share';
 
@@ -137,6 +137,43 @@ describe('writers', () => {
     expect(r?.doc?.kind).toBe('roaster');
     expect(await readRoasterFile(JSON.stringify({ version: 1, recipes: [] }))).toBeNull();
     expect((await readRoasterFile(JSON.stringify({ ...roasterExample, version: 2 })))?.outcome).toBe('newer');
+  });
+  it('a roaster file past MAX_FRAGMENT but within MAX_JSON reads (no fragment limit); past MAX_JSON it is too large', async () => {
+    const steps = Array.from({ length: 40 }, (_, i) => ({ at: i * 4, to: Math.round(250 * (i + 1) / 40), text: { pl: `${i} ` + 'ą'.repeat(400), en: `${i} ` + 'e'.repeat(400) } }));
+    const big = { ...roasterExample, recipe: { ...roasterExample.recipe, steps } };
+    const raw = JSON.stringify(big);
+    expect(toBase64Url(new TextEncoder().encode(JSON.stringify({ v: 1, kind: 'roaster', roaster: big }))).length).toBeGreaterThan(MAX_FRAGMENT);
+    const r = readRoasterFile(raw);
+    expect(r?.outcome).toBe('ok');
+    expect(r?.doc?.roaster?.recipe.steps).toHaveLength(40);
+    expect(readRoasterFile(raw.slice(0, -1) + ' '.repeat(MAX_JSON) + '}')?.outcome).toBe('too-large');
+    expect(readRoasterFile(JSON.stringify({ ...big, recipe: { ...big.recipe, steps: Array.from({ length: 70 }, (_, i) => ({ at: i, to: i === 69 ? 250 : i, text: { pl: 'x', en: 'x' } })) } }))?.reason).toBe('limits');
+  });
+  it('an opened roaster file reaches the preview once, in memory', () => {
+    const r = readRoasterFile(JSON.stringify(roasterExample))!;
+    openShareFile(r);
+    expect(takeShareFile()).toBe(r);
+    expect(takeShareFile()).toBeNull();
+  });
+  it('a link made before a field was deselected is never emitted (P1 privacy)', async () => {
+    const card = C.cases.find((x: any) => x.name === 'brew-with-note');
+    const e = brewDoc(structuredClone(card.doc.snapshot), { coffee: 'Kenia', rating: 4, note: 'prywatne' });
+    expect(passportText(shareRows(e, SHARE_FIELDS, 'pl', 'metric'), 'pl', null)).toContain('prywatne');
+    const withNote = pickParts(e, SHARE_FIELDS);
+    const made = { key: stampKey(withNote), value: await shareLink(withNote) };
+    expect(shareOutputs(true, true, fresh(made, stampKey(withNote))).link).toBe(made.value.url);
+    // Note deselected: the document changes at once, the old link is not current, nothing link-bearing is ready.
+    const fields = SHARE_FIELDS.filter(f => f !== 'note');
+    const now = pickParts(e, fields);
+    const out = shareOutputs(true, true, fresh(made, stampKey(now)));
+    expect(out).toEqual({ pending: true, fits: true, link: null });
+    const text = passportText(shareRows(now, fields, 'pl', 'metric'), 'pl', out.link);
+    expect(text).not.toContain('prywatne');
+    expect(text).not.toContain(SHARE_BASE);
+    // Link off or no record: nothing pending; a link that does not fit is never offered.
+    expect(shareOutputs(true, false, null)).toEqual({ pending: false, fits: true, link: null });
+    expect(shareOutputs(false, true, null).pending).toBe(false);
+    expect(shareOutputs(true, true, { url: 'x', fits: false })).toEqual({ pending: false, fits: false, link: null });
   });
   it('markup stays text in the content model', async () => {
     const doc = L.decode.find((c: any) => c.name === 'markup-is-text');

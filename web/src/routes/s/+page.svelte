@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Share link preview (SHARE-005, spec sections 4-6). Reads only the fragment, on the client, and again on hashchange.
+  // Share link preview (SHARE-005, spec sections 4-6). Reads only the fragment (or a roaster file opened in My recipes), on the client, and again on hashchange.
   // Nothing is stored until Save; opening never starts a brew, a timer, a sound or writes Last / Recent.
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -12,14 +12,14 @@
   import { feedback } from '#lib/sensory.ts';
   import { tr, trf, type Key } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime } from '#lib/units.ts';
-  import { readShare, resolveShare, roasterBean, savedRecipe, shareRecipeOf, numText, type ShareDoc, type ShareRead, type GrinderRef, type WaterRef } from '#lib/share.ts';
+  import { readShare, takeShareFile, resolveShare, roasterBean, savedRecipe, shareRecipeOf, numText, type ShareDoc, type ShareRead, type GrinderRef, type WaterRef } from '#lib/share.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
   import Icon from '#lib/Icon.svelte';
 
   const L = $derived(settings.lang), U = $derived(settings.units);
   let read = $state<ShareRead | null>(null);
   async function load() {
-    const r = await readShare(location.href);
+    const r = takeShareFile() ?? await readShare(location.href);
     if (r.outcome !== 'ok') console.info('Dial share link refused:', r.outcome, r.reason ?? ''); // never the payload
     read = r; saved = null; beanFailed = false; addBean = false;
   }
