@@ -457,4 +457,5 @@
     <string name="water_profile_short">Profil wody</string>
     <string name="water_revision">wer. %1$d</string>
     <string name="water_builtin">Wbudowana</string>
+    <string name="water_method_direct">Bezpośrednio</string>
 </resources>

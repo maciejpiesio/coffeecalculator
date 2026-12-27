@@ -455,4 +455,5 @@
     <string name="water_profile_short">Water profile</string>
     <string name="water_revision">rev. %1$d</string>
     <string name="water_builtin">Built-in</string>
+    <string name="water_method_direct">Direct</string>
 </resources>

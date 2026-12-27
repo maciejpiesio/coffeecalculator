@@ -67,10 +67,11 @@ internal fun fmtHard(h: Hardness, ppm: Double) = if (h == Hardness.PPM) "${num(p
 @Composable
 private fun HardnessFields(state: AppState, value: WaterHardness, onValue: (WaterHardness) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val h = state.hardness
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        NumberField("${stringResource(R.string.water_gh)} · ${unitLabel(h)}", fromPpm(h, value.gh), { onValue(value.copy(gh = hardnessToPpm(unitId(h), it))) }, Modifier.weight(1f), enabled)
-        NumberField("${stringResource(R.string.water_kh)} · ${unitLabel(h)}", fromPpm(h, value.kh), { onValue(value.copy(kh = hardnessToPpm(unitId(h), it))) }, Modifier.weight(1f), enabled)
+    Row(modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        NumberField("GH", fromPpm(h, value.gh), { onValue(value.copy(gh = hardnessToPpm(unitId(h), it))) }, Modifier.weight(1f), enabled)
+        NumberField("KH", fromPpm(h, value.kh), { onValue(value.copy(kh = hardnessToPpm(unitId(h), it))) }, Modifier.weight(1f), enabled)
     }
+    Text("${stringResource(R.string.water_gh)} · ${stringResource(R.string.water_kh)}", style = Swiss.caption, color = LocalSwiss.current.secondary)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -95,8 +96,10 @@ fun WaterScreen(state: AppState) {
     fun edit(p: WaterProfile, new: Boolean) { editing = json.encodeToString(p); editingNew = new }
     val now = { System.currentTimeMillis() }
 
+    val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(editing != null) { scroll.scrollTo(0) }
     TabScaffold { mod ->
-    Column(mod.verticalScroll(rememberScrollState())) {
+    Column(mod.verticalScroll(scroll)) {
         ResumeRow()
         ScreenTitle(stringResource(R.string.water))
         editing?.let { raw ->
@@ -136,7 +139,7 @@ fun WaterScreen(state: AppState) {
                     if (state.saveWaterProfile(archiveProfile(profile, true, now()))) { gh = recipes.first().gh; kh = recipes.first().kh }
                 }) { Text(stringResource(R.string.water_archive)) }
             }
-            WaterPlanView(state, profile.base, profile.target, profile.method, profile.liters, profile.concentrates, profile.salts, profile.blend)
+            WaterPlanView(state, profile.base, profile.target, profile.method, profile.liters, profile.concentrates, profile.salts, profile.blend, more)
         } else {
             Section("${stringResource(R.string.water_target)} · ${unitLabel(state.hardness)} (CaCO3)") {
                 HardnessFields(state, WaterHardness(gh, kh), { gh = it.gh; kh = it.kh; custom = true })
@@ -151,7 +154,7 @@ fun WaterScreen(state: AppState) {
                             salts = DEFAULT_SALTS, concentrates = DEFAULT_CONC, liters = liters.takeIf { it.isFinite() } ?: 1.0), true)
                 }) { Text(stringResource(R.string.water_save_profile)) }
             }
-            WaterPlanView(state, DISTILLED, WaterHardness(gh, kh), if (direct) "direct" else "concentrate", liters, DEFAULT_CONC, DEFAULT_SALTS, null)
+            WaterPlanView(state, DISTILLED, WaterHardness(gh, kh), if (direct) "direct" else "concentrate", liters, DEFAULT_CONC, DEFAULT_SALTS, null, more)
         }
         TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 16.dp),
             onClick = { edit(WaterProfile(state.newWaterId(), "", 1, now(), now(), base = BaseWater("filtered", gh = 0.0, kh = 0.0),
@@ -190,6 +193,8 @@ private fun kindName(kind: String) = stringResource(when (kind) {
 private fun basisName(basis: String?) = stringResource(when (basis) {
     "measured" -> R.string.water_basis_measured; "label" -> R.string.water_basis_label; "estimate" -> R.string.water_basis_estimate; else -> R.string.water_basis_none
 })
+
+internal fun saltFormula(id: String) = id.replace("_", "·")
 
 @Composable
 internal fun saltName(id: String) = stringResource(when (id) {
@@ -238,7 +243,7 @@ private fun errorText(codes: List<String>) = codes.map { stringResource(when (it
 
 /** Plan of one water: amounts, dilution in words, scale levels, the salts' ions, bottles and the optional machine check. */
 @Composable
-private fun WaterPlanView(state: AppState, base: BaseWater, target: WaterHardness, method: String, liters: Double, conc: WaterConcentrates, salts: WaterSalts, blend: WaterBlend?) {
+private fun WaterPlanView(state: AppState, base: BaseWater, target: WaterHardness, method: String, liters: Double, conc: WaterConcentrates, salts: WaterSalts, blend: WaterBlend?, more: Boolean) {
     val c = LocalSwiss.current
     val lab = state.lab
     val scale = state.waterScale
@@ -298,9 +303,12 @@ private fun WaterPlanView(state: AppState, base: BaseWater, target: WaterHardnes
         val addedGh = target.gh - plan.baseG * base.gh / w
         val addedKh = target.kh - plan.baseG * base.kh / w
         val ions = lab.addedIons(addedGh, addedKh, salts)
-        Label(stringResource(R.string.water_added_ions), Modifier.padding(top = 16.dp, bottom = 4.dp))
-        Text(ions.entries.joinToString(" · ") { (k, v) -> "$k ${num(v, 1)}" }, style = Swiss.body, color = c.ink)
-        Text(stringResource(R.string.water_added_ions_note), style = Swiss.caption, color = c.secondary)
+        // Progressive disclosure: on demand, except the chloride of a calcium chloride profile, which is always shown.
+        if (more || salts.hardness == "CaCl2_2H2O") {
+            Label(stringResource(R.string.water_added_ions), Modifier.padding(top = 16.dp, bottom = 4.dp))
+            Text(ions.entries.joinToString(" · ") { (k, v) -> "$k ${num(v, 1)}" }, style = Swiss.body, color = c.ink)
+            Text(stringResource(R.string.water_added_ions_note), style = Swiss.caption, color = c.secondary)
+        }
         MachineRows(state, plan.result ?: target, ions)
     }
     Bottles(state, method, conc, salts)
@@ -424,7 +432,7 @@ private fun ProfileEditor(state: AppState, initial: WaterProfile, onCancel: () -
         HardnessFields(state, p.target, { p = p.copy(target = it) })
     }
     Section(stringResource(R.string.water_method)) {
-        Choice(listOf("concentrate" to stringResource(R.string.concentrates), "direct" to stringResource(R.string.direct_salts), "blend" to stringResource(R.string.water_method_blend)),
+        Choice(listOf("concentrate" to stringResource(R.string.concentrate), "direct" to stringResource(R.string.water_method_direct), "blend" to stringResource(R.string.water_method_blend)),
             p.method, { m -> p = p.copy(method = m, blend = if (m == "blend") p.blend ?: WaterBlend(DISTILLED, null) else null) })
         if (p.method == "blend") {
             Label(stringResource(R.string.water_blend_with), Modifier.padding(top = 16.dp))
@@ -434,9 +442,9 @@ private fun ProfileEditor(state: AppState, initial: WaterProfile, onCancel: () -
                 { p = p.copy(blend = p.blend!!.copy(fractionBase = it.takeUnless { v -> v.isNaN() })) }, Modifier.padding(top = 8.dp))
         } else {
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Dropdown(stringResource(R.string.water_salt_hardness), saltsFor("hardness"), p.salts.hardness, { saltNames.getValue(it) }, { p = p.copy(salts = p.salts.copy(hardness = it)) })
+                Dropdown(stringResource(R.string.water_salt_hardness), saltsFor("hardness"), p.salts.hardness, { saltFormula(it) }, { p = p.copy(salts = p.salts.copy(hardness = it)) }, detail = { saltNames.getValue(it) })
                 if (p.salts.hardness == "CaCl2_2H2O") Text(stringResource(R.string.water_cacl2_note), style = Swiss.caption, color = c.secondary)
-                Dropdown(stringResource(R.string.water_salt_buffer), saltsFor("buffer"), p.salts.buffer, { saltNames.getValue(it) }, { p = p.copy(salts = p.salts.copy(buffer = it)) })
+                Dropdown(stringResource(R.string.water_salt_buffer), saltsFor("buffer"), p.salts.buffer, { saltFormula(it) }, { p = p.copy(salts = p.salts.copy(buffer = it)) }, detail = { saltNames.getValue(it) })
                 if (p.method == "concentrate") Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     NumberField(stringResource(R.string.water_conc_hardness), p.concentrates.hardness, { p = p.copy(concentrates = p.concentrates.copy(hardness = it)) }, Modifier.weight(1f))
                     NumberField(stringResource(R.string.water_conc_buffer), p.concentrates.buffer, { p = p.copy(concentrates = p.concentrates.copy(buffer = it)) }, Modifier.weight(1f))

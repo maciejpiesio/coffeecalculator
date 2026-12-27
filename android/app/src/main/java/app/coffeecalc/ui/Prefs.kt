@@ -259,7 +259,7 @@ fun MachineSpecEditor(state: AppState) {
             NumberField(stringResource(R.string.water_min, axis), shown(r.min), { put(r.copy(min = toPpm(it))) }, Modifier.weight(1f))
             NumberField(stringResource(R.string.water_max, axis), shown(r.max), { put(r.copy(max = toPpm(it))) }, Modifier.weight(1f))
         }
-        NumberField("${stringResource(R.string.water_chloride)} · mg/L", spec.chloride?.max ?: Double.NaN,
+        NumberField("${stringResource(R.string.water_max, "Cl")} · mg/L", spec.chloride?.max ?: Double.NaN,
             { state.updateMachineSpec(spec.copy(chloride = app.coffeecalc.domain.SpecRange(max = opt(it)))) })
         Text(stringResource(R.string.water_machine_copy), style = Swiss.caption, color = LocalSwiss.current.secondary)
     }
