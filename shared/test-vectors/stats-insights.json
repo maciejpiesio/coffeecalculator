@@ -1,0 +1,544 @@
+{
+ "$comment": "STATS-003 insights(fixture, range, tz) (docs/superpowers/specs/2026-12-30-insights.md) and insightText(insight, lang). Order: grindChange, waterBean, grindRange, mostRepeated; within a kind by n desc, then key. small = n < 10 (the text adds 'Mała próba.' / 'Small sample.'). grindChange: per (recipeId, beanId) chain in time order, the latest k where differences(c[k-1], c[k]) is exactly [grind]; after = c[k..end], all with no differences from c[k] (else none); before = the run before k with no differences from c[k-1]. Thresholds: grindChange >= 2 rated before and >= 3 rated after, |mean difference| >= 0.5; waterBean >= 2 water groups with >= 3 rated each, best minus worst mean >= 0.5; grindRange >= 5 entries rated 4-5 with a parsed step for one method and grinder key, range round(q1)..round(q3) (type 7 quantiles); mostRepeated >= 5 brews and strictly more than the second recipe. Text: numbers with 1 decimal (comma in pl), GH/KH without a fraction when whole, setting range with an en dash. The text never uses causal words (bannedWords); every insight names its sample. textCases: insightText on a given insight (no fixture). waterBean hardness = softer when the better water's GH (1 decimal) is lower, harder when higher, null when equal; the water phrase is pl 'z bardziej miękką wodą' / 'z twardszą wodą' / 'z wodą', en 'with the softer water' / 'with the harder water' / 'with water'. GH and KH in the text: whole values without a fraction, others with 1 decimal (comma in pl).",
+ "fixture": "stats-fixture.json",
+ "methodNames": {
+  "v60": {
+   "pl": "V60",
+   "en": "V60"
+  },
+  "oxo": {
+   "pl": "OXO Rapid Brewer",
+   "en": "OXO Rapid Brewer"
+  },
+  "chemex": {
+   "pl": "Chemex",
+   "en": "Chemex"
+  },
+  "aeropress": {
+   "pl": "AeroPress",
+   "en": "AeroPress"
+  }
+ },
+ "paramNames": {
+  "recipe": {
+   "pl": "przepis",
+   "en": "recipe"
+  },
+  "bean": {
+   "pl": "kawa",
+   "en": "coffee"
+  },
+  "grinder": {
+   "pl": "młynek",
+   "en": "grinder"
+  },
+  "grind": {
+   "pl": "mielenie",
+   "en": "grind"
+  },
+  "tempC": {
+   "pl": "temperatura",
+   "en": "temperature"
+  },
+  "ratio": {
+   "pl": "proporcja",
+   "en": "ratio"
+  },
+  "dose": {
+   "pl": "dawka",
+   "en": "dose"
+  },
+  "water": {
+   "pl": "woda",
+   "en": "water"
+  }
+ },
+ "bannedWords": {
+  "pl": [
+   "dzięki",
+   "ponieważ",
+   "bo ",
+   "powoduje",
+   "spowodował",
+   "sprawia",
+   "wpływa",
+   "poprawia",
+   "poprawił",
+   "przez to"
+  ],
+  "en": [
+   "because",
+   "cause",
+   "thanks to",
+   "improve",
+   "leads to",
+   "led to",
+   "makes ",
+   "made ",
+   "due to",
+   "result of"
+  ]
+ },
+ "cases": [
+  {
+   "name": "all time",
+   "kind": "all",
+   "range": {
+    "from": null,
+    "to": null
+   },
+   "expected": [
+    {
+     "kind": "grindChange",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60 · Hoffmann, jedna filiżanka",
+      "en": "V60 · Hoffmann one cup"
+     },
+     "beanId": "bean-kenya",
+     "beanName": "Kenia Kiambu",
+     "grinderId": "c40",
+     "from": "23",
+     "to": "22",
+     "direction": "higher",
+     "before": {
+      "avgRating": 3.0,
+      "rated": 2,
+      "entries": [
+       "journal-k06",
+       "journal-k07"
+      ]
+     },
+     "after": {
+      "avgRating": 4.0,
+      "rated": 3,
+      "entries": [
+       "journal-k08",
+       "journal-k09",
+       "journal-k10"
+      ]
+     },
+     "n": 5,
+     "small": true
+    },
+    {
+     "kind": "waterBean",
+     "beanId": "bean-kenya",
+     "beanName": "Kenia Kiambu",
+     "better": {
+      "name": "Miękka",
+      "gh": 40.0,
+      "kh": 20.0,
+      "avgRating": 4.2,
+      "rated": 5
+     },
+     "other": {
+      "name": "Holy Water",
+      "gh": 62.0,
+      "kh": 23.0,
+      "avgRating": 3.5714285714285716,
+      "rated": 7
+     },
+     "hardness": "softer",
+     "confounders": [
+      "recipe",
+      "grind",
+      "tempC",
+      "ratio",
+      "dose"
+     ],
+     "n": 12,
+     "small": false
+    },
+    {
+     "kind": "grindRange",
+     "method": "v60",
+     "grinderKey": "c40",
+     "grinderId": "c40",
+     "grinderName": "Comandante C40",
+     "from": "22",
+     "to": "23",
+     "n": 10,
+     "rated": 12,
+     "small": false
+    },
+    {
+     "kind": "grindRange",
+     "method": "oxo",
+     "grinderKey": "c40",
+     "grinderId": "c40",
+     "grinderName": "Comandante C40",
+     "from": "15",
+     "to": "15",
+     "n": 6,
+     "rated": 7,
+     "small": true
+    },
+    {
+     "kind": "grindRange",
+     "method": "chemex",
+     "grinderKey": "t-k6",
+     "grinderId": "t-k6",
+     "grinderName": "Test: K6 (fixture)",
+     "from": "58",
+     "to": "60",
+     "n": 5,
+     "rated": 7,
+     "small": true
+    },
+    {
+     "kind": "mostRepeated",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60 · Hoffmann, jedna filiżanka",
+      "en": "V60 · Hoffmann one cup"
+     },
+     "brews": 11,
+     "total": 33,
+     "n": 11,
+     "small": false
+    }
+   ],
+   "text": [
+    {
+     "pl": "V60 · Hoffmann, jedna filiżanka, Kenia Kiambu: od zmiany mielenia z 23 na 22 oceny są wyższe: 4,0 (3 parzenia) wobec 3,0 (2 parzenia). Mała próba.",
+     "en": "V60 · Hoffmann one cup, Kenia Kiambu: since the grind changed from 23 to 22, ratings are higher: 4.0 (3 brews) vs 3.0 (2 brews). Small sample."
+    },
+    {
+     "pl": "Kenia Kiambu: wyższe oceny z bardziej miękką wodą Miękka (40/20) niż z Holy Water (62/23): 4,2 przy 5 ocenach wobec 3,6 przy 7 ocenach. Inne parametry też się różniły: przepis, mielenie, temperatura, proporcja, dawka.",
+     "en": "Kenia Kiambu: higher ratings with the softer water Miękka (40/20) than with Holy Water (62/23): 4.2 over 5 ratings vs 3.6 over 7 ratings. Other settings differed too: recipe, grind, temperature, ratio, dose."
+    },
+    {
+     "pl": "Twoje parzenia V60 ocenione na 4–5 miały ustawienie 22–23 (Comandante C40). 10 parzeń.",
+     "en": "Your V60 brews rated 4–5 used setting 22–23 (Comandante C40). 10 brews."
+    },
+    {
+     "pl": "Twoje parzenia OXO Rapid Brewer ocenione na 4–5 miały ustawienie 15 (Comandante C40). 6 parzeń. Mała próba.",
+     "en": "Your OXO Rapid Brewer brews rated 4–5 used setting 15 (Comandante C40). 6 brews. Small sample."
+    },
+    {
+     "pl": "Twoje parzenia Chemex ocenione na 4–5 miały ustawienie 58–60 (Test: K6 (fixture)). 5 parzeń. Mała próba.",
+     "en": "Your Chemex brews rated 4–5 used setting 58–60 (Test: K6 (fixture)). 5 brews. Small sample."
+    },
+    {
+     "pl": "Najczęściej powtarzany przepis: V60 · Hoffmann, jedna filiżanka (11 z 33 parzeń).",
+     "en": "Most repeated recipe: V60 · Hoffmann one cup (11 of 33 brews)."
+    }
+   ]
+  },
+  {
+   "name": "this year",
+   "kind": "year",
+   "range": {
+    "from": "2026-01-01",
+    "to": "2026-12-27"
+   },
+   "expected": [
+    {
+     "kind": "grindChange",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60 · Hoffmann, jedna filiżanka",
+      "en": "V60 · Hoffmann one cup"
+     },
+     "beanId": "bean-kenya",
+     "beanName": "Kenia Kiambu",
+     "grinderId": "c40",
+     "from": "23",
+     "to": "22",
+     "direction": "higher",
+     "before": {
+      "avgRating": 3.0,
+      "rated": 2,
+      "entries": [
+       "journal-k06",
+       "journal-k07"
+      ]
+     },
+     "after": {
+      "avgRating": 4.0,
+      "rated": 3,
+      "entries": [
+       "journal-k08",
+       "journal-k09",
+       "journal-k10"
+      ]
+     },
+     "n": 5,
+     "small": true
+    },
+    {
+     "kind": "waterBean",
+     "beanId": "bean-kenya",
+     "beanName": "Kenia Kiambu",
+     "better": {
+      "name": "Miękka",
+      "gh": 40.0,
+      "kh": 20.0,
+      "avgRating": 4.2,
+      "rated": 5
+     },
+     "other": {
+      "name": "Holy Water",
+      "gh": 62.0,
+      "kh": 23.0,
+      "avgRating": 3.5714285714285716,
+      "rated": 7
+     },
+     "hardness": "softer",
+     "confounders": [
+      "recipe",
+      "grind",
+      "tempC",
+      "ratio",
+      "dose"
+     ],
+     "n": 12,
+     "small": false
+    },
+    {
+     "kind": "grindRange",
+     "method": "v60",
+     "grinderKey": "c40",
+     "grinderId": "c40",
+     "grinderName": "Comandante C40",
+     "from": "22",
+     "to": "23",
+     "n": 9,
+     "rated": 11,
+     "small": true
+    },
+    {
+     "kind": "grindRange",
+     "method": "oxo",
+     "grinderKey": "c40",
+     "grinderId": "c40",
+     "grinderName": "Comandante C40",
+     "from": "15",
+     "to": "15",
+     "n": 6,
+     "rated": 7,
+     "small": true
+    },
+    {
+     "kind": "grindRange",
+     "method": "chemex",
+     "grinderKey": "t-k6",
+     "grinderId": "t-k6",
+     "grinderName": "Test: K6 (fixture)",
+     "from": "58",
+     "to": "60",
+     "n": 5,
+     "rated": 7,
+     "small": true
+    },
+    {
+     "kind": "mostRepeated",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60 · Hoffmann, jedna filiżanka",
+      "en": "V60 · Hoffmann one cup"
+     },
+     "brews": 10,
+     "total": 32,
+     "n": 10,
+     "small": false
+    }
+   ],
+   "text": [
+    {
+     "pl": "V60 · Hoffmann, jedna filiżanka, Kenia Kiambu: od zmiany mielenia z 23 na 22 oceny są wyższe: 4,0 (3 parzenia) wobec 3,0 (2 parzenia). Mała próba.",
+     "en": "V60 · Hoffmann one cup, Kenia Kiambu: since the grind changed from 23 to 22, ratings are higher: 4.0 (3 brews) vs 3.0 (2 brews). Small sample."
+    },
+    {
+     "pl": "Kenia Kiambu: wyższe oceny z bardziej miękką wodą Miękka (40/20) niż z Holy Water (62/23): 4,2 przy 5 ocenach wobec 3,6 przy 7 ocenach. Inne parametry też się różniły: przepis, mielenie, temperatura, proporcja, dawka.",
+     "en": "Kenia Kiambu: higher ratings with the softer water Miękka (40/20) than with Holy Water (62/23): 4.2 over 5 ratings vs 3.6 over 7 ratings. Other settings differed too: recipe, grind, temperature, ratio, dose."
+    },
+    {
+     "pl": "Twoje parzenia V60 ocenione na 4–5 miały ustawienie 22–23 (Comandante C40). 9 parzeń. Mała próba.",
+     "en": "Your V60 brews rated 4–5 used setting 22–23 (Comandante C40). 9 brews. Small sample."
+    },
+    {
+     "pl": "Twoje parzenia OXO Rapid Brewer ocenione na 4–5 miały ustawienie 15 (Comandante C40). 6 parzeń. Mała próba.",
+     "en": "Your OXO Rapid Brewer brews rated 4–5 used setting 15 (Comandante C40). 6 brews. Small sample."
+    },
+    {
+     "pl": "Twoje parzenia Chemex ocenione na 4–5 miały ustawienie 58–60 (Test: K6 (fixture)). 5 parzeń. Mała próba.",
+     "en": "Your Chemex brews rated 4–5 used setting 58–60 (Test: K6 (fixture)). 5 brews. Small sample."
+    },
+    {
+     "pl": "Najczęściej powtarzany przepis: V60 · Hoffmann, jedna filiżanka (10 z 32 parzeń).",
+     "en": "Most repeated recipe: V60 · Hoffmann one cup (10 of 32 brews)."
+    }
+   ]
+  },
+  {
+   "name": "last 30 days: too few for most insights",
+   "kind": "30d",
+   "range": {
+    "from": "2026-11-28",
+    "to": "2026-12-27"
+   },
+   "expected": [],
+   "text": []
+  },
+  {
+   "name": "custom: up to Nov 30 (before the grind change)",
+   "kind": "custom",
+   "custom": {
+    "from": "2026-01-01",
+    "to": "2026-11-30"
+   },
+   "range": {
+    "from": "2026-01-01",
+    "to": "2026-11-30"
+   },
+   "expected": [
+    {
+     "kind": "grindRange",
+     "method": "chemex",
+     "grinderKey": "t-k6",
+     "grinderId": "t-k6",
+     "grinderName": "Test: K6 (fixture)",
+     "from": "58",
+     "to": "60",
+     "n": 5,
+     "rated": 7,
+     "small": true
+    },
+    {
+     "kind": "grindRange",
+     "method": "v60",
+     "grinderKey": "c40",
+     "grinderId": "c40",
+     "grinderName": "Comandante C40",
+     "from": "23",
+     "to": "23",
+     "n": 5,
+     "rated": 7,
+     "small": true
+    },
+    {
+     "kind": "mostRepeated",
+     "recipeId": "chemex-hoffmann",
+     "recipeName": {
+      "pl": "Chemex · Hoffmann",
+      "en": "Chemex · Hoffmann"
+     },
+     "brews": 8,
+     "total": 23,
+     "n": 8,
+     "small": true
+    }
+   ],
+   "text": [
+    {
+     "pl": "Twoje parzenia Chemex ocenione na 4–5 miały ustawienie 58–60 (Test: K6 (fixture)). 5 parzeń. Mała próba.",
+     "en": "Your Chemex brews rated 4–5 used setting 58–60 (Test: K6 (fixture)). 5 brews. Small sample."
+    },
+    {
+     "pl": "Twoje parzenia V60 ocenione na 4–5 miały ustawienie 23 (Comandante C40). 5 parzeń. Mała próba.",
+     "en": "Your V60 brews rated 4–5 used setting 23 (Comandante C40). 5 brews. Small sample."
+    },
+    {
+     "pl": "Najczęściej powtarzany przepis: Chemex · Hoffmann (8 z 23 parzeń). Mała próba.",
+     "en": "Most repeated recipe: Chemex · Hoffmann (8 of 23 brews). Small sample."
+    }
+   ]
+  }
+ ],
+ "textCases": [
+  {
+   "name": "waterBean: the better water is harder",
+   "insight": {
+    "kind": "waterBean",
+    "beanId": "bean-x",
+    "beanName": "Kenia Kiambu",
+    "better": {
+     "name": "Holy Water",
+     "gh": 62.0,
+     "kh": 23.0,
+     "avgRating": 4.2,
+     "rated": 5
+    },
+    "other": {
+     "name": "Miękka",
+     "gh": 40.0,
+     "kh": 20.0,
+     "avgRating": 3.5,
+     "rated": 4
+    },
+    "hardness": "harder",
+    "confounders": [],
+    "n": 9,
+    "small": true
+   },
+   "text": {
+    "pl": "Kenia Kiambu: wyższe oceny z twardszą wodą Holy Water (62/23) niż z Miękka (40/20): 4,2 przy 5 ocenach wobec 3,5 przy 4 ocenach. Mała próba.",
+    "en": "Kenia Kiambu: higher ratings with the harder water Holy Water (62/23) than with Miękka (40/20): 4.2 over 5 ratings vs 3.5 over 4 ratings. Small sample."
+   }
+  },
+  {
+   "name": "waterBean: equal GH (only KH differs) names no direction",
+   "insight": {
+    "kind": "waterBean",
+    "beanId": "bean-x",
+    "beanName": "Kenia Kiambu",
+    "better": {
+     "name": "Holy Water",
+     "gh": 62.0,
+     "kh": 23.0,
+     "avgRating": 4.0,
+     "rated": 6
+    },
+    "other": {
+     "name": "Niski KH",
+     "gh": 62.0,
+     "kh": 11.5,
+     "avgRating": 3.2,
+     "rated": 6
+    },
+    "hardness": null,
+    "confounders": [
+     "recipe"
+    ],
+    "n": 12,
+    "small": false
+   },
+   "text": {
+    "pl": "Kenia Kiambu: wyższe oceny z wodą Holy Water (62/23) niż z Niski KH (62/11,5): 4,0 przy 6 ocenach wobec 3,2 przy 6 ocenach. Inne parametry też się różniły: przepis.",
+    "en": "Kenia Kiambu: higher ratings with water Holy Water (62/23) than with Niski KH (62/11.5): 4.0 over 6 ratings vs 3.2 over 6 ratings. Other settings differed too: recipe."
+   }
+  },
+  {
+   "name": "waterBean: GH/KH with a fraction (comma in pl), whole values without one",
+   "insight": {
+    "kind": "waterBean",
+    "beanId": "bean-x",
+    "beanName": "Kenia Kiambu",
+    "better": {
+     "name": "Melbourne",
+     "gh": 23.7,
+     "kh": 11.5,
+     "avgRating": 4.0,
+     "rated": 3
+    },
+    "other": {
+     "name": "Holy Water",
+     "gh": 62.0,
+     "kh": 23.0,
+     "avgRating": 3.0,
+     "rated": 3
+    },
+    "hardness": "softer",
+    "confounders": [],
+    "n": 6,
+    "small": true
+   },
+   "text": {
+    "pl": "Kenia Kiambu: wyższe oceny z bardziej miękką wodą Melbourne (23,7/11,5) niż z Holy Water (62/23): 4,0 przy 3 ocenach wobec 3,0 przy 3 ocenach. Mała próba.",
+    "en": "Kenia Kiambu: higher ratings with the softer water Melbourne (23.7/11.5) than with Holy Water (62/23): 4.0 over 3 ratings vs 3.0 over 3 ratings. Small sample."
+   }
+  }
+ ]
+}

@@ -138,6 +138,12 @@ fun BeanScreen(state: AppState, id: String, list: LazyListState, onBack: () -> U
                     Text(stringResource(if (comparing) R.string.journal_cancel_compare else R.string.bean_compare))
                 }
                 if (comparing && brews.size >= 2) JournalComparison(state, brews[1], brews[0], manual = true)
+                var across by rememberSaveable(id) { mutableStateOf(false) }
+                val acrossRecipes = groupCompare(journal, "beanAcrossRecipes", listOf(id), state.catalog.grind.grinders)
+                if (acrossRecipes.shown) {
+                    TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { across = !across }) { Text(stringResource(R.string.stats_across_recipes)) }
+                    if (across) GroupCompareView(state, acrossRecipes, l) { it }
+                }
             }
         }
         // Timeline: brews and stock events, newest first; an active event can be undone (an undo event, never a deletion).

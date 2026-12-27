@@ -10,13 +10,20 @@
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass } from '#lib/units.ts';
   import JournalForm from '#lib/JournalForm.svelte';
+  import GroupCompare from '#lib/GroupCompare.svelte';
+  import { grinders } from '#lib/data.ts';
+  import { groupCompare, lastVsBest } from '#lib/stats.ts';
   const L = $derived(settings.lang), U = $derived(settings.units);
   let selected = $state<string | null>(null), deleting = $state(false), message = $state('');
   let comparing = $state(false), picked = $state<string[]>([]);
   const pair = $derived(sortJournal(journal.list.filter(e => picked.includes(e.id))).reverse());
   const entry = $derived(journal.list.find(e => e.id === selected));
   const date = (at: number) => new Date(at).toLocaleString(L === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
-  function close() { selected = null; deleting = false; message = ''; }
+  let view = $state<'best' | 'water' | null>(null);
+  const best = $derived(entry && view === 'best' ? lastVsBest(grinders, journal.list, entry.id) : null);
+  const bestEntry = $derived(best?.best ? journal.list.find(e => e.id === best.best) ?? null : null);
+  const waterGroups = $derived(entry && settings.water ? groupCompare(grinders, journal.list, 'recipeAcrossWater', entry.recipeId).shown : false);
+  function close() { selected = null; deleting = false; message = ''; view = null; }
   async function remove() {
     if (!entry) return;
     if (await removeJournalEntry(entry.id) || storageStatus.temporary) close();
@@ -32,6 +39,19 @@
   <div class="detail">
     <h3 class="t-action">{entry.recipeName[L]}</h3>
     <JournalDetails {entry} available={!!recipe} {recipe} />
+    <div class="buttons">
+      <button aria-expanded={view === 'best'} onclick={() => (view = view === 'best' ? null : 'best')}>{tr(L, 'stCompareBest')}</button>
+      {#if waterGroups}<button aria-expanded={view === 'water'} onclick={() => (view = view === 'water' ? null : 'water')}>{tr(L, 'stAcrossWater')}</button>{/if}
+    </div>
+    {#if view === 'best' && best}
+      {#if best.reason === 'noBean'}<p class="empty">{tr(L, 'stPickBean')}</p>
+      {:else if best.reason === 'noRated'}<p class="empty">{tr(L, 'stNoRated')}</p>
+      {:else if best.reason === 'same'}<p>{tr(L, 'stSameBest')}</p>
+      {:else if bestEntry}
+        <div class="pair t-caption muted"><span>{tr(L, 'stBestBrew')}</span><span>{tr(L, 'stThisBrew')}</span></div>
+        <JournalComparison a={bestEntry} b={entry} manual />
+      {/if}
+    {:else if view === 'water'}<GroupCompare mode="recipeAcrossWater" arg={entry.recipeId} title={`${tr(L, 'stAcrossWater')} · ${entry.recipeName[L]}`} />{/if}
     {#key entry.id}<JournalForm {entry} onclose={close} onsaved={close} />{/key}
     {#if deleting}
       <p>{tr(L, 'deleteJournalQ')}</p>
@@ -70,6 +90,7 @@
   @media (max-width: 16em) { .entry-values { white-space: normal; } } /* large text: wrap the masses, never cut them */
   .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .detail { padding: 16px 0; font-variant-numeric: tabular-nums; }
-  .buttons { display: flex; gap: 8px; margin-top: 8px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
   .empty { color: var(--muted); margin: 8px 0; }
 </style>

@@ -468,6 +468,16 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                         Dropdown(null, waters, brewWaterId?.takeIf { it in waters }, waterName, { brewWaterId = it; state.updateBrewWater(it); fb(FeedbackEvent.SELECT) })
                     }
                 }
+                // STATS-004: this recipe's journal across waters, only with ≥ 2 water groups (and the journal module on).
+                if (state.journalEnabled) {
+                    val journalNow = state.journal.toList()
+                    val acrossWater = remember(id, journalNow) { app.coffeecalc.domain.groupCompare(journalNow, "recipeAcrossWater", listOf(id), state.catalog.grind.grinders) }
+                    var across by rememberSaveable(id) { mutableStateOf(false) }
+                    if (acrossWater.shown) {
+                        TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { across = !across }) { Text(stringResource(R.string.stats_across_waters)) }
+                        if (across) GroupCompareView(state, acrossWater, l) { it }
+                    }
+                }
                 repeatedWater?.let { s ->
                     val stored = "GH ${fmtHard(state.hardness, s.result.gh)} · KH ${fmtHard(state.hardness, s.result.kh)}"
                     when (waterRepeat.note) {

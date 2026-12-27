@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.19.0",
+    "date": "2026-12-30",
+    "items": [
+      { "en": "Statistics in the Journal tab: brews, coffee used, estimated spending, favourite methods, grinder and coffee, for 7, 30 or 90 days, this year, all time or your own range.", "pl": "Statystyki w zakładce Dziennik: parzenia, zużyta kawa, szacowane wydatki, ulubione metody, młynek i kawa, za 7, 30 lub 90 dni, ten rok, cały czas albo własny zakres." },
+      { "en": "Trends for rating, grind, brew time, temperature, coffee and water, shown only when there is enough data, each with a table of exact values.", "pl": "Trendy oceny, mielenia, czasu, temperatury, kawy i wody, pokazywane dopiero przy wystarczającej liczbie danych, każdy z tabelą dokładnych wartości." },
+      { "en": "Personal insights with the number of brews behind them, worded carefully: what went together, not what caused it.", "pl": "Osobiste wnioski z liczbą parzeń, na których się opierają, opisane ostrożnie: co szło w parze, a nie co było przyczyną." },
+      { "en": "Comparisons: last against best, two brews you pick, a coffee across recipes, a recipe across waters, a method across grind settings; changes in several things at once are flagged.", "pl": "Porównania: ostatnie z najlepszym, dwa wybrane parzenia, kawa w różnych przepisach, przepis z różną wodą, metoda przy różnym mieleniu; zmiana kilku rzeczy naraz jest oznaczona." },
+      { "en": "CSV exports of the journal, coffees, brew history and grinder observations, with Polish characters intact; an optional yearly summary.", "pl": "Eksport CSV dziennika, kaw, historii parzeń i obserwacji młynków, z polskimi znakami; opcjonalne podsumowanie roku." }
+    ]
+  },
+  {
     "version": "1.18.0",
     "date": "2026-12-29",
     "items": [

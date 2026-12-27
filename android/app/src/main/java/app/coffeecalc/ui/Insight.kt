@@ -97,10 +97,16 @@ internal fun comparisonSummary(changed: Int, manual: Boolean, l: String, fields:
     if (manual) "${fields - changed} ${if (l == "pl") "bez zmian" else "unchanged"}"
     else if (changed == 0) { if (l == "pl") "Bez zmian" else "No changes" } else ""
 
+/** The pair view lists these under its own Outcome heading, so its table leaves them out. */
+internal val OUTCOME_FIELDS = setOf("actualSec", "rating", "taste")
+
+/** [skip]: fields shown elsewhere; they leave the table and the unchanged count. */
+internal fun tableChanges(a: JournalEntry, b: JournalEntry, skip: Set<String> = emptySet()) = diffEntries(a, b).filter { it.field !in skip }
+
 @Composable
-internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry, manual: Boolean = false) {
+internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry, manual: Boolean = false, skip: Set<String> = emptySet()) {
     val l = lang()
-    val changes = diffEntries(a, b)
+    val changes = tableChanges(a, b, skip)
     if (manual) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             for (entry in listOf(a, b)) Column(Modifier.weight(1f)) {
@@ -122,7 +128,7 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
             Hair()
         } else Kv(label, "$old → $new")
     }
-    val summary = comparisonSummary(changes.size, manual, l, if (a.waterSnapshot != null || b.waterSnapshot != null) 13 else 10)
+    val summary = comparisonSummary(changes.size, manual, l, (if (a.waterSnapshot != null || b.waterSnapshot != null) 13 else 10) - skip.size)
     if (summary.isNotEmpty()) Text(summary, style = Swiss.body)
 }
 

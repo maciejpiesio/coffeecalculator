@@ -1,0 +1,1157 @@
+{
+ "$comment": "Shared fixture of the 1.19.0 statistics vectors (docs/superpowers/specs/2026-12-30-insights.md). Every entry is a valid journal entry (journal.schema.json), every bean a valid bean (bean.schema.json). Grinders are grinders.json-shaped linear fixtures. now is the local time 2026-12-27 10:00 in tz. Stories: Kenya on V60 one cup (Miękka water, then Holy Water, then a grind change 23 -> 22 with three higher ratings), Ethiopia on OXO (no water), Colombia on Chemex with the fixture K6 (no price), AeroPress without bean or grinder (DST and day-edge times, CSV text cases), one 2025 brew.",
+ "tz": "Europe/Warsaw",
+ "now": 1798362000000,
+ "grinders": [
+  {
+   "id": "c40",
+   "name": "Comandante C40",
+   "umPerStep": 30,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  },
+  {
+   "id": "t-k6",
+   "name": "Test: K6 (fixture)",
+   "umPerStep": 16,
+   "maxStep": 240,
+   "unit": {
+    "pl": "klików",
+    "en": "clicks"
+   },
+   "verified": false
+  }
+ ],
+ "beans": [
+  {
+   "id": "bean-col",
+   "name": "Kolumbia \"Huila\"",
+   "roaster": "Café Señor",
+   "roast": "medium",
+   "origin": "Kolumbia"
+  },
+  {
+   "id": "bean-eth",
+   "name": "Etiopia Guji, naturalna",
+   "roaster": "Palarnia Łódź",
+   "roast": "light",
+   "origin": "Etiopia",
+   "process": "naturalna",
+   "flavorNotes": [
+    "jagoda",
+    "kakao"
+   ],
+   "roastedOn": "2026-07-25",
+   "price": 15,
+   "currency": "EUR",
+   "stock": {
+    "since": 1785535200000,
+    "grams": 200,
+    "events": [
+     {
+      "id": "ev-w1",
+      "at": 1788242400000,
+      "kind": "waste",
+      "grams": 5,
+      "note": "przepłukanie młynka"
+     }
+    ]
+   }
+  },
+  {
+   "id": "bean-kenya",
+   "name": "Kenia Kiambu",
+   "roaster": "Gościnna Palarnia",
+   "roast": "light",
+   "origin": "Kenia",
+   "roastedOn": "2026-08-25",
+   "openedOn": "2026-09-04",
+   "price": 64.9,
+   "currency": "PLN",
+   "stock": {
+    "since": 1788213600000,
+    "grams": 250,
+    "events": [
+     {
+      "id": "ev-b2",
+      "at": 1794740400000,
+      "kind": "bag",
+      "grams": 250,
+      "roastedOn": "2026-11-05",
+      "openedOn": "2026-11-15",
+      "price": 69.9,
+      "currency": "PLN"
+     }
+    ]
+   }
+  }
+ ],
+ "entries": [
+  {
+   "id": "journal-k01",
+   "brewedAt": 1788588000000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 175,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "24 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 4,
+   "taste": [
+    "sour"
+   ],
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "water-miekka",
+    "builtin": false,
+    "revision": 2,
+    "name": "Miękka",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 40,
+     "kh": 20
+    },
+    "result": {
+     "gh": 40,
+     "kh": 20
+    }
+   }
+  },
+  {
+   "id": "journal-k02",
+   "brewedAt": 1789192800000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 182,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "23 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 4,
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "water-miekka",
+    "builtin": false,
+    "revision": 2,
+    "name": "Miękka",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 40,
+     "kh": 20
+    },
+    "result": {
+     "gh": 40,
+     "kh": 20
+    }
+   }
+  },
+  {
+   "id": "journal-k03",
+   "brewedAt": 1789884000000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 185,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "23 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 5,
+   "taste": [
+    "balanced"
+   ],
+   "tasteDetail": [
+    "sweet",
+    "clean"
+   ],
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "water-miekka",
+    "builtin": false,
+    "revision": 2,
+    "name": "Miękka",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 40,
+     "kh": 20
+    },
+    "result": {
+     "gh": 40,
+     "kh": 20
+    }
+   }
+  },
+  {
+   "id": "journal-k04",
+   "brewedAt": 1791007200000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 180,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "23 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 4,
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "water-miekka",
+    "builtin": false,
+    "revision": 2,
+    "name": "Miękka",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 40,
+     "kh": 20
+    },
+    "result": {
+     "gh": 40,
+     "kh": 20
+    }
+   }
+  },
+  {
+   "id": "journal-k05",
+   "brewedAt": 1792303200000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 96,
+   "timeSec": 180,
+   "actualSec": 178,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "23 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 4,
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "water-miekka",
+    "builtin": false,
+    "revision": 2,
+    "name": "Miękka",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 40,
+     "kh": 20
+    },
+    "result": {
+     "gh": 40,
+     "kh": 20
+    }
+   }
+  },
+  {
+   "id": "journal-k06",
+   "brewedAt": 1793602800000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 190,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "23 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 3,
+   "taste": [
+    "bitter"
+   ],
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "method": null,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "id": "journal-k07",
+   "brewedAt": 1794294000000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 192,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "23 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 3,
+   "taste": [
+    "bitter",
+    "astringent"
+   ],
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "method": null,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "id": "journal-k08",
+   "brewedAt": 1796454000000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 186,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "22 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 4,
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "method": null,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "id": "journal-k09",
+   "brewedAt": 1797231600000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 184,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "22 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 4,
+   "taste": [
+    "balanced"
+   ],
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "method": null,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "id": "journal-k10",
+   "brewedAt": 1797921000000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 183,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "22 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 4,
+   "taste": [
+    "balanced"
+   ],
+   "tasteDetail": [
+    "sweet"
+   ],
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "method": null,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "id": "journal-k11",
+   "brewedAt": 1798095600000,
+   "origin": "session",
+   "recipeId": "v60-kasuya-46",
+   "recipeName": {
+    "pl": "V60 · Kasuya 4:6",
+    "en": "V60 · Kasuya 4:6"
+   },
+   "method": "v60",
+   "dose": 20,
+   "water": 300,
+   "ratio": 15.0,
+   "cup": 260,
+   "tempC": 93,
+   "timeSec": 210,
+   "actualSec": 215,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "24 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 4,
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "method": null,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "id": "journal-k12",
+   "brewedAt": 1796886000000,
+   "origin": "session",
+   "recipeId": "chemex-hoffmann",
+   "recipeName": {
+    "pl": "Chemex · Hoffmann",
+    "en": "Chemex · Hoffmann"
+   },
+   "method": "chemex",
+   "dose": 30,
+   "water": 500,
+   "ratio": 16.666666666666668,
+   "cup": 440,
+   "tempC": 100,
+   "timeSec": 270,
+   "actualSec": 280,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "26 klików",
+   "beanId": "bean-kenya",
+   "bean": "Kenia Kiambu",
+   "rating": 3,
+   "taste": [
+    "weak"
+   ],
+   "waterSnapshot": {
+    "version": 1,
+    "profileId": "holy-water",
+    "builtin": true,
+    "revision": 0,
+    "name": "Holy Water",
+    "method": null,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    }
+   }
+  },
+  {
+   "id": "journal-e01",
+   "brewedAt": 1786341600000,
+   "origin": "session",
+   "recipeId": "oxo-soup-hoffmann",
+   "recipeName": {
+    "pl": "OXO · zupa Hoffmanna",
+    "en": "OXO · Hoffmann soup"
+   },
+   "method": "oxo",
+   "dose": 20,
+   "water": 93,
+   "ratio": 4.65,
+   "cup": 63,
+   "tempC": 85,
+   "timeSec": 90,
+   "actualSec": 92,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "15 klików",
+   "beanId": "bean-eth",
+   "bean": "Etiopia Guji, naturalna",
+   "rating": 4
+  },
+  {
+   "id": "journal-e02",
+   "brewedAt": 1787551200000,
+   "origin": "session",
+   "recipeId": "oxo-soup-hoffmann",
+   "recipeName": {
+    "pl": "OXO · zupa Hoffmanna",
+    "en": "OXO · Hoffmann soup"
+   },
+   "method": "oxo",
+   "dose": 20,
+   "water": 93,
+   "ratio": 4.65,
+   "cup": 63,
+   "tempC": 85,
+   "timeSec": 90,
+   "actualSec": 95,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "15 klików",
+   "beanId": "bean-eth",
+   "bean": "Etiopia Guji, naturalna",
+   "rating": 3,
+   "taste": [
+    "flat"
+   ],
+   "tasteDetail": [
+    "hollow"
+   ]
+  },
+  {
+   "id": "journal-e03",
+   "brewedAt": 1788760800000,
+   "origin": "session",
+   "recipeId": "oxo-soup-hoffmann",
+   "recipeName": {
+    "pl": "OXO · zupa Hoffmanna",
+    "en": "OXO · Hoffmann soup"
+   },
+   "method": "oxo",
+   "dose": 20,
+   "water": 93,
+   "ratio": 4.65,
+   "cup": 63,
+   "tempC": 85,
+   "timeSec": 90,
+   "actualSec": 90,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "15 klików",
+   "beanId": "bean-eth",
+   "bean": "Etiopia Guji, naturalna",
+   "rating": 4
+  },
+  {
+   "id": "journal-e04",
+   "brewedAt": 1791698400000,
+   "origin": "session",
+   "recipeId": "oxo-soup-hoffmann",
+   "recipeName": {
+    "pl": "OXO · zupa Hoffmanna",
+    "en": "OXO · Hoffmann soup"
+   },
+   "method": "oxo",
+   "dose": 20,
+   "water": 93,
+   "ratio": 4.65,
+   "cup": 63,
+   "tempC": 85,
+   "timeSec": 90,
+   "actualSec": 91,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "15 klików",
+   "beanId": "bean-eth",
+   "bean": "Etiopia Guji, naturalna",
+   "rating": 5,
+   "taste": [
+    "balanced"
+   ],
+   "tasteDetail": [
+    "sweet"
+   ]
+  },
+  {
+   "id": "journal-e05",
+   "brewedAt": 1794121200000,
+   "origin": "session",
+   "recipeId": "oxo-soup-hoffmann",
+   "recipeName": {
+    "pl": "OXO · zupa Hoffmanna",
+    "en": "OXO · Hoffmann soup"
+   },
+   "method": "oxo",
+   "dose": 20,
+   "water": 93,
+   "ratio": 4.65,
+   "cup": 63,
+   "tempC": 85,
+   "timeSec": 90,
+   "actualSec": 89,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "15 klików",
+   "beanId": "bean-eth",
+   "bean": "Etiopia Guji, naturalna",
+   "rating": 4
+  },
+  {
+   "id": "journal-e06",
+   "brewedAt": 1797750000000,
+   "origin": "session",
+   "recipeId": "oxo-soup-hoffmann",
+   "recipeName": {
+    "pl": "OXO · zupa Hoffmanna",
+    "en": "OXO · Hoffmann soup"
+   },
+   "method": "oxo",
+   "dose": 20,
+   "water": 93,
+   "ratio": 4.65,
+   "cup": 63,
+   "tempC": 85,
+   "timeSec": 90,
+   "actualSec": 90,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "15 klików",
+   "beanId": "bean-eth",
+   "bean": "Etiopia Guji, naturalna",
+   "rating": 4
+  },
+  {
+   "id": "journal-e07",
+   "brewedAt": 1798308000000,
+   "origin": "session",
+   "recipeId": "oxo-soup-hoffmann",
+   "recipeName": {
+    "pl": "OXO · zupa Hoffmanna",
+    "en": "OXO · Hoffmann soup"
+   },
+   "method": "oxo",
+   "dose": 20,
+   "water": 93,
+   "ratio": 4.65,
+   "cup": 63,
+   "tempC": 85,
+   "timeSec": 90,
+   "actualSec": 88,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "15 klików",
+   "beanId": "bean-eth",
+   "bean": "Etiopia Guji, naturalna",
+   "rating": 5,
+   "taste": [
+    "balanced"
+   ]
+  },
+  {
+   "id": "journal-c01",
+   "brewedAt": 1774744200000,
+   "origin": "session",
+   "recipeId": "chemex-hoffmann",
+   "recipeName": {
+    "pl": "Chemex · Hoffmann",
+    "en": "Chemex · Hoffmann"
+   },
+   "method": "chemex",
+   "dose": 30,
+   "water": 500,
+   "ratio": 16.666666666666668,
+   "cup": 440,
+   "tempC": 100,
+   "timeSec": 270,
+   "actualSec": 290,
+   "grinderId": "t-k6",
+   "grinderName": "Test: K6 (fixture)",
+   "grind": "60",
+   "beanId": "bean-col",
+   "bean": "Kolumbia \"Huila\"",
+   "rating": 3
+  },
+  {
+   "id": "journal-c06",
+   "brewedAt": 1773558000000,
+   "origin": "session",
+   "recipeId": "chemex-hoffmann",
+   "recipeName": {
+    "pl": "Chemex · Hoffmann",
+    "en": "Chemex · Hoffmann"
+   },
+   "method": "chemex",
+   "dose": 30,
+   "water": 500,
+   "ratio": 16.666666666666668,
+   "cup": 440,
+   "tempC": 100,
+   "timeSec": 270,
+   "actualSec": 275,
+   "grinderId": "t-k6",
+   "grinderName": "Test: K6 (fixture)",
+   "grind": "58",
+   "beanId": "bean-col",
+   "bean": "Kolumbia \"Huila\"",
+   "rating": 4
+  },
+  {
+   "id": "journal-c02",
+   "brewedAt": 1775973600000,
+   "origin": "session",
+   "recipeId": "chemex-hoffmann",
+   "recipeName": {
+    "pl": "Chemex · Hoffmann",
+    "en": "Chemex · Hoffmann"
+   },
+   "method": "chemex",
+   "dose": 30,
+   "water": 500,
+   "ratio": 16.666666666666668,
+   "cup": 440,
+   "tempC": 100,
+   "timeSec": 270,
+   "actualSec": 270,
+   "grinderId": "t-k6",
+   "grinderName": "Test: K6 (fixture)",
+   "grind": "58",
+   "beanId": "bean-col",
+   "bean": "Kolumbia \"Huila\"",
+   "rating": 4
+  },
+  {
+   "id": "journal-c03",
+   "brewedAt": 1777788000000,
+   "origin": "session",
+   "recipeId": "chemex-hoffmann",
+   "recipeName": {
+    "pl": "Chemex · Hoffmann",
+    "en": "Chemex · Hoffmann"
+   },
+   "method": "chemex",
+   "dose": 30,
+   "water": 500,
+   "ratio": 16.666666666666668,
+   "cup": 440,
+   "tempC": 100,
+   "timeSec": 270,
+   "actualSec": 268,
+   "grinderId": "t-k6",
+   "grinderName": "Test: K6 (fixture)",
+   "grind": "60",
+   "beanId": "bean-col",
+   "bean": "Kolumbia \"Huila\"",
+   "rating": 4
+  },
+  {
+   "id": "journal-c07",
+   "brewedAt": 1779256800000,
+   "origin": "session",
+   "recipeId": "chemex-hoffmann",
+   "recipeName": {
+    "pl": "Chemex · Hoffmann",
+    "en": "Chemex · Hoffmann"
+   },
+   "method": "chemex",
+   "dose": 30,
+   "water": 500,
+   "ratio": 16.666666666666668,
+   "cup": 440,
+   "tempC": 100,
+   "timeSec": 270,
+   "actualSec": 272,
+   "grinderId": "t-k6",
+   "grinderName": "Test: K6 (fixture)",
+   "grind": "62",
+   "beanId": "bean-col",
+   "bean": "Kolumbia \"Huila\"",
+   "rating": 5
+  },
+  {
+   "id": "journal-c04",
+   "brewedAt": 1781416800000,
+   "origin": "session",
+   "recipeId": "chemex-hoffmann",
+   "recipeName": {
+    "pl": "Chemex · Hoffmann",
+    "en": "Chemex · Hoffmann"
+   },
+   "method": "chemex",
+   "dose": 30,
+   "water": 500,
+   "ratio": 16.666666666666668,
+   "cup": 440,
+   "tempC": 100,
+   "timeSec": 270,
+   "actualSec": 300,
+   "grinderId": "t-k6",
+   "grinderName": "Test: K6 (fixture)",
+   "grind": "64",
+   "beanId": "bean-col",
+   "bean": "Kolumbia \"Huila\"",
+   "rating": 3,
+   "taste": [
+    "weak"
+   ]
+  },
+  {
+   "id": "journal-c08",
+   "brewedAt": 1782626400000,
+   "origin": "session",
+   "recipeId": "chemex-hoffmann",
+   "recipeName": {
+    "pl": "Chemex · Hoffmann",
+    "en": "Chemex · Hoffmann"
+   },
+   "method": "chemex",
+   "dose": 30,
+   "water": 500,
+   "ratio": 16.666666666666668,
+   "cup": 440,
+   "tempC": 100,
+   "timeSec": 270,
+   "actualSec": 271,
+   "grinderId": "t-k6",
+   "grinderName": "Test: K6 (fixture)",
+   "grind": "60",
+   "beanId": "bean-col",
+   "bean": "Kolumbia \"Huila\"",
+   "rating": 4
+  },
+  {
+   "id": "journal-c05",
+   "brewedAt": 1784440800000,
+   "origin": "session",
+   "recipeId": "chemex-hoffmann",
+   "recipeName": {
+    "pl": "Chemex · Hoffmann",
+    "en": "Chemex · Hoffmann"
+   },
+   "method": "chemex",
+   "dose": 30,
+   "water": 500,
+   "ratio": 16.666666666666668,
+   "cup": 440,
+   "tempC": 100,
+   "timeSec": 270,
+   "actualSec": 266,
+   "grinderId": "t-k6",
+   "grinderName": "Test: K6 (fixture)",
+   "grind": "fine",
+   "beanId": "bean-col",
+   "bean": "Kolumbia \"Huila\"",
+   "rating": 4
+  },
+  {
+   "id": "journal-a01",
+   "brewedAt": 1792891800000,
+   "origin": "manual",
+   "recipeId": "aeropress-hoffmann",
+   "recipeName": {
+    "pl": "AeroPress · Hoffmann",
+    "en": "AeroPress · Hoffmann"
+   },
+   "method": "aeropress",
+   "dose": 11,
+   "water": 200,
+   "ratio": 18.181818181818183,
+   "cup": 178,
+   "tempC": 100,
+   "timeSec": 180
+  },
+  {
+   "id": "journal-a04",
+   "brewedAt": 1790634600000,
+   "origin": "session",
+   "recipeId": "aeropress-hoffmann",
+   "recipeName": {
+    "pl": "AeroPress · Hoffmann",
+    "en": "AeroPress · Hoffmann"
+   },
+   "method": "aeropress",
+   "dose": 11,
+   "water": 200,
+   "ratio": 18.181818181818183,
+   "cup": 178,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 170,
+   "rating": 3
+  },
+  {
+   "id": "journal-a05",
+   "brewedAt": 1790618400000,
+   "origin": "session",
+   "recipeId": "aeropress-hoffmann",
+   "recipeName": {
+    "pl": "AeroPress · Hoffmann",
+    "en": "AeroPress · Hoffmann"
+   },
+   "method": "aeropress",
+   "dose": 11,
+   "water": 200,
+   "ratio": 18.181818181818183,
+   "cup": 178,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 181,
+   "rating": 4
+  },
+  {
+   "id": "journal-a02",
+   "brewedAt": 1797809400000,
+   "origin": "session",
+   "recipeId": "aeropress-hoffmann",
+   "recipeName": {
+    "pl": "AeroPress · Hoffmann",
+    "en": "AeroPress · Hoffmann"
+   },
+   "method": "aeropress",
+   "dose": 11,
+   "water": 200,
+   "ratio": 18.181818181818183,
+   "cup": 178,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 175,
+   "rating": 3
+  },
+  {
+   "id": "journal-a03",
+   "brewedAt": 1798355700000,
+   "origin": "session",
+   "recipeId": "aeropress-hoffmann",
+   "recipeName": {
+    "pl": "AeroPress · Hoffmann",
+    "en": "AeroPress · Hoffmann"
+   },
+   "method": "aeropress",
+   "dose": 11,
+   "water": 200,
+   "ratio": 18.181818181818183,
+   "cup": 178,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 185,
+   "note": "=1+1 Zażółć, \"gęślą\" jaźń\nnowa linia",
+   "grind": "@dom"
+  },
+  {
+   "id": "journal-y01",
+   "brewedAt": 1767078000000,
+   "origin": "session",
+   "recipeId": "v60-hoffmann-1cup",
+   "recipeName": {
+    "pl": "V60 · Hoffmann, jedna filiżanka",
+    "en": "V60 · Hoffmann one cup"
+   },
+   "method": "v60",
+   "dose": 15,
+   "water": 250,
+   "ratio": 16.666666666666668,
+   "cup": 220,
+   "tempC": 100,
+   "timeSec": 180,
+   "actualSec": 181,
+   "grinderId": "c40",
+   "grinderName": "Comandante C40",
+   "grind": "23 klików",
+   "rating": 4
+  }
+ ]
+}

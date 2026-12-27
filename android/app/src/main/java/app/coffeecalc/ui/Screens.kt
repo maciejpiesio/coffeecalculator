@@ -26,6 +26,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -387,6 +388,23 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onPreview: (String) ->
             null
         }
     }
+    // STATS-005: read-only spreadsheets next to the JSON backup; each file on its own through the system picker.
+    var csvKind by rememberSaveable { mutableStateOf("journal") }
+    val csvExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) work(if (l == "pl") "Wyeksportowano" else "Exported", if (l == "pl") "Błąd eksportu" else "Export failed") {
+            val tz = java.time.ZoneId.systemDefault().id
+            val (entries, beans) = withContext(Dispatchers.Main) { state.journal.toList() to state.beans.toList() }
+            val grinders = state.catalog.grind.grinders
+            val text = when (csvKind) {
+                "history" -> app.coffeecalc.domain.historyCsv(entries, beans, grinders, tz)
+                "beans" -> app.coffeecalc.domain.beansCsv(beans, entries)
+                "grinder-observations" -> app.coffeecalc.domain.grinderCsv(entries, beans, grinders, withContext(Dispatchers.Main) { state.grinderInstances.toList() }, tz)
+                else -> app.coffeecalc.domain.journalCsv(entries, tz)
+            }
+            requireNotNull(ctx.contentResolver.openOutputStream(uri)).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+            null
+        }
+    }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         // save once the store committed a complete import; a refused file or write rejects; only duplicates: quiet.
         if (uri != null) work(if (l == "pl") "Zaimportowano" else "Imported", if (l == "pl") "Błąd importu" else "Import failed", { fb(FeedbackEvent.REJECT) }) {
@@ -458,6 +476,16 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onPreview: (String) ->
                     }) { Text(if (l == "pl") "Eksport JSON" else "Export JSON") }
                     OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy, onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import JSON") }
                 }
+                Text(stringResource(R.string.stats_export_backup), style = Swiss.caption, color = c.secondary)
+                Label(stringResource(R.string.stats_export_sheets), Modifier.padding(top = 16.dp, bottom = 4.dp))
+                Text(stringResource(R.string.stats_export_readonly), style = Swiss.caption, color = c.secondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((kind, label) in listOf("journal" to R.string.csv_journal, "history" to R.string.csv_history, "beans" to R.string.csv_beans,
+                        "grinder-observations" to R.string.csv_grinder)) {
+                        OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), enabled = !busy && (if (kind == "beans") state.beans.isNotEmpty() else state.journal.isNotEmpty()),
+                            onClick = { csvKind = kind; csvExport.launch(app.coffeecalc.domain.csvName(kind, System.currentTimeMillis(), java.time.ZoneId.systemDefault().id)) }) { Text(stringResource(label)) }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (busy) ContainedLoadingIndicator(Modifier.size(40.dp))
                     Text(if (busy) stringResource(R.string.working) else message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.secondary)
@@ -477,7 +505,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onPreview: (String) ->
 }
 
 @Composable
-fun JournalScreen(state: AppState, onBean: (String) -> Unit, onRepeat: (JournalEntry, Boolean) -> Unit) {
+fun JournalScreen(state: AppState, onBean: (String) -> Unit, onStats: () -> Unit = {}, onRepeat: (JournalEntry, Boolean) -> Unit) {
     val c = LocalSwiss.current
     var expandedJournal by rememberSaveable { mutableStateOf<String?>(null) }
     var comparing by rememberSaveable { mutableStateOf(false) }
@@ -488,6 +516,15 @@ fun JournalScreen(state: AppState, onBean: (String) -> Unit, onRepeat: (JournalE
         LazyColumn(mod) {
             item { ResumeRow() }
             item { ScreenTitle(stringResource(R.string.journal)) }
+            // Statistics: optional, only once there is a brew; the journal works the same without ever opening it.
+            if (state.journal.isNotEmpty()) item {
+                Row(Modifier.fillMaxWidth().heightIn(min = Swiss.methodRow).clickable(role = Role.Button, onClick = onStats).padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.stats), Modifier.weight(1f), style = Swiss.method, color = c.ink)
+                    Icon(painterResource(R.drawable.ic_sp_chevron), null, Modifier.size(20.dp), tint = c.ink)
+                }
+                Hair()
+            }
             item { BeansSection(state, onBean) }
             item {
                 if (state.journal.size >= 2 || comparing) TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
@@ -496,7 +533,7 @@ fun JournalScreen(state: AppState, onBean: (String) -> Unit, onRepeat: (JournalE
                 if (comparing && pair.size < 2) Text(stringResource(R.string.journal_select_two, pair.size), style = Swiss.body)
             }
             if (comparing && pair.size == 2) item {
-                JournalComparison(state, pair[0], pair[1], manual = true)
+                PairCompareView(state, pair[0], pair[1])
                 TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
                     comparing = false; selected = arrayListOf()
                 }) { Text(stringResource(R.string.back)) }

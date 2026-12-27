@@ -1,0 +1,395 @@
+{
+ "$comment": "STATS-001 periods (docs/superpowers/specs/2026-12-30-insights.md). period(kind, now, tz, custom) -> {from, to} as local calendar dates YYYY-MM-DD, inclusive; all has both null. last N days = today and the N-1 calendar days before it in tz, never now - N x 24 h. year = Jan 1 of today's year to today. custom: both must be real calendar dates and from <= to, else {error: date | order}. An entry belongs to the range when its local date in tz (brewedAt converted with the IANA rules, DST included) is inside it; entries after today are outside every range except all and a custom range that reaches them. granularity(range, entries in it, now, tz): span = days from from (all: the earliest entry's local date) to to (all: the later of today and the latest entry), inclusive; <= 31 day, <= 183 week (ISO, Monday), else month; null with no entries. entries lists the ids inside the range in sortJournal order.",
+ "entries": [
+  {
+   "id": "p-dst-spring",
+   "brewedAt": 1774747800000
+  },
+  {
+   "id": "p-dst-fall",
+   "brewedAt": 1792891800000
+  },
+  {
+   "id": "p-90-in",
+   "brewedAt": 1790634600000
+  },
+  {
+   "id": "p-90-out",
+   "brewedAt": 1790618400000
+  },
+  {
+   "id": "p-7-in",
+   "brewedAt": 1797809400000
+  },
+  {
+   "id": "p-7-out",
+   "brewedAt": 1797807540000
+  },
+  {
+   "id": "p-today",
+   "brewedAt": 1798361940000
+  },
+  {
+   "id": "p-future",
+   "brewedAt": 1798444800000
+  },
+  {
+   "id": "p-year-in",
+   "brewedAt": 1767222300000
+  },
+  {
+   "id": "p-year-out",
+   "brewedAt": 1767221700000
+  }
+ ],
+ "cases": [
+  {
+   "name": "7d, Warsaw",
+   "kind": "7d",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "expected": {
+    "from": "2026-12-21",
+    "to": "2026-12-27",
+    "entries": [
+     "p-today",
+     "p-7-in"
+    ],
+    "granularity": "day"
+   }
+  },
+  {
+   "name": "30d, Warsaw",
+   "kind": "30d",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "expected": {
+    "from": "2026-11-28",
+    "to": "2026-12-27",
+    "entries": [
+     "p-today",
+     "p-7-in",
+     "p-7-out"
+    ],
+    "granularity": "day"
+   }
+  },
+  {
+   "name": "90d, Warsaw",
+   "kind": "90d",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "expected": {
+    "from": "2026-09-29",
+    "to": "2026-12-27",
+    "entries": [
+     "p-today",
+     "p-7-in",
+     "p-7-out",
+     "p-dst-fall",
+     "p-90-in"
+    ],
+    "granularity": "week"
+   }
+  },
+  {
+   "name": "year, Warsaw",
+   "kind": "year",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "expected": {
+    "from": "2026-01-01",
+    "to": "2026-12-27",
+    "entries": [
+     "p-today",
+     "p-7-in",
+     "p-7-out",
+     "p-dst-fall",
+     "p-90-in",
+     "p-90-out",
+     "p-dst-spring",
+     "p-year-in"
+    ],
+    "granularity": "month"
+   }
+  },
+  {
+   "name": "all, Warsaw",
+   "kind": "all",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "expected": {
+    "from": null,
+    "to": null,
+    "entries": [
+     "p-future",
+     "p-today",
+     "p-7-in",
+     "p-7-out",
+     "p-dst-fall",
+     "p-90-in",
+     "p-90-out",
+     "p-dst-spring",
+     "p-year-in",
+     "p-year-out"
+    ],
+    "granularity": "month"
+   }
+  },
+  {
+   "name": "7d in UTC: 00:30 Warsaw on Dec 21 is Dec 20 in UTC",
+   "kind": "7d",
+   "tz": "UTC",
+   "now": 1798362000000,
+   "expected": {
+    "from": "2026-12-21",
+    "to": "2026-12-27",
+    "entries": [
+     "p-today"
+    ],
+    "granularity": "day"
+   }
+  },
+  {
+   "name": "7d in New York: now is still Dec 27 04:00",
+   "kind": "7d",
+   "tz": "America/New_York",
+   "now": 1798362000000,
+   "expected": {
+    "from": "2026-12-21",
+    "to": "2026-12-27",
+    "entries": [
+     "p-today"
+    ],
+    "granularity": "day"
+   }
+  },
+  {
+   "name": "7d in Auckland: now is already Dec 27 22:00, Warsaw Dec 28 09:00 is Dec 28 21:00 there",
+   "kind": "7d",
+   "tz": "Pacific/Auckland",
+   "now": 1798362000000,
+   "expected": {
+    "from": "2026-12-21",
+    "to": "2026-12-27",
+    "entries": [
+     "p-today",
+     "p-7-in",
+     "p-7-out"
+    ],
+    "granularity": "day"
+   }
+  },
+  {
+   "name": "90d across the October DST change, Warsaw",
+   "kind": "90d",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "expected": {
+    "from": "2026-09-29",
+    "to": "2026-12-27",
+    "entries": [
+     "p-today",
+     "p-7-in",
+     "p-7-out",
+     "p-dst-fall",
+     "p-90-in"
+    ],
+    "granularity": "week"
+   }
+  },
+  {
+   "name": "custom: the spring DST day only",
+   "kind": "custom",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "custom": {
+    "from": "2026-03-29",
+    "to": "2026-03-29"
+   },
+   "expected": {
+    "from": "2026-03-29",
+    "to": "2026-03-29",
+    "entries": [
+     "p-dst-spring"
+    ],
+    "granularity": "day"
+   }
+  },
+  {
+   "name": "custom: the fall DST day only (25 hours)",
+   "kind": "custom",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "custom": {
+    "from": "2026-10-25",
+    "to": "2026-10-25"
+   },
+   "expected": {
+    "from": "2026-10-25",
+    "to": "2026-10-25",
+    "entries": [
+     "p-dst-fall"
+    ],
+    "granularity": "day"
+   }
+  },
+  {
+   "name": "custom: from after to is refused",
+   "kind": "custom",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "custom": {
+    "from": "2026-12-01",
+    "to": "2026-11-01"
+   },
+   "expected": {
+    "error": "order"
+   }
+  },
+  {
+   "name": "custom: not a calendar date is refused",
+   "kind": "custom",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "custom": {
+    "from": "2026-02-30",
+    "to": "2026-03-01"
+   },
+   "expected": {
+    "error": "date"
+   }
+  },
+  {
+   "name": "year on Jan 1 in Warsaw",
+   "kind": "year",
+   "tz": "Europe/Warsaw",
+   "now": 1767222600000,
+   "expected": {
+    "from": "2026-01-01",
+    "to": "2026-01-01",
+    "entries": [
+     "p-year-in"
+    ],
+    "granularity": "day"
+   }
+  },
+  {
+   "name": "custom: a long range picks month buckets",
+   "kind": "custom",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "custom": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+   },
+   "expected": {
+    "from": "2025-01-01",
+    "to": "2026-12-31",
+    "entries": [
+     "p-future",
+     "p-today",
+     "p-7-in",
+     "p-7-out",
+     "p-dst-fall",
+     "p-90-in",
+     "p-90-out",
+     "p-dst-spring",
+     "p-year-in",
+     "p-year-out"
+    ],
+    "granularity": "month"
+   }
+  },
+  {
+   "name": "custom: 31 days is still day buckets",
+   "kind": "custom",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "custom": {
+    "from": "2026-12-01",
+    "to": "2026-12-31"
+   },
+   "expected": {
+    "from": "2026-12-01",
+    "to": "2026-12-31",
+    "entries": [
+     "p-future",
+     "p-today",
+     "p-7-in",
+     "p-7-out"
+    ],
+    "granularity": "day"
+   }
+  },
+  {
+   "name": "custom: 32 days is week buckets",
+   "kind": "custom",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "custom": {
+    "from": "2026-11-30",
+    "to": "2026-12-31"
+   },
+   "expected": {
+    "from": "2026-11-30",
+    "to": "2026-12-31",
+    "entries": [
+     "p-future",
+     "p-today",
+     "p-7-in",
+     "p-7-out"
+    ],
+    "granularity": "week"
+   }
+  },
+  {
+   "name": "custom: 183 days is week buckets",
+   "kind": "custom",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "custom": {
+    "from": "2026-07-02",
+    "to": "2026-12-31"
+   },
+   "expected": {
+    "from": "2026-07-02",
+    "to": "2026-12-31",
+    "entries": [
+     "p-future",
+     "p-today",
+     "p-7-in",
+     "p-7-out",
+     "p-dst-fall",
+     "p-90-in",
+     "p-90-out"
+    ],
+    "granularity": "week"
+   }
+  },
+  {
+   "name": "custom: 184 days is month buckets",
+   "kind": "custom",
+   "tz": "Europe/Warsaw",
+   "now": 1798362000000,
+   "custom": {
+    "from": "2026-07-01",
+    "to": "2026-12-31"
+   },
+   "expected": {
+    "from": "2026-07-01",
+    "to": "2026-12-31",
+    "entries": [
+     "p-future",
+     "p-today",
+     "p-7-in",
+     "p-7-out",
+     "p-dst-fall",
+     "p-90-in",
+     "p-90-out"
+    ],
+    "granularity": "month"
+   }
+  }
+ ]
+}

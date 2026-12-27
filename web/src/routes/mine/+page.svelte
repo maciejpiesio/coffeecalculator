@@ -1,11 +1,12 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { methodById, recipes } from '#lib/data.ts';
+  import { grinders, methodById, recipes } from '#lib/data.ts';
   import { ratioOf } from '#lib/brew.ts';
   import { settings, mine, removeMine, storageStatus } from '#lib/settings.svelte.ts';
   import { tr } from '#lib/i18n.ts';
   import { fmt, fmtMass } from '#lib/units.ts';
   import { FileError, importRecipes, readRecipeFile, exportRecipes } from '#lib/recipes.ts';
+  import { beansCsv, csvName, grinderCsv, historyCsv, journalCsv } from '#lib/stats.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
   import { beans, beanImage, journal, importRecipeEntries, swiss, waters, myGrinders } from '#lib/swiss.svelte.ts';
   import { base64Length, encodeBase64, type ImageItem } from '#lib/beans.ts';
@@ -79,6 +80,15 @@
     const a = document.createElement('a'); a.href = url; a.download = 'coffee-recipes.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  // STATS-005: read-only CSV sheets next to the unchanged JSON backup; each file on its own, a Blob download.
+  function csvFile(kind: 'journal' | 'history' | 'beans' | 'grinder-observations') {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, es = $state.snapshot(journal.list), bs = $state.snapshot(beans.list);
+    const text = kind === 'journal' ? journalCsv(es, tz) : kind === 'history' ? historyCsv(es, bs, grinders, tz) : kind === 'beans' ? beansCsv(bs, es)
+      : grinderCsv(es, bs, grinders, $state.snapshot(myGrinders.list), tz);
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = csvName(kind, Date.now(), tz); a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const L = $derived(settings.lang);
   // Favourites are ids; a deleted copy or a switched-off community recipe is simply skipped (no dead links).
   const favorites = $derived(swiss.favorites.map(id => recipes.find(r => r.id === id) ?? mine.list.find(r => r.id === id) ?? communityRecipes().find(r => r.id === id)).filter(r => r !== undefined));
@@ -95,6 +105,7 @@
 
 <div class="rule gap"></div>
 <h2 class="head">{tr(L, 'ownRecipes')}</h2>
+<p class="t-label sub">{tr(L, 'stBackup')}</p>
 <div class="io">
   <button onclick={download} disabled={exporting || (!mine.list.length && !journal.list.length && !beans.list.length && !waters.list.length && !myGrinders.list.length)}>{L === 'pl' ? 'Eksport JSON' : 'Export JSON'}</button>
   <label class="file">Import JSON<input type="file" accept="application/json,.json" onchange={loadFile} /></label>
@@ -104,6 +115,16 @@
   <div class="images">
     {#if !withImages}<p class="t-caption">{tr(L, 'beanImagesOut')}</p>{/if}
     <label class="switch"><input type="checkbox" bind:checked={withImages} />{trf(L, 'beanImagesIn', { size: sizeText(imageSize) })}</label>
+  </div>
+{/if}
+{#if settings.journal && journal.list.length}
+  <p class="t-label sub">{tr(L, 'stCsv')}</p>
+  <p class="t-caption muted">{tr(L, 'stCsvNote')}</p>
+  <div class="io">
+    <button onclick={() => csvFile('journal')}>{tr(L, 'stCsvJournal')}</button>
+    <button onclick={() => csvFile('history')}>{tr(L, 'stCsvHistory')}</button>
+    {#if beans.list.length}<button onclick={() => csvFile('beans')}>{tr(L, 'stCsvBeans')}</button>{/if}
+    <button onclick={() => csvFile('grinder-observations')}>{tr(L, 'stCsvGrinder')}</button>
   </div>
 {/if}
 {#each mine.list as r, i (r.id)}
@@ -120,6 +141,7 @@
 
 
 <style>
+  .sub { margin: 16px 0 8px; }
   .title { margin: 12px 0 16px; }
   .head { margin: 24px 0 8px; }
   .gap { margin-top: 24px; }

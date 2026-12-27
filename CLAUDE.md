@@ -306,6 +306,12 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 - R8: `app/proguard-rules.pro` keeps `RoomDatabase` subclasses. Without that rule, WorkManager (pulled in by Glance) crashes the release build at startup.
   - Test every release build on a device. Unit tests do not catch R8 problems.
 
+## Statistics (1.19.0)
+
+- Spec `docs/superpowers/specs/2026-12-30-insights.md`; vectors `stats-*.json` (web `lib/stats.ts`, Android `domain/Stats.kt`). Everything is computed locally; the screen lives in the Journal tab and follows the journal module.
+- Periods use local calendar days in the device time zone (DST-safe). Spending comes only from bean prices, per currency, labelled an estimate. Charts are drawn by the app (SVG / Canvas, no chart library), only above per-chart minimums, each with a table of values.
+- Insights show their sample size and never use causal words (banned list in the spec). Comparisons flag confounders. CSV: UTF-8 with BOM, CRLF, RFC 4180, dot decimals, ISO dates; cells starting with a formula character are guarded and cells with `;` or tab are quoted.
+
 ## Sharing and Brew Passport (1.18.0)
 
 - Spec `docs/superpowers/specs/2026-12-29-sharing.md`; vectors `share-link.json`, `share-import.json`, `share-card.json`, `share-passport.json` (web `lib/share.ts`, `lib/card.ts`; Android `domain/Share.kt`). Links are `https://coffee.piesio.cloud/s#1z.<base64url>` (deflate-raw) or `#1j.` (plain JSON): the payload lives only in the fragment, no server stores it. No QR codes.

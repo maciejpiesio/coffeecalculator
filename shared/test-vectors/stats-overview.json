@@ -1,0 +1,490 @@
+{
+ "$comment": "STATS-001 overview(fixture entries, beans, range, tz) (docs/superpowers/specs/2026-12-30-insights.md); fixture stats-fixture.json, range from stats-period.json rules. Numbers compare within 1e-9; the UI rounds (grams 0.1, money 2 decimals, rating 1 decimal, share as whole per cent). brews: entries in range. rated/avgRating: rated entries and their mean (null with none). coffeeGrams: sum of dose in integer tenths / 10. spend (an ESTIMATE): per entry with a beanId of a stored bean, the bag in force at brewedAt (the newest active bag event with at <= brewedAt, else the first bag: top-level price and currency with stock.grams) gives price / grams x dose; no price or no grams (untracked first bag) = unpriced; grouped by currency (null currency is its own group, sorted last), never converted; perBrew = amount / brews of that group. methods: top 3 by brews, ties to the newest brew, then id. grinder: most brews by grinder key (grinderInstanceId#calibrationRev when an instance is set, else grinderId; entries without one do not count), name = grinderName of the newest entry of the key. bean: most brews by beanId (entries without one do not count); name from the bean list, else the newest entry's bean text. bestBean, recipes: groups with >= 3 rated entries, by mean rating desc, then rated count desc, then newest, then id; recipes top 3, name = recipeName of the newest entry. Empty range: brews 0, every best null, lists empty.",
+ "fixture": "stats-fixture.json",
+ "cases": [
+  {
+   "name": "all time",
+   "kind": "all",
+   "range": {
+    "from": null,
+    "to": null
+   },
+   "expected": {
+    "brews": 33,
+    "rated": 31,
+    "avgRating": 3.870967741935484,
+    "coffeeGrams": 650.0,
+    "spend": [
+     {
+      "currency": "EUR",
+      "amount": 10.5,
+      "brews": 7,
+      "perBrew": 1.5
+     },
+     {
+      "currency": "PLN",
+      "amount": 53.82000000000001,
+      "brews": 12,
+      "perBrew": 4.485
+     }
+    ],
+    "unpriced": 14,
+    "methods": [
+     {
+      "method": "v60",
+      "brews": 12,
+      "share": 0.36363636363636365
+     },
+     {
+      "method": "chemex",
+      "brews": 9,
+      "share": 0.2727272727272727
+     },
+     {
+      "method": "oxo",
+      "brews": 7,
+      "share": 0.21212121212121213
+     }
+    ],
+    "grinder": {
+     "key": "c40",
+     "grinderId": "c40",
+     "instanceId": null,
+     "name": "Comandante C40",
+     "brews": 20
+    },
+    "bean": {
+     "beanId": "bean-kenya",
+     "name": "Kenia Kiambu",
+     "brews": 12
+    },
+    "bestBean": {
+     "beanId": "bean-eth",
+     "name": "Etiopia Guji, naturalna",
+     "avgRating": 4.142857142857143,
+     "rated": 7,
+     "brews": 7
+    },
+    "recipes": [
+     {
+      "recipeId": "oxo-soup-hoffmann",
+      "name": {
+       "pl": "OXO · zupa Hoffmanna",
+       "en": "OXO · Hoffmann soup"
+      },
+      "avgRating": 4.142857142857143,
+      "rated": 7,
+      "brews": 7
+     },
+     {
+      "recipeId": "v60-hoffmann-1cup",
+      "name": {
+       "pl": "V60 · Hoffmann, jedna filiżanka",
+       "en": "V60 · Hoffmann one cup"
+      },
+      "avgRating": 3.909090909090909,
+      "rated": 11,
+      "brews": 11
+     },
+     {
+      "recipeId": "chemex-hoffmann",
+      "name": {
+       "pl": "Chemex · Hoffmann",
+       "en": "Chemex · Hoffmann"
+      },
+      "avgRating": 3.7777777777777777,
+      "rated": 9,
+      "brews": 9
+     }
+    ]
+   }
+  },
+  {
+   "name": "last 30 days",
+   "kind": "30d",
+   "range": {
+    "from": "2026-11-28",
+    "to": "2026-12-27"
+   },
+   "expected": {
+    "brews": 9,
+    "rated": 8,
+    "avgRating": 3.875,
+    "coffeeGrams": 157.0,
+    "spend": [
+     {
+      "currency": "EUR",
+      "amount": 3.0,
+      "brews": 2,
+      "perBrew": 1.5
+     },
+     {
+      "currency": "PLN",
+      "amount": 26.561999999999998,
+      "brews": 5,
+      "perBrew": 5.312399999999999
+     }
+    ],
+    "unpriced": 2,
+    "methods": [
+     {
+      "method": "v60",
+      "brews": 4,
+      "share": 0.4444444444444444
+     },
+     {
+      "method": "aeropress",
+      "brews": 2,
+      "share": 0.2222222222222222
+     },
+     {
+      "method": "oxo",
+      "brews": 2,
+      "share": 0.2222222222222222
+     }
+    ],
+    "grinder": {
+     "key": "c40",
+     "grinderId": "c40",
+     "instanceId": null,
+     "name": "Comandante C40",
+     "brews": 7
+    },
+    "bean": {
+     "beanId": "bean-kenya",
+     "name": "Kenia Kiambu",
+     "brews": 5
+    },
+    "bestBean": {
+     "beanId": "bean-kenya",
+     "name": "Kenia Kiambu",
+     "avgRating": 3.8,
+     "rated": 5,
+     "brews": 5
+    },
+    "recipes": [
+     {
+      "recipeId": "v60-hoffmann-1cup",
+      "name": {
+       "pl": "V60 · Hoffmann, jedna filiżanka",
+       "en": "V60 · Hoffmann one cup"
+      },
+      "avgRating": 4.0,
+      "rated": 3,
+      "brews": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "last 7 days",
+   "kind": "7d",
+   "range": {
+    "from": "2026-12-21",
+    "to": "2026-12-27"
+   },
+   "expected": {
+    "brews": 5,
+    "rated": 4,
+    "avgRating": 4.0,
+    "coffeeGrams": 77.0,
+    "spend": [
+     {
+      "currency": "EUR",
+      "amount": 1.5,
+      "brews": 1,
+      "perBrew": 1.5
+     },
+     {
+      "currency": "PLN",
+      "amount": 9.786,
+      "brews": 2,
+      "perBrew": 4.893
+     }
+    ],
+    "unpriced": 2,
+    "methods": [
+     {
+      "method": "aeropress",
+      "brews": 2,
+      "share": 0.4
+     },
+     {
+      "method": "v60",
+      "brews": 2,
+      "share": 0.4
+     },
+     {
+      "method": "oxo",
+      "brews": 1,
+      "share": 0.2
+     }
+    ],
+    "grinder": {
+     "key": "c40",
+     "grinderId": "c40",
+     "instanceId": null,
+     "name": "Comandante C40",
+     "brews": 3
+    },
+    "bean": {
+     "beanId": "bean-kenya",
+     "name": "Kenia Kiambu",
+     "brews": 2
+    },
+    "bestBean": null,
+    "recipes": []
+   }
+  },
+  {
+   "name": "this year",
+   "kind": "year",
+   "range": {
+    "from": "2026-01-01",
+    "to": "2026-12-27"
+   },
+   "expected": {
+    "brews": 32,
+    "rated": 30,
+    "avgRating": 3.8666666666666667,
+    "coffeeGrams": 635.0,
+    "spend": [
+     {
+      "currency": "EUR",
+      "amount": 10.5,
+      "brews": 7,
+      "perBrew": 1.5
+     },
+     {
+      "currency": "PLN",
+      "amount": 53.82000000000001,
+      "brews": 12,
+      "perBrew": 4.485
+     }
+    ],
+    "unpriced": 13,
+    "methods": [
+     {
+      "method": "v60",
+      "brews": 11,
+      "share": 0.34375
+     },
+     {
+      "method": "chemex",
+      "brews": 9,
+      "share": 0.28125
+     },
+     {
+      "method": "oxo",
+      "brews": 7,
+      "share": 0.21875
+     }
+    ],
+    "grinder": {
+     "key": "c40",
+     "grinderId": "c40",
+     "instanceId": null,
+     "name": "Comandante C40",
+     "brews": 19
+    },
+    "bean": {
+     "beanId": "bean-kenya",
+     "name": "Kenia Kiambu",
+     "brews": 12
+    },
+    "bestBean": {
+     "beanId": "bean-eth",
+     "name": "Etiopia Guji, naturalna",
+     "avgRating": 4.142857142857143,
+     "rated": 7,
+     "brews": 7
+    },
+    "recipes": [
+     {
+      "recipeId": "oxo-soup-hoffmann",
+      "name": {
+       "pl": "OXO · zupa Hoffmanna",
+       "en": "OXO · Hoffmann soup"
+      },
+      "avgRating": 4.142857142857143,
+      "rated": 7,
+      "brews": 7
+     },
+     {
+      "recipeId": "v60-hoffmann-1cup",
+      "name": {
+       "pl": "V60 · Hoffmann, jedna filiżanka",
+       "en": "V60 · Hoffmann one cup"
+      },
+      "avgRating": 3.9,
+      "rated": 10,
+      "brews": 10
+     },
+     {
+      "recipeId": "chemex-hoffmann",
+      "name": {
+       "pl": "Chemex · Hoffmann",
+       "en": "Chemex · Hoffmann"
+      },
+      "avgRating": 3.7777777777777777,
+      "rated": 9,
+      "brews": 9
+     }
+    ]
+   }
+  },
+  {
+   "name": "last 90 days",
+   "kind": "90d",
+   "range": {
+    "from": "2026-09-29",
+    "to": "2026-12-27"
+   },
+   "expected": {
+    "brews": 17,
+    "rated": 15,
+    "avgRating": 3.8,
+    "coffeeGrams": 279.0,
+    "spend": [
+     {
+      "currency": "EUR",
+      "amount": 6.0,
+      "brews": 4,
+      "perBrew": 1.5
+     },
+     {
+      "currency": "PLN",
+      "amount": 42.138,
+      "brews": 9,
+      "perBrew": 4.6819999999999995
+     }
+    ],
+    "unpriced": 4,
+    "methods": [
+     {
+      "method": "v60",
+      "brews": 8,
+      "share": 0.47058823529411764
+     },
+     {
+      "method": "aeropress",
+      "brews": 4,
+      "share": 0.23529411764705882
+     },
+     {
+      "method": "oxo",
+      "brews": 4,
+      "share": 0.23529411764705882
+     }
+    ],
+    "grinder": {
+     "key": "c40",
+     "grinderId": "c40",
+     "instanceId": null,
+     "name": "Comandante C40",
+     "brews": 13
+    },
+    "bean": {
+     "beanId": "bean-kenya",
+     "name": "Kenia Kiambu",
+     "brews": 9
+    },
+    "bestBean": {
+     "beanId": "bean-eth",
+     "name": "Etiopia Guji, naturalna",
+     "avgRating": 4.5,
+     "rated": 4,
+     "brews": 4
+    },
+    "recipes": [
+     {
+      "recipeId": "oxo-soup-hoffmann",
+      "name": {
+       "pl": "OXO · zupa Hoffmanna",
+       "en": "OXO · Hoffmann soup"
+      },
+      "avgRating": 4.5,
+      "rated": 4,
+      "brews": 4
+     },
+     {
+      "recipeId": "v60-hoffmann-1cup",
+      "name": {
+       "pl": "V60 · Hoffmann, jedna filiżanka",
+       "en": "V60 · Hoffmann one cup"
+      },
+      "avgRating": 3.7142857142857144,
+      "rated": 7,
+      "brews": 7
+     }
+    ]
+   }
+  },
+  {
+   "name": "custom: March (Colombia only, no price)",
+   "kind": "custom",
+   "custom": {
+    "from": "2026-03-01",
+    "to": "2026-03-31"
+   },
+   "range": {
+    "from": "2026-03-01",
+    "to": "2026-03-31"
+   },
+   "expected": {
+    "brews": 2,
+    "rated": 2,
+    "avgRating": 3.5,
+    "coffeeGrams": 60.0,
+    "spend": [],
+    "unpriced": 2,
+    "methods": [
+     {
+      "method": "chemex",
+      "brews": 2,
+      "share": 1.0
+     }
+    ],
+    "grinder": {
+     "key": "t-k6",
+     "grinderId": "t-k6",
+     "instanceId": null,
+     "name": "Test: K6 (fixture)",
+     "brews": 2
+    },
+    "bean": {
+     "beanId": "bean-col",
+     "name": "Kolumbia \"Huila\"",
+     "brews": 2
+    },
+    "bestBean": null,
+    "recipes": []
+   }
+  },
+  {
+   "name": "custom: no brews",
+   "kind": "custom",
+   "custom": {
+    "from": "2027-01-01",
+    "to": "2027-01-31"
+   },
+   "range": {
+    "from": "2027-01-01",
+    "to": "2027-01-31"
+   },
+   "expected": {
+    "brews": 0,
+    "rated": 0,
+    "avgRating": null,
+    "coffeeGrams": 0.0,
+    "spend": [],
+    "unpriced": 0,
+    "methods": [],
+    "grinder": null,
+    "bean": null,
+    "bestBean": null,
+    "recipes": []
+   }
+  }
+ ]
+}
