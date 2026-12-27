@@ -76,6 +76,17 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
                 singleLine = true, modifier = Modifier.weight(1f), textStyle = Swiss.body)
             if (grinder != null) GrindStepper(grinder, grind, suggestions.getOrNull(suggestions.size / 2)) { grind = it }
         }
+        val pinInstance = entry.grinderInstanceId?.let { state.grinderInstance(it) }?.takeIf { it.archived != true }
+        val pinStep = grinder?.let { parseSetting(it, grind) }
+        val pinRev = entry.calibrationRev?.takeIf { r -> pinInstance?.calibration(r) != null }
+        if (pinInstance != null && pinStep != null && pinRev != null) {
+            val method = state.catalog.brew.methods.firstOrNull { it.id == entry.method }?.name?.of(l) ?: entry.method
+            val pinned = pinInstance.preferred.orEmpty().any { it.method == entry.method && it.step == pinStep && it.rev == pinRev }
+            TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), enabled = !pinned, onClick = {
+                if (state.saveGrinderInstance(pinPreferred(pinInstance, entry.method, pinStep, pinRev, System.currentTimeMillis()))) fb(FeedbackEvent.SAVE)
+                else fb(FeedbackEvent.REJECT)
+            }) { Text(stringResource(R.string.grind_pin, pinInstance.name, method)) }
+        }
         if (suggestions.isNotEmpty() && grinder != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (value in suggestions) {

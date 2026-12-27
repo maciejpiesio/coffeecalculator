@@ -539,4 +539,6 @@
     <string name="reason_no_estimate">Brak szacunku: jeden z młynków nie ma wartości µm.</string>
     <string name="import_grinder_conflict">%1$s: kalibracja %2$d różni się na obu urządzeniach, zachowano tę z tego urządzenia</string>
     <string name="grinders_imported">Młynki: %1$d dodane lub zmienione, %2$d pominięte</string>
+    <string name="grind_pin">Przypnij na %1$s dla: %2$s</string>
+    <string name="grind_pinned">Przypięte: %1$s</string>
 </resources>

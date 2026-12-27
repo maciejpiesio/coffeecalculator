@@ -291,6 +291,10 @@ fun editGrinder(i: GrinderInstance, now: Long, name: String = i.name, burrs: Str
     return next.copy(revision = i.revision + 1, updatedAt = now, calibrations = cals)
 }
 
+/** Pins [step] (a reading on revision [rev]) as this grinder's setting for [method]; one per method. */
+fun pinPreferred(i: GrinderInstance, method: String, step: Int, rev: Int, now: Long) =
+    editGrinder(i, now, preferred = i.preferred.orEmpty().filter { it.method != method } + PreferredSetting(method, step, rev))
+
 /** Never changes revision or calibrations. */
 fun archiveGrinder(i: GrinderInstance, archived: Boolean, now: Long) = i.copy(archived = archived, updatedAt = now)
 

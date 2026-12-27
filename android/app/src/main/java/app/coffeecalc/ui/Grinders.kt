@@ -101,6 +101,11 @@ fun GrindPanel(state: AppState, grinderId: String, recipe: Recipe, beanId: Strin
         note = listOfNotNull(repeatNote, if (repeat != null) setting?.let { stringResource(R.string.grind_recipe_setting, it) } else null,
             if (setting != null) descriptor else null, calibrationHint).joinToString(" · ").ifEmpty { null })
     if (g != null && advice?.um != null) EstimateLine(g, advice.um, advice.confidence!!, advice.basis, advice.extrapolated)
+    // A pinned setting is the user's own, tied to the revision it was set on; an older revision is carried with "≈".
+    inst?.preferred?.firstOrNull { it.method == recipe.method }?.let { p ->
+        val shown = if (p.rev == inst.current.rev) grindLabel(p.step, g!!) else g?.let { carry(it, inst, p.rev, p.step) }?.let { (if (it.exact) "" else "≈ ") + it.label }
+        shown?.let { Text(stringResource(R.string.grind_pinned, "$it ${g!!.unit.of(l)}"), Modifier.padding(vertical = 8.dp), style = Swiss.caption, color = c.secondary) }
+    }
     if (g != null && state.journalEnabled) {
         val observed = observedRange(state.catalog.grind.grinders, state.grinderInstances, state.beans.toList(), state.journal.toList(),
             ObservedQuery(g.id, inst?.id, null, recipe.method, recipe.id, beanId))

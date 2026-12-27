@@ -533,4 +533,6 @@
     <string name="reason_no_estimate">No estimate: one of the grinders has no µm figures.</string>
     <string name="import_grinder_conflict">%1$s: calibration %2$d differs between the devices, this device\'s is kept</string>
     <string name="grinders_imported">Grinders: %1$d added or updated, %2$d skipped</string>
+    <string name="grind_pin">Pin on %1$s for %2$s</string>
+    <string name="grind_pinned">Pinned: %1$s</string>
 </resources>

@@ -206,4 +206,24 @@ class GrinderLabTest {
         // zeroOffset is never written as null (the schema allows only an integer).
         assertFalse(json.encodeToString(Calibration(1, 1)).contains("zeroOffset"))
     }
+
+    @Test fun adviceReadsThroughTheInstanceAndPinsKeepTheirRevision() {
+        val v = vectors("grinder-calibration.json")
+        val gs = grinders(v)
+        val home = instances(v).first { it.id == "grinder-home" }
+        val c40 = gs.first { it.id == "c40" }
+        // Zero offset 2: the recipe's 600 µm is reading 22 on this grinder, 20 on the bare model.
+        assertEquals(22, grindAdvice(c40, home.current, listOf(600, 600))!!.lo)
+        assertEquals(20, grindAdvice(c40, null, listOf(600, 600))!!.lo)
+        assertEquals(listOf(600.0, 600.0), grindAdvice(c40, home.current, listOf(600, 600))!!.um)
+        // A notation-only grinder gives no setting from µm and no estimate.
+        assertNull(grindAdvice(gs.first { it.id == "t-n-lin" }, null, listOf(600, 700)))
+        assertEquals(emptyList<Int>(), calibratedSuggestions(listOf(600.0, 700.0), gs.first { it.id == "t-n-lin" }, null))
+        val pinned = pinPreferred(home, "v60", 22, 2, 9000)
+        assertEquals(listOf(PreferredSetting("v60", 22, 2)), pinned.preferred)
+        assertEquals(home.revision + 1, pinned.revision)
+        assertEquals(home.calibrations, pinned.calibrations)
+        assertTrue(validGrinderInstance(pinned).isEmpty())
+        assertEquals(pinned, pinPreferred(pinned, "v60", 22, 2, 9999))
+    }
 }
