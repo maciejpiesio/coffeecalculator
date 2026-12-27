@@ -323,9 +323,8 @@ fun resolveShare(doc: ShareDoc, own: List<Recipe>, catalog: List<Recipe>): Share
     val content = doc.content
     val base = doc.ref?.id?.let { id -> catalog.firstOrNull { it.id == id } }
     if (doc.kind == "recipe" && base?.share() == content) return ShareMatch("catalog", base.id)
-    // shortcut: share-import.json (ref-unknown-id) expects "new" for a ref'd document equal to an own recipe, so only a document
-    // without ref is matched against own recipes; the spec table says any content match. Asked the lead (report questions).
-    if (doc.ref == null) own.firstOrNull { it.share() == content }?.let { return ShareMatch("duplicate", it.id) }
+    // Spec 5.2: content equal to an own recipe is a duplicate, with or without a ref (lead decision 1.18.0).
+    own.firstOrNull { it.share() == content }?.let { return ShareMatch("duplicate", it.id) }
     return ShareMatch("new", basedOn = base?.takeIf { it.share() != content }?.id)
 }
 

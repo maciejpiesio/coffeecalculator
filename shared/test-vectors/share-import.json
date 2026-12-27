@@ -474,65 +474,9 @@
      "edited": false
     }
    },
-   "match": "new",
+   "match": "duplicate",
    "basedOn": null,
-   "saved": {
-    "method": "v60",
-    "name": {
-     "pl": "Zażółć gęślą jaźń — moja V60",
-     "en": "My V60 “sweet” ☕"
-    },
-    "dose": 18,
-    "water": 300,
-    "tempC": 93,
-    "grindUm": [
-     550,
-     750
-    ],
-    "timeSec": 195,
-    "steps": [
-     {
-      "at": 0,
-      "to": 50,
-      "durationSec": 10,
-      "text": {
-       "pl": "Bloom, zawiruj",
-       "en": "Bloom, swirl"
-      }
-     },
-     {
-      "at": 40,
-      "to": 180,
-      "text": {
-       "pl": "Nalewanie 2 — spiralą, łagodnie",
-       "en": "Pour 2, spiral, gently"
-      }
-     },
-     {
-      "at": 80,
-      "to": 300,
-      "tempC": 90,
-      "text": {
-       "pl": "Nalewanie 3 (90 °C)",
-       "en": "Pour 3 (90 °C)"
-      }
-     },
-     {
-      "at": 195,
-      "text": {
-       "pl": "Koniec — ŹŻĆŃĄŚŁĘÓ",
-       "en": "Done"
-      }
-     }
-    ],
-    "source": {
-     "author": "",
-     "title": "",
-     "url": ""
-    },
-    "id": "mine-*",
-    "verified": false
-   }
+   "id": "mine-0001"
   },
   {
    "name": "own-duplicate",
