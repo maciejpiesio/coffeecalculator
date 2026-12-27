@@ -23,7 +23,26 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share links (1.18.0): https://coffee.piesio.cloud/s#1z.<data>; the payload is in the fragment, never sent anywhere. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="coffee.piesio.cloud" android:path="/s" />
+                <data android:scheme="https" android:host="coffee.piesio.cloud" android:path="/s/" />
+            </intent-filter>
         </activity>
+
+        <!-- Brew card images and recipe files handed to the system share sheet (cacheDir/share only). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
 
         <service
             android:name=".timer.TimerService"

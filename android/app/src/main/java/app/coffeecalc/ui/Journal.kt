@@ -223,6 +223,9 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
             }
             if (source == RepeatSource.UNAVAILABLE) Text(stringResource(R.string.journal_recipe_missing), style = Swiss.body, color = c.secondary)
             JournalParameters(state, entry)
+            var sharing by remember(entry.id) { mutableStateOf(false) }
+            OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { sharing = true }) { Text(stringResource(R.string.share_brew)) }
+            if (sharing) ShareSheet(state, entryShareSource(state, entry)) { sharing = false }
             JournalForm(state, entry, onClose = onClose)
             if (deleting) {
                 Text(stringResource(R.string.journal_delete_q), style = Swiss.body, color = c.ink)

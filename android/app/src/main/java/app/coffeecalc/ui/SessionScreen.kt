@@ -170,6 +170,10 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
                         val entry = state.journal.firstOrNull { it.id == entryId } ?: s.journalSnapshot(
                             brewCup(s.recipe, Mode.DOSE, s.recipe.dose, s.recipe.ratio, method.absorption).beverage, legacyStart)
                         JournalForm(state, entry, sessionEnd = true) { TimerState.end(); onDone() }
+                        // Brew Passport of this brew: the saved entry when there is one, else the session's own record.
+                        var sharing by remember { mutableStateOf(false) }
+                        OutlinedButton(colors = inkOutlined(), onClick = { sharing = true }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.share_brew)) }
+                        if (sharing) ShareSheet(state, entryShareSource(state, entry)) { sharing = false }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

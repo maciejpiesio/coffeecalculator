@@ -133,6 +133,10 @@ import app.coffeecalc.domain.num
 import app.coffeecalc.domain.ratio
 import app.coffeecalc.domain.reportUrl
 import app.coffeecalc.domain.suggestLink
+import app.coffeecalc.domain.ShareParts
+import app.coffeecalc.domain.brewDoc
+import app.coffeecalc.domain.recipeDoc
+import app.coffeecalc.domain.share
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.text.font.FontFamily
 import app.coffeecalc.domain.toGrams
@@ -213,7 +217,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
         step.durationSec?.let { add("$it s") }
     }.joinToString(" · ")
 
-    LaunchedEffect(id) { state.lastRecipeId = id; runCatching { BrewWidget().updateAll(ctx) } }
+    // A shared brew (id "shared") is no recipe of this device: the widget keeps the last real one.
+    LaunchedEffect(id) { if (state.recipe(id) != null) { state.lastRecipeId = id; runCatching { BrewWidget().updateAll(ctx) } } }
 
     // inputMode/valueG: the field the user last set and its exact grams, which plan the brew. mode: the field the dial
     // shows. Switching Coffee / Water / Cup without an edit never changes the recipe (Entry in domain/Brew.kt).
@@ -559,15 +564,21 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     }
                     if (savedNote) Text(stringResource(R.string.saved), Modifier.padding(start = 16.dp), color = c.accent)
                 }
-                OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp), onClick = {
-                    val text = buildString {
-                        appendLine("${scaled.name.of(l)} · ${method.name.of(l)}")
-                        appendLine("${fmtMass(res.dose, u)} → ${fmtMass(res.water, u)} · ${fmtTemp(base.tempC, u)} · ${base.grindUm[0]}–${base.grindUm[1]} µm")
-                        scaled.steps.forEach { s -> appendLine("${fmtTime(s.at)}  ${s.to?.let { fmtMass(it, u) + "  " } ?: ""}${instruction(s)}") }
-                        if (base.source.url.isNotEmpty()) append(base.source.url)
-                    }
-                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
-                }) { Text(stringResource(R.string.share)) }
+                // Brew Passport (1.18.0): untouched, the recipe itself; any change with a valid plan, the brew as a snapshot. Never starts or saves.
+                var sharing by remember { mutableStateOf(false) }
+                OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp), enabled = valid, onClick = { sharing = true }) {
+                    Text(stringResource(R.string.share))
+                }
+                if (sharing) {
+                    val catalogId = original.id.takeIf { rid -> state.catalog.brew.recipes.any { it.id == rid } }
+                    ShareSheet(state, ShareSource { fields ->
+                        if (start == null && scaled.share() == original.share()) recipeDoc(original, catalogId)
+                        else snapshotNow().let { s ->
+                            brewDoc(s, catalogId, ShareParts(s.bean?.name, selectedBean?.roaster, s.grinder?.id?.takeIf { g -> state.catalog.grind.grinders.any { it.id == g } },
+                                s.grinder?.name, s.grinder?.settingText, state.waterSnapshot(brewWaterId)?.share()), fields)
+                        }
+                    }) { sharing = false }
+                }
                 if (id.startsWith("community-")) {
                     OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(reportUrl(base)))) },
                         modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.report)) }
