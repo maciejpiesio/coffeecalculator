@@ -234,7 +234,7 @@ fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -
     val sections = homeSections(HomeInput(
         active = TimerState.session != null, journal = state.journalEnabled, recent = recent?.id, recentStart = recent?.let { r -> state.last?.let { recentStart(it, r) } }, personal = personal,
         entries = state.journal.map { HomeEntry(it.id, it.recipeId, it.brewedAt, it.beanId, it.rating, it.brewSnapshot != null, state.available(it.recipeId) != null, entryStart(it.brewSnapshot)) },
-        beans = state.beans.map { HomeBean(it.id, it.finished == true || it.archived == true) }, favorites = state.favorites.filter { state.available(it) != null },
+        beans = state.beans.map { HomeBean(it.id, it.finished, it.archived) }, favorites = state.favorites.filter { state.available(it) != null },
     ))
     val lastSec = sections.firstOrNull { it.kind == "last" }
     val bestSec = sections.firstOrNull { it.kind == "best" }
