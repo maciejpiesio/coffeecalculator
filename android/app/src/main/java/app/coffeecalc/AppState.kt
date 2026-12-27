@@ -212,6 +212,9 @@ class AppState(private val context: Context) {
     /** The last deduction, shown once after Save ("−15 g from Kenya · Undo"); null when dismissed. */
     var deduction by mutableStateOf<Deduction?>(null)
     fun deleteJournal(id: String) = replaceJournal(journal.filterNot { it.id == id })
+    /** The dial-in record for [entry] (ENGINE-005): the same inputs on the journal card and on "Brew again with this change". */
+    fun recommendationFor(entry: JournalEntry) = app.coffeecalc.domain.recommend(entry, journal.toList(),
+        entry.brewSnapshot?.recipe ?: recipe(entry.recipeId), entry.beanId?.let(::bean), catalog.grind.grinders)
     /** Brew with this (accepted) or Dismiss (dismissed) on a recommendation card. */
     fun recordRecommendation(computed: app.coffeecalc.domain.Recommendation, status: String): Boolean = replaceJournal(
         runCatching { app.coffeecalc.domain.recordRecommendation(journal.toList(), computed, status, System.currentTimeMillis()) }.getOrElse { return false })

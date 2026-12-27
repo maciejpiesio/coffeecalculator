@@ -19,6 +19,11 @@ internal fun tasteName(taste: String, l: String) = when (taste) {
     "astringent" -> if (l == "pl") "Cierpkie" else "Astringent"
     "flat" -> if (l == "pl") "Płaskie" else "Flat"
     "balanced" -> if (l == "pl") "Zrównoważone" else "Balanced"
+    "hollow" -> if (l == "pl") "Puste" else "Hollow"
+    "heavy" -> if (l == "pl") "Zbyt ciężkie" else "Too heavy"
+    "sweet" -> if (l == "pl") "Słodkie" else "Sweet"
+    "clean" -> if (l == "pl") "Czyste" else "Clean"
+    "acidity" -> if (l == "pl") "Przyjemna kwasowość" else "Pleasant acidity"
     else -> taste
 }
 

@@ -156,4 +156,22 @@ class DialInTest {
         val raw = json.encodeToJsonElement(e).jsonObject
         assertNull(readJournalEntry(JsonObject(raw + ("tasteDetail" to JsonArray(listOf(JsonPrimitive("smoky")))))))
     }
+
+    @Test fun applyPathsForSteepAndDilution() {
+        val press = recipe(cases("dial-in-decision").first { it.name() == "french press sour: steep 30 s longer" })!!
+        val longer = press.shiftSteep(30)!!
+        assertEquals(press.timeSec + 30, longer.timeSec)
+        assertEquals(listOf(0, 270, 570, 630), longer.steps.map { it.at })
+        assertEquals(press.steps.map { it.to }, longer.steps.map { it.to })
+        assertNull(press.shiftSteep(-240))
+        val c = cases("dial-in-decision").first { it.name() == "bypass weak: 10 % less bypass" }
+        val e = entry(c.getValue("entry"))
+        val snap = e.brewSnapshot!!
+        val (next, changed) = snap.repeat(recommend(e, emptyList(), null, null, grinders).change, grinders, "pl")
+        assertTrue(changed)
+        assertEquals(108.0, next.recipe.bypass!!, 0.0)
+        assertEquals(snap.recipe.water, next.recipe.water, 0.0)
+        assertEquals(snap.cup - 12, next.cup)
+        assertTrue(next.valid())
+    }
 }

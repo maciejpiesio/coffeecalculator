@@ -130,7 +130,17 @@ fun shiftTemps(recipe: Recipe, t: Double): Recipe? {
 
 fun Recipe.forJournalRepeat(entry: JournalEntry, change: NextChange? = null): Recipe {
     val temps = repeatTemps(entry, this, change)
-    return copy(tempC = temps.tempC, steps = steps.zip(temps.steps) { step, t -> step.copy(tempC = t) })
+    val r = copy(tempC = temps.tempC, steps = steps.zip(temps.steps) { step, t -> step.copy(tempC = t) })
+    return change?.takeIf { it.kind == "steep" }?.let { r.shiftSteep(Math.round(it.delta).toInt()) } ?: r
+}
+
+/** The steep lever's apply path: timeSec and every step after the last pour (the end marker included) move by [delta];
+ *  null when there is no pour or a moved step would no longer follow it. */
+fun Recipe.shiftSteep(delta: Int): Recipe? {
+    if (delta == 0) return null
+    val last = steps.lastOrNull { it.to != null } ?: return null
+    if (steps.any { it.at > last.at && it.at + delta <= last.at } || timeSec + delta <= last.at) return null
+    return copy(timeSec = timeSec + delta, steps = steps.map { if (it.at > last.at) it.copy(at = it.at + delta) else it })
 }
 
 /** The grind a repeat carries into the recipe screen, its journal form and the session: only for the entry's own

@@ -90,6 +90,15 @@ data class BrewSnapshot(
             val p = replan(recipe, input.brewMode, input.value, r)
             if (change.delta == 0.0 || !p.ok) this to false else withPlan(p, r, input.brewMode, input.value) to true
         }
+        // 1.17.0 levers: the steep moves the end and every step after the last pour; dilution grams change only the cup
+        // (whole grams, so the cup's rounded parts move by exactly the delta, as brewCup sums them).
+        "steep" -> recipe.shiftSteep(Math.round(change.delta).toInt())?.let { copy(recipe = it) to true } ?: (this to false)
+        "bypass", "ice" -> {
+            val d = Math.round(change.delta).toDouble()
+            val g = (if (change.kind == "bypass") recipe.bypass else recipe.ice) ?: 0.0
+            if (d == 0.0 || g + d < 0) this to false
+            else copy(recipe = if (change.kind == "bypass") recipe.copy(bypass = g + d) else recipe.copy(ice = g + d), cup = cup + d.toInt()) to true
+        }
         else -> this to false
     }
 
