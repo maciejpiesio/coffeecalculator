@@ -4,6 +4,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -26,8 +28,20 @@ fun Recipe.validShape(): Boolean = id.isNotBlank() &&
     // Source links open in a browser intent; only https (or none) is allowed.
     (source.url.isEmpty() || Regex("^https://\\S+$").matches(source.url))
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
-data class RecipeFile(val version: Int, val recipes: List<Recipe>, val journal: List<JournalEntry> = emptyList(), val beans: List<Bean> = emptyList())
+data class RecipeFile(val version: Int, val recipes: List<Recipe>, val journal: List<JournalEntry> = emptyList(), val beans: List<Bean> = emptyList(),
+    /** Revision 4: written whenever an exported bean has an image; never null in the file. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val images: FileImages? = null)
+
+/** included false (the default export): no bytes, the beans keep their metadata. included true: the bytes in base64. */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@Serializable
+data class FileImages(val included: Boolean,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val items: List<FileImage>? = null)
+
+@Serializable
+data class FileImage(val id: String, val type: String, val bytes: Long, val data: String)
 
 /** The recipe-file version this client reads and writes (shared/schema/recipe-file.schema.json). */
 const val FILE_VERSION = 1
@@ -40,7 +54,7 @@ class FileError(val reason: String, val version: Int? = null) :
 fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, catalog: List<Recipe> = emptyList()): List<Recipe> {
     val v = runCatching { json.parseToJsonElement(raw).jsonObject["version"]?.jsonPrimitive?.intOrNull }.getOrElse { throw FileError("invalid") }
     if (v != null && v > FILE_VERSION) throw FileError("newer", v)
-    val file = runCatching { json.decodeFromString<RecipeFile>(JsonObject(json.parseToJsonElement(raw).jsonObject - "journal" - "beans").toString()) }.getOrElse { throw FileError("invalid") }
+    val file = runCatching { json.decodeFromString<RecipeFile>(JsonObject(json.parseToJsonElement(raw).jsonObject - "journal" - "beans" - "images").toString()) }.getOrElse { throw FileError("invalid") }
     if (file.version != FILE_VERSION || !file.recipes.all { it.valid(methods) }) throw FileError("invalid")
     val result = existing.toMutableList()
     for (r in file.recipes) {
@@ -80,11 +94,22 @@ fun importJournal(raw: String, existing: List<JournalEntry>): JournalMerge {
 }
 
 /** Called after recipe validation, before any store is changed. */
-fun importBeans(raw: String, existing: List<Bean>, deleted: Set<String> = emptySet()): BeanMerge {
+fun importBeans(raw: String, existing: List<Bean>, deleted: Set<String> = emptySet(), localImages: Set<String> = emptySet()): BeanMerge {
     val root = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrElse { throw FileError("invalid") }
     val beans = root["beans"]?.takeUnless { it is JsonNull } ?: return BeanMerge(existing, 0, 0)
-    if (beans !is JsonArray) throw FileError("invalid")
-    val merged = mergeBeans(existing, beans)
-    val kept = merged.beans.filterNot { it.id in deleted }
-    return merged.copy(beans = kept, added = kept.size - existing.size)
+    val images = root["images"]?.takeUnless { it is JsonNull }
+    if (beans !is JsonArray || images != null && images !is JsonObject) throw FileError("invalid")
+    // A deleted bean stays deleted: its row, ledger and image are not brought back.
+    return mergeBeans(existing, beans.filterNot { ((it as? JsonObject)?.get("id") as? JsonPrimitive)?.contentOrNull in deleted }, images, localImages)
 }
+
+/** The export (BEAN-005): images are metadata only unless [withImages] gives their bytes by id. */
+fun exportFile(recipes: List<Recipe>, journal: List<JournalEntry>, beans: List<Bean>, withImages: Map<String, ByteArray>? = null): RecipeFile {
+    val pictured = beans.mapNotNull { it.image }
+    val images = if (pictured.isEmpty()) null else if (withImages == null) FileImages(false) else FileImages(true,
+        pictured.mapNotNull { i -> withImages[i.id]?.let { FileImage(i.id, i.type, it.size.toLong(), java.util.Base64.getEncoder().encodeToString(it)) } })
+    return RecipeFile(FILE_VERSION, recipes, sortJournal(journal), beans, images)
+}
+
+/** What "include images" adds to the file, from the metadata only. */
+fun imagesExportSize(beans: List<Bean>) = beans.mapNotNull { it.image }.sumOf { base64Length(it.bytes) }

@@ -107,4 +107,133 @@ class BeansTest {
             assertFalse(File(dir, "cannot-rename.tmp").exists())
         } finally { dir.deleteRecursively() }
     }
+
+    private fun vectors(name: String) = json.parseToJsonElement(File("../../shared/test-vectors/$name").readText()).jsonObject
+    private fun entries(raw: JsonElement?) = raw!!.jsonArray.map { requireNotNull(readJournalEntry(it)) { it.toString() } }
+    private fun ids(raw: JsonElement) = raw.jsonArray.map { it.jsonPrimitive.content }
+    private fun num(raw: JsonElement?) = (raw as? JsonPrimitive)?.takeUnless { it is JsonNull }?.double
+    private fun near(what: String, expected: JsonElement?, actual: Double?) {
+        val e = num(expected)
+        if (e == null) assertNull(what, actual) else assertEquals(what, e, actual!!, 1e-9)
+    }
+
+    @Test fun profileVectors() {
+        for (raw in vectors("bean-profile.json").getValue("valid").jsonArray) {
+            val c = raw.jsonObject
+            val name = c.getValue("name").jsonPrimitive.content
+            val read = readBean(c.getValue("bean"))
+            if (c.getValue("valid").jsonPrimitive.boolean) {
+                val normalized = requireNotNull(readBean(c.getValue("normalized"))) { name }
+                assertEquals(name, normalized, read)
+                // What this client writes reads back the same (Android writes null for absent values).
+                assertEquals(name, read, readBean(json.encodeToJsonElement(read!!)))
+            } else assertNull(name, read)
+        }
+    }
+
+    private fun assertLedger(name: String, expected: JsonObject, got: Ledger) {
+        assertEquals(name, expected.getValue("tracked").jsonPrimitive.boolean, got.tracked)
+        near(name, expected["remaining"], got.remaining)
+        assertEquals(name, expected.getValue("negative").jsonPrimitive.boolean, got.negative)
+        near(name, expected["used"], got.used)
+        assertEquals(name, ids(expected.getValue("counted")), got.counted)
+        assertEquals(name, ids(expected.getValue("skipped")), got.skipped)
+        assertEquals(name, ids(expected.getValue("undone")), got.undone)
+        if (got.remaining == 0.0) assertEquals(name, "0.0", got.remaining.toString())
+    }
+
+    @Test fun inventoryVectors() {
+        val v = vectors("bean-inventory.json")
+        for (raw in v.getValue("ledger").jsonArray) {
+            val c = raw.jsonObject
+            val name = c.getValue("name").jsonPrimitive.content
+            val bean = requireNotNull(readBean(c.getValue("bean"))) { name }
+            assertLedger(name, c.getValue("expected").jsonObject, beanLedger(bean, entries(c["entries"])))
+        }
+        for (raw in v.getValue("remainingAfter").jsonArray) {
+            val c = raw.jsonObject
+            val name = c.getValue("name").jsonPrimitive.content
+            val bean = requireNotNull(readBean(c.getValue("bean"))) { name }
+            assertLedger(name, c.getValue("expected").jsonObject,
+                remainingAfter(bean, entries(c["entries"]), requireNotNull(readJournalEntry(c.getValue("draft")))))
+        }
+    }
+
+    @Test fun statsVectors() {
+        for (raw in vectors("bean-stats.json").getValue("stats").jsonArray) {
+            val c = raw.jsonObject
+            val n = c.getValue("name").jsonPrimitive.content
+            val e = c.getValue("expected").jsonObject
+            val s = beanStats(requireNotNull(readBean(c.getValue("bean"))) { n }, entries(c["entries"]), java.time.LocalDate.parse(c.getValue("today").jsonPrimitive.content))
+            near("$n remaining", e["remaining"], s.remaining)
+            assertEquals(n, e.getValue("negative").jsonPrimitive.boolean, s.negative)
+            near("$n avgDose", e["avgDose"], s.avgDose)
+            near("$n brewsLeft", e["brewsLeft"], s.brewsLeft?.toDouble())
+            near("$n roast", e["daysSinceRoast"], s.daysSinceRoast?.toDouble())
+            near("$n opening", e["daysSinceOpening"], s.daysSinceOpening?.toDouble())
+            assertEquals(n, e.getValue("brews").jsonPrimitive.int, s.brews)
+            assertEquals(n, e.getValue("rated").jsonPrimitive.int, s.rated)
+            near("$n avgRating", e["avgRating"], s.avgRating)
+            assertEquals(n, (e["best"] as? JsonObject)?.let { BestEntry(it.getValue("entryId").jsonPrimitive.content, it.getValue("recipeId").jsonPrimitive.content, it.getValue("rating").jsonPrimitive.int) }, s.best)
+            assertEquals(n, (e["bestGrind"] as? JsonObject)?.let { BestGrind(it.getValue("entryId").jsonPrimitive.content, it.getValue("grinderId").jsonPrimitive.contentOrNull,
+                it.getValue("grind").jsonPrimitive.content, it.getValue("rating").jsonPrimitive.int) }, s.bestGrind)
+            near("$n costPerGram", e["costPerGram"], s.costPerGram)
+            near("$n costPerBrew", e["costPerBrew"], s.costPerBrew)
+            assertEquals(n, e["currency"]?.jsonPrimitive?.contentOrNull, s.currency)
+        }
+    }
+
+    @Test fun exportVectors() {
+        val v = vectors("bean-export.json")
+        for (raw in v.getValue("sizes").jsonArray) {
+            val c = raw.jsonObject
+            assertEquals(c.getValue("base64").jsonPrimitive.long, base64Length(c.getValue("bytes").jsonPrimitive.long))
+        }
+        for (raw in v.getValue("merge").jsonArray) {
+            val c = raw.jsonObject
+            val n = c.getValue("name").jsonPrimitive.content
+            val e = c.getValue("expected").jsonObject
+            val existing = c.getValue("existing").jsonArray.map { requireNotNull(readBean(it)) }
+            val got = mergeBeans(existing, c.getValue("imported").jsonArray, c["images"]?.takeUnless { it is JsonNull }, ids(c.getValue("localImages")).toSet())
+            assertEquals(n, e.getValue("beans").jsonArray.map { requireNotNull(readBean(it)) }, got.beans)
+            assertEquals(n, e.getValue("added").jsonPrimitive.int, got.added)
+            assertEquals(n, e.getValue("rejected").jsonPrimitive.int, got.rejected)
+            assertEquals(n, e.getValue("eventsAdded").jsonPrimitive.int, got.eventsAdded)
+            assertEquals(n, e.getValue("imagesMissing").jsonPrimitive.int, got.imagesMissing)
+            assertEquals(n, ids(e.getValue("imagesAdded")), got.imagesAdded)
+            assertEquals(n, got.imagesAdded.toSet(), got.imageData.keys)
+        }
+    }
+
+    @Test fun exportWritesImagesOnlyWhenAskedAndRoundTrips() {
+        val pictured = bean.copy(image = BeanImage("img-1", "image/png", 3, 1, 1))
+        val plain = json.encodeToJsonElement(exportFile(emptyList(), emptyList(), listOf(pictured))).jsonObject
+        assertEquals(JsonObject(mapOf("included" to JsonPrimitive(false))), plain["images"])
+        assertFalse(json.encodeToJsonElement(exportFile(emptyList(), emptyList(), listOf(bean))).jsonObject.containsKey("images"))
+        assertEquals(4L, imagesExportSize(listOf(pictured, bean)))
+        val full = json.encodeToString(exportFile(emptyList(), emptyList(), listOf(pictured), mapOf("img-1" to byteArrayOf(0, 1, 2))))
+        val got = importBeans(full, emptyList())
+        assertEquals(listOf(pictured), got.beans)
+        assertEquals(mapOf("img-1" to "AAEC"), got.imageData)
+        assertEquals(0, importBeans(json.encodeToString(json.encodeToJsonElement(plain)), emptyList(), localImages = setOf("img-1")).imagesMissing)
+        assertEquals(1, importBeans(json.encodeToString(json.encodeToJsonElement(plain)), emptyList()).imagesMissing)
+    }
+
+    @Test fun stockEventsSerializeWithKindAndOnlyTheirFields() {
+        val stocked = bean.copy(stock = BeanStock(1, 250.0, listOf(SkipEvent("ev-1", 2, "journal-1"), UndoEvent("ev-2", 3, "ev-1"))))
+        val events = json.encodeToJsonElement(stocked).jsonObject.getValue("stock").jsonObject.getValue("events").jsonArray
+        assertEquals(setOf("id", "at", "kind", "entryId"), events[0].jsonObject.keys)
+        assertEquals("undo", events[1].jsonObject.getValue("kind").jsonPrimitive.content)
+        assertEquals(stocked, readBean(json.encodeToJsonElement(stocked)))
+        val dir = Files.createTempDirectory("img").toFile()
+        try {
+            val store = BeanImageStore(dir)
+            store.write("img-1", byteArrayOf(1, 2))
+            assertArrayEquals(byteArrayOf(1, 2), store.read("img-1"))
+            assertEquals(setOf("img-1"), store.ids())
+            store.delete("img-1")
+            assertNull(store.read("img-1"))
+            assertTrue(runCatching { store.write("../x", byteArrayOf(1)) }.isFailure)
+        } finally { dir.deleteRecursively() }
+    }
 }
