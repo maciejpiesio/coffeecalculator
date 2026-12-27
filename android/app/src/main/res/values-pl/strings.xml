@@ -436,7 +436,8 @@
     <string name="water_cmp_below">%1$s %2$s jest poniżej %3$s z Twojego ekspresu</string>
     <string name="water_cmp_above">%1$s %2$s jest powyżej %3$s z Twojego ekspresu</string>
     <string name="water_cmp_in">%1$s %2$s mieści się w liczbach Twojego ekspresu</string>
-    <string name="water_chloride">Chlorki, tylko z soli</string>
+    <string name="water_chloride">Chlorki</string>
+    <string name="water_salts_only">%1$s (tylko z soli)</string>
     <string name="water_min">%1$s min</string>
     <string name="water_max">%1$s maks.</string>
     <string name="water_err_name">Nadaj profilowi nazwę.</string>

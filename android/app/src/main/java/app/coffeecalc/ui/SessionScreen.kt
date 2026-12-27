@@ -82,6 +82,7 @@ import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.journalSnapshot
 import app.coffeecalc.domain.BrewSnapshot
+import app.coffeecalc.domain.WaterSnapshot
 import app.coffeecalc.domain.brewCup
 import app.coffeecalc.domain.Mode
 import app.coffeecalc.domain.ratio
@@ -103,7 +104,7 @@ import kotlin.math.sin
 /** Full-screen brew session on black. Back hides it (the session goes on); X asks before ending. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?) -> Unit, onDone: () -> Unit) {
+fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapshot?) -> Unit, onDone: () -> Unit) {
     val s = TimerState.session ?: return
     val c = LocalSwiss.current
     val l = lang()
@@ -172,7 +173,7 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?) -> Unit, on
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OutlinedButton(colors = inkOutlined(), onClick = { val id = s.recipe.id; val snap = s.brewSnapshot; TimerState.end(); onRepeat(id, snap) }, shapes = ButtonDefaults.shapes(),
+                    OutlinedButton(colors = inkOutlined(), onClick = { val id = s.recipe.id; val snap = s.brewSnapshot; val water = s.brewWater; TimerState.end(); onRepeat(id, snap, water) }, shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight), border = androidx.compose.foundation.BorderStroke(2.dp, c.ink)) {
                         Text(stringResource(R.string.repeat), style = Swiss.row, color = c.ink)
                     }

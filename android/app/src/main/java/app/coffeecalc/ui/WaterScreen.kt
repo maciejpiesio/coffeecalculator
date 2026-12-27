@@ -49,6 +49,7 @@ import app.coffeecalc.domain.duplicateProfile
 import app.coffeecalc.domain.editProfile
 import app.coffeecalc.domain.hardnessToPpm
 import app.coffeecalc.domain.json
+import app.coffeecalc.domain.MachineRow
 import app.coffeecalc.domain.machineCheck
 import app.coffeecalc.domain.measure
 import app.coffeecalc.domain.num
@@ -334,6 +335,9 @@ private fun Bottles(state: AppState, method: String, conc: WaterConcentrates, sa
     }
 }
 
+/** A row counted from the salts only (basis added: chloride, also for blends) is never shown as the water's total. */
+internal fun machineQualifier(r: MachineRow): Int? = if (r.basis == "added") R.string.water_salts_only else null
+
 /** Plain arithmetic against the numbers the user typed from their manual; never a verdict. */
 @Composable
 private fun MachineRows(state: AppState, water: WaterHardness, ions: Map<String, Double>) {
@@ -345,11 +349,12 @@ private fun MachineRows(state: AppState, water: WaterHardness, ions: Map<String,
         val name = if (r.param == "chloride") stringResource(R.string.water_chloride) else r.param.uppercase()
         val value = if (r.param == "chloride") "${num(r.value, 1)} mg/L" else fmtHard(state.hardness, r.value)
         val limit = { x: Double -> if (r.param == "chloride") "${num(x, 1)} mg/L" else fmtHard(state.hardness, x) }
-        Text(when (r.status) {
+        val text = when (r.status) {
             "below" -> stringResource(R.string.water_cmp_below, name, value, limit(r.min!!))
             "above" -> stringResource(R.string.water_cmp_above, name, value, limit(r.max!!))
             else -> stringResource(R.string.water_cmp_in, name, value)
-        }, style = Swiss.body, color = LocalSwiss.current.ink)
+        }
+        Text(machineQualifier(r)?.let { stringResource(it, text) } ?: text, style = Swiss.body, color = LocalSwiss.current.ink)
     }
     Text(stringResource(R.string.water_machine_copy), style = Swiss.caption, color = LocalSwiss.current.secondary)
 }

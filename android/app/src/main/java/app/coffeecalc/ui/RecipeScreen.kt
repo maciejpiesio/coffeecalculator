@@ -151,7 +151,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null, applyChange: Boolean = false, completed: BrewSnapshot? = null) {
+fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Unit, onSaved: () -> Unit, journalEntry: JournalEntry? = null, applyChange: Boolean = false, completed: BrewSnapshot? = null, completedWater: app.coffeecalc.domain.WaterSnapshot? = null) {
     // Exact Repeat (FIX-006): the stored start configuration of a journal entry or of the session just finished. It opens as it
     // was captured, without today's recipe, method or Recent; only a deliberate edit plans again (from the captured recipe).
     val snap = journalEntry?.brewSnapshot ?: completed
@@ -169,8 +169,10 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     var selectedGrinder by rememberSaveable(id) { mutableStateOf(repeatGrinder ?: state.recipeGrinder) }
     var selectedBeanId by rememberSaveable(id) { mutableStateOf(repeatBeanId(start, journalEntry)) }
     // Water (1.15.0): None by default (pref water.brew); a Repeat preselects the recorded water while it still exists.
-    val waterRepeat = remember(journalEntry?.id) { app.coffeecalc.domain.repeatWater(journalEntry?.waterSnapshot, state.waterProfiles.toList(), state.catalog.water.recipes) }
-    var brewWaterId by rememberSaveable(id) { mutableStateOf(if (journalEntry?.waterSnapshot != null) waterRepeat.pick else state.brewWater) }
+    // The water to repeat: a journal entry's, or the session just finished (completion Repeat).
+    val repeatedWater = journalEntry?.waterSnapshot ?: completedWater
+    val waterRepeat = remember(journalEntry?.id, completedWater) { app.coffeecalc.domain.repeatWater(repeatedWater, state.waterProfiles.toList(), state.catalog.water.recipes) }
+    var brewWaterId by rememberSaveable(id) { mutableStateOf(initialBrewWater(repeatedWater, waterRepeat, state.brewWater)) }
     // Picking a bean applies that bean's best brew, so the repeated entry's grind no longer applies.
     var beanPicked by rememberSaveable(id) { mutableStateOf(false) }
     val availableBeans = unfinishedBeans(state.beans.toList())
@@ -453,7 +455,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                         Dropdown(null, waters, brewWaterId?.takeIf { it in waters }, waterName, { brewWaterId = it; state.updateBrewWater(it); fb(FeedbackEvent.SELECT) })
                     }
                 }
-                journalEntry?.waterSnapshot?.let { s ->
+                repeatedWater?.let { s ->
                     val stored = "GH ${fmtHard(state.hardness, s.result.gh)} · KH ${fmtHard(state.hardness, s.result.kh)}"
                     when (waterRepeat.note) {
                         "changed" -> state.waterSnapshot(waterRepeat.pick)?.result?.let { now ->
@@ -675,3 +677,7 @@ internal fun invertedWarning(inverted: Boolean?): Int? =
 
 internal fun recipeParameterLine(water: Double?, tempC: Double, timeSec: Int, units: Units, waterLabel: String): String =
     "${water?.let { fmtMass(it, units) } ?: "—"} $waterLabel · ${fmtTemp(tempC, units)} · ${fmtTime(timeSec)}"
+
+/** A Repeat (journal or session completion) with a water snapshot preselects that water; otherwise the remembered preference. */
+internal fun initialBrewWater(repeated: app.coffeecalc.domain.WaterSnapshot?, repeat: app.coffeecalc.domain.RepeatWater, preference: String?): String? =
+    if (repeated != null) repeat.pick else preference

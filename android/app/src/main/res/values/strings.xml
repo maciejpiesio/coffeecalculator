@@ -434,7 +434,8 @@
     <string name="water_cmp_below">%1$s %2$s is below your machine\'s %3$s</string>
     <string name="water_cmp_above">%1$s %2$s is above your machine\'s %3$s</string>
     <string name="water_cmp_in">%1$s %2$s is within your machine\'s numbers</string>
-    <string name="water_chloride">Chloride, from the salts only</string>
+    <string name="water_chloride">Chloride</string>
+    <string name="water_salts_only">%1$s (from the salts only)</string>
     <string name="water_min">%1$s min</string>
     <string name="water_max">%1$s max</string>
     <string name="water_err_name">Give the profile a name.</string>
