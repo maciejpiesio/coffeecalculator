@@ -1,0 +1,531 @@
+{
+  "$comment": "strategyFor(method, bypass, ice) (ENGINE-002; spec 2026-12-29-dial-in-engine.md, Strategies). bypass, ice: grams in entry.brewSnapshot.recipe (null without a snapshot; the catalog recipe never supplies them). levers in the order grind, temp, ratio, steep, bypass, ice; the strength lever is bypass when > 0, else ice when > 0, else ratio when the method has a ratio policy (espresso: ratio only). time: signal drawdown | total | shot | none; slow when actualSec - timeSec >= max(minSec, fraction x timeSec), fast when <= -that; decides false: the time is shown as an observation and never changes the result. ratioPolicy: the ratioPolicy method row in use, null when the ratio is not the strength lever.",
+  "cases": [
+    {
+      "name": "percolation: v60",
+      "method": "v60",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "pourOver",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "v60"
+      }
+    },
+    {
+      "name": "percolation: kalita",
+      "method": "kalita",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "pourOver",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "kalita"
+      }
+    },
+    {
+      "name": "percolation: chemex",
+      "method": "chemex",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "pourOver",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "chemex"
+      }
+    },
+    {
+      "name": "percolation: origami",
+      "method": "origami",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "pourOver",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "origami"
+      }
+    },
+    {
+      "name": "percolation: orea",
+      "method": "orea",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "pourOver",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "orea"
+      }
+    },
+    {
+      "name": "percolation: april",
+      "method": "april",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "pourOver",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "april"
+      }
+    },
+    {
+      "name": "percolation: melitta",
+      "method": "melitta",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "pourOver",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "melitta"
+      }
+    },
+    {
+      "name": "percolation: phin",
+      "method": "phin",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "pourOver",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "phin"
+      }
+    },
+    {
+      "name": "immersion: frenchpress",
+      "method": "frenchpress",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "immersion",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio",
+          "steep"
+        ],
+        "time": {
+          "signal": "none",
+          "minSec": null,
+          "fraction": null,
+          "decides": false
+        },
+        "ratioPolicy": "frenchpress"
+      }
+    },
+    {
+      "name": "immersion: siphon",
+      "method": "siphon",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "immersion",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio",
+          "steep"
+        ],
+        "time": {
+          "signal": "none",
+          "minSec": null,
+          "fraction": null,
+          "decides": false
+        },
+        "ratioPolicy": "siphon"
+      }
+    },
+    {
+      "name": "hybrid: clever",
+      "method": "clever",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "hybrid",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio",
+          "steep"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "clever"
+      }
+    },
+    {
+      "name": "hybrid: switch",
+      "method": "switch",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "hybrid",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio",
+          "steep"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "switch"
+      }
+    },
+    {
+      "name": "aeropress: immersion levers, no time signal",
+      "method": "aeropress",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "aeropress",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio",
+          "steep"
+        ],
+        "time": {
+          "signal": "none",
+          "minSec": null,
+          "fraction": null,
+          "decides": false
+        },
+        "ratioPolicy": "aeropress"
+      }
+    },
+    {
+      "name": "oxo: flow-through time",
+      "method": "oxo",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "oxo",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "total",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "oxo"
+      }
+    },
+    {
+      "name": "espresso: no temperature lever, shot time is a note only",
+      "method": "espresso",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "espresso",
+        "levers": [
+          "grind",
+          "ratio"
+        ],
+        "time": {
+          "signal": "shot",
+          "minSec": 5,
+          "fraction": 0,
+          "decides": false
+        },
+        "ratioPolicy": "espresso"
+      }
+    },
+    {
+      "name": "moka: grind only",
+      "method": "moka",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "moka",
+        "levers": [
+          "grind"
+        ],
+        "time": {
+          "signal": "none",
+          "minSec": null,
+          "fraction": null,
+          "decides": false
+        },
+        "ratioPolicy": null
+      }
+    },
+    {
+      "name": "cold brew: steep and ratio, no time signal",
+      "method": "coldbrew",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "coldBrew",
+        "levers": [
+          "grind",
+          "ratio",
+          "steep"
+        ],
+        "time": {
+          "signal": "none",
+          "minSec": null,
+          "fraction": null,
+          "decides": false
+        },
+        "ratioPolicy": "coldbrew"
+      }
+    },
+    {
+      "name": "iced: pour-over extraction, no ratio lever",
+      "method": "iced",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "iced",
+        "levers": [
+          "grind",
+          "temp"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": null
+      }
+    },
+    {
+      "name": "iced with captured ice: ice grams are the strength lever",
+      "method": "iced",
+      "bypass": null,
+      "ice": 200,
+      "expected": {
+        "strategy": "iced",
+        "levers": [
+          "grind",
+          "temp",
+          "ice"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": null
+      }
+    },
+    {
+      "name": "unknown method: grind and temp",
+      "method": "gone",
+      "bypass": null,
+      "ice": null,
+      "expected": {
+        "strategy": "unknown",
+        "levers": [
+          "grind",
+          "temp"
+        ],
+        "time": {
+          "signal": "total",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": null
+      }
+    },
+    {
+      "name": "bypass in the snapshot replaces the ratio",
+      "method": "aeropress",
+      "bypass": 120,
+      "ice": null,
+      "expected": {
+        "strategy": "aeropress",
+        "levers": [
+          "grind",
+          "temp",
+          "steep",
+          "bypass"
+        ],
+        "time": {
+          "signal": "none",
+          "minSec": null,
+          "fraction": null,
+          "decides": false
+        },
+        "ratioPolicy": null
+      }
+    },
+    {
+      "name": "bypass wins over ice",
+      "method": "aeropress",
+      "bypass": 120,
+      "ice": 40,
+      "expected": {
+        "strategy": "aeropress",
+        "levers": [
+          "grind",
+          "temp",
+          "steep",
+          "bypass"
+        ],
+        "time": {
+          "signal": "none",
+          "minSec": null,
+          "fraction": null,
+          "decides": false
+        },
+        "ratioPolicy": null
+      }
+    },
+    {
+      "name": "cold brew concentrate with bypass",
+      "method": "coldbrew",
+      "bypass": 550,
+      "ice": null,
+      "expected": {
+        "strategy": "coldBrew",
+        "levers": [
+          "grind",
+          "steep",
+          "bypass"
+        ],
+        "time": {
+          "signal": "none",
+          "minSec": null,
+          "fraction": null,
+          "decides": false
+        },
+        "ratioPolicy": null
+      }
+    },
+    {
+      "name": "bypass 0 is no bypass",
+      "method": "v60",
+      "bypass": 0,
+      "ice": null,
+      "expected": {
+        "strategy": "pourOver",
+        "levers": [
+          "grind",
+          "temp",
+          "ratio"
+        ],
+        "time": {
+          "signal": "drawdown",
+          "minSec": 15,
+          "fraction": 0.1,
+          "decides": true
+        },
+        "ratioPolicy": "v60"
+      }
+    },
+    {
+      "name": "espresso never takes a dilution lever",
+      "method": "espresso",
+      "bypass": 30,
+      "ice": null,
+      "expected": {
+        "strategy": "espresso",
+        "levers": [
+          "grind",
+          "ratio"
+        ],
+        "time": {
+          "signal": "shot",
+          "minSec": 5,
+          "fraction": 0,
+          "decides": false
+        },
+        "ratioPolicy": "espresso"
+      }
+    }
+  ]
+}

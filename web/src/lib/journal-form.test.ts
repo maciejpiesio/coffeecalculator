@@ -62,9 +62,11 @@ it('offers only unfinished bean choices, and hides choices without beans', () =>
 for (const lang of ['en', 'pl'] as const) it(`renders optional taste toggles under the rating in ${lang}`, () => {
   settings.lang = lang;
   const body = render(JournalForm, { props: { entry: { ...entry, taste: ['sour'] }, onclose() {} } }).body;
-  const labels = lang === 'en' ? ['Sour', 'Bitter', 'Weak', 'Strong', 'Astringent', 'Flat', 'Balanced'] : ['Kwaśne', 'Gorzkie', 'Wodniste', 'Za mocne', 'Cierpkie', 'Płaskie', 'Zrównoważone'];
-  for (const label of labels) expect(body).toContain(label);
-  expect(body).toMatch(/aria-pressed="true"[^>]*>Sour|aria-pressed="true"[^>]*>Kwaśne/);
+  // ENGINE-003 tags: the 1.12.2 seven plus hollow, heavy, sweet, clean and pleasant acidity.
+  const labels = lang === 'en' ? ['too acidic', 'too bitter', 'too weak', 'too strong', 'astringent', 'flat', 'balanced', 'hollow', 'too heavy', 'sweet', 'clean', 'pleasant acidity']
+    : ['zbyt kwaśny', 'zbyt gorzki', 'zbyt słaby', 'zbyt mocny', 'cierpki', 'płaski', 'zrównoważony', 'pusty', 'zbyt ciężki', 'słodki', 'czysty', 'z przyjemną kwasowością'];
+  for (const label of labels) expect(body).toContain(`>${label}</button>`);
+  expect(body).toMatch(/aria-pressed="true"[^>]*>too acidic|aria-pressed="true"[^>]*>zbyt kwaśny/);
   expect(body.indexOf('taste-chips')).toBeGreaterThan(body.indexOf('class="ratings"'));
 });
 

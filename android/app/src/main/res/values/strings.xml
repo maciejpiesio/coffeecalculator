@@ -222,7 +222,8 @@
     <string name="ob_features">Features</string>
     <string name="grinders">Grinders</string>
     <string name="my_grinders">My grinders</string>
-    <string name="grinder_for_recipes">Grinder for recipes</string>
+    <string name="grinder_last_one">You need at least one grinder</string>
+<string name="grinder_for_recipes">Grinder for recipes</string>
     <string name="grinder_last_used">Last used</string>
     <string name="grinders_count">%1$d grinders</string>
     <string name="journal_save_finish">Save and finish</string>
@@ -535,4 +536,14 @@
     <string name="grinders_imported">Grinders: %1$d added or updated, %2$d skipped</string>
     <string name="grind_pin">Pin on %1$s for %2$s</string>
     <string name="grind_pinned">Pinned: %1$s</string>
+    <!-- 1.17.0 dial-in recommendation card (labels from shared/test-vectors/dial-in-copy.json) -->
+    <string name="rec_brew_with">Brew again with this change</string>
+    <string name="rec_brew_with_revert">Brew that again</string>
+    <string name="rec_revert_gone">The best brew was deleted</string>
+    <string name="rec_repeat">Repeat unchanged</string>
+    <string name="rec_edit">Edit manually</string>
+    <string name="rec_explain">Explain</string>
+    <string name="rec_dismiss">Dismiss</string>
+    <string name="rec_dismissed">Suggestion dismissed</string>
+    <string name="journal_taste_more">More about the taste</string>
 </resources>

@@ -3,7 +3,7 @@
   import SettingControl from '#lib/SettingControl.svelte';
   import { grinders } from '#lib/data.ts';
   import { grindLabel } from '#lib/brew.ts';
-  import { TASTES, type Taste, grindSuggestions } from '#lib/journal.ts';
+  import { TASTE_DETAILS, type Taste, type TasteDetail, grindSuggestions } from '#lib/journal.ts';
   import type { JournalEntry } from '#lib/journal.ts';
   import { beans, journal, saveJournalEntry } from '#lib/swiss.svelte.ts';
   import { remainingAfter } from '#lib/beans.ts';
@@ -27,12 +27,26 @@
   let note = $state(untrack(() => entry.note ?? ''));
   let rating = $state<number | null>(untrack(() => entry.rating ?? null));
   let taste = $state<Taste[]>(untrack(() => [...(entry.taste ?? [])]));
+  let detail = $state<TasteDetail[]>(untrack(() => [...(entry.tasteDetail ?? [])]));
+  // ENGINE-003: defects first, then positives; a 1.17.0 tag is stored in tasteDetail so older readers keep the entry.
+  const DEFECT_TAGS = ['sour', 'flat', 'bitter', 'astringent', 'weak', 'strong', 'hollow', 'heavy'] as const;
+  const POSITIVE_TAGS = ['balanced', 'sweet', 'clean', 'acidity'] as const;
+  type Tag = Taste | TasteDetail;
+  const isDetail = (t: Tag): t is TasteDetail => (TASTE_DETAILS as readonly string[]).includes(t);
+  const picked = (t: Tag) => (isDetail(t) ? detail.includes(t) : taste.includes(t));
+  function toggle(t: Tag) {
+    const on = !picked(t);
+    if (isDetail(t)) detail = on ? [...detail, t] : detail.filter(x => x !== t); else taste = on ? [...taste, t] : taste.filter(x => x !== t);
+    // Too acidic and pleasant acidity exclude each other.
+    if (on && t === 'sour') detail = detail.filter(x => x !== 'acidity');
+    if (on && t === 'acidity') taste = taste.filter(x => x !== 'sour');
+  }
   let busy = $state(false), message = $state('');
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (busy) return;
     busy = true;
-    const ok = await saveJournalEntry($state.snapshot(entry), { bean, beanId, taste: $state.snapshot(taste), grind: grind || null, rating, note });
+    const ok = await saveJournalEntry($state.snapshot(entry), { bean, beanId, taste: $state.snapshot(taste), tasteDetail: detail.length ? $state.snapshot(detail) : null, grind: grind || null, rating, note });
     busy = false;
     if (ok) onsaved();
     else message = tr(L, storageStatus.temporary ? 'journalTemporary' : 'journalFailed');
@@ -47,9 +61,12 @@
         <button type="button" aria-pressed={rating === n} aria-label={`${tr(L, 'rating')} ${n}/5`} class:chosen={rating === n} onclick={() => rating = rating === n ? null : n}>{n}</button>
       {/each}
     </div>
-    <div class="taste-chips" role="group" aria-label={tr(L, 'taste')}>
-      {#each TASTES as tag}<button type="button" aria-pressed={taste.includes(tag)} onclick={() => taste = taste.includes(tag) ? taste.filter(t => t !== tag) : [...taste, tag]}>{tr(L, tag)}</button>{/each}
-    </div>
+    {#each [['tasteDefects', DEFECT_TAGS], ['tastePositives', POSITIVE_TAGS]] as const as [label, tags]}
+      <p class="t-caption muted taste-head">{tr(L, label)}</p>
+      <div class="taste-chips" role="group" aria-label={`${tr(L, 'taste')}: ${tr(L, label)}`}>
+        {#each tags as tag}<button type="button" aria-pressed={picked(tag)} onclick={() => toggle(tag)}>{tr(L, tag)}</button>{/each}
+      </div>
+    {/each}
     <label>{tr(L, 'bean')}<input bind:value={bean} oninput={() => beanId = null} /></label>
     {#if availableBeans.length}
       <div class="suggestions bean-choices">
@@ -80,6 +97,7 @@
   .ratings .chosen { background: var(--button); color: var(--on-button); border-color: var(--button); }
   label { display: grid; gap: 8px; margin: 16px 0; font-weight: 600; }
   input, textarea { width: 100%; color: var(--fg); background: var(--bg); border: 1px solid var(--hair); border-radius: 0; padding: 12px; font: inherit; }
+  .taste-head { margin: 16px 0 8px; }
   .taste-chips, .suggestions { display: flex; flex-wrap: wrap; gap: 8px; }
   .taste-chips button, .suggestions button { min-height: 48px; padding: 8px 12px; color: var(--fg); border: 1px solid var(--fg); border-radius: 0; }
   .taste-chips button[aria-pressed="true"] { background: var(--button); color: var(--on-button); }

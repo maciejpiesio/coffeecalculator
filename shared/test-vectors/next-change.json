@@ -1,5 +1,5 @@
 {
- "$comment": "nextChange(entry, history, recipe): rules in docs/superpowers/specs/2026-12-26-beans-insight.md (1.12.2). history: any entries; only those brewed earlier with the same recipeId and the same non-null beanId count (an entry without beanId has no history). recipe: the current recipe for the limits (step tempC, maxWater, bypass, ice); absent = null. kind none|keep|grind|temp|ratio; delta: grind steps (negative = finer), °C, or ratio units (a number: 0.2, 0.5 or 1 by ratioPolicy). Rule 10 limits run on rules 4-6 (ratio maxWater: with entry.brewSnapshot the water of replanSnapshot(snapshot, input mode, input value, snapshot ratio + delta), else round(dose x (ratio + delta))), then rule 9 best, then rule 8 switchLever, which needs suggestionOutcome applied + unchanged|worsened and a valid switched change. rating is present only for reason best.",
+ "$comment": "nextChange(entry, history, recipe) = {kind, delta, reason, rating?} of recommend(entry, history, recipe, null): 1.17.0 dial-in engine, docs/superpowers/specs/2026-12-29-dial-in-engine.md (1.12.2 rules in 2026-12-26-beans-insight.md; rules 7-10 kept). history: only entries brewed earlier with the same recipeId and the same non-null beanId count. recipe: the current recipe for the limits (step tempC, maxWater, bypass, ice, steps for the steep lever); absent = null. kind none|keep|grind|temp|ratio|steep|bypass|ice|revert; delta: grind steps (negative = finer, a notch of max(1, round(40 µm / umPerStep)) steps, 15 µm for espresso), °C, ratio units (Math.round(ratio x 0.6) / 10, espresso 0.2), seconds, or grams. rating only for reason best. Cases with since 1.17.0 changed deliberately: was is the 1.12.2 expectation, why the reason (science review .director/runs/taste-review/findings.md, rules R1-R13).",
  "cases": [
   {
    "name": "no taste",
@@ -83,8 +83,15 @@
    "expected": {
     "kind": "none",
     "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
+    "kind": "none",
+    "delta": 0,
     "reason": "mixed"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "sour on time",
@@ -169,10 +176,17 @@
    },
    "history": [],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "sourSlow"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "sour slow at 99",
@@ -198,10 +212,17 @@
    },
    "history": [],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "flat"
+   },
+   "was": {
     "kind": "grind",
     "delta": -1,
     "reason": "sourSlowHot"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R11: flat is not under-extraction (water, stale bean or strength); no grind change, ask for one more brew."
   },
   {
    "name": "bitter on time",
@@ -258,8 +279,15 @@
    "expected": {
     "kind": "grind",
     "delta": 1,
+    "reason": "astringent"
+   },
+   "was": {
+    "kind": "grind",
+    "delta": 1,
     "reason": "bitterSlow"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R7: astringent has its own path (fines and channeling, S7, S8), not over-extraction; same grind +1, own reason."
   },
   {
    "name": "bitter fast",
@@ -285,10 +313,17 @@
    },
    "history": [],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "temp",
     "delta": -2,
     "reason": "bitterFast"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "weak only",
@@ -403,8 +438,15 @@
    "expected": {
     "kind": "grind",
     "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
+    "kind": "grind",
+    "delta": -1,
     "reason": "sourFast"
-   }
+   },
+   "since": "1.17.0",
+   "why": "Time threshold is max(15 s, 10 % of the plan): 18 s for a 3:00 plan, so -15 s is on time (review section 4, rule 7)."
   },
   {
    "name": "slow boundary +14",
@@ -657,10 +699,17 @@
     }
    ],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "grind",
     "delta": -1,
     "reason": "switchLever"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "no switch: different problem",
@@ -1791,10 +1840,17 @@
     }
    ],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "sourSlow"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: sour slow at 98 gives 100",
@@ -1821,10 +1877,17 @@
    },
    "history": [],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "sourSlow"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: sour slow at 100",
@@ -1851,10 +1914,17 @@
    },
    "history": [],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "grind",
     "delta": -1,
     "reason": "sourSlowHot"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: sour slow without temperature",
@@ -1881,10 +1951,17 @@
    },
    "history": [],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "grind",
     "delta": -1,
     "reason": "sourSlowHot"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: sour slow cold brew has no temp lever",
@@ -1913,8 +1990,15 @@
    "expected": {
     "kind": "grind",
     "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
+    "kind": "grind",
+    "delta": -1,
     "reason": "sourSlowHot"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R10: cold brew has no time signal (steep hours are set by hand); the steep lever needs the recipe steps, without them the grind fallback stays."
   },
   {
    "name": "limit: step tempC 99 blocks +2",
@@ -2020,10 +2104,17 @@
     }
    },
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "grind",
     "delta": -1,
     "reason": "sourSlowHot"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: step tempC 1 blocks -2 (lower bound)",
@@ -2129,10 +2220,17 @@
     }
    },
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "grind",
     "delta": 1,
     "reason": "bitterFastCool"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: step tempC 98 allows +2",
@@ -2238,10 +2336,17 @@
     }
    },
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "sourSlow"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: step shift uses the applied temp minus the recipe temp",
@@ -2347,10 +2452,17 @@
     }
    },
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "sourSlow"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: bitter fast at 72 gives 70",
@@ -2376,10 +2488,17 @@
    },
    "history": [],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "temp",
     "delta": -2,
     "reason": "bitterFast"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: bitter fast at 70",
@@ -2405,10 +2524,17 @@
    },
    "history": [],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "grind",
     "delta": 1,
     "reason": "bitterFastCool"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: bitter fast cold brew",
@@ -2434,10 +2560,17 @@
    },
    "history": [],
    "expected": {
+    "kind": "ratio",
+    "delta": 1,
+    "reason": "bitterRatio"
+   },
+   "was": {
     "kind": "grind",
     "delta": 1,
     "reason": "bitterFastCool"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R10: cold brew bitter goes to the ratio (grind barely matters in cold brew, S4)."
   },
   {
    "name": "limit: finest C40 click goes to temp",
@@ -2532,8 +2665,15 @@
    "expected": {
     "kind": "none",
     "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
+    "kind": "none",
+    "delta": 0,
     "reason": "atLimit"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: Ode finest setting goes to temp",
@@ -2626,8 +2766,15 @@
    "expected": {
     "kind": "none",
     "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
+    "kind": "none",
+    "delta": 0,
     "reason": "atLimit"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "limit: unrecognised grind is a hint",
@@ -3675,10 +3822,17 @@
     }
    ],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "sourSlow"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "recorded temp suggestion applied switches to grind",
@@ -3737,10 +3891,17 @@
     }
    ],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "grind",
     "delta": -1,
     "reason": "switchLever"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "switch temp to grind blocked at the finest click",
@@ -3795,10 +3956,17 @@
     }
    ],
    "expected": {
+    "kind": "none",
+    "delta": 0,
+    "reason": "uneven"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "sourSlow"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R6 (science review 2026-12-29): in percolation sour + slow, bitter + fast and sour + bitter point to uneven flow (fines, channeling), not mean extraction; temperature is the weakest lever (S1, S2), so no temp change, ask about the bed (ask flow)."
   },
   {
    "name": "ratio: espresso weak",
@@ -4450,9 +4618,16 @@
    },
    "expected": {
     "kind": "ratio",
+    "delta": -0.3,
+    "reason": "weak"
+   },
+   "was": {
+    "kind": "ratio",
     "delta": -0.5,
     "reason": "weak"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "ratio: OXO weaker half step",
@@ -4662,9 +4837,16 @@
    "history": [],
    "expected": {
     "kind": "ratio",
+    "delta": 0.6,
+    "reason": "strong"
+   },
+   "was": {
+    "kind": "ratio",
     "delta": 1,
     "reason": "strong"
-   }
+   },
+   "since": "1.17.0",
+   "why": "R3: the ratio notch is 6 % of the ratio rounded to 0.1, Math.round(ratio x 0.6) / 10, at least 0.1 (espresso 0.2); 1.12.2 used 1, or 0.5 below 1:10."
   },
   {
    "name": "ratio: V60 below the range may not move further",

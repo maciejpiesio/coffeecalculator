@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/journal.schema.json",
-  "$comment": "Schema revision 8: optional grinderInstanceId and calibrationRev (1.16.0 Grinder Lab; FILE_VERSION stays 1).",
+  "$comment": "Schema revision 9: optional tasteDetail and recommendation (1.17.0 dial-in engine; FILE_VERSION stays 1).",
   "title": "Brew journal entry (web IndexedDB dial / journal, Android journal, export file journal[])",
-  "description": "One brew as it was made. Brew scalars and optional brewSnapshot never change when the recipe is edited or deleted. bean, beanId, grind, rating, taste and note are editable observations; brewSnapshot preserves the separate immutable start configuration. Legacy entries have no fabricated brewSnapshot.",
+  "description": "One brew as it was made. Brew scalars and optional brewSnapshot never change when the recipe is edited or deleted. bean, beanId, grind, rating, taste, tasteDetail and note are editable observations; recommendation only gains events; brewSnapshot preserves the separate immutable start configuration. Legacy entries have no fabricated brewSnapshot.",
   "type": "object",
   "properties": {
     "id": {
@@ -208,6 +208,27 @@
         }
       ]
     },
+    "tasteDetail": {
+      "description": "1.17.0 taste detail tags, unique; empty, null or absent means none. Kept apart from taste so a revision 8 reader, which refuses an unknown taste value, drops this field and keeps the entry. hollow and heavy are defects (heavy counts as strong), sweet, clean and acidity (pleasant acidity) are positive characteristics and never trigger a change. The form never offers acidity together with sour.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "enum": [
+              "hollow",
+              "heavy",
+              "sweet",
+              "clean",
+              "acidity"
+            ]
+          },
+          "maxItems": 5
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "note": {
       "description": "Free text; null or absent means no note.",
       "type": [
@@ -218,8 +239,12 @@
     "brewSnapshot": {
       "description": "Immutable start configuration captured at manual draft creation or session start, not at journal save. null or absent means legacy/incomplete: Repeat must disclose reconstruction from current data. A supplied malformed or unsupported snapshot invalidates this entry; never silently discard it and pretend the entry was legacy.",
       "anyOf": [
-        { "$ref": "brew-snapshot.schema.json" },
-        { "type": "null" }
+        {
+          "$ref": "brew-snapshot.schema.json"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "suggestion": {
@@ -255,6 +280,17 @@
             "from"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recommendation": {
+      "description": "The dial-in recommendation computed for this entry, stored only once the user acted on it (Brew with this, Dismiss; events append). null or absent: none acted on. Never changes the entry's own brew values.",
+      "anyOf": [
+        {
+          "$ref": "recommendation.schema.json"
         },
         {
           "type": "null"

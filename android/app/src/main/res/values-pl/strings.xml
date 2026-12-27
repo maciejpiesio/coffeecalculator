@@ -224,7 +224,8 @@
     <string name="ob_features">Funkcje</string>
     <string name="grinders">Młynki</string>
     <string name="my_grinders">Moje młynki</string>
-    <string name="grinder_for_recipes">Młynek w przepisach</string>
+    <string name="grinder_last_one">Musisz mieć co najmniej jeden młynek</string>
+<string name="grinder_for_recipes">Młynek w przepisach</string>
     <string name="grinder_last_used">Ostatnio używany</string>
     <string name="grinders_count">Młynki: %1$d</string>
     <string name="journal_save_finish">Zapisz i zakończ</string>
@@ -541,4 +542,14 @@
     <string name="grinders_imported">Młynki: %1$d dodane lub zmienione, %2$d pominięte</string>
     <string name="grind_pin">Przypnij na %1$s dla: %2$s</string>
     <string name="grind_pinned">Przypięte: %1$s</string>
+    <!-- 1.17.0 karta podpowiedzi (etykiety z shared/test-vectors/dial-in-copy.json) -->
+    <string name="rec_brew_with">Powtórz z tą zmianą</string>
+    <string name="rec_brew_with_revert">Wróć do tego parzenia</string>
+    <string name="rec_revert_gone">Najlepsze parzenie zostało usunięte</string>
+    <string name="rec_repeat">Powtórz bez zmian</string>
+    <string name="rec_edit">Zmień ręcznie</string>
+    <string name="rec_explain">Dlaczego?</string>
+    <string name="rec_dismiss">Odrzuć</string>
+    <string name="rec_dismissed">Podpowiedź odrzucona</string>
+    <string name="journal_taste_more">Więcej o smaku</string>
 </resources>

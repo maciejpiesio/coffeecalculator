@@ -1,0 +1,490 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/recommendation.schema.json",
+  "$comment": "Schema revision 1 (1.17.0 dial-in engine, docs/superpowers/specs/2026-12-29-dial-in-engine.md).",
+  "title": "Dial-in recommendation record (journal entry recommendation)",
+  "description": "The one-change recommendation computed for a source journal entry by recommend(). Stored only when the user acts on it (Brew with this, Dismiss), as JournalEntry.recommendation of the source entry; otherwise computed on demand and never stored. Statuses other than accepted and dismissed are derived (recommendationStatus) and never stored. The localized explanation is generated from reason, observations and rule; it is not stored.",
+  "type": "object",
+  "required": [
+    "version",
+    "id",
+    "from",
+    "engine",
+    "rule",
+    "kind",
+    "delta",
+    "reason",
+    "confidence",
+    "observations",
+    "constraints",
+    "equipment",
+    "inputs",
+    "events"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "description": "rec- followed by the source entry id: one recommendation per source entry.",
+      "type": "string",
+      "pattern": "^rec-.+"
+    },
+    "from": {
+      "description": "Source entry id (the brew the recommendation was computed for).",
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "engine": {
+      "description": "Dial-in rules version (DIAL_IN in insight.ts / Insight.kt): 1 = 1.12.2 nextChange, 2 = 1.17.0. Provenance only; a stored record is never recomputed because the version differs.",
+      "type": "integer",
+      "minimum": 2
+    },
+    "rule": {
+      "description": "Knowledge-base rule id that decided the result (shared/test-vectors/dial-in-rules.json).",
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "description": "Proposed parameter. none: no change (see reason, ask); keep: repeat unchanged; steep: planned steep seconds (immersion, hybrid, cold brew); bypass, ice: grams of the brew snapshot's dilution; revert: restore the best-known brew revertTo (the only multi-parameter result).",
+      "enum": [
+        "none",
+        "keep",
+        "grind",
+        "temp",
+        "ratio",
+        "steep",
+        "bypass",
+        "ice",
+        "revert"
+      ]
+    },
+    "delta": {
+      "description": "Grind steps (negative = finer; one notch is max(1, round(40 µm / umPerStep)), 15 µm for espresso), °C, ratio units, seconds (steep) or grams (bypass, ice); 0 for none, keep and revert.",
+      "type": "number"
+    },
+    "reason": {
+      "description": "Reason code (1.12.2 codes plus the 1.17.0 codes in the spec).",
+      "type": "string",
+      "minLength": 1
+    },
+    "previous": {
+      "description": "The value in the source entry: grindValue for grind, °C, ratio, timeSec (steep), snapshot grams (bypass, ice); null for none, keep, revert, or no grind recorded.",
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/grindValue"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "proposed": {
+      "description": "previous + delta in the same form; null when previous is null or the grind is free text (the delta is then a hint turned by hand).",
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/grindValue"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "revertTo": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Entry id of the best-known brew; only with kind revert."
+    },
+    "rating": {
+      "description": "Rating of the brew the result relies on (reason best, revert).",
+      "anyOf": [
+        {
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ask": {
+      "description": "One more observation the user is asked for: taste tags, the brew time, a rating, one more unchanged brew, or the bed and drawdown (flow). null: none.",
+      "anyOf": [
+        {
+          "enum": [
+            "taste",
+            "time",
+            "rating",
+            "repeat",
+            "flow"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "confidence": {
+      "description": "Deterministic confidence (spec, Confidence). null for none.",
+      "anyOf": [
+        {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "basis": {
+      "description": "evidence: a rule the science review backs with a read source (R3, R4, R7, R10); heuristic: a product rule; personal: decided by the user's own rated brews of this coffee (best, switchLever, tried, oscillation, revert). null for none.",
+      "anyOf": [
+        {
+          "enum": [
+            "heuristic",
+            "evidence",
+            "personal"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observations": {
+      "description": "Supporting observations in the fixed order of the spec. Never a causal claim: each is a fact read from the entry, the bean or the history.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    },
+    "constraints": {
+      "description": "Every lever that was considered and rejected, in evaluation order, with the reason it was rejected.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/constraint"
+      }
+    },
+    "equipment": {
+      "$ref": "#/$defs/equipment"
+    },
+    "inputs": {
+      "$ref": "#/$defs/inputs"
+    },
+    "events": {
+      "description": "User actions, append-only, oldest first. accepted: Brew with this started a brew; dismissed: Dismiss. A stored record has at least one.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "grindValue": {
+      "description": "A grind setting: step in the model's notation (Grinder Lab parseSetting) when recognised, else null; text is the label or the free text as typed.",
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "step",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "taste",
+            "time",
+            "rating",
+            "water",
+            "history",
+            "roast",
+            "age",
+            "equipment"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "constraint": {
+      "type": "object",
+      "properties": {
+        "lever": {
+          "enum": [
+            "grind",
+            "temp",
+            "ratio",
+            "steep",
+            "bypass",
+            "ice"
+          ]
+        },
+        "code": {
+          "description": "notAdjustable: the strategy has no such lever (espresso, moka and cold brew temperature; moka and iced ratio without a snapshot dilution) or the ratio policy is null; equipment: the lever exists but not for this brew (temperature below 50 °C, a cold OXO); noValue: the entry or recipe has no value for it (no tempC, no steps); range: rule 10 or lever bounds; capacity: maxWater; tried: the learning guard L1.",
+          "enum": [
+            "equipment",
+            "noValue",
+            "range",
+            "capacity",
+            "notAdjustable",
+            "tried"
+          ]
+        }
+      },
+      "required": [
+        "lever",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "strategy": {
+      "enum": [
+        "pourOver",
+        "immersion",
+        "hybrid",
+        "aeropress",
+        "oxo",
+        "espresso",
+        "moka",
+        "coldBrew",
+        "iced",
+        "unknown"
+      ]
+    },
+    "equipment": {
+      "description": "What the recommendation applies to.",
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strategy": {
+          "$ref": "#/$defs/strategy"
+        },
+        "grinderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "grinderInstanceId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "calibrationRev": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      },
+      "required": [
+        "method",
+        "strategy"
+      ],
+      "additionalProperties": false
+    },
+    "inputs": {
+      "description": "The editable source-entry observations the record was computed from. When the entry's current values differ, the stored record is superseded.",
+      "type": "object",
+      "properties": {
+        "rating": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "taste": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tasteDetail": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actualSec": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "rating",
+        "taste",
+        "tasteDetail",
+        "actualSec"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "accepted",
+            "dismissed"
+          ]
+        },
+        "at": {
+          "description": "ms since epoch.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "status",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "description": "recommendationStatus result; only accepted and dismissed are ever stored (as events).",
+      "enum": [
+        "proposed",
+        "accepted",
+        "applied",
+        "ignored",
+        "dismissed",
+        "superseded",
+        "improved",
+        "unchanged",
+        "worsened",
+        "inconclusive"
+      ]
+    },
+    "outcome": {
+      "description": "suggestionOutcome of the follow-up brew, extended with bypass.",
+      "type": "object",
+      "properties": {
+        "applied": {
+          "enum": [
+            "applied",
+            "partial",
+            "mixed",
+            "ignored",
+            "unknown"
+          ]
+        },
+        "result": {
+          "enum": [
+            "improved",
+            "unchanged",
+            "worsened",
+            "unknown"
+          ]
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "applied",
+        "result"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

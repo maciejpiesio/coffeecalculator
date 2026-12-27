@@ -15,12 +15,14 @@ class Regression1123Test {
     @Test fun tempLeverChecksEveryShiftedStepAgainstZero() {
         val base = catalog.brew.recipes.first { it.id == "v60-hoffmann-1cup" }
         val entry = JournalEntry("journal-x", 1000, "session", base.id, base.name, "v60", 15.0, 250.0, 250 / 15.0,
-            tempC = 96.0, timeSec = 180, actualSec = 160, taste = listOf("bitter"))
+            tempC = 96.0, timeSec = 180, actualSec = 180, taste = listOf("bitter"), grinderId = "fellow-ode2", grind = "11")
         fun stepped(t: Double) = base.copy(tempC = 96.0, steps = base.steps.mapIndexed { i, s -> if (i == 0) s.copy(tempC = t) else s })
-        assertEquals(NextChange("temp", -2, nextChange(entry, recipe = stepped(80.0)).reason), nextChange(entry, recipe = stepped(80.0)))
+        // 1.17.0: temperature only as the grind-limit fallback (R12): bitter on the coarsest Ode setting lowers it by 2 °C.
+        val grinders = catalog.grind.grinders
+        assertEquals(NextChange("temp", -2, "grindLimit"), nextChange(entry, recipe = stepped(80.0), grinders = grinders))
         // A step at 1 °C would go to −1 °C: the shift is refused, so the lever must not be offered.
         assertNull(shiftTemps(stepped(1.0), 94.0))
-        assertNotEquals("temp", nextChange(entry, recipe = stepped(1.0)).kind)
+        assertNotEquals("temp", nextChange(entry, recipe = stepped(1.0), grinders = grinders).kind)
     }
 
     private fun JsonElement.with(vararg kv: Pair<String, JsonElement>) = JsonObject(jsonObject + kv)

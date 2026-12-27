@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import app.coffeecalc.domain.showName
 import android.app.LocaleManager
 import android.os.LocaleList
 import androidx.compose.foundation.layout.Arrangement
@@ -88,18 +89,23 @@ fun GrinderList(state: AppState) {
     Column {
         list.forEachIndexed { i, g ->
             val checked = g.id in state.grinders
-            val enabled = !checked || state.grinders.size > 1
+            // The last owned grinder stays on and reads as on (not greyed out); its row says why.
+            val locked = checked && state.grinders.size <= 1
             SegmentedListItem(
                 checked = checked,
                 onCheckedChange = { on ->
-                    if (enabled) state.updateGrinders(if (on) state.grinders + g.id else state.grinders - g.id)
+                    if (!locked) state.updateGrinders(if (on) state.grinders + g.id else state.grinders - g.id)
                 },
-                enabled = enabled,
                 shapes = ListItemDefaults.segmentedShapes(i, list.size),
                 modifier = Modifier.padding(bottom = 2.dp),
-                supportingContent = { Text(grinderSummary(g, l)) },
-                trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
-            ) { Text(g.name, style = MaterialTheme.typography.titleMedium) }
+                supportingContent = {
+                    Column {
+                        Text(grinderSummary(g, l))
+                        if (locked) Text(stringResource(R.string.grinder_last_one))
+                    }
+                },
+                trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+            ) { Text(g.name.showName(), style = MaterialTheme.typography.titleMedium) }
         }
     }
 }

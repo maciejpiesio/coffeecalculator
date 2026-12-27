@@ -1,5 +1,6 @@
 package app.coffeecalc.ui
 
+import app.coffeecalc.domain.showName
 import androidx.compose.foundation.layout.defaultMinSize
 
 import androidx.compose.ui.draw.drawWithContent
@@ -111,7 +112,6 @@ import app.coffeecalc.domain.json
 import app.coffeecalc.domain.Kasuya
 import app.coffeecalc.domain.restoreGrinder
 import app.coffeecalc.domain.restoreBrew
-import app.coffeecalc.domain.nextChange
 import app.coffeecalc.domain.recorded
 import app.coffeecalc.domain.repeatGrindFor
 import app.coffeecalc.domain.forJournalRepeat
@@ -157,7 +157,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     // was captured, without today's recipe, method or Recent; only a deliberate edit plans again (from the captured recipe).
     val snap = journalEntry?.brewSnapshot ?: completed
     val original = snap?.recipe ?: state.recipe(id) ?: return
-    val change = journalEntry?.takeIf { applyChange }?.let { nextChange(it, state.journal.toList(), snap?.recipe ?: state.recipe(it.recipeId), state.catalog.grind.grinders) }
+    val change = journalEntry?.takeIf { applyChange }?.let { state.currentRecommendationFor(it).change }?.takeIf { it.kind in app.coffeecalc.domain.LEVER_KINDS }
     val c = LocalSwiss.current
     val l = lang()
     // A ratio change plans again through the edit path below, so an invalid result keeps Start and Save disabled.
@@ -478,7 +478,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 SumRow(stringResource(R.string.bean_label), if (gone) stringResource(R.string.snapshot_unavailable, b.name) else b.name)
             }
             start?.grinder?.takeIf { !grinderChanged && state.catalog.grind.grinders.none { g -> g.id == it.id } }?.let { gr ->
-                SumRow(stringResource(R.string.grinder), stringResource(R.string.snapshot_unavailable, gr.name ?: "—"), note = gr.settingText)
+                SumRow(stringResource(R.string.grinder), stringResource(R.string.snapshot_unavailable, gr.name?.showName() ?: "—"), note = gr.settingText)
             }
             val ownedIds = state.grinders
             if (showGrinderPicker(ownedIds, start != null, repeatGrinder)) {

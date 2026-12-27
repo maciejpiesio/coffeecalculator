@@ -1,0 +1,556 @@
+{
+  "$comment": "Dial-in knowledge base (ENGINE-008), bundled with both apps (web import, Android asset): every rule recommend() may cite in record.rule, with scope, change, rationale ({pl, en}: the line Explain shows for the record's rule; no claim beyond the findings), basis (evidence: a read source in .director/runs/taste-review/findings.md section 2; heuristic: a product rule), exceptions, bounds and the vectors that test it (shared/test-vectors file#case name, or a whole file or section). review: done = decided after the science review of 2026-12-29. A test checks that every decision case's rule is listed here and every listed vector exists.",
+  "sources": {
+    "S1": "Batali, Ristenpart, Guinard 2020, Sci Rep 10:16450",
+    "S2": "Liang, Chan, Ristenpart 2021, Sci Rep 11:6904",
+    "S3": "Cameron, Hendon, Foster et al. 2020, Matter 2(3):631-648",
+    "S4": "Rao & Fuller 2017, Sci Rep 7:17979",
+    "S5": "SCA Coffee Decoded 14",
+    "S6": "SCA Coffee Decoded 9",
+    "S7": "Rao 2020, Managing astringency",
+    "S8": "Rao 2017, Fines",
+    "S9": "ACS press release on Hofmann 2007"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "title": "No taste tags",
+      "scope": "all",
+      "change": "none / noTaste, ask taste",
+      "rationale": {
+        "pl": "Bez zaznaczonego smaku nie ma na czym oprzeć zmiany.",
+        "en": "Without a tagged taste there is nothing to base a change on."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [],
+      "bounds": "",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#no tags: ask for taste"
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "Positive tags only",
+      "scope": "all",
+      "change": "keep / balanced or positive; sour with acidity (imported) -> none / mixedAcidity, ask repeat",
+      "rationale": {
+        "pl": "To, co smakuje dobrze, zostaje; zalety smaku nigdy nie wywołują zmiany.",
+        "en": "What tastes good stays; positive tags never trigger a change."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [
+        "sour and acidity are exclusive chips in the form; together only after an import"
+      ],
+      "bounds": "",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#balanced: repeat unchanged",
+        "dial-in-decision.json#positives only: repeat unchanged",
+        "dial-in-decision.json#too acidic with pleasant acidity (imported): one more brew",
+        "taste-model.json#pleasant acidity is positive, never under"
+      ]
+    },
+    {
+      "id": "R3",
+      "title": "Strength first",
+      "scope": "every strategy with a strength lever",
+      "change": "strong or heavy -> strength +notch; weak (with flat or hollow, without sour, bitter, astringent) -> strength -notch; weak with strong or heavy -> none / mixed",
+      "rationale": {
+        "pl": "Moc (TDS) zależy od proporcji i wpływa na kwaśność i goryczkę silniej niż ekstrakcja, więc najpierw zmienia się moc.",
+        "en": "Strength (TDS) follows the ratio and drives sourness and bitterness more than extraction, so strength comes first."
+      },
+      "basis": "evidence",
+      "sources": [
+        "S1",
+        "S2"
+      ],
+      "exceptions": [
+        "moka, iced and bypass recipes without a snapshot: notAdjustable",
+        "no strength lever and an extraction tag: the extraction rules decide"
+      ],
+      "bounds": "notch = max(0.1, Math.round(ratio x 0.6) / 10), espresso 0.2; ratio policy range; maxWater",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#strong and bitter: the ratio explains both",
+        "dial-in-decision.json#strong and sour: the ratio first",
+        "dial-in-decision.json#too heavy counts as strong",
+        "dial-in-decision.json#weak: one ratio notch stronger",
+        "dial-in-decision.json#weak and flat: the ratio",
+        "dial-in-decision.json#weak and hollow: the ratio",
+        "dial-in-decision.json#weak and strong: one more brew",
+        "dial-in-decision.json#espresso weak: 0.2 notch",
+        "dial-in-decision.json#immersion never takes the espresso yield rule",
+        "dial-in-decision.json#light roast does not lower a strength change",
+        "next-change.json#ratio: phin half step",
+        "next-change.json#ratio: V60 below the range moves back",
+        "change-policy.json"
+      ]
+    },
+    {
+      "id": "R4",
+      "title": "Sour in percolation",
+      "scope": "percolation (pourOver, oxo, iced, unknown)",
+      "change": "grind -notch (sourFast when fast)",
+      "rationale": {
+        "pl": "W przelewie kwaśność spada, gdy ekstrakcja rośnie, a drobniejsze mielenie podnosi ekstrakcję.",
+        "en": "In drip coffee sourness falls as extraction rises, and a finer grind raises extraction."
+      },
+      "basis": "evidence",
+      "sources": [
+        "S1",
+        "S3"
+      ],
+      "exceptions": [
+        "slow -> R6",
+        "light roast lowers confidence"
+      ],
+      "bounds": "grinder range (else R12)",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#program example: early and too acidic, try 19 clicks",
+        "dial-in-decision.json#too acidic on time: one notch finer",
+        "dial-in-decision.json#weak and sour: extraction decides",
+        "dial-in-decision.json#sweet and too acidic: act on the defect, keep the sweetness",
+        "dial-in-decision.json#K6: the notch is 3 clicks",
+        "dial-in-decision.json#free-text grind: a hint, lower confidence",
+        "dial-in-decision.json#unknown grinder: a hint",
+        "dial-in-decision.json#no grinder and no grind text",
+        "dial-in-decision.json#unknown method: percolation defaults",
+        "dial-in-decision.json#light roast: acidity may be the coffee, lower confidence",
+        "dial-in-decision.json#fresh bag: lower confidence, same change",
+        "dial-in-decision.json#missing time: change from taste, ask for the time",
+        "dial-in-decision.json#missing rating: change, ask for a rating",
+        "dial-in-decision.json#same defect at the same rating is not an oscillation",
+        "dial-in-decision.json#several parameters changed: no learning from that pair",
+        "dial-in-decision.json#another water profile: not comparable",
+        "dial-in-decision.json#unrated tried brew is not a failure",
+        "dial-in-decision.json#missing bean: no history counts",
+        "next-change.json#fast boundary -15"
+      ]
+    },
+    {
+      "id": "R5",
+      "title": "Bitter",
+      "scope": "percolation (pourOver, oxo, iced, unknown), oxo, hybrid, moka",
+      "change": "percolation: dark roast -> strength +notch first, else grind +notch; oxo and hybrid: strength +notch, else grind; moka: grind +notch",
+      "rationale": {
+        "pl": "Goryczka idzie za mocą bardziej niż za ekstrakcją, a przy ciemnym paleniu bywa cechą samej kawy. Grubsze mielenie to reguła heurystyczna.",
+        "en": "Bitterness tracks strength more than extraction, and with a dark roast it can come from the coffee itself. A coarser grind is a heuristic."
+      },
+      "basis": "heuristic",
+      "sources": [
+        "S1",
+        "S5",
+        "S9"
+      ],
+      "exceptions": [
+        "espresso -> R8",
+        "immersion and cold brew -> R10",
+        "fast in percolation -> R6"
+      ],
+      "bounds": "as R3 and R4",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#bitter: one notch coarser (heuristic)",
+        "dial-in-decision.json#bitter and slow: coarser",
+        "dial-in-decision.json#bitter with a dark roast: ratio first",
+        "dial-in-decision.json#clever bitter: ratio",
+        "dial-in-decision.json#OXO bitter: ratio",
+        "dial-in-decision.json#OXO bitter at the 160 ml line: coarser instead",
+        "dial-in-decision.json#moka bitter: coarser",
+        "dial-in-decision.json#moka strong and bitter: the grind",
+        "dial-in-decision.json#dark roast in moka: lower confidence"
+      ]
+    },
+    {
+      "id": "R6",
+      "title": "Uneven flow",
+      "scope": "strategies whose time decides (pourOver, hybrid, oxo, iced, unknown)",
+      "change": "sour + slow, bitter + fast, sour + bitter -> none / uneven, ask flow; elsewhere sour + bitter -> none / mixed, ask repeat",
+      "rationale": {
+        "pl": "Kwaśny smak przy wolnym przepływie albo gorzki przy szybkim wskazuje na nierówny przepływ (drobne frakcje, kanały), nie na średnią ekstrakcję; temperatura tego nie naprawi.",
+        "en": "Sour with a slow flow, or bitter with a fast one, points to uneven flow (fines, channeling), not to mean extraction; temperature does not fix it."
+      },
+      "basis": "heuristic",
+      "sources": [
+        "S7",
+        "S8"
+      ],
+      "exceptions": [
+        "a strength tag -> R3"
+      ],
+      "bounds": "time threshold max(15 s, 10 % of the plan)",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#too acidic and slow: uneven flow, ask about the bed",
+        "dial-in-decision.json#bitter and fast: uneven flow",
+        "dial-in-decision.json#sour and bitter in percolation: uneven flow",
+        "dial-in-decision.json#sour and bitter in immersion: one more brew",
+        "next-change.json#mixed",
+        "next-change.json#sour slow",
+        "next-change.json#bitter fast",
+        "next-change.json#switch temp to grind",
+        "next-change.json#best: temp suggestion unchanged",
+        "next-change.json#limit: sour slow at 98 gives 100",
+        "next-change.json#limit: sour slow at 100",
+        "next-change.json#limit: sour slow without temperature",
+        "next-change.json#limit: step tempC 99 blocks +2",
+        "next-change.json#limit: step tempC 1 blocks -2 (lower bound)",
+        "next-change.json#limit: step tempC 98 allows +2",
+        "next-change.json#limit: step shift uses the applied temp minus the recipe temp",
+        "next-change.json#limit: bitter fast at 72 gives 70",
+        "next-change.json#limit: bitter fast at 70",
+        "next-change.json#limit: sour slow at 100 on the finest click",
+        "next-change.json#limit: bitter fast at 70 on the coarsest Ode setting",
+        "next-change.json#recorded temp suggestion partly applied: no switch",
+        "next-change.json#recorded temp suggestion applied switches to grind",
+        "next-change.json#switch temp to grind blocked at the finest click"
+      ]
+    },
+    {
+      "id": "R7",
+      "title": "Astringent",
+      "scope": "percolation, espresso, moka, hybrid with a slow drawdown",
+      "change": "grind +notch, reason astringent (never a temperature); immersion, aeropress, cold brew, hybrid on time: keep / astringentBean, unless sour or bitter decides",
+      "rationale": {
+        "pl": "Cierpkość wynika zwykle z drobnych frakcji, kanałów, niedopalenia albo niedojrzałych owoców, nie z nadmiernej ekstrakcji. Grubsze mielenie to mniej drobnych frakcji.",
+        "en": "Astringency usually comes from fines, channeling, underdevelopment or unripe cherries, not from over-extraction. A coarser grind means fewer fines."
+      },
+      "basis": "evidence",
+      "sources": [
+        "S7",
+        "S8"
+      ],
+      "exceptions": [],
+      "bounds": "grinder range, no temperature fallback",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#astringent in percolation: coarser for fines and channeling",
+        "dial-in-decision.json#sour and astringent in percolation: channeling, coarser",
+        "dial-in-decision.json#astringent in immersion: the bean, keep the recipe",
+        "dial-in-decision.json#astringent in a hybrid with a slow drawdown: coarser",
+        "dial-in-decision.json#astringent in a hybrid on time: the bean",
+        "dial-in-decision.json#espresso astringent: coarser",
+        "next-change.json#bitter slow"
+      ]
+    },
+    {
+      "id": "R8",
+      "title": "Espresso and moka extraction",
+      "scope": "espresso; moka sour",
+      "change": "espresso sour -> yield ratio +0.2 (sourYield), bitter -> -0.2 (bitterYield); moka sour -> none / notModelled",
+      "rationale": {
+        "pl": "W espresso drobniejsze mielenie poniżej pewnej granicy może obniżyć ekstrakcję; pewniejszą dźwignią jest wydajność. Ognia w kawiarce Dial nie modeluje.",
+        "en": "In espresso a finer grind below a critical size can lower extraction; the yield is the more reliable lever. Dial does not model the heat of a moka pot."
+      },
+      "basis": "heuristic",
+      "sources": [
+        "S3"
+      ],
+      "exceptions": [
+        "the owner has no espresso machine: unverified copy"
+      ],
+      "bounds": "espresso ratio 1:1-1:5; shot time +-5 s is a note only",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#espresso sour: longer yield",
+        "dial-in-decision.json#espresso sour on a slow shot: time is only a note",
+        "dial-in-decision.json#espresso bitter: shorter yield",
+        "dial-in-decision.json#moka sour: heat is not modelled"
+      ]
+    },
+    {
+      "id": "R9",
+      "title": "Dilution",
+      "scope": "brews with bypass or ice in the brew snapshot",
+      "change": "weak -> bypass or ice -10 %, strong -> +10 % (at least 1 g)",
+      "rationale": {
+        "pl": "Przy wodzie do rozcieńczenia albo lodzie moc to kwestia rozcieńczenia. Krok 10 % to reguła heurystyczna.",
+        "en": "With bypass water or ice, strength is a matter of dilution. The 10 % step is a heuristic."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [
+        "no snapshot: notAdjustable (the catalog recipe is never assumed)"
+      ],
+      "bounds": "grams >= 0; (water + bypass + ice) / dose <= the method's ratio policy maximum (20, OXO 12); maxWater is not involved (it covers extraction water only)",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#iced weak with captured ice: 10 % less ice",
+        "dial-in-decision.json#bypass weak: 10 % less bypass",
+        "dial-in-decision.json#bypass strong: 10 % more bypass",
+        "dial-in-decision.json#bypass 5 g weak: at least 1 g"
+      ]
+    },
+    {
+      "id": "R10",
+      "title": "Steep time",
+      "scope": "immersion, aeropress, hybrid, cold brew",
+      "change": "sour -> steep +30 s (cold: +1 h while the plan is under 7 h, else none / atEquilibrium), fallback grind -notch; bitter -> steep -30 s, then strength +notch, then grind (cold: strength +notch)",
+      "rationale": {
+        "pl": "Przed równowagą ekstrakcję ustala czas parzenia. W cold brew mielenie prawie nie ma znaczenia, a po 6–7 godzinach ekstrakcja przestaje rosnąć.",
+        "en": "Before equilibrium the steep time sets extraction. In cold brew the grind barely matters, and extraction levels off after 6–7 hours."
+      },
+      "basis": "evidence",
+      "sources": [
+        "S2",
+        "S4"
+      ],
+      "exceptions": [
+        "no recipe steps: steep is unknown (noValue)"
+      ],
+      "bounds": "steps after the last pour shift by delta and stay after it; immersion plan <= 1200 s; cold <= 86400 s",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#french press sour: steep 30 s longer",
+        "dial-in-decision.json#french press sour without a recipe: steep unknown, finer",
+        "dial-in-decision.json#aeropress bitter: steep 30 s shorter",
+        "dial-in-decision.json#aeropress sour past 20 min: finer",
+        "dial-in-decision.json#clever sour: steep longer",
+        "dial-in-decision.json#cold brew sour at 16 h: past equilibrium",
+        "dial-in-decision.json#cold brew sour at 6 h: one hour longer",
+        "dial-in-decision.json#cold brew bitter: ratio",
+        "next-change.json#limit: sour slow cold brew has no temp lever",
+        "next-change.json#limit: bitter fast cold brew"
+      ]
+    },
+    {
+      "id": "R11",
+      "title": "Flat and hollow",
+      "scope": "all",
+      "change": "flat alone: water KH > 40 ppm -> none / flatWater; bean >= 42 days -> none / flatBean; else none / flat, ask repeat; hollow, alone or with flat -> none / unclear, ask repeat",
+      "rationale": {
+        "pl": "Płaski smak to nie niedoekstrahowanie: mogą go dawać woda o wysokiej zasadowości, stara kawa albo niska moc. Dla pustego smaku nie ma przeczytanego źródła.",
+        "en": "A flat cup is not under-extraction: high-alkalinity water, old coffee or low strength can cause it. No source was read for a hollow cup."
+      },
+      "basis": "heuristic",
+      "sources": [
+        "S6"
+      ],
+      "exceptions": [
+        "with weak -> R3"
+      ],
+      "bounds": "KH and age thresholds are product choices",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#flat alone: one more brew",
+        "dial-in-decision.json#flat with high-alkalinity water: water hint",
+        "dial-in-decision.json#flat with an old bag: bean hint",
+        "dial-in-decision.json#hollow alone: unclear, one more brew",
+        "dial-in-decision.json#flat and hollow: unclear, one more brew",
+        "next-change.json#sour slow at 99"
+      ]
+    },
+    {
+      "id": "R12",
+      "title": "Temperature only as a fallback",
+      "scope": "strategies with a temperature lever (not espresso, moka, cold brew)",
+      "change": "+-2 °C only when the grind notch is out of range (grindLimit) and by rule 8",
+      "rationale": {
+        "pl": "Temperatura to najsłabsza dźwignia: przy tej samej mocy i ekstrakcji 87–93 °C nie dawało wyraźnej różnicy w smaku.",
+        "en": "Temperature is the weakest lever: at the same strength and extraction, 87–93 °C made no clear difference in taste."
+      },
+      "basis": "evidence",
+      "sources": [
+        "S1",
+        "S2"
+      ],
+      "exceptions": [
+        "espresso: notAdjustable (no machine capability in 1.17.0)"
+      ],
+      "bounds": "70-100 °C, steps 0-100 °C (1.12.2 rule 10)",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#JE-Plus at 2: the notch would pass zero, temperature instead",
+        "dial-in-decision.json#C40 finest click: temperature (grindLimit)"
+      ]
+    },
+    {
+      "id": "H8",
+      "title": "Switch the lever (1.12.2 rule 8)",
+      "scope": "grind and temp results",
+      "change": "grind <-> temp after an applied change with no rating gain",
+      "rationale": {
+        "pl": "Zmiany, która nie podniosła oceny, nie powtarza się; tym razem inny parametr.",
+        "en": "A change that did not raise the rating is not repeated; a different setting this time."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [
+        "partial, mixed, ignored, unknown never switch"
+      ],
+      "bounds": "the switched change passes rule 10",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#applied grind change did not help: switch to temperature"
+      ]
+    },
+    {
+      "id": "H9",
+      "title": "Best grind (1.12.2 rule 9)",
+      "scope": "grind results",
+      "change": "back to the best-rated grind of the same coffee",
+      "rationale": {
+        "pl": "Powrót do najlepiej ocenionego mielenia tej kawy.",
+        "en": "Going back to the best-rated grind of this coffee."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [],
+      "bounds": "a real setting, always in range",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#best grind of this coffee"
+      ]
+    },
+    {
+      "id": "L10",
+      "title": "Limits (1.12.2 rule 10)",
+      "scope": "all",
+      "change": "an invalid change falls back as each rule lists, else none / atLimit (a range or capacity limit) or none / notAdjustable",
+      "rationale": {
+        "pl": "Zmiana poza bezpiecznym zakresem nie jest proponowana; nic nie jest przycinane po fakcie.",
+        "en": "A change outside the safe range is never proposed; nothing is clamped after the fact."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [],
+      "bounds": "temp 70-100 °C; grind 0..maxStep; ratio policy; maxWater; dilution and steep bounds",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#astringent at the coarsest setting: never a temperature",
+        "dial-in-decision.json#espresso sour at 1:5: at the limit, never a temperature",
+        "dial-in-decision.json#moka strong: not adjustable",
+        "dial-in-decision.json#iced strong without a snapshot: not adjustable",
+        "dial-in-decision.json#bypass cannot dilute past 1:20 of liquid",
+        "dial-in-decision.json#bypass recipe without a snapshot: 1.12.2 notAdjustable"
+      ]
+    },
+    {
+      "id": "L1",
+      "title": "Learning guard",
+      "scope": "grind, temp, ratio, steep, bypass, ice results (not best)",
+      "change": "a target already brewed in a comparable entry of this coffee that rated lower (tried), or equal with the opposite extraction defect (oscillation), is blocked: the switched lever instead, else L2, else L3",
+      "rationale": {
+        "pl": "Nie powtarza się ustawienia, które dało gorszą ocenę, ani nie wraca do takiego, które dało odwrotny problem.",
+        "en": "A setting that rated lower is not repeated, and one that gave the opposite problem is not brought back."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [
+        "unrated entries never block",
+        "entries that differ in two or more parameters never count (comparable)"
+      ],
+      "bounds": "",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#failed intervention: 19 was worse, change the temperature instead",
+        "dial-in-decision.json#oscillation: 20 was sour at the same rating",
+        "dial-in-context.json#comparable"
+      ]
+    },
+    {
+      "id": "L2",
+      "title": "Revert to the best-known brew",
+      "scope": "after L1",
+      "change": "revert to the highest-rated earlier brew of this coffee and recipe that rated higher (newest on a tie)",
+      "rationale": {
+        "pl": "Gdy prostych zmian brak, wraca się do najlepiej ocenionego parzenia tej kawy.",
+        "en": "With no simple change left, go back to the best-rated brew of this coffee."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [],
+      "bounds": "",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#tried and no other lever: go back to the best brew"
+      ]
+    },
+    {
+      "id": "L3",
+      "title": "Explored",
+      "scope": "after L1 and L2",
+      "change": "none / explored, ask repeat",
+      "rationale": {
+        "pl": "Proste zmiany są wyczerpane; potrzeba jeszcze jednego parzenia bez zmian.",
+        "en": "The simple changes are used up; one more unchanged brew is needed."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [],
+      "bounds": "",
+      "review": "done",
+      "vectors": [
+        "dial-in-decision.json#tried, no other lever, no better brew: one more brew",
+        "dial-in-decision.json#tried ratio has no other lever: one more brew"
+      ]
+    },
+    {
+      "id": "C1",
+      "title": "Time signal",
+      "scope": "per strategy",
+      "change": "slow / fast from max(minSec, fraction x plan), only where the strategy's time decides",
+      "rationale": {
+        "pl": "Czas jest sygnałem tylko w przelewie i przy spływie w metodach hybrydowych; w zaparzaniu to wybrany czas parzenia, a w espresso tylko notatka.",
+        "en": "Time is a signal only for percolation and the drawdown of hybrids; in immersion it is the chosen steep, and for espresso only a note."
+      },
+      "basis": "heuristic",
+      "sources": [
+        "S3"
+      ],
+      "exceptions": [],
+      "bounds": "15 s or 10 % of the plan; espresso 5 s (note)",
+      "review": "done",
+      "vectors": [
+        "dial-in-context.json#timeSignal",
+        "dial-in-strategy.json"
+      ]
+    },
+    {
+      "id": "C2",
+      "title": "Confidence context",
+      "scope": "all changes",
+      "change": "one level lower for: light roast with a sour reason, dark roast with a bitter reason, bean age <= 3 or >= 42 days, a grind hint",
+      "rationale": {
+        "pl": "Palenie i wiek kawy mogą tłumaczyć smak niezależnie od ustawień, więc obniżają pewność; to nie jest twierdzenie o przyczynie.",
+        "en": "Roast and bean age can explain the taste apart from the settings, so they lower confidence; this is not a claim about the cause."
+      },
+      "basis": "heuristic",
+      "sources": [
+        "S6",
+        "S9"
+      ],
+      "exceptions": [],
+      "bounds": "",
+      "review": "done",
+      "vectors": [
+        "dial-in-context.json#beanAge",
+        "dial-in-context.json#observations"
+      ]
+    },
+    {
+      "id": "N1",
+      "title": "Grind notch in µm",
+      "scope": "grind changes",
+      "change": "steps = max(1, round half-up(40 µm / umPerStep)), 15 µm for espresso; 1 step without a µm model",
+      "rationale": {
+        "pl": "Jeden klik to 12,5 µm w JE-Plus i 30 µm w C40, więc krok liczy się w mikrometrach (40 µm, w espresso 15 µm). Wielkość kroku to heurystyka.",
+        "en": "One click is 12.5 µm on the JE-Plus and 30 µm on the C40, so the notch is set in µm (40 µm, espresso 15 µm). The notch size is a heuristic."
+      },
+      "basis": "heuristic",
+      "sources": [],
+      "exceptions": [
+        "notation-only and free text: 1 step"
+      ],
+      "bounds": "at least 1 step",
+      "review": "done",
+      "vectors": [
+        "dial-in-context.json#grindNotch"
+      ]
+    }
+  ]
+}

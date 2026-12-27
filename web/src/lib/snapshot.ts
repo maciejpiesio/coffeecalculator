@@ -1,7 +1,7 @@
 // Immutable brew start configuration (FIX-006, docs/superpowers/specs/2026-12-26-brew-snapshot.md,
 // shared/schema/brew-snapshot.schema.json, vectors shared/test-vectors/brew-snapshot.json). Unchanged Repeat shows and starts
 // the stored recipe and cup directly; only a deliberate edit re-plans, from the captured recipe and retention.
-import type { Recipe, Text } from './data';
+import type { Recipe, Step, Text } from './data';
 import { calc, ENGINE, scaleTo, validBrew, type BrewResult, type Mode } from './brew';
 import { normalizeRecipe, validRecipeShape } from './recipes';
 import { grindStep, repeatGrind, type JournalEntry } from './journal';
@@ -127,7 +127,19 @@ export function repeatTemps(entry: JournalEntry, recipe: Recipe, change: { kind:
   return (change?.kind === 'temp' ? attempt(change.delta) : null) ?? attempt(0) ?? { tempC: recipe.tempC, steps: recipe.steps.map(s => s.tempC ?? null) };
 }
 
-export type SnapshotChange = { kind: 'grind' | 'temp' | 'ratio'; delta: number };
+/** The `at` of the last step with a pour target, null without one (steep changes need it). */
+export function lastPourAt(steps: readonly Step[]): number | null {
+  const pours = steps.filter(s => s.to != null);
+  return pours.length ? pours.at(-1)!.at : null;
+}
+/** A steep change: the plan and every step after the last pour (the end marker included) move by delta; pours stay. */
+export function shiftSteep(r: Recipe, delta: number): Recipe {
+  const pour = lastPourAt(r.steps);
+  if (pour == null || r.timeSec == null) return r;
+  return { ...r, timeSec: r.timeSec + delta, steps: r.steps.map(s => (s.at > pour ? { ...s, at: s.at + delta } : s)) };
+}
+
+export type SnapshotChange = { kind: 'grind' | 'temp' | 'ratio' | 'steep' | 'bypass' | 'ice'; delta: number };
 /**
  * "Brew again with this change" on a snapshot: a new preview, the source untouched. applied: the preview really changed.
  * temp: every explicit temperature moves alike or none does (repeatTemps range); grind: setting text only, through the
@@ -150,6 +162,21 @@ export function applyChange(s: BrewSnapshot, change: SnapshotChange | null, lang
     if (!g || next == null || next === text || grindStep(next, g.id) === grindStep(text, g.id)) return { snapshot: out, applied: false };
     out.grinder = { ...g, settingText: next };
     return { snapshot: out, applied: true };
+  }
+  if (change.kind === 'steep') {
+    const recipe = shiftSteep(out.recipe, change.delta);
+    if (recipe === out.recipe) return { snapshot: out, applied: false };
+    const next = { ...out, recipe };
+    return validSnapshot(copySnapshot(next)) ? { snapshot: next, applied: true } : { snapshot: out, applied: false };
+  }
+  if (change.kind === 'bypass' || change.kind === 'ice') {
+    // Dilution is outside the extraction: water and steps stay, the cup is the sum of the rounded parts (brewCup).
+    const r = out.recipe, grams = (r[change.kind] ?? 0) + change.delta;
+    if (grams < 0) return { snapshot: out, applied: false };
+    const recipe = { ...r, [change.kind]: grams };
+    const cup = Math.round(r.water - r.dose * out.retention) + Math.round(recipe.bypass ?? 0) + Math.round(recipe.ice ?? 0);
+    const next = { ...out, recipe, cup };
+    return validSnapshot(copySnapshot(next)) ? { snapshot: next, applied: true } : { snapshot: out, applied: false };
   }
   const ratio = s.ratio + change.delta;
   const plan = replanSnapshot(s, s.input.mode, s.input.value, ratio);

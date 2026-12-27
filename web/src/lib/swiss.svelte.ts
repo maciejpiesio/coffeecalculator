@@ -6,9 +6,9 @@ import { journalGrinder, mergeGrinderInstances, validGrinderInstance, type Grind
 import { mergeWaterProfiles, validWaterProfile, validWaterSnapshot, type WaterProfile, type WaterSnapshot } from './waterProfiles';
 import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
-import type { Suggestion } from './insight';
+import { withEvent, type RecEvent, type Recommendation, type Suggestion } from './insight';
 import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
-import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, listJournal, saveJournal, deleteJournal, importRecipeFile } from './db';
+import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, listJournal, saveJournal, saveRecommendation, deleteJournal, importRecipeFile } from './db';
 import { validRecipe } from './recipes';
 import { copySnapshot, normalizeSnapshot, validSnapshot, type BrewSnapshot } from './snapshot';
 import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
@@ -321,6 +321,21 @@ export async function saveJournalEntry(entry: JournalEntry, notes: JournalNotes)
   try {
     const ok = await saveJournal(db, entry, notes);
     if (ok) { await refreshJournal(); notify('journal'); feedback('save'); deduction(entry.id, before); }
+    return ok;
+  } catch { storageStatus.failed = true; return false; }
+}
+/** Brew with this (accepted) or Dismiss (dismissed) on the card of an entry; nothing else of the entry changes. */
+export async function recommendationEvent(fresh: Recommendation, status: RecEvent['status']): Promise<boolean> {
+  if (storageStatus.reload) return false;
+  const event = { status, at: Date.now() };
+  if (!db) {
+    const cur = journal.list.find(e => e.id === fresh.from);
+    if (cur) journal.list = journal.list.map(e => (e.id === cur.id ? { ...e, recommendation: withEvent(e, fresh, event) } : e));
+    return false;
+  }
+  try {
+    const ok = await saveRecommendation(db, fresh, event);
+    if (ok) { await refreshJournal(); notify('journal'); }
     return ok;
   } catch { storageStatus.failed = true; return false; }
 }

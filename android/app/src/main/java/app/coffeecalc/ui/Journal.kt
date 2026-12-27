@@ -39,6 +39,7 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
     val grinder = entry.entryGrinder(state.catalog.grind.grinders)
     val l = lang()
     var taste by rememberSaveable(entry.id) { mutableStateOf(ArrayList(entry.taste.orEmpty())) }
+    var detail by rememberSaveable(entry.id) { mutableStateOf(ArrayList(entry.tasteDetail.orEmpty())) }
     var rating by rememberSaveable(entry.id) { mutableStateOf(entry.rating) }
     var note by rememberSaveable(entry.id) { mutableStateOf(entry.note.orEmpty()) }
     var failed by remember { mutableStateOf(false) }
@@ -61,7 +62,20 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         Label(stringResource(R.string.journal_taste))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (tag in TASTES) FilterChip(selected = tag in taste,
-                onClick = { taste = ArrayList(if (tag in taste) taste - tag else taste + tag) },
+                onClick = {
+                    taste = ArrayList(if (tag in taste) taste - tag else taste + tag)
+                    // Too acidic and pleasant acidity are exclusive chips (ENGINE-003).
+                    if (tag == "sour" && "sour" in taste) detail = ArrayList(detail - "acidity")
+                },
+                label = { Text(tasteName(tag, l)) }, modifier = Modifier.heightIn(min = 48.dp))
+        }
+        Label(stringResource(R.string.journal_taste_more))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (tag in TASTE_DETAILS) FilterChip(selected = tag in detail,
+                onClick = {
+                    detail = ArrayList(if (tag in detail) detail - tag else detail + tag)
+                    if (tag == "acidity" && "acidity" in detail) taste = ArrayList(taste - "sour")
+                },
                 label = { Text(tasteName(tag, l)) }, modifier = Modifier.heightIn(min = 48.dp))
         }
         OutlinedTextField(bean, { bean = it; beanId = null }, label = { Text(stringResource(R.string.journal_bean)) },
@@ -104,7 +118,7 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         if (failed) Text(stringResource(R.string.journal_write_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.accent)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(shapes = ButtonDefaults.shapes(), onClick = {
-                if (state.saveJournal(entry.copy(bean = bean, beanId = beanId, rating = rating, note = note, taste = taste.takeIf { it.isNotEmpty() }, grind = grind.takeIf { it.isNotEmpty() }))) {
+                if (state.saveJournal(entry.copy(bean = bean, beanId = beanId, rating = rating, note = note, taste = taste.takeIf { it.isNotEmpty() }, tasteDetail = detail.takeIf { it.isNotEmpty() }, grind = grind.takeIf { it.isNotEmpty() }))) {
                     fb(FeedbackEvent.SAVE)
                     onClose()
                 } else failed = true
@@ -128,8 +142,8 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
     Kv(stringResource(R.string.ratio), "1:${num(entry.ratio, 1)}")
     // An instance entry keeps the name it was brewed with; its revision is unknown when the grinder is not on this device.
     val instance = entry.grinderInstanceId?.let { state.grinderInstance(it) }
-    Kv(stringResource(R.string.grinder), (if (entry.grinderInstanceId != null) entry.grinderName else null)
-        ?: entry.entryGrinder(state.catalog.grind.grinders)?.name ?: entry.grinderName ?: stringResource(R.string.journal_unknown_grinder),
+    Kv(stringResource(R.string.grinder), ((if (entry.grinderInstanceId != null) entry.grinderName else null)
+        ?: entry.entryGrinder(state.catalog.grind.grinders)?.name ?: entry.grinderName)?.showName() ?: stringResource(R.string.journal_unknown_grinder),
         note = entry.grinderInstanceId?.let { if (instance?.calibration(entry.calibrationRev ?: 0) == null) stringResource(R.string.calibration_unknown)
             else stringResource(R.string.calibration_rev, entry.calibrationRev!!) })
     entry.grindUm?.let { range ->
@@ -153,7 +167,7 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
 }
 
 @Composable
-fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle: () -> Unit, onClose: () -> Unit, onRepeat: (Boolean) -> Unit, selected: Boolean = false, selecting: Boolean = false) {
+fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle: () -> Unit, onClose: () -> Unit, onRepeat: (Boolean) -> Unit, selected: Boolean = false, selecting: Boolean = false, onRepeatOther: (JournalEntry) -> Unit = {}) {
     val c = LocalSwiss.current
     val l = lang()
     var deleting by rememberSaveable(entry.id) { mutableStateOf(false) }
@@ -182,20 +196,14 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
         }
         if (expanded) {
             val current = state.recipe(entry.recipeId)
-            val change = nextChange(entry, state.journal.toList(), entry.brewSnapshot?.recipe ?: current, state.catalog.grind.grinders)
             // A snapshot repeats exactly, even with its recipe deleted; a legacy entry is rebuilt only after the disclosure.
             val source = entry.repeatSource(current)
             var rebuild by remember(entry.id) { mutableStateOf<Boolean?>(null) }
             fun repeat(withChange: Boolean) { if (source == RepeatSource.EXACT) onRepeat(withChange) else rebuild = withChange }
             Label(stringResource(R.string.journal_next_time))
-            Text(nextChangeText(entry, change, entry.entryGrinder(state.catalog.grind.grinders), state.units, l), style = Swiss.body)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // One Repeat: the plain button only when the card does not offer "Repeat unchanged" (no taste, dismissed, recipe gone).
+            if (!RecommendationCard(state, entry, source != RepeatSource.UNAVAILABLE, ::repeat, onRepeatOther))
                 Button(onClick = { repeat(false) }, enabled = source != RepeatSource.UNAVAILABLE, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.journal_repeat)) }
-                if (change.kind !in listOf("none", "keep")) OutlinedButton(
-                    onClick = { repeat(true) }, enabled = source != RepeatSource.UNAVAILABLE,
-                    shapes = ButtonDefaults.shapes(), colors = inkOutlined(),
-                ) { Text(stringResource(R.string.journal_repeat_change)) }
-            }
             rebuild?.let { withChange ->
                 Text(stringResource(R.string.journal_rebuild_note), style = Swiss.body, color = c.ink)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -229,4 +237,49 @@ fun JournalRow(state: AppState, entry: JournalEntry, expanded: Boolean, onToggle
         }
         Hair()
     }
+}
+
+/** The dial-in result card (ENGINE-007): Try X / Previously Y / reason / keep the rest, then the actions in contract order. Returns whether it offered "Repeat unchanged". */
+@Composable
+internal fun RecommendationCard(state: AppState, entry: JournalEntry, canRepeat: Boolean, repeat: (Boolean) -> Unit, onRepeatOther: (JournalEntry) -> Unit): Boolean {
+    val c = LocalSwiss.current
+    val l = lang()
+    val journal = state.journal.toList()
+    val grinders = state.catalog.grind.grinders
+    // A stored record stands while its inputs hold; otherwise a fresh one is computed (status superseded).
+    val record = state.currentRecommendationFor(entry)
+    val status = recommendationStatus(record, journal, grinders).status
+    var explain by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val revertTo = revertTarget(record, journal)
+    val revertOk = revertTo?.repeatSource(state.recipe(revertTo.recipeId))?.let { it != RepeatSource.UNAVAILABLE } ?: false
+    if (status == "dismissed") {
+        Text(stringResource(R.string.rec_dismissed), style = Swiss.body, color = c.secondary)
+        return false
+    }
+    val text = recommendationText(record, l, state.units, grinders, state.ruleRationale)
+    val actions = recommendationActions(record, canRepeat)
+    Text(text.title, style = Swiss.row, color = c.ink)
+    text.previous?.let { Text(it, style = Swiss.body, color = c.secondary) }
+    for (line in listOfNotNull(text.reason, text.keep, text.positives, text.ask)) Text(line, style = Swiss.body, color = c.ink)
+    if (explain) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (line in listOfNotNull(text.confidence, text.basis) + text.observations) Text(line, style = Swiss.meta, color = c.secondary)
+        text.rationale?.let { Text(it, style = Swiss.meta, color = c.ink) }
+    }
+    fun act(status: String) { if (!state.recordRecommendation(record, status)) failed = true }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (action in actions) when (action) {
+            "brewWith" -> Button(shapes = ButtonDefaults.shapes(), enabled = record.kind != "revert" || revertOk, onClick = {
+                act("accepted")
+                if (record.kind == "revert") revertTo?.let(onRepeatOther) else repeat(true)
+            }) { Text(stringResource(if (record.kind == "revert") R.string.rec_brew_with_revert else R.string.rec_brew_with)) }
+            "repeat" -> OutlinedButton(onClick = { repeat(false) }, shapes = ButtonDefaults.shapes(), colors = inkOutlined()) { Text(stringResource(R.string.rec_repeat)) }
+            "edit" -> TextButton(onClick = { repeat(false) }, enabled = canRepeat, shapes = ButtonDefaults.shapes(), colors = inkText()) { Text(stringResource(R.string.rec_edit)) }
+            "explain" -> TextButton(onClick = { explain = !explain }, shapes = ButtonDefaults.shapes(), colors = inkText()) { Text(stringResource(R.string.rec_explain)) }
+            "dismiss" -> TextButton(onClick = { act("dismissed") }, shapes = ButtonDefaults.shapes(), colors = inkText()) { Text(stringResource(R.string.rec_dismiss)) }
+        }
+    }
+    if (record.kind == "revert" && "brewWith" in actions && !revertOk) Text(stringResource(R.string.rec_revert_gone), style = Swiss.meta, color = c.secondary)
+    if (failed) Text(stringResource(R.string.journal_write_failed), color = c.accent)
+    return "repeat" in actions
 }

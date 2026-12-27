@@ -36,9 +36,11 @@ export function resolveGrinder(id: string | null | undefined, instances: readonl
   const instance = instances.find(x => x.id === id) ?? null;
   return { model: grinders.find(g => g.id === (instance?.model ?? id)) ?? null, instance };
 }
+/** Display only: Inter's tnum maps U+002D to a wide figure hyphen ("J - Ultra"); U+2011 is not remapped. Stored names keep U+002D. */
+export const showName = <T extends string | null | undefined>(s: T): T => (s?.replaceAll('-', '\u2011') ?? s) as T;
 export const grinderName = (id: string, instances: readonly GrinderInstance[]) => {
   const { model, instance } = resolveGrinder(id, instances);
-  return instance?.name ?? model?.name ?? id;
+  return showName(instance?.name ?? model?.name ?? id);
 };
 /** The recipe's µm range as settings on this grinder (its current calibration when it is mine); null without a curve. */
 export function settingRange(g: Grinder, cal: Calibration | null, um: readonly number[]): { steps: [number, number]; labels: [string, string]; confidence: Confidence | null } | null {

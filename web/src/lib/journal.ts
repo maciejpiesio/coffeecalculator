@@ -4,6 +4,10 @@ import { maxStep, parseSetting } from './grinder';
 import schema from '../../../shared/schema/journal.schema.json';
 import { normalizeSnapshot, summaryMatches, validSnapshot, type BrewSnapshot } from './snapshot';
 import { normalizeWaterSnapshot, validWaterSnapshot, type WaterSnapshot } from './waterProfiles';
+import recSchema from '../../../shared/schema/recommendation.schema.json';
+import commonSchema from '../../../shared/schema/common.schema.json';
+import { makeValidator } from './jsonschema';
+import type { Recommendation } from './insight';
 
 export type JournalEntry = {
   id: string; brewedAt: number; origin: 'session' | 'manual'; recipeId: string; recipeName: Text;
@@ -20,10 +24,20 @@ export type JournalEntry = {
   waterSnapshot?: WaterSnapshot | null;
   /** Revision 8 (Grinder Lab): my physical grinder and its calibration revision at capture; never rewritten. */
   grinderInstanceId?: string | null; calibrationRev?: number | null;
+  /** Revision 9 (dial-in engine): the 1.17.0 taste tags, kept apart from taste so a revision 8 reader keeps the entry. */
+  tasteDetail?: TasteDetail[] | null;
+  /** Revision 9: the recommendation for this entry, stored once the user acted on it (events append only). */
+  recommendation?: Recommendation | null;
 };
 export const TASTES = ['sour', 'bitter', 'weak', 'strong', 'astringent', 'flat', 'balanced'] as const;
 export type Taste = typeof TASTES[number];
-export type JournalNotes = Pick<JournalEntry, 'bean' | 'beanId' | 'taste' | 'grind' | 'rating' | 'note'>;
+export const TASTE_DETAILS = ['hollow', 'heavy', 'sweet', 'clean', 'acidity'] as const;
+export type TasteDetail = typeof TASTE_DETAILS[number];
+export type JournalNotes = Pick<JournalEntry, 'bean' | 'beanId' | 'taste' | 'tasteDetail' | 'grind' | 'rating' | 'note'>;
+const validateRec = makeValidator({ 'recommendation.schema.json': recSchema, 'common.schema.json': commonSchema });
+/** A supplied recommendation is valid against its schema and belongs to the entry; a bad one rejects the entry. */
+export const validRecommendation = (r: unknown, entryId: string) =>
+  validateRec(recSchema, r, 'recommendation.schema.json').length === 0 && (r as Recommendation).from === entryId && (r as Recommendation).id === 'rec-' + entryId;
 const keys = Object.keys(schema.properties);
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 const id = (v: unknown) => typeof v === 'string' && v.length > 0;
@@ -39,6 +53,8 @@ export function validEntry(e: any): e is JournalEntry {
     (e.beanId == null || id(e.beanId)) &&
     (e.taste == null || Array.isArray(e.taste) && e.taste.every((t: unknown) => TASTES.includes(t as Taste)) && new Set(e.taste).size === e.taste.length) &&
     (e.actualSec == null || Number.isInteger(e.actualSec) && e.actualSec >= 0) &&
+    (e.tasteDetail == null || Array.isArray(e.tasteDetail) && e.tasteDetail.every((t: unknown) => TASTE_DETAILS.includes(t as TasteDetail)) && new Set(e.tasteDetail).size === e.tasteDetail.length) &&
+    (e.recommendation == null || validRecommendation(e.recommendation, e.id)) &&
     (e.grindUm == null || Array.isArray(e.grindUm) && e.grindUm.length === 2 && e.grindUm.every((n: unknown) => finite(n) && n >= 0)) &&
     (e.taste == null || Array.isArray(e.taste) && e.taste.every((t: unknown) => TASTES.includes(t as Taste)) && new Set(e.taste).size === e.taste.length) &&
     (e.beanId == null || id(e.beanId)) &&

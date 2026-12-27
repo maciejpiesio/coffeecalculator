@@ -41,7 +41,7 @@
   import { num, tr, trf } from '#lib/i18n.ts';
   import { gear, setGearOrder, myGrinders } from '#lib/swiss.svelte.ts';
   import { current } from '#lib/grinder.ts';
-  import { grinderName } from '#lib/grinder-copy.ts';
+  import { grinderName, showName } from '#lib/grinder-copy.ts';
   import GrinderDetail from '#lib/GrinderDetail.svelte';
   import GrinderConverter from '#lib/GrinderConverter.svelte';
   import { orderGear, moveGear, ownedGrinders, pickGrinder } from '#lib/gear.ts';
@@ -75,12 +75,14 @@
   const SECTIONS = ['general', 'grinders', 'appearance', 'list', 'sound', 'methods', 'community', 'about'];
   const sec = $derived(SECTIONS.find((x) => x === page.url.searchParams.get('s')) ?? null); // unknown: the index
   const owned = $derived(ownedGrinders(settings.grinders, myGrinders.list));
+  // The last owned grinder cannot be switched off; it stays checked (not greyed) and says why.
+  const lastOne = (id: string) => owned.length === 1 && owned.includes(id);
   const ownedNames = $derived(owned.map(id => grinderName(id, myGrinders.list)));
   const gname = $derived(ownedNames.length > 2 ? `${tr(L, 'grindersCount')} ${ownedNames.length}` : ownedNames.join(', '));
   // Grinders sub-views: one of my grinders (&g=id, &g=new) or the converter (&v=convert).
   const gView = $derived(sec === 'grinders' ? page.url.searchParams.get('g') : null);
   const convert = $derived(sec === 'grinders' && page.url.searchParams.get('v') === 'convert');
-  const gTitle = $derived(gView === 'new' ? tr(L, 'addGrinder') : gView ? myGrinders.list.find(x => x.id === gView)?.name ?? tr(L, 'unknownGrinder') : convert ? tr(L, 'converter') : null);
+  const gTitle = $derived(gView === 'new' ? tr(L, 'addGrinder') : gView ? showName(myGrinders.list.find(x => x.id === gView)?.name) ?? tr(L, 'unknownGrinder') : convert ? tr(L, 'converter') : null);
   const fieldNames = $derived(LIST_FIELDS.filter((f) => settings.listFields.includes(f)).map((f) => tr(L, f === 'dose' ? 'coffee' : f)).join(', '));
   const pages = $derived([
     { id: 'general', title: tr(L, 'general'), summary: [settings.lang === 'pl' ? 'Polski' : 'English', tr(L, settings.units), UNIT_LABEL[settings.hardness], ...(['journal', 'water'] as const).filter(k => settings[k]).map(k => tr(L, k))].join(' · ') },
@@ -152,10 +154,12 @@
   <h2>{tr(L, 'physicalGrinders')}</h2>
   {#each myGrinders.list as x (x.id)}
     <div class="m hair gi">
-      <input type="checkbox" aria-label={x.name} checked={owned.includes(x.id)} disabled={x.archived || (owned.length === 1 && owned.includes(x.id))}
+      <input type="checkbox" aria-label={x.name} checked={owned.includes(x.id)} disabled={x.archived}
+        aria-disabled={lastOne(x.id)} aria-describedby={lastOne(x.id) ? 'gl-' + x.id : undefined}
+        onclick={(e) => { if (lastOne(x.id)) e.preventDefault(); }}
         onchange={(e) => toggleGrinder(x.id, e.currentTarget.checked)} />
       <a class="ir" href={resolve('/settings') + '?s=grinders&g=' + x.id}>
-        <span class="grow"><span>{x.name}</span><span class="t-caption muted sub">{grinders.find(g => g.id === x.model)?.name ?? x.model} · {trf(L, 'calibrationN', { rev: current(x).rev })}{x.burrs ? ' · ' + x.burrs : ''}{x.archived ? ' · ' + tr(L, 'grinderArchived') : ''}</span></span>
+        <span class="grow"><span>{showName(x.name)}</span><span class="t-caption muted sub">{showName(grinders.find(g => g.id === x.model)?.name ?? x.model)} · {trf(L, 'calibrationN', { rev: current(x).rev })}{x.burrs ? ' · ' + x.burrs : ''}{x.archived ? ' · ' + tr(L, 'grinderArchived') : ''}</span>{#if lastOne(x.id)}<span class="t-caption muted sub" id={'gl-' + x.id}>{tr(L, 'grinderLastOne')}</span>{/if}</span>
         <Icon name="chevron" size={20} />
       </a>
     </div>
@@ -169,8 +173,9 @@
   <h2>{tr(L, 'grinderModels')}</h2>
   {#each grinders as g (g.id)}
     <label class="m hair">
-      <span></span><span>{g.name}</span>
-      <input type="checkbox" checked={owned.includes(g.id)} disabled={owned.length === 1 && owned.includes(g.id)}
+      <span></span><span class="gn"><span>{showName(g.name)}</span>{#if lastOne(g.id)}<span class="t-caption muted" id={'gm-' + g.id}>{tr(L, 'grinderLastOne')}</span>{/if}</span>
+      <input type="checkbox" checked={owned.includes(g.id)} aria-disabled={lastOne(g.id)} aria-describedby={lastOne(g.id) ? 'gm-' + g.id : undefined}
+        onclick={(e) => { if (lastOne(g.id)) e.preventDefault(); }}
         onchange={(e) => toggleGrinder(g.id, e.currentTarget.checked)} />
     </label>
   {/each}
@@ -298,6 +303,8 @@
   .m.order { grid-template-columns: 48px 28px 1fr 48px 48px; gap: 4px 8px; cursor: default; }
   .handle { touch-action: none; cursor: grab; margin-left: -12px; }
   .status { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  .gn { display: flex; flex-direction: column; }
+  .gn .t-caption { font-weight: 400; }
   .m { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; min-height: var(--row); cursor: pointer; font-size: 1.125rem; font-weight: 700; }
   .gi { grid-template-columns: 28px 1fr; }
   .gi .ir { min-height: var(--row); padding: 0; }

@@ -19,6 +19,11 @@ internal fun tasteName(taste: String, l: String) = when (taste) {
     "astringent" -> if (l == "pl") "Cierpkie" else "Astringent"
     "flat" -> if (l == "pl") "Płaskie" else "Flat"
     "balanced" -> if (l == "pl") "Zrównoważone" else "Balanced"
+    "hollow" -> if (l == "pl") "Puste" else "Hollow"
+    "heavy" -> if (l == "pl") "Zbyt ciężkie" else "Too heavy"
+    "sweet" -> if (l == "pl") "Słodkie" else "Sweet"
+    "clean" -> if (l == "pl") "Czyste" else "Clean"
+    "acidity" -> if (l == "pl") "Przyjemna kwasowość" else "Pleasant acidity"
     else -> taste
 }
 
@@ -73,7 +78,7 @@ internal fun nextChangeText(e: JournalEntry, change: NextChange, grinder: Grinde
 
 internal fun comparisonValue(field: String, e: JournalEntry, grinders: List<Grinder>, units: Units, l: String): String = when (field) {
     "bean" -> e.bean?.takeIf { it.isNotEmpty() } ?: e.beanId
-    "grinder" -> e.entryGrinder(grinders)?.name ?: e.grinderName ?: e.grinderId
+    "grinder" -> (e.entryGrinder(grinders)?.name ?: e.grinderName ?: e.grinderId)?.showName()
     "grind" -> e.grind?.takeIf { it.isNotEmpty() }
     "dose" -> fmtMass(Math.round(e.dose * 10) / 10.0, units)
     "water" -> fmtMass(Math.round(e.water).toDouble(), units)

@@ -1,5 +1,6 @@
 package app.coffeecalc
 
+import app.coffeecalc.domain.showName
 import app.coffeecalc.domain.FeedbackPrefs
 import app.coffeecalc.domain.Grinder
 import app.coffeecalc.domain.GrinderInstance
@@ -68,6 +69,8 @@ class AppState(private val context: Context) {
     val catalog = Catalog(asset("methods.json"), asset("grinders.json"), asset("water.json"))
     val water = WaterCalc(catalog.water.molarMass)
     val descriptions = Descriptions(runCatching { asset("recipe-descriptions.json") }.getOrNull(), catalog.brew.recipes.map { it.id }.toSet())
+    /** Dial-in rationale per rule id (shared/data/dial-in-rules.json), shown in Explain; empty when the asset cannot be read. */
+    val ruleRationale: Map<String, app.coffeecalc.domain.Txt> by lazy { runCatching { app.coffeecalc.domain.parseRuleRationale(asset("dial-in-rules.json")) }.getOrDefault(emptyMap()) }
 
     var storageError by mutableStateOf(false)
         private set
@@ -211,6 +214,14 @@ class AppState(private val context: Context) {
     /** The last deduction, shown once after Save ("−15 g from Kenya · Undo"); null when dismissed. */
     var deduction by mutableStateOf<Deduction?>(null)
     fun deleteJournal(id: String) = replaceJournal(journal.filterNot { it.id == id })
+    /** The dial-in record for [entry] (ENGINE-005): the same inputs on the journal card and on "Brew again with this change". */
+    fun recommendationFor(entry: JournalEntry) = app.coffeecalc.domain.recommend(entry, journal.toList(),
+        entry.brewSnapshot?.recipe ?: recipe(entry.recipeId), entry.beanId?.let(::bean), catalog.grind.grinders)
+    /** What the card shows and Brew with this applies: the stored record while it stands, else [recommendationFor]. */
+    fun currentRecommendationFor(entry: JournalEntry) = app.coffeecalc.domain.currentRecommendation(entry, recommendationFor(entry), journal.toList(), catalog.grind.grinders)
+    /** Brew with this (accepted) or Dismiss (dismissed) on a recommendation card. */
+    fun recordRecommendation(computed: app.coffeecalc.domain.Recommendation, status: String): Boolean = replaceJournal(
+        runCatching { app.coffeecalc.domain.recordRecommendation(journal.toList(), computed, status, System.currentTimeMillis()) }.getOrElse { return false })
 
     private var beansBlocked = importStore.pending
     private var beanRecords = try {
@@ -316,7 +327,8 @@ class AppState(private val context: Context) {
     fun grinderInstance(id: String?) = grinderInstances.firstOrNull { it.id == id }
     /** The model behind an owned id (catalog or instance). */
     fun grinderModel(id: String?) = modelOf(catalog.grind.grinders, grinderInstances, id)
-    fun grinderName(id: String?) = grinderInstance(id)?.name ?: catalog.grind.grinders.firstOrNull { it.id == id }?.name
+    /** Display name (U+2011 hyphens), not for storing. */
+    fun grinderName(id: String?) = (grinderInstance(id)?.name ?: catalog.grind.grinders.firstOrNull { it.id == id }?.name)?.showName()
     /** What a brew records for the picked grinder (journal revision 8). */
     fun grinderRef(id: String?) = grinderRef(catalog.grind.grinders, grinderInstances, id)
     /** Water screen selection (pref water.profile): a built-in or profile id; unknown or archived: the first built-in. */

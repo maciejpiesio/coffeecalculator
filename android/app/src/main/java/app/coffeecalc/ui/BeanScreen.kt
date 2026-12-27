@@ -125,7 +125,7 @@ fun BeanScreen(state: AppState, id: String, list: LazyListState, onBack: () -> U
                 if (best != null) {
                     Kv(state.catalog.method(best.method).name.of(l), best.recipeName.of(l), note = "${best.rating}/5 · ${journalDate(best.brewedAt)}")
                     stats.bestGrind?.let { g ->
-                        val grinder = state.catalog.grind.grinders.firstOrNull { it.id == g.grinderId }?.name
+                        val grinder = state.catalog.grind.grinders.firstOrNull { it.id == g.grinderId }?.name?.showName()
                         Kv(stringResource(R.string.bean_best_grind), listOfNotNull(g.grind, grinder).joinToString(" · "), note = "${g.rating}/5")
                     }
                     TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { onRepeat(best) }) { Text(stringResource(R.string.bean_repeat_best)) }

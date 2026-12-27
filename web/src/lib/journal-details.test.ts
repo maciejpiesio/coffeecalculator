@@ -9,7 +9,7 @@ import { settings } from './settings.svelte';
 import { journal, swiss } from './swiss.svelte';
 import { grinders, recipes, waterRecipes } from './data';
 import { waterSnapshot } from './waterProfiles';
-import { journalRestore, journalSnapshot, validEntry } from './journal';
+import { journalRestore, journalSnapshot, validEntry, type JournalEntry } from './journal';
 import { begin, finish, next, pause, resume, tick } from './session';
 import { planBrew } from './recipes';
 import { tr } from './i18n';
@@ -17,11 +17,12 @@ import { snapshotSummary, keepRepeat, type BrewSnapshot } from './snapshot';
 import vectors from '../../../shared/test-vectors/brew-snapshot.json';
 
 vi.mock('#lib/settings.svelte.ts', () => ({ settings: { lang: 'en', units: 'metric', grinders: ['c40'], grinderDefault: null, grinder: 'c40' }, mine: { list: [] }, addMine: vi.fn(), storageStatus: {} }));
-vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, waters: { list: [] }, myGrinders: { list: [] }, swiss: { last: null }, brew: { s: null }, startBrew: vi.fn(), isFavorite: () => false, toggleFavorite: vi.fn(), journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn() }));
+vi.mock('#lib/swiss.svelte.ts', () => ({ beans: { list: [] }, waters: { list: [] }, myGrinders: { list: [] }, swiss: { last: null }, brew: { s: null }, startBrew: vi.fn(), isFavorite: () => false, toggleFavorite: vi.fn(), journal: { list: [] }, removeJournalEntry: vi.fn(), saveJournalEntry: vi.fn(), recommendationEvent: vi.fn() }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/recipe') } }));
 vi.mock('#lib/community.svelte.ts', () => ({ community: { list: [] } }));
 const recipe = recipes.find(r => r.method === 'espresso')!;
 const entry = journalSnapshot(recipe, 2, 36, 'manual', 123, 'journal-test', grinders[0]);
+const filterEntry = journalSnapshot(recipes.find(r => r.method === 'v60')!, 16, 220, 'manual', 123, 'journal-filter', grinders[0]);
 
 for (const lang of ['en', 'pl'] as const) it(`shows a single espresso yield in the list and detail (${lang})`, () => {
   settings.lang = lang;
@@ -132,7 +133,7 @@ for (const lang of ['en', 'pl'] as const) it(`renders taste suggestions, prior c
   for (const taste of [[], ['balanced']] as const) {
     const html = render(JournalDetails, { props: { entry: { ...entry, taste: [...taste] }, available: true } }).body;
     expect(html).not.toContain(lang === 'en' ? 'Brew again with this change' : 'Powtórz z tą zmianą');
-    expect(html).toContain(lang === 'en' ? taste.length ? 'Keep the same settings' : 'Add taste to get a suggestion' : taste.length ? 'Zostaw tak samo' : 'Dodaj smak');
+    expect(html).toContain(lang === 'en' ? taste.length ? 'Repeat unchanged' : 'Add taste' : taste.length ? 'Powtórz bez zmian' : 'Dodaj smak');
   }
 });
 
@@ -144,12 +145,13 @@ it('applies temperature and ratio changes to the restored recipe and displays gr
   vi.stubGlobal('document', { documentElement: {} });
   vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
   try {
-    journal.list = [{ ...saved, taste: ['sour'] }];
+    // 1.17.0: temperature only at the grind limit (R12); sour and slow is uneven flow (R6).
+    journal.list = [{ ...saved, actualSec: 180, grinderId: 'c40', grind: '0 clicks', taste: ['sour'] }];
     expect(render(RecipePage).body).toContain('98 °C');
     journal.list = [{ ...saved, taste: ['weak'] }];
     expect(render(RecipePage).body).toContain('value="15"');
     journal.list = [{ ...saved, actualSec: 180, taste: ['sour'], grind: '22 clicks' }];
-    expect(render(RecipePage).body).toContain('finer than „22 clicks”');
+    expect(render(RecipePage).body).toContain('Grind 1 step finer');
   } finally { vi.unstubAllGlobals(); }
 });
 
@@ -171,9 +173,10 @@ it('rounds visible repeated ratios without rounding the brew plan', () => {
 
 for (const lang of ['en', 'pl'] as const) it(`shows the repeated grind target in the summary (${lang})`, () => {
   settings.lang = lang;
-  const saved = { ...entry, id: 'target', grinderId: 'c40', grind: lang === 'pl' ? '20 klików' : '20 clicks', taste: ['sour'] as ['sour'] };
+  // A filter brew: espresso sour is a yield change in 1.17.0 (R8).
+  const saved = { ...filterEntry, id: 'target', grinderId: 'c40', grind: lang === 'pl' ? '20 klików' : '20 clicks', taste: ['sour'] as ['sour'] };
   journal.list = [saved];
-  page.url = new URL(`http://localhost/recipe?id=${recipe.id}&journal=target&change=1`);
+  page.url = new URL(`http://localhost/recipe?id=${filterEntry.recipeId}&journal=target&change=1`);
   vi.stubGlobal('document', { documentElement: {} });
   vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
   try {
@@ -186,12 +189,13 @@ for (const lang of ['en', 'pl'] as const) it(`shows the repeated grind target in
 for (const grinder of grinders.filter(g => g.firstUm != null)) it(`shows a dial target for ${grinder.id}`, async () => {
   const { grindLabel } = await import('./brew');
   settings.lang = 'en';
-  const saved = { ...entry, id: 'dial-target', grinderId: grinder.id, grind: grindLabel(5, grinder), taste: ['sour'] as ['sour'] };
+  const { grindNotch } = await import('./insight');
+  const saved = { ...filterEntry, id: 'dial-target', grinderId: grinder.id, grind: grindLabel(5, grinder), taste: ['sour'] as ['sour'] };
   journal.list = [saved];
-  page.url = new URL(`http://localhost/recipe?id=${recipe.id}&journal=dial-target&change=1`);
+  page.url = new URL(`http://localhost/recipe?id=${filterEntry.recipeId}&journal=dial-target&change=1`);
   vi.stubGlobal('document', { documentElement: {} });
   vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }));
-  try { expect(render(RecipePage).body).toContain(`Target: ${grindLabel(4, grinder)} ${grinder.unit.en} · was ${saved.grind}`); }
+  try { expect(render(RecipePage).body).toContain(`Target: ${grindLabel(5 - grindNotch(saved), grinder)} ${grinder.unit.en} · was ${saved.grind}`); }
   finally { vi.unstubAllGlobals(); }
 });
 
@@ -265,4 +269,19 @@ for (const [name, shown] of [['hybrid', true], ['roundedWater', false]] as const
     expect(body.includes('grinder-picker')).toBe(shown);
     if (shown) expect(body).toMatch(/<option value="c40"[^>]*>Comandante C40<\/option>/);
   } finally { vi.unstubAllGlobals(); }
+});
+
+// 1.17.0: one Repeat. The plain Repeat button (here a legacy entry: Rebuild) shows only while the card does not offer "Repeat unchanged".
+it('shows one repeat action: the card when it offers one, else the plain button', () => {
+  settings.lang = 'en';
+  const tasted = { ...filterEntry, taste: ['sour'] as JournalEntry['taste'] };
+  journal.list = [tasted];
+  const withCard = render(JournalDetails, { props: { entry: tasted, available: true } }).body;
+  expect(withCard).toContain('Repeat unchanged');
+  expect(withCard).not.toContain('Rebuild from current recipe');
+  journal.list = [filterEntry];
+  const noTaste = render(JournalDetails, { props: { entry: filterEntry, available: true } }).body;
+  expect(noTaste).toContain('Add taste');
+  expect(noTaste).not.toContain('Repeat unchanged');
+  expect(noTaste).toMatch(/<button[^>]*>Rebuild from current recipe<\/button>/);
 });

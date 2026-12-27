@@ -498,7 +498,7 @@ fun JournalScreen(state: AppState, onBean: (String) -> Unit, onRepeat: (JournalE
                         if (comparing) selected = ArrayList(if (entry.id in selected) selected - entry.id else selected + entry.id)
                         else expandedJournal = if (expandedJournal == entry.id) null else entry.id
                     }, selected = entry.id in selected, selecting = comparing,
-                    onClose = { expandedJournal = null }, onRepeat = { change -> onRepeat(entry, change) })
+                    onClose = { expandedJournal = null }, onRepeat = { change -> onRepeat(entry, change) }, onRepeatOther = { onRepeat(it, false) })
             }
             item { Spacer(Modifier.height(24.dp)) }
         }

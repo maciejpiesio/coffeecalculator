@@ -2,9 +2,10 @@ import type { Lang } from './data';
 
 const dict = {
   taste: { pl: 'Smak', en: 'Taste' },
-  sour: { pl: 'Kwaśne', en: 'Sour' }, bitter: { pl: 'Gorzkie', en: 'Bitter' },
-  weak: { pl: 'Wodniste', en: 'Weak' }, strong: { pl: 'Za mocne', en: 'Strong' },
-  astringent: { pl: 'Cierpkie', en: 'Astringent' }, flat: { pl: 'Płaskie', en: 'Flat' }, balanced: { pl: 'Zrównoważone', en: 'Balanced' },
+  // Taste tags as the dial-in spec names them (ENGINE-003); the 1.17.0 tags are in the block at the end.
+  sour: { pl: 'zbyt kwaśny', en: 'too acidic' }, bitter: { pl: 'zbyt gorzki', en: 'too bitter' },
+  weak: { pl: 'zbyt słaby', en: 'too weak' }, strong: { pl: 'zbyt mocny', en: 'too strong' },
+  astringent: { pl: 'cierpki', en: 'astringent' }, flat: { pl: 'płaski', en: 'flat' }, balanced: { pl: 'zrównoważony', en: 'balanced' },
   nextTime: { pl: 'Na następny raz', en: 'Next time' },
   brewWithChange: { pl: 'Powtórz z tą zmianą', en: 'Brew again with this change' },
   changesSince: { pl: 'Zmiany względem poprzedniego', en: 'Changes since last time' },
@@ -81,6 +82,7 @@ const dict = {
   imperial: { pl: 'Imperialne', en: 'Imperial' },
   myGrinders: { pl: 'Moje młynki', en: 'My grinders' },
   grinderForRecipes: { pl: 'Młynek w przepisach', en: 'Grinder for recipes' },
+  grinderLastOne: { pl: 'Musisz mieć co najmniej jeden młynek', en: 'You need at least one grinder' },
   lastUsed: { pl: 'Ostatnio używany', en: 'Last used' },
   grinders: { pl: 'Młynki', en: 'Grinders' },
   grindersCount: { pl: 'Młynki:', en: 'Grinders:' },
@@ -482,6 +484,11 @@ const dict = {
   grinderInvalid: { pl: 'Sprawdź pola: odczyty i µm punktów muszą rosnąć.', en: 'Check the fields: point readings and µm must increase.' },
   readingCheck: { pl: 'Sprawdź odczyt', en: 'Check a reading' },
   sourceIs: { pl: 'źródło: {basis}', en: 'source: {basis}' },
+  // 1.17.0 dial-in engine: taste tags, the result card and Explain.
+  hollow: { pl: 'pusty', en: 'hollow' }, heavy: { pl: 'zbyt ciężki', en: 'too heavy' }, sweet: { pl: 'słodki', en: 'sweet' },
+  clean: { pl: 'czysty', en: 'clean' }, acidity: { pl: 'z przyjemną kwasowością', en: 'pleasant acidity' },
+  tasteDefects: { pl: 'Co przeszkadzało', en: 'What was off' }, tastePositives: { pl: 'Co było dobre', en: 'What was good' },
+  recDismissed: { pl: 'Podpowiedź odrzucona. Wróci, gdy zmienisz smak, ocenę lub czas.', en: 'Suggestion dismissed. It comes back when you change the taste, rating or time.' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;

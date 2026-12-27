@@ -6,7 +6,7 @@
   import { settings } from '#lib/settings.svelte.ts';
   import { myGrinders } from '#lib/swiss.svelte.ts';
   import { convertGrind, current, parseSetting } from '#lib/grinder.ts';
-  import { confText, estimateText, reasonText, resolveGrinder, sourceText } from '#lib/grinder-copy.ts';
+  import { confText, estimateText, reasonText, resolveGrinder, showName, sourceText } from '#lib/grinder-copy.ts';
   import SettingControl from '#lib/SettingControl.svelte';
   let { from: from0 = null, setting: setting0 = '' }: { from?: string | null; setting?: string } = $props();
   const L = $derived(settings.lang);
@@ -26,8 +26,8 @@
 {#snippet picker(id: string, labelText: string, value: string, set: (v: string) => void)}
   <div class="row hair"><label class="label" for={id}>{labelText}</label>
     <select {id} {value} onchange={e => set(e.currentTarget.value)}>
-      {#if live.length}<optgroup label={tr(L, 'physicalGrinders')}>{#each live as x (x.id)}<option value={x.id}>{x.name}</option>{/each}</optgroup>{/if}
-      <optgroup label={tr(L, 'allModels')}>{#each grinders as g (g.id)}<option value={g.id}>{g.name}</option>{/each}</optgroup>
+      {#if live.length}<optgroup label={tr(L, 'physicalGrinders')}>{#each live as x (x.id)}<option value={x.id}>{showName(x.name)}</option>{/each}</optgroup>{/if}
+      <optgroup label={tr(L, 'allModels')}>{#each grinders as g (g.id)}<option value={g.id}>{showName(g.name)}</option>{/each}</optgroup>
     </select></div>
 {/snippet}
 

@@ -4,6 +4,9 @@ import java.util.Locale
 
 enum class Units { METRIC, IMPERIAL }
 
+/** Display only: Inter's tnum maps U+002D to a wide figure hyphen ("J - Ultra"); U+2011 is not remapped. Stored names keep U+002D. */
+fun String.showName(): String = replace('-', '\u2011')
+
 private const val G_PER_OZ = 28.3495
 
 fun num(x: Double, digits: Int): String {
