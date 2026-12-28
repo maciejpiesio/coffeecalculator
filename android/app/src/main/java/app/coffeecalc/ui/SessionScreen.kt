@@ -284,7 +284,7 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
             // The current step comes into view on every change; the user may scroll freely in between.
             LaunchedEffect(current) {
                 if (current < 0) return@LaunchedEffect
-                val target = maxOf(0, first + current - 1)
+                val target = first + current // the current row at the top, never pushed out by a long previous one
                 if (android.animation.ValueAnimator.areAnimatorsEnabled()) listState.animateScrollToItem(target) else listState.scrollToItem(target)
             }
             val dial = @Composable { Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) { TimerDial(d, ring.first, ring.second, ring.third, paused || pending != null && count == null) } }
