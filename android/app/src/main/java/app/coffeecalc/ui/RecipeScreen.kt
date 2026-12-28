@@ -284,10 +284,12 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
         val s = snapshotNow()
         val ref = state.grinderRef(selectedGrinder).takeIf { it.grinderId == s.grinder?.id }
         // The brew screen opens on its Start button (and countdown); START sounds there, when the clock really starts.
+        val last = Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio), kasuyaNow)
         TimerState.prepare(s.recipe, s.ratio, s.grinder?.id, s.grinder?.name, s.bean?.id, s.bean?.name, s.grinder?.settingText, suggestion, s, state.waterSnapshot(brewWaterId),
-                ref?.grinderInstanceId, ref?.calibrationRev)
-        state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
-            kasuyaNow))
+                ref?.grinderInstanceId, ref?.calibrationRev) {
+            // Recent only once the brew really started (a cancelled countdown leaves it), like web startBrew.
+            state.recordStart(last)
+        }
     }
     fun start() {
         if (active) { TimerState.visible = true; return }
