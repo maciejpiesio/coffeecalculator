@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.19.4",
+    "date": "2026-12-28",
+    "items": [
+      { "en": "Favourites on the home screen are folded into one row with their count; tap it to show the list.", "pl": "Ulubione na ekranie głównym są zwinięte do jednego wiersza z ich liczbą; dotknij go, aby pokazać listę." }
+    ]
+  },
+  {
     "version": "1.19.3",
     "date": "2026-12-28",
     "items": [
