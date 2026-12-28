@@ -144,7 +144,6 @@
      "b": 16.6
     }
    ],
-   "pending": true,
    "why": "Human comparison retains exact stored ratios even when display formatting rounds them; dose/water still compare at their stored precision."
   },
   {
@@ -783,6 +782,5 @@
    "beanId": null,
    "expected": null
   }
- ],
- "pendingImplementation": true
+ ]
 }

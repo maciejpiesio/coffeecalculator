@@ -1755,7 +1755,6 @@
      }
     ]
    },
-   "pending": true,
    "why": "Water grouping is approximate recorded GH/KH and must be labelled. Missing-id predecessor events stay descriptive and carry unidentified bean scope; they never become learning trials."
   },
   {
@@ -2797,7 +2796,6 @@
      }
     ]
    },
-   "pending": true,
    "why": "Water grouping is approximate recorded GH/KH and must be labelled. Missing-id predecessor events stay descriptive and carry unidentified bean scope; they never become learning trials."
   },
   {
@@ -4169,7 +4167,6 @@
      }
     ]
    },
-   "pending": true,
    "why": "Water grouping is approximate recorded GH/KH and must be labelled. Missing-id predecessor events stay descriptive and carry unidentified bean scope; they never become learning trials."
   },
   {
@@ -4867,9 +4864,7 @@
      }
     ]
    },
-   "pending": true,
    "why": "Water grouping is approximate recorded GH/KH and must be labelled. Missing-id predecessor events stay descriptive and carry unidentified bean scope; they never become learning trials."
   }
- ],
- "pendingImplementation": true
+ ]
 }

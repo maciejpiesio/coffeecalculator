@@ -66,7 +66,6 @@
      }
     ]
    },
-   "pending": true,
    "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   },
   {
@@ -133,7 +132,6 @@
      }
     ]
    },
-   "pending": true,
    "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   },
   {
@@ -197,7 +195,6 @@
      }
     ]
    },
-   "pending": true,
    "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   },
   {
@@ -264,7 +261,6 @@
      }
     ]
    },
-   "pending": true,
    "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   }
  ],
@@ -353,7 +349,6 @@
      }
     ]
    },
-   "pending": true,
    "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   },
   {
@@ -415,7 +410,6 @@
      }
     ]
    },
-   "pending": true,
    "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   }
  ],
@@ -552,7 +546,6 @@
      "tempC"
     ]
    },
-   "pending": true,
    "why": "Approximate GH/KH water bins must be labelled, including an empty comparison; they are not exact composition or learning equality."
   },
   {
@@ -570,7 +563,6 @@
     "groups": [],
     "confounders": []
    },
-   "pending": true,
    "why": "Approximate GH/KH water bins must be labelled, including an empty comparison; they are not exact composition or learning equality."
   },
   {
@@ -664,6 +656,5 @@
     "confounders": []
    }
   }
- ],
- "pendingImplementation": true
+ ]
 }

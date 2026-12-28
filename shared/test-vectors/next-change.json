@@ -539,7 +539,6 @@
     "delta": 2,
     "reason": "switchLever"
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -1061,7 +1060,6 @@
     "reason": "best",
     "rating": 5
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -1291,7 +1289,6 @@
     "reason": "best",
     "rating": 5
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -1356,7 +1353,6 @@
     "reason": "best",
     "rating": 5
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -1562,7 +1558,6 @@
     "reason": "best",
     "rating": 4
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -1627,7 +1622,6 @@
     "reason": "best",
     "rating": 3
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -1775,7 +1769,6 @@
     "reason": "best",
     "rating": 5
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -3035,7 +3028,6 @@
     "delta": 2,
     "reason": "switchLever"
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -3237,7 +3229,6 @@
     "delta": 2,
     "reason": "switchLever"
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -3768,7 +3759,6 @@
     "delta": 2,
     "reason": "switchLever"
    },
-   "pending": true,
    "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
@@ -5509,6 +5499,5 @@
     "reason": "strong"
    }
   }
- ],
- "pendingImplementation": true
+ ]
 }

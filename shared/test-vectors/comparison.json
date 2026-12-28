@@ -1,6 +1,5 @@
 {
   "$comment": "Recorded comparison contract: docs/architecture/comparison.md. Recursively merge each input onto base; objects merge, arrays/scalars/null replace. Top-level pendingImplementation is inventory only; skip only cases with pending true. All input entries remain schema-checked while behavior is pending.",
-  "pendingImplementation": true,
   "base": {
     "source": {
       "id": "journal-source",
@@ -312,7 +311,6 @@
       "qa": [
         "failed-ignored-partial"
       ],
-      "pending": true,
       "why": "Only temperature, including uniform explicit step shift",
       "input": {},
       "expected": {
@@ -329,7 +327,6 @@
       "qa": [
         "only-grind"
       ],
-      "pending": true,
       "why": "Only grind on the same recorded equipment",
       "input": {
         "entry": {
@@ -394,7 +391,6 @@
       "qa": [
         "temp-water"
       ],
-      "pending": true,
       "why": "Temperature and different water",
       "input": {
         "entry": {
@@ -434,7 +430,6 @@
       "qa": [
         "grind-water"
       ],
-      "pending": true,
       "why": "Grind and different water",
       "input": {
         "entry": {
@@ -517,7 +512,6 @@
       "qa": [
         "missing-context"
       ],
-      "pending": true,
       "why": "Follow-up water missing",
       "input": {
         "entry": {
@@ -540,7 +534,6 @@
       "qa": [
         "missing-context"
       ],
-      "pending": true,
       "why": "Both waters missing",
       "input": {
         "source": {
@@ -564,7 +557,6 @@
         "BUG-001"
       ],
       "qa": [],
-      "pending": true,
       "why": "Pure comparison uses the retained snapshots; current profile lookup is irrelevant.",
       "input": {},
       "expected": {
@@ -583,7 +575,6 @@
       "qa": [
         "same-values-other-equipment"
       ],
-      "pending": true,
       "why": "Same model, another physical grinder",
       "input": {
         "entry": {
@@ -649,7 +640,6 @@
       "qa": [
         "grind-calibration"
       ],
-      "pending": true,
       "why": "Grind plus calibration revision",
       "input": {
         "entry": {
@@ -713,7 +703,6 @@
         "BUG-002"
       ],
       "qa": [],
-      "pending": true,
       "why": "Known burr change despite reused identity/revision",
       "input": {
         "entry": {
@@ -777,7 +766,6 @@
         "BUG-002"
       ],
       "qa": [],
-      "pending": true,
       "why": "Burr replacement recorded as a new calibration",
       "input": {
         "entry": {
@@ -844,7 +832,6 @@
       "qa": [
         "same-values-other-equipment"
       ],
-      "pending": true,
       "why": "Equal numeric labels on a different model",
       "input": {
         "entry": {
@@ -909,7 +896,6 @@
         "BUG-002"
       ],
       "qa": [],
-      "pending": true,
       "why": "Model-only equipment cannot establish an isolated trial",
       "input": {
         "source": {
@@ -980,7 +966,6 @@
         "BUG-002"
       ],
       "qa": [],
-      "pending": true,
       "why": "Known instance, missing revision on one side",
       "input": {
         "entry": {
@@ -1044,7 +1029,6 @@
         "BUG-002"
       ],
       "qa": [],
-      "pending": true,
       "why": "Same trusted instance/revision with unknown old burr description",
       "input": {
         "source": {
@@ -1111,7 +1095,6 @@
         "BUG-002"
       ],
       "qa": [],
-      "pending": true,
       "why": "Deletion of a live instance alone does not erase the recorded compatible tuple; no current calibration curve is used for native steps.",
       "input": {
         "entry": {
@@ -1174,7 +1157,6 @@
         "BUG-002"
       ],
       "qa": [],
-      "pending": true,
       "why": "Import itself is metadata, not a physical equipment change.",
       "input": {
         "entry": {
@@ -1239,7 +1221,6 @@
       "qa": [
         "names-vs-chemistry"
       ],
-      "pending": true,
       "why": "Different profile/name, equal full recorded preparation",
       "input": {
         "entry": {
@@ -1265,7 +1246,6 @@
       "qa": [
         "names-vs-chemistry"
       ],
-      "pending": true,
       "why": "Rename-only revision with retained equal composition",
       "input": {
         "entry": {
@@ -1291,7 +1271,6 @@
       "qa": [
         "names-vs-chemistry"
       ],
-      "pending": true,
       "why": "Same name/id/revision, conflicting water payload",
       "input": {
         "entry": {
@@ -1330,7 +1309,6 @@
       "qa": [
         "gh-kh-vs-composition"
       ],
-      "pending": true,
       "why": "Same GH/KH, calcium/potassium instead of magnesium/sodium",
       "input": {
         "entry": {
@@ -1361,7 +1339,6 @@
       "qa": [
         "gh-kh-vs-composition"
       ],
-      "pending": true,
       "why": "Equal ids/hardness, known different concentrate amounts",
       "input": {
         "entry": {
@@ -1390,7 +1367,6 @@
       "qa": [
         "gh-kh-vs-composition"
       ],
-      "pending": true,
       "why": "Different profiles, GH/KH equal but composition missing",
       "input": {
         "source": {
@@ -1419,7 +1395,6 @@
         "BUG-004"
       ],
       "qa": [],
-      "pending": true,
       "why": "Trusted same legacy profile/revision, unknown composition disclosed",
       "input": {
         "source": {
@@ -1447,7 +1422,6 @@
         "BUG-004"
       ],
       "qa": [],
-      "pending": true,
       "why": "Changed revision, absent composition cannot prove rename-only",
       "input": {
         "source": {
@@ -1476,7 +1450,6 @@
         "BUG-004"
       ],
       "qa": [],
-      "pending": true,
       "why": "One-sided composition missing",
       "input": {
         "entry": {
@@ -1501,7 +1474,6 @@
       "qa": [
         "gh-kh-vs-composition"
       ],
-      "pending": true,
       "why": "GH 60 versus 60.01 is different despite the same approximate bin",
       "input": {
         "entry": {
@@ -1537,7 +1509,6 @@
       "qa": [
         "missing-context"
       ],
-      "pending": true,
       "why": "Missing bean ids: bean-missing-different-text",
       "input": {
         "source": {
@@ -1570,7 +1541,6 @@
       "qa": [
         "missing-context"
       ],
-      "pending": true,
       "why": "Missing bean ids: bean-missing-same-text",
       "input": {
         "source": {
@@ -1602,7 +1572,6 @@
       "qa": [
         "missing-context"
       ],
-      "pending": true,
       "why": "Missing bean ids: bean-missing-blank",
       "input": {
         "source": {
@@ -1634,7 +1603,6 @@
         "BUG-005"
       ],
       "qa": [],
-      "pending": true,
       "why": "Same bean name, different recorded ids",
       "input": {
         "entry": {
@@ -1660,7 +1628,6 @@
         "BUG-005"
       ],
       "qa": [],
-      "pending": true,
       "why": "Known bean versus unidentified",
       "input": {
         "entry": {
@@ -1684,7 +1651,6 @@
         "BUG-005"
       ],
       "qa": [],
-      "pending": true,
       "why": "Live bean records are not historical comparison evidence.",
       "input": {},
       "expected": {
@@ -1701,7 +1667,6 @@
         "BUG-005"
       ],
       "qa": [],
-      "pending": true,
       "why": "Learning is explicitly at recorded bean-profile scope; no bag reference is fabricated.",
       "input": {},
       "expected": {
@@ -1720,7 +1685,6 @@
       "qa": [
         "recipe-revision"
       ],
-      "pending": true,
       "why": "Nonuniform step temperature",
       "input": {
         "entry": {
@@ -1775,7 +1739,6 @@
       "qa": [
         "recipe-revision"
       ],
-      "pending": true,
       "why": "Valve schedule changed",
       "input": {
         "entry": {
@@ -1830,7 +1793,6 @@
       "qa": [
         "recipe-revision"
       ],
-      "pending": true,
       "why": "Step duration changed",
       "input": {
         "entry": {
@@ -1885,7 +1847,6 @@
       "qa": [
         "recipe-revision"
       ],
-      "pending": true,
       "why": "Step timing changed",
       "input": {
         "entry": {
@@ -1940,7 +1901,6 @@
       "qa": [
         "recipe-revision"
       ],
-      "pending": true,
       "why": "Captured agitation instruction changed",
       "input": {
         "entry": {
@@ -1993,7 +1953,6 @@
         "BUG-006"
       ],
       "qa": [],
-      "pending": true,
       "why": "Planned contact time changed",
       "input": {
         "entry": {
@@ -2050,7 +2009,6 @@
       "qa": [
         "recipe-revision"
       ],
-      "pending": true,
       "why": "Recipe option changed under the same id",
       "input": {
         "entry": {
@@ -2077,7 +2035,6 @@
       "qa": [
         "recipe-revision"
       ],
-      "pending": true,
       "why": "Recipe identity changed",
       "input": {
         "entry": {
@@ -2103,7 +2060,6 @@
         "BUG-006"
       ],
       "qa": [],
-      "pending": true,
       "why": "Exact ratio 16 to 16.01, despite equal display text",
       "input": {
         "entry": {
@@ -2129,7 +2085,6 @@
       "qa": [
         "missing-context"
       ],
-      "pending": true,
       "why": "Both recipe snapshots missing",
       "input": {
         "source": {
@@ -2153,7 +2108,6 @@
         "BUG-006"
       ],
       "qa": [],
-      "pending": true,
       "why": "Temperature and independent dose, with corresponding derived water",
       "input": {
         "entry": {
@@ -2217,7 +2171,6 @@
       "qa": [
         "ratio-dose"
       ],
-      "pending": true,
       "why": "Ratio at fixed dose: scaled water/pours/cup are derived",
       "input": {
         "entry": {
@@ -2285,7 +2238,6 @@
       "qa": [
         "ratio-dose"
       ],
-      "pending": true,
       "why": "Ratio plus independent dose in dose mode is mixed",
       "input": {
         "entry": {
@@ -2358,7 +2310,6 @@
       "qa": [
         "ratio-dose"
       ],
-      "pending": true,
       "why": "Fixed-water ratio replan derives dose 14.1 g and cup 212 g",
       "input": {
         "source": {
@@ -2438,7 +2389,6 @@
       "qa": [
         "ice-bypass"
       ],
-      "pending": true,
       "why": "Ice and bypass trade places, cup unchanged",
       "input": {
         "source": {
@@ -2476,7 +2426,6 @@
         "BUG-006"
       ],
       "qa": [],
-      "pending": true,
       "why": "Measured time change is an outcome",
       "input": {
         "entry": {
@@ -2499,7 +2448,6 @@
       "qa": [
         "missing-rating"
       ],
-      "pending": true,
       "why": "Applied grind with missing follow-up rating",
       "input": {
         "entry": {
@@ -2565,7 +2513,6 @@
       "qa": [
         "missing-rating"
       ],
-      "pending": true,
       "why": "Applied grind with missing baseline rating",
       "input": {
         "source": {
@@ -2633,7 +2580,6 @@
       "qa": [
         "failed-ignored-partial"
       ],
-      "pending": true,
       "why": "Valid temperature target: ignored",
       "input": {
         "entry": {
@@ -2690,7 +2636,6 @@
       "qa": [
         "failed-ignored-partial"
       ],
-      "pending": true,
       "why": "Valid temperature target: partial",
       "input": {
         "entry": {
@@ -2747,7 +2692,6 @@
       "qa": [
         "failed-ignored-partial"
       ],
-      "pending": true,
       "why": "Valid temperature target: opposite",
       "input": {
         "entry": {
@@ -2804,7 +2748,6 @@
       "qa": [
         "failed-ignored-partial"
       ],
-      "pending": true,
       "why": "Known water confounder takes precedence over ignored target",
       "input": {
         "entry": {
@@ -2879,7 +2822,6 @@
       "qa": [
         "failed-ignored-partial"
       ],
-      "pending": true,
       "why": "Known water confounder takes precedence over unparseable grind",
       "input": {
         "entry": {
@@ -2962,7 +2904,6 @@
       "qa": [
         "conflicting-taste"
       ],
-      "pending": true,
       "why": "Sour plus bitter remains an outcome, not a second control",
       "input": {
         "entry": {
@@ -2986,7 +2927,6 @@
         "BUG-006"
       ],
       "qa": [],
-      "pending": true,
       "why": "Temperature uses 1 C precision: 95.6 reaches 96",
       "input": {
         "entry": {
@@ -3041,7 +2981,6 @@
         "BUG-006"
       ],
       "qa": [],
-      "pending": true,
       "why": "Temperature uses 1 C precision: 95.4 reaches 95",
       "input": {
         "entry": {
@@ -3094,7 +3033,6 @@
       "name": "Ratio delta 0.97 is partial for +1, not within a display acceptance band",
       "bugs": [],
       "qa": [],
-      "pending": true,
       "why": "Ratio delta 0.97 is partial for +1, not within a display acceptance band",
       "input": {
         "entry": {
@@ -3160,7 +3098,6 @@
         "BUG-006"
       ],
       "qa": [],
-      "pending": true,
       "why": "Legacy subprecision dose difference does not become a known extra control",
       "input": {
         "source": {
@@ -3186,7 +3123,6 @@
         "BUG-006"
       ],
       "qa": [],
-      "pending": true,
       "why": "Legacy dose half-up boundary is a known extra control",
       "input": {
         "source": {
@@ -3212,7 +3148,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "Best grind from compatible recorded hardware/recipe",
       "input": {
         "source": {
@@ -3431,7 +3366,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "H9 refuses another physical instance",
       "input": {
         "source": {
@@ -3650,7 +3584,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "H9 refuses another calibration revision",
       "input": {
         "source": {
@@ -3869,7 +3802,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "H9 refuses a known burr conflict",
       "input": {
         "source": {
@@ -4088,7 +4020,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "Missing historical model is not a wildcard",
       "input": {
         "source": {
@@ -4301,7 +4232,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "H9 refuses a changed recipe schedule",
       "input": {
         "source": {
@@ -4550,7 +4480,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "H9 refuses a different recorded water plan",
       "input": {
         "source": {
@@ -4786,7 +4715,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "H9 refuses another bean id",
       "input": {
         "source": {
@@ -5008,7 +4936,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "Both model-only entries allow H9 at labelled legacy scope",
       "input": {
         "source": {
@@ -5233,7 +5160,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "Never mix model-only with physical instance H9",
       "input": {
         "source": {
@@ -5454,7 +5380,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "H9 refuses unknown recipe definition",
       "input": {
         "source": {
@@ -5593,7 +5518,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "H9 tie uses id ascending, independent of input history order",
       "input": {
         "source": {
@@ -5960,7 +5884,6 @@
       "qa": [
         "failed-ignored-partial"
       ],
-      "pending": true,
       "why": "Isolated applied failed grind may switch to temperature",
       "input": {
         "entry": {
@@ -6179,7 +6102,6 @@
       "qa": [
         "grind-water"
       ],
-      "pending": true,
       "why": "Mixed water trial cannot teach H8",
       "input": {
         "entry": {
@@ -6416,7 +6338,6 @@
       "qa": [
         "missing-context"
       ],
-      "pending": true,
       "why": "Unknown water trial cannot teach H8",
       "input": {
         "entry": {
@@ -6636,7 +6557,6 @@
       "qa": [
         "oscillation"
       ],
-      "pending": true,
       "why": "Same full controls, equal rating and opposite defect blocks tried target",
       "input": {
         "source": {
@@ -6857,7 +6777,6 @@
       "qa": [
         "oscillation"
       ],
-      "pending": true,
       "why": "Other water does not establish an oscillation target",
       "input": {
         "source": {
@@ -7096,7 +7015,6 @@
       "qa": [
         "oscillation"
       ],
-      "pending": true,
       "why": "Other hardware does not establish an oscillation target",
       "input": {
         "source": {
@@ -7319,7 +7237,6 @@
         "oscillation",
         "recipe-revision"
       ],
-      "pending": true,
       "why": "Other schedule does not establish an oscillation target",
       "input": {
         "source": {
@@ -7572,7 +7489,6 @@
         "missing-rating",
         "oscillation"
       ],
-      "pending": true,
       "why": "Unrated target is not a failed/oscillating target",
       "input": {
         "source": {
@@ -7793,7 +7709,6 @@
         "BUG-005"
       ],
       "qa": [],
-      "pending": true,
       "why": "Unidentified chronological entries remain available, never learning identity",
       "input": {
         "source": {
@@ -7892,7 +7807,6 @@
         "BUG-005"
       ],
       "qa": [],
-      "pending": true,
       "why": "Equal timestamps are not previous brews",
       "input": {
         "source": {
@@ -8059,7 +7973,6 @@
         "BUG-005"
       ],
       "qa": [],
-      "pending": true,
       "why": "Newest strictly earlier predecessor tie uses id ascending",
       "input": {
         "source": {
@@ -8373,7 +8286,6 @@
         "BUG-006"
       ],
       "qa": [],
-      "pending": true,
       "why": "Human comparison retains an exact ratio difference hidden by 1-decimal formatting",
       "input": {
         "entry": {
@@ -8434,7 +8346,6 @@
         "BUG-008"
       ],
       "qa": [],
-      "pending": true,
       "why": "BUG-008 actual K6 40 clicks, absent start setting, next start 37",
       "input": {
         "source": {
@@ -8518,7 +8429,6 @@
         "BUG-008"
       ],
       "qa": [],
-      "pending": true,
       "why": "Explicit grind intervention starts from actual 40, not frozen planned 35",
       "input": {
         "source": {
@@ -8602,7 +8512,6 @@
         "BUG-008"
       ],
       "qa": [],
-      "pending": true,
       "why": "Unparseable actual grind cannot silently apply a target",
       "input": {
         "source": {
@@ -8688,7 +8597,6 @@
       "qa": [
         "same-values-other-equipment"
       ],
-      "pending": true,
       "why": "Temperature intervention on another physical grinder is mixed",
       "input": {
         "entry": {
@@ -8711,7 +8619,6 @@
       "qa": [
         "gh-kh-vs-composition"
       ],
-      "pending": true,
       "why": "Same GH/KH but another recorded base source",
       "input": {
         "entry": {
@@ -8745,7 +8652,6 @@
         "BUG-003"
       ],
       "qa": [],
-      "pending": true,
       "why": "H9 refuses another recipe id",
       "input": {
         "source": {
@@ -8969,7 +8875,6 @@
       "qa": [
         "missing-rating"
       ],
-      "pending": true,
       "why": "Temperature application with absent rating stays result unknown",
       "input": {
         "entry": {
@@ -8988,7 +8893,6 @@
       "name": "Zero proposed intervention cannot be applied",
       "bugs": [],
       "qa": [],
-      "pending": true,
       "why": "Zero proposed intervention cannot be applied",
       "input": {
         "shown": {
@@ -9011,7 +8915,6 @@
       "qa": [
         "missing-context"
       ],
-      "pending": true,
       "why": "Unknown actual grind cannot establish a numeric application",
       "input": {
         "entry": {
