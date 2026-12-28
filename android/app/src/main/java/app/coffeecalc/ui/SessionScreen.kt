@@ -136,7 +136,7 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
     val yieldBased = method.yieldBased
     // 3, 2, 1 before the clock starts; null = not counting.
     var count by rememberSaveable(pending) { mutableStateOf<Int?>(null) }
-    BackHandler { if (pending != null) { count = null; TimerState.cancelPending() } else TimerState.visible = false }
+    BackHandler { if (pending != null) { count = null; TimerState.cancelPending(); TimerState.visible = false } else TimerState.visible = false }
 
     val status = s?.status
     // Text needs a few updates a second; the arc redraws only while this screen is visible.
@@ -173,7 +173,7 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
         Row(Modifier.fillMaxWidth().height(Swiss.bar), verticalAlignment = Alignment.CenterVertically) {
             Text("${method.name.of(l)} · ${recipe.name.of(l)}", Modifier.weight(1f), style = Swiss.row, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             IconButton(onClick = { when {
-                pending != null -> { count = null; TimerState.cancelPending() }
+                pending != null -> { count = null; TimerState.cancelPending(); TimerState.visible = false } // never fall back to an older finished session
                 status == Status.DONE -> { TimerState.end(); onDone() }
                 else -> ask = "end"
             } }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.padding(end = 0.dp)) {
@@ -260,7 +260,9 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
                     val t = if (yieldBased) null else stepTarget(recipe.steps, group)
                     val ch = stepChanges(recipe.steps, recipe.tempC, group)
                     val copies = group.map { x -> x to stepCopy(x, l, title, t != null) }
-                    StepRow(fmtClock(at), t?.let { targetText(it, l, u) }, incrementText(t?.delta, l, u),
+                    // Espresso: no pour targets; the shot yield is the one mass to stop at (as the old screen showed it).
+                    val target = if (yieldBased) targetText(app.coffeecalc.domain.Target(recipe.water, true, null), l, u, true).takeIf { i == 0 } else t?.let { targetText(it, l, u) }
+                    StepRow(fmtClock(at), target, incrementText(t?.delta, l, u),
                         copies.mapNotNull { it.second.text }.ifEmpty { if (group.isEmpty()) listOf(stringResource(R.string.waiting)) else emptyList() },
                         ch.map { changeText(it, l, u) }, copies.map { (x, cp) -> details(x, cp.duration, ch) }.filter { it.isNotEmpty() }.joinToString(" · "),
                         when { i < current -> RowState.DONE; i == current -> RowState.CURRENT; else -> RowState.NEXT })
