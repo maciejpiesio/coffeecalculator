@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.19.5",
+    "date": "2026-12-28",
+    "items": [
+      { "en": "Android: the coffee choice on the recipe screen has room around it, like the other sections.", "pl": "Android: wybór kawy na ekranie przepisu ma odstępy jak pozostałe sekcje." }
+    ]
+  },
+  {
     "version": "1.19.4",
     "date": "2026-12-28",
     "items": [
