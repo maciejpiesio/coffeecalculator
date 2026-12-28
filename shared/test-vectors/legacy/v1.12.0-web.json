@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "recipes": [
+    {
+      "id": "mine-audit",
+      "method": "v60",
+      "verified": true,
+      "name": {
+        "pl": "Audyt",
+        "en": "Audit"
+      },
+      "dose": 30,
+      "water": 500,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 210,
+      "verification": "primary",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zamieszaj okrężnie",
+            "en": "Bloom, swirl"
+          }
+        },
+        {
+          "at": 45,
+          "to": 300,
+          "text": {
+            "pl": "Nalewaj do 60% w 30 s",
+            "en": "Pour to 60% within 30 s"
+          }
+        },
+        {
+          "at": 75,
+          "to": 500,
+          "text": {
+            "pl": "Nalewaj do 100% w 30 s",
+            "en": "Pour to 100% within 30 s"
+          }
+        },
+        {
+          "at": 105,
+          "text": {
+            "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+            "en": "Gently stir with a spoon, then swirl"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate V60 Technique",
+        "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
+    }
+  ],
+  "journal": [
+    {
+      "id": "journal-audit",
+      "brewedAt": 1766797200000,
+      "origin": "manual",
+      "recipeId": "mine-audit",
+      "recipeName": {
+        "pl": "Audyt",
+        "en": "Audit"
+      },
+      "method": "v60",
+      "dose": 30,
+      "water": 500,
+      "cup": 440,
+      "ratio": 16.666666666666668,
+      "grindUm": [
+        500,
+        700
+      ],
+      "tempC": 100,
+      "timeSec": 210,
+      "grinderId": null,
+      "grinderName": null,
+      "actualSec": null,
+      "note": "Synthetic audit",
+      "rating": 4
+    }
+  ],
+  "beans": [
+    {
+      "id": "bean-audit",
+      "name": "Synthetic Kenya"
+    }
+  ]
+}

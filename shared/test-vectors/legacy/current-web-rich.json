@@ -1,0 +1,7272 @@
+{
+  "version": 1,
+  "recipes": [
+    {
+      "id": "mine-audit-0",
+      "method": "v60",
+      "verified": true,
+      "name": {
+        "pl": "Ultimate V60",
+        "en": "Ultimate V60"
+      },
+      "dose": 30,
+      "water": 500,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 210,
+      "verification": "primary",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zamieszaj okrężnie",
+            "en": "Bloom, swirl"
+          }
+        },
+        {
+          "at": 45,
+          "to": 300,
+          "text": {
+            "pl": "Nalewaj do 60% w 30 s",
+            "en": "Pour to 60% within 30 s"
+          }
+        },
+        {
+          "at": 75,
+          "to": 500,
+          "text": {
+            "pl": "Nalewaj do 100% w 30 s",
+            "en": "Pour to 100% within 30 s"
+          }
+        },
+        {
+          "at": 105,
+          "text": {
+            "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+            "en": "Gently stir with a spoon, then swirl"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate V60 Technique",
+        "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
+    },
+    {
+      "id": "mine-audit-1",
+      "method": "v60",
+      "verified": true,
+      "name": {
+        "pl": "V60 na 1 filiżankę",
+        "en": "Better 1-cup V60"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 180,
+      "verification": "primary",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Bloom, zawiruj",
+            "en": "Bloom, swirl"
+          },
+          "durationSec": 15
+        },
+        {
+          "at": 45,
+          "to": 100,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          },
+          "durationSec": 10
+        },
+        {
+          "at": 70,
+          "to": 150,
+          "text": {
+            "pl": "Nalewanie 3",
+            "en": "Pour 3"
+          },
+          "durationSec": 10
+        },
+        {
+          "at": 90,
+          "to": 200,
+          "text": {
+            "pl": "Nalewanie 4",
+            "en": "Pour 4"
+          },
+          "durationSec": 10
+        },
+        {
+          "at": 110,
+          "to": 250,
+          "text": {
+            "pl": "Nalewanie 5, potem delikatnie zawiruj",
+            "en": "Pour 5, then gently swirl"
+          },
+          "durationSec": 10
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "A Better 1 Cup V60 Technique",
+        "url": "https://www.youtube.com/watch?v=1oB1oDrDkHM"
+      }
+    },
+    {
+      "id": "mine-audit-2",
+      "method": "v60",
+      "verified": true,
+      "name": {
+        "pl": "Metoda 4:6",
+        "en": "4:6 Method"
+      },
+      "dose": 20,
+      "water": 300,
+      "tempC": 93,
+      "grindUm": [
+        800,
+        1000
+      ],
+      "timeSec": 210,
+      "verification": "primary",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "1. nalewanie (40% steruje słodyczą/kwasowością)",
+            "en": "Pour 1 (first 40% tunes sweetness/acidity)"
+          }
+        },
+        {
+          "at": 45,
+          "to": 120,
+          "text": {
+            "pl": "2. nalewanie",
+            "en": "Pour 2"
+          }
+        },
+        {
+          "at": 90,
+          "to": 180,
+          "text": {
+            "pl": "3. nalewanie (60% steruje mocą)",
+            "en": "Pour 3 (last 60% tunes strength)"
+          }
+        },
+        {
+          "at": 135,
+          "to": 240,
+          "text": {
+            "pl": "4. nalewanie",
+            "en": "Pour 4"
+          }
+        },
+        {
+          "at": 180,
+          "to": 300,
+          "text": {
+            "pl": "5. nalewanie",
+            "en": "Pour 5"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Zdejmij dripper",
+            "en": "Remove the dripper"
+          }
+        }
+      ],
+      "source": {
+        "author": "Tetsu Kasuya",
+        "title": "4:6 Method (World Brewers Cup 2016)",
+        "url": "https://www.youtube.com/watch?v=lJNPp-onikk"
+      }
+    },
+    {
+      "id": "mine-audit-3",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Rao · klasyczna wersja",
+        "en": "Rao · original technique"
+      },
+      "dose": 20,
+      "water": 330,
+      "tempC": 96,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zamieszaj",
+            "en": "Bloom, stir"
+          }
+        },
+        {
+          "at": 45,
+          "to": 330,
+          "text": {
+            "pl": "Jedno ciągłe nalewanie do końca",
+            "en": "One continuous pour to the end"
+          }
+        },
+        {
+          "at": 105,
+          "text": {
+            "pl": "Zamieszaj i zawiruj (Rao spin)",
+            "en": "Stir, then give a Rao spin"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Scott Rao",
+        "title": "V60 technique",
+        "url": "https://www.youtube.com/watch?v=c0Qe_ASxfNM"
+      }
+    },
+    {
+      "id": "mine-audit-4",
+      "method": "kalita",
+      "verified": false,
+      "name": {
+        "pl": "Kalita Wave — punkt startowy",
+        "en": "Kalita Wave — starting point"
+      },
+      "dose": 20,
+      "water": 320,
+      "tempC": 95,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 210,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Bloom",
+            "en": "Bloom"
+          }
+        },
+        {
+          "at": 40,
+          "to": 150,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          }
+        },
+        {
+          "at": 75,
+          "to": 240,
+          "text": {
+            "pl": "Nalewanie 3",
+            "en": "Pour 3"
+          }
+        },
+        {
+          "at": 110,
+          "to": 320,
+          "text": {
+            "pl": "Nalewanie 4",
+            "en": "Pour 4"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "Pulse pour 1:16",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-5",
+      "method": "chemex",
+      "verified": false,
+      "name": {
+        "pl": "Chemex Hoffmanna",
+        "en": "Hoffmann Chemex"
+      },
+      "dose": 30,
+      "water": 500,
+      "tempC": 100,
+      "grindUm": [
+        700,
+        900
+      ],
+      "timeSec": 270,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zamieszaj",
+            "en": "Bloom, stir"
+          }
+        },
+        {
+          "at": 45,
+          "to": 300,
+          "text": {
+            "pl": "Nalewaj do 60%",
+            "en": "Pour to 60%"
+          }
+        },
+        {
+          "at": 90,
+          "to": 500,
+          "text": {
+            "pl": "Nalewaj do 100%, zawiruj",
+            "en": "Pour to 100%, swirl"
+          }
+        },
+        {
+          "at": 270,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Chemex technique",
+        "url": "https://www.youtube.com/watch?v=ikt-X5x7yoc"
+      }
+    },
+    {
+      "id": "mine-audit-6",
+      "method": "origami",
+      "verified": false,
+      "name": {
+        "pl": "Origami — punkt startowy",
+        "en": "Origami — starting point"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 96,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 180,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "to": 45,
+          "text": {
+            "pl": "Bloom",
+            "en": "Bloom"
+          }
+        },
+        {
+          "at": 40,
+          "to": 150,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          }
+        },
+        {
+          "at": 80,
+          "to": 250,
+          "text": {
+            "pl": "Nalewanie 3",
+            "en": "Pour 3"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "1:16.7",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-7",
+      "method": "orea",
+      "verified": false,
+      "name": {
+        "pl": "Orea — punkt startowy",
+        "en": "Orea — starting point"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 96,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 165,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Bloom",
+            "en": "Bloom"
+          }
+        },
+        {
+          "at": 40,
+          "to": 250,
+          "text": {
+            "pl": "Ciągłe nalewanie w środek",
+            "en": "Continuous centre pour"
+          }
+        },
+        {
+          "at": 165,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "1:16.7",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-8",
+      "method": "april",
+      "verified": false,
+      "name": {
+        "pl": "April — punkt startowy",
+        "en": "April — starting point"
+      },
+      "dose": 13,
+      "water": 200,
+      "tempC": 96,
+      "grindUm": [
+        700,
+        900
+      ],
+      "timeSec": 150,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "to": 100,
+          "text": {
+            "pl": "30% porcji po okręgu, 70% w środek",
+            "en": "Circle for 30% of this pour, then 70% in the centre"
+          }
+        },
+        {
+          "at": 45,
+          "to": 200,
+          "text": {
+            "pl": "30% porcji po okręgu, 70% w środek",
+            "en": "Circle for 30% of this pour, then 70% in the centre"
+          }
+        },
+        {
+          "at": 150,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "April Coffee Roasters",
+        "title": "April · Coffee info & recipes",
+        "url": "https://www.aprilcoffeeroasters.com/pages/coffee-inf-recipes"
+      }
+    },
+    {
+      "id": "mine-audit-9",
+      "method": "melitta",
+      "verified": false,
+      "name": {
+        "pl": "Melitta — punkt startowy",
+        "en": "Melitta — starting point"
+      },
+      "dose": 20,
+      "water": 320,
+      "tempC": 95,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 240,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Bloom",
+            "en": "Bloom"
+          }
+        },
+        {
+          "at": 40,
+          "to": 320,
+          "text": {
+            "pl": "Powolne nalewanie do końca",
+            "en": "Slow pour to the end"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "1:16",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-10",
+      "method": "aeropress",
+      "verified": true,
+      "name": {
+        "pl": "Ultimate AeroPress",
+        "en": "Ultimate AeroPress"
+      },
+      "dose": 11,
+      "water": 200,
+      "tempC": 100,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 180,
+      "verification": "primary",
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 200,
+          "text": {
+            "pl": "Wlej całą wodę, załóż tłok (próżnia)",
+            "en": "Add all water, insert plunger (vacuum)"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Delikatnie zawiruj",
+            "en": "Gently swirl"
+          }
+        },
+        {
+          "at": 150,
+          "text": {
+            "pl": "Wyciśnij powoli ~30 s",
+            "en": "Press gently for ~30 s"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Done"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate AeroPress Technique",
+        "url": "https://www.youtube.com/watch?v=j6VlT_jUVPc"
+      }
+    },
+    {
+      "id": "mine-audit-11",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "AeroPress Wendelboe",
+        "en": "Wendelboe AeroPress"
+      },
+      "dose": 14,
+      "water": 200,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 90,
+      "verification": "adapted",
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 200,
+          "text": {
+            "pl": "Zalej, zamieszaj 3× i od razu załóż tłok",
+            "en": "Pour, stir 3 times and immediately insert plunger"
+          }
+        },
+        {
+          "at": 60,
+          "text": {
+            "pl": "Wyjmij tłok, zamieszaj 3× od tyłu do przodu i delikatnie wyciśnij",
+            "en": "Remove plunger, stir back to front 3 times and press gently"
+          }
+        },
+        {
+          "at": 90,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
+      ],
+      "source": {
+        "author": "Tim Wendelboe",
+        "title": "AeroPress recipe",
+        "url": "https://timwendelboe.no/pages/how-to-brew-with-an-aeropress"
+      }
+    },
+    {
+      "id": "mine-audit-12",
+      "method": "frenchpress",
+      "verified": true,
+      "name": {
+        "pl": "Ultimate French press",
+        "en": "Ultimate French press"
+      },
+      "dose": 30,
+      "water": 500,
+      "tempC": 100,
+      "grindUm": [
+        700,
+        1000
+      ],
+      "timeSec": 600,
+      "verification": "primary",
+      "steps": [
+        {
+          "at": 0,
+          "to": 500,
+          "text": {
+            "pl": "Wlej całą wodę",
+            "en": "Add all water"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Rozbij skorupę, zbierz pianę i fusy z góry",
+            "en": "Break the crust, skim foam and grounds"
+          }
+        },
+        {
+          "at": 540,
+          "text": {
+            "pl": "Opuść tłok do powierzchni, przelej powoli",
+            "en": "Plunge to the surface, pour slowly"
+          }
+        },
+        {
+          "at": 600,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Done"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate French Press Technique",
+        "url": "https://www.youtube.com/watch?v=st571DYYTR8"
+      }
+    },
+    {
+      "id": "mine-audit-13",
+      "method": "clever",
+      "verified": false,
+      "name": {
+        "pl": "Clever — punkt startowy",
+        "en": "Clever — starting point"
+      },
+      "dose": 20,
+      "water": 320,
+      "tempC": 96,
+      "grindUm": [
+        600,
+        900
+      ],
+      "timeSec": 210,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "to": 320,
+          "text": {
+            "pl": "Wlej wodę, potem kawę, zamieszaj",
+            "en": "Add water, then coffee, stir"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Zamieszaj, postaw na kubku",
+            "en": "Stir, place on the cup"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "1:16",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-14",
+      "method": "switch",
+      "verified": false,
+      "name": {
+        "pl": "God / Devil Recipe",
+        "en": "God / Devil Recipe"
+      },
+      "dose": 20,
+      "water": 280,
+      "tempC": 90,
+      "grindUm": [
+        700,
+        900
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "maxWater": 300,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Nalewanie 1",
+            "en": "Pour 1"
+          },
+          "valve": "open",
+          "tempC": 90
+        },
+        {
+          "at": 30,
+          "to": 120,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          },
+          "valve": "open",
+          "tempC": 90
+        },
+        {
+          "at": 75,
+          "to": 280,
+          "text": {
+            "pl": "Dolej chłodniejszą wodę",
+            "en": "Add cooler water"
+          },
+          "valve": "closed",
+          "tempC": 70
+        },
+        {
+          "at": 105,
+          "text": {
+            "pl": "Rozpocznij spływ",
+            "en": "Start drawdown"
+          },
+          "valve": "open"
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Tetsu Kasuya",
+        "title": "Hario Switch hybrid",
+        "url": "https://www.youtube.com/watch?v=gC8K40kZ_6E"
+      }
+    },
+    {
+      "id": "mine-audit-15",
+      "method": "siphon",
+      "verified": false,
+      "name": {
+        "pl": "Syfon — punkt startowy",
+        "en": "Siphon — starting point"
+      },
+      "dose": 20,
+      "water": 300,
+      "tempC": 92,
+      "grindUm": [
+        500,
+        800
+      ],
+      "timeSec": 150,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "to": 300,
+          "text": {
+            "pl": "Woda w górnej komorze: wsyp kawę, zamieszaj",
+            "en": "Water in the top chamber: add coffee, stir"
+          }
+        },
+        {
+          "at": 60,
+          "text": {
+            "pl": "Zamieszaj, zdejmij z ognia",
+            "en": "Stir, remove from heat"
+          }
+        },
+        {
+          "at": 150,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "1:15",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-16",
+      "method": "phin",
+      "verified": false,
+      "name": {
+        "pl": "Phin tradycyjny",
+        "en": "Traditional phin"
+      },
+      "dose": 20,
+      "water": 100,
+      "tempC": 96,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 300,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "to": 20,
+          "text": {
+            "pl": "Bloom; opcjonalnie 20–30 g mleka skondensowanego w kubku",
+            "en": "Bloom; optional 20–30 g condensed milk in the cup"
+          }
+        },
+        {
+          "at": 30,
+          "to": 100,
+          "text": {
+            "pl": "Wypełnij, załóż pokrywkę",
+            "en": "Fill up, put the lid on"
+          }
+        },
+        {
+          "at": 300,
+          "text": {
+            "pl": "Koniec kapania",
+            "en": "Dripping finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "Vietnamese phin 1:5",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-17",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "SOUP shot",
+        "en": "SOUP shot"
+      },
+      "dose": 22,
+      "water": 80,
+      "tempC": 99,
+      "grindUm": [
+        400,
+        500
+      ],
+      "timeSec": 40,
+      "verification": "adapted",
+      "maxWater": 160,
+      "steps": [
+        {
+          "at": 0,
+          "to": 80,
+          "text": {
+            "pl": "Papier, wyrównana i ubita kawa, wilgotny papier. Zalej i zdejmij z wagi",
+            "en": "Layer paper, level tamped grounds and damp paper. Pour and remove from scale"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Pompuj raz powoli i odczekaj (łącznie 10 s)",
+            "en": "One slow pump and a pause (10 s combined)"
+          }
+        },
+        {
+          "at": 20,
+          "text": {
+            "pl": "Pompuj szybko do syku",
+            "en": "Pump briskly until the hiss"
+          }
+        },
+        {
+          "at": 40,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "OXO Rapid Brewer SOUP",
+        "url": "https://pourist.app/en/recipes/lance-hedrick-oxo-rapid-brewer-soup"
+      }
+    },
+    {
+      "id": "mine-audit-18",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "Zuppa lunga",
+        "en": "Zuppa lunga (long soup)"
+      },
+      "dose": 22,
+      "water": 220,
+      "maxWater": 160,
+      "tempC": 95,
+      "grindUm": [
+        500,
+        650
+      ],
+      "timeSec": 120,
+      "steps": [
+        {
+          "at": 0,
+          "to": 220,
+          "text": {
+            "pl": "Grubiej niż SOUP. Źródło podaje łącznie 220 g wody; napełniaj tylko do oznaczonej linii komory. Sposób podania całych 220 g zgodnie z tą linią nie został zweryfikowany.",
+            "en": "Coarser than SOUP. The source gives 220 g total water; fill only to the chamber's marked line. A procedure for delivering all 220 g while observing that line has not been verified."
+          }
+        },
+        {
+          "at": 30,
+          "text": {
+            "pl": "Pompuj delikatnie",
+            "en": "Pump gently"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Done"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Zuppa Lunga",
+        "url": "https://www.youtube.com/watch?v=xrKsjy7nh8Y"
+      },
+      "verification": "adapted"
+    },
+    {
+      "id": "mine-audit-19",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "SOUP Hoffmanna",
+        "en": "Hoffmann SOUP"
+      },
+      "dose": 20,
+      "water": 93,
+      "tempC": 85,
+      "grindUm": [
+        450,
+        550
+      ],
+      "timeSec": 90,
+      "verification": "adapted",
+      "maxWater": 160,
+      "steps": [
+        {
+          "at": 0,
+          "to": 93,
+          "text": {
+            "pl": "Kawa między dwoma papierami; lej, przechyl jeśli stoi",
+            "en": "Coffee between two papers; pour, tilt if it stalls"
+          }
+        },
+        {
+          "at": 30,
+          "text": {
+            "pl": "Przy pierwszych kroplach pompuj powoli",
+            "en": "At the first drops, pump slowly"
+          }
+        },
+        {
+          "at": 90,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Done"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The OXO Rapid Brewer",
+        "url": "https://www.youtube.com/watch?v=-TBz5sokkoI"
+      }
+    },
+    {
+      "id": "mine-audit-20",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "Gorący koncentrat (instrukcja)",
+        "en": "Hot concentrate (manual)"
+      },
+      "dose": 20,
+      "water": 160,
+      "tempC": 94,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 170,
+      "verification": "adapted",
+      "maxWater": 160,
+      "steps": [
+        {
+          "at": 0,
+          "to": 160,
+          "text": {
+            "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii",
+            "en": "Grind fine, level, tamp and fill to target without exceeding the line"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Pompuj 4–5 razy, aż komora będzie pusta",
+            "en": "Pump 4–5 times until empty"
+          }
+        },
+        {
+          "at": 170,
+          "text": {
+            "pl": "Koncentrat gotowy. Opcjonalnie rozcieńcz w kubku",
+            "en": "Concentrate ready. Optionally dilute in cup"
+          }
+        }
+      ],
+      "source": {
+        "author": "OXO",
+        "title": "Rapid Brewer manual",
+        "url": "https://shelf.coffee/en/oxo-rapid-brewer/"
+      }
+    },
+    {
+      "id": "mine-audit-21",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "Zimny koncentrat (instrukcja)",
+        "en": "Cold concentrate (manual)"
+      },
+      "dose": 40,
+      "water": 160,
+      "tempC": 20,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 330,
+      "verification": "adapted",
+      "maxWater": 160,
+      "steps": [
+        {
+          "at": 0,
+          "to": 160,
+          "text": {
+            "pl": "Drobno zmiel, wyrównaj, ubij i zalej do wskazanej masy, maks. do linii",
+            "en": "Grind fine, level, tamp and fill to target without exceeding the line"
+          }
+        },
+        {
+          "at": 300,
+          "text": {
+            "pl": "Pompuj 4–5 razy, aż komora będzie pusta",
+            "en": "Pump 4–5 times until empty"
+          }
+        },
+        {
+          "at": 330,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Done"
+          }
+        }
+      ],
+      "source": {
+        "author": "OXO",
+        "title": "Rapid Brewer manual",
+        "url": "https://shelf.coffee/en/oxo-rapid-brewer/"
+      }
+    },
+    {
+      "id": "mine-audit-22",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Espresso 1:2",
+        "en": "Espresso 1:2"
+      },
+      "dose": 18,
+      "water": 36,
+      "tempC": 93,
+      "grindUm": [
+        200,
+        300
+      ],
+      "timeSec": 28,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "text": {
+            "pl": "Start",
+            "en": "Start"
+          }
+        },
+        {
+          "at": 28,
+          "to": 36,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "Normale 1:2",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-23",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Ristretto",
+        "en": "Ristretto"
+      },
+      "dose": 18,
+      "water": 27,
+      "tempC": 93,
+      "grindUm": [
+        180,
+        260
+      ],
+      "timeSec": 25,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "text": {
+            "pl": "Start",
+            "en": "Start"
+          }
+        },
+        {
+          "at": 25,
+          "to": 27,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "1:1.5",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-24",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Lungo",
+        "en": "Lungo"
+      },
+      "dose": 18,
+      "water": 54,
+      "tempC": 93,
+      "grindUm": [
+        200,
+        300
+      ],
+      "timeSec": 35,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "text": {
+            "pl": "Start",
+            "en": "Start"
+          }
+        },
+        {
+          "at": 35,
+          "to": 54,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "1:3",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-25",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Turbo shot",
+        "en": "Turbo shot"
+      },
+      "dose": 18,
+      "water": 54,
+      "tempC": 93,
+      "grindUm": [
+        300,
+        400
+      ],
+      "timeSec": 15,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "text": {
+            "pl": "Grubsze mielenie, ~6 bar",
+            "en": "Coarser grind, ~6 bar"
+          }
+        },
+        {
+          "at": 15,
+          "to": 54,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
+      ],
+      "source": {
+        "author": "Cameron et al. (2020)",
+        "title": "Systematically Improving Espresso (Matter, 2020)",
+        "url": "https://doi.org/10.1016/j.matt.2019.12.019"
+      }
+    },
+    {
+      "id": "mine-audit-26",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Allongé",
+        "en": "Allongé"
+      },
+      "dose": 18,
+      "water": 90,
+      "tempC": 95,
+      "grindUm": [
+        300,
+        400
+      ],
+      "timeSec": 30,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "text": {
+            "pl": "Jasne palenie, grubiej",
+            "en": "Light roast, coarser"
+          }
+        },
+        {
+          "at": 30,
+          "to": 90,
+          "text": {
+            "pl": "Zatrzymaj przy wskazanym uzysku",
+            "en": "Stop at the indicated yield"
+          }
+        }
+      ],
+      "source": {
+        "author": "Scott Rao",
+        "title": "Allongé 1:5",
+        "url": "https://www.decentespresso.com/docs/all_about_rao_allong"
+      }
+    },
+    {
+      "id": "mine-audit-27",
+      "method": "moka",
+      "verified": false,
+      "name": {
+        "pl": "Kawiarka Hoffmanna",
+        "en": "Hoffmann moka pot"
+      },
+      "dose": 16,
+      "water": 150,
+      "tempC": 95,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 300,
+      "verification": "adapted",
+      "minDose": 16,
+      "maxDose": 16,
+      "maxWater": 150,
+      "steps": [
+        {
+          "at": 0,
+          "to": 150,
+          "text": {
+            "pl": "Dopasuj do kawiarki. Woda poniżej zaworu, pełne sitko bez ubijania",
+            "en": "Fit the pot. Hot water below valve, full loose basket"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Grzej łagodnie. Przy bulgotaniu zdejmij i schłodź dół, niezależnie od czasu",
+            "en": "Heat gently. Stop and cool base at first sputter regardless of timer"
+          }
+        },
+        {
+          "at": 300,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate Moka Pot Technique",
+        "url": "https://www.youtube.com/watch?v=BfDLoIvb0w4"
+      }
+    },
+    {
+      "id": "mine-audit-28",
+      "method": "coldbrew",
+      "verified": false,
+      "name": {
+        "pl": "Cold brew koncentrat",
+        "en": "Cold brew concentrate"
+      },
+      "dose": 100,
+      "water": 800,
+      "tempC": 20,
+      "grindUm": [
+        1000,
+        1200
+      ],
+      "timeSec": 57600,
+      "verification": "generic",
+      "bypass": 550,
+      "steps": [
+        {
+          "at": 0,
+          "to": 800,
+          "text": {
+            "pl": "Zalej wodą o podanej temperaturze, zamieszaj i parz w lodówce",
+            "en": "Start at the indicated water temperature, stir and steep in the fridge"
+          }
+        },
+        {
+          "at": 57600,
+          "text": {
+            "pl": "Przefiltruj i rozcieńcz do smaku (bypass orientacyjny)",
+            "en": "Filter and dilute to taste (suggested bypass)"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "1:8, 12–18 h",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-29",
+      "method": "coldbrew",
+      "verified": false,
+      "name": {
+        "pl": "Cold brew do picia",
+        "en": "Cold brew ready-to-drink"
+      },
+      "dose": 60,
+      "water": 1000,
+      "tempC": 20,
+      "grindUm": [
+        1000,
+        1200
+      ],
+      "timeSec": 57600,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "to": 1000,
+          "text": {
+            "pl": "Zalej wodą o podanej temperaturze, zamieszaj i parz w lodówce",
+            "en": "Start at the indicated water temperature, stir and steep in the fridge"
+          }
+        },
+        {
+          "at": 57600,
+          "text": {
+            "pl": "Przefiltruj",
+            "en": "Filter"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "1:16.7, 12–18 h",
+        "url": ""
+      }
+    },
+    {
+      "id": "mine-audit-30",
+      "method": "iced",
+      "verified": false,
+      "name": {
+        "pl": "Japanese iced V60",
+        "en": "Japanese iced V60"
+      },
+      "dose": 32.5,
+      "water": 300,
+      "ice": 200,
+      "tempC": 100,
+      "grindUm": [
+        450,
+        650
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "to": 65,
+          "text": {
+            "pl": "Lód w dzbanku. Bloom",
+            "en": "Ice in the server. Bloom"
+          }
+        },
+        {
+          "at": 45,
+          "to": 180,
+          "text": {
+            "pl": "Nalewanie 2",
+            "en": "Pour 2"
+          }
+        },
+        {
+          "at": 75,
+          "to": 300,
+          "text": {
+            "pl": "Nalewanie 3, zawiruj",
+            "en": "Pour 3, swirl"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Zamieszaj, aż lód się rozpuści",
+            "en": "Stir until the ice melts"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Japanese iced coffee (65 g/L, 60% hot / 40% ice)",
+        "url": "https://www.youtube.com/watch?v=PApBycDrPo0"
+      }
+    },
+    {
+      "id": "mine-audit-31",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Ultimate Pour Over",
+        "en": "Ultimate Pour Over"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 96,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 165,
+      "verification": "adapted",
+      "maxDose": 30,
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 45,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 60,
+          "to": 250,
+          "text": {
+            "pl": "Lej 6–8 g/s, przy wolnym spływie delikatnie zakręć",
+            "en": "Pour at 6–8 g/s, swirl gently if draining slowly"
+          }
+        },
+        {
+          "at": 165,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Ultimate Pour Over",
+        "url": "https://www.youtube.com/watch?v=BG5Tc8MR2_4"
+      }
+    },
+    {
+      "id": "mine-audit-32",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "1-2-1 · Easy V60",
+        "en": "1-2-1 · Easy V60"
+      },
+      "dose": 20,
+      "water": 340,
+      "tempC": 100,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 225,
+      "verification": "adapted",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 120,
+          "to": 340,
+          "text": {
+            "pl": "Dolej resztę mocnym strumieniem",
+            "en": "Pour the rest in one vigorous stream"
+          }
+        },
+        {
+          "at": 225,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "1-2-1 · Easy V60",
+        "url": "https://www.youtube.com/watch?v=rAdgJNK0csc"
+      }
+    },
+    {
+      "id": "mine-audit-33",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Double Bloom · 4 pours",
+        "en": "Double Bloom · 4 pours"
+      },
+      "dose": 20,
+      "water": 340,
+      "tempC": 100,
+      "grindUm": [
+        680,
+        760
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "minDose": 15,
+      "maxDose": 25,
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 30,
+          "to": 100,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 60,
+          "to": 220,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 90,
+          "to": 340,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Double Bloom · 4 pours",
+        "url": "https://www.youtube.com/watch?v=Ji4lZTtRAoo"
+      }
+    },
+    {
+      "id": "mine-audit-34",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "2 and Through",
+        "en": "2 and Through"
+      },
+      "dose": 30,
+      "water": 450,
+      "tempC": 87,
+      "grindUm": [
+        700,
+        900
+      ],
+      "timeSec": 140,
+      "verification": "adapted",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 90,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 20,
+          "to": 150,
+          "text": {
+            "pl": "Lej łagodnie",
+            "en": "Pour gently"
+          }
+        },
+        {
+          "at": 40,
+          "to": 200,
+          "text": {
+            "pl": "Zwilż suche miejsca",
+            "en": "Wet dry spots"
+          }
+        },
+        {
+          "at": 60,
+          "to": 450,
+          "text": {
+            "pl": "Lej w środek",
+            "en": "Pour in the centre"
+          }
+        },
+        {
+          "at": 140,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "2 and Through",
+        "url": "https://pourist.app/en/recipes/lance-hedrick-2-and-through"
+      }
+    },
+    {
+      "id": "mine-audit-35",
+      "method": "iced",
+      "verified": false,
+      "name": {
+        "pl": "Ultimate Flash Brew",
+        "en": "Ultimate Flash Brew"
+      },
+      "dose": 20,
+      "water": 240,
+      "ice": 60,
+      "tempC": 96,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom do pustego dzbanka, bez lodu",
+            "en": "Bloom over empty server without ice"
+          }
+        },
+        {
+          "at": 60,
+          "to": 150,
+          "text": {
+            "pl": "Lej równomiernie",
+            "en": "Pour evenly"
+          }
+        },
+        {
+          "at": 105,
+          "to": 240,
+          "text": {
+            "pl": "Dokończ w 20 s",
+            "en": "Finish pouring in 20 s"
+          }
+        },
+        {
+          "at": 125,
+          "text": {
+            "pl": "Delikatnie zakręć",
+            "en": "Swirl gently"
+          }
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Po spływie dodaj lód i mieszaj do schłodzenia",
+            "en": "After drawdown add ice and stir to chill"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Ultimate Flash Brew",
+        "url": "https://www.youtube.com/watch?v=qwvnQcojq9Q"
+      }
+    },
+    {
+      "id": "mine-audit-36",
+      "method": "aeropress",
+      "verified": false,
+      "inverted": true,
+      "name": {
+        "pl": "A Different AeroPress",
+        "en": "A Different AeroPress"
+      },
+      "dose": 30,
+      "water": 120,
+      "tempC": 80,
+      "grindUm": [
+        1100,
+        1300
+      ],
+      "timeSec": 130,
+      "verification": "adapted",
+      "bypass": 80,
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 120,
+          "text": {
+            "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej",
+            "en": "Inverted, scald risk. Check stability before pouring"
+          }
+        },
+        {
+          "at": 15,
+          "text": {
+            "pl": "Mieszaj energicznie przez 10 s",
+            "en": "Stir vigorously for 10 s"
+          }
+        },
+        {
+          "at": 25,
+          "text": {
+            "pl": "Usuń nadmiar powietrza i odczekaj",
+            "en": "Expel excess air and wait"
+          }
+        },
+        {
+          "at": 60,
+          "text": {
+            "pl": "Zakręć sitko z mokrym filtrem i ostrożnie odwróć na kubek",
+            "en": "Lock cap with wet filter and carefully invert onto mug"
+          }
+        },
+        {
+          "at": 70,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 130,
+          "text": {
+            "pl": "Dodaj wodę z pola bypass do smaku",
+            "en": "Dilute to taste using the bypass amount"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "A Different AeroPress",
+        "url": "https://pourist.app/en/recipes/lance-hedrick-different-aeropress"
+      }
+    },
+    {
+      "id": "mine-audit-37",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "Zuppa Lunga · AeroPress",
+        "en": "Zuppa Lunga · AeroPress"
+      },
+      "dose": 22,
+      "water": 220,
+      "tempC": 95,
+      "grindUm": [
+        500,
+        650
+      ],
+      "timeSec": 70,
+      "verification": "adapted",
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 220,
+          "text": {
+            "pl": "Papier pod i nad wyrównaną kawą. Powoli zalej",
+            "en": "Place paper below and above the level bed. Pour slowly"
+          }
+        },
+        {
+          "at": 25,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 70,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "Zuppa Lunga · AeroPress",
+        "url": "https://www.youtube.com/watch?v=xrKsjy7nh8Y"
+      }
+    },
+    {
+      "id": "mine-audit-38",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "Long Steep · Prismo",
+        "en": "Long Steep · Prismo"
+      },
+      "dose": 18,
+      "water": 260,
+      "tempC": 100,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 610,
+      "verification": "adapted",
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 260,
+          "text": {
+            "pl": "Suchy filtr: wlej 130 g wody, wsyp kawę, dopełnij do 260 g. Mieszaj od dna w przód i w tył. Wsuń tłok, zdejmij z wagi i zakręć",
+            "en": "Use a dry filter: add 130 g water, then coffee, top up to 260 g. Stir back and forth from the bottom. Insert plunger, remove from scale and swirl"
+          }
+        },
+        {
+          "at": 300,
+          "text": {
+            "pl": "Zakręć ponownie",
+            "en": "Swirl again"
+          }
+        },
+        {
+          "at": 540,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 610,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
+      ],
+      "source": {
+        "author": "Jonathan Gagné",
+        "title": "Long Steep · Prismo",
+        "url": "https://coffeeadastra.com/2021/09/07/reaching-fuller-flavor-profiles-with-the-aeropress/"
+      }
+    },
+    {
+      "id": "mine-audit-39",
+      "method": "aeropress",
+      "verified": false,
+      "inverted": true,
+      "name": {
+        "pl": "WAC 2019",
+        "en": "WAC 2019"
+      },
+      "dose": 30,
+      "water": 100,
+      "tempC": 92,
+      "grindUm": [
+        850,
+        1100
+      ],
+      "timeSec": 60,
+      "verification": "adapted",
+      "bypass": 120,
+      "targetYield": 60,
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 100,
+          "text": {
+            "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej",
+            "en": "Inverted, scald risk. Check stability before pouring"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Zamieszaj 20 razy w 10 s",
+            "en": "Stir 20 times in 10 s"
+          }
+        },
+        {
+          "at": 20,
+          "text": {
+            "pl": "Zakręć sitko z opłukanym filtrem i usuń powietrze",
+            "en": "Lock cap with rinsed filter and expel air"
+          }
+        },
+        {
+          "at": 40,
+          "text": {
+            "pl": "Ostrożnie odwróć na kubek i wyciśnij",
+            "en": "Carefully invert onto mug and press"
+          }
+        },
+        {
+          "at": 60,
+          "text": {
+            "pl": "Dodaj wodę z pola bypass do smaku",
+            "en": "Dilute to taste using the bypass amount"
+          }
+        }
+      ],
+      "source": {
+        "author": "Wendelien van Bunnik",
+        "title": "WAC 2019",
+        "url": "https://worldaeropresschampionship.com/pages/1st-wendelien-van-bunnik-the-netherlands"
+      }
+    },
+    {
+      "id": "mine-audit-40",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "Strong Coffee",
+        "en": "Strong Coffee"
+      },
+      "dose": 20,
+      "water": 100,
+      "tempC": 100,
+      "grindUm": [
+        350,
+        500
+      ],
+      "timeSec": 40,
+      "verification": "adapted",
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 100,
+          "text": {
+            "pl": "Zalej i energicznie zamieszaj 3×",
+            "en": "Pour and stir vigorously 3 times"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 40,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
+      ],
+      "source": {
+        "author": "Tim Wendelboe",
+        "title": "Strong Coffee",
+        "url": "https://timwendelboe.no/pages/how-to-brew-with-an-aeropress"
+      }
+    },
+    {
+      "id": "mine-audit-41",
+      "method": "switch",
+      "verified": false,
+      "name": {
+        "pl": "Coffee Chronicler · 50/50",
+        "en": "Coffee Chronicler · 50/50"
+      },
+      "dose": 20,
+      "water": 320,
+      "tempC": 93,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "maxWater": 400,
+      "steps": [
+        {
+          "at": 0,
+          "to": 160,
+          "text": {
+            "pl": "Otwórz zawór i zalej",
+            "en": "Open valve and pour"
+          },
+          "valve": "open"
+        },
+        {
+          "at": 45,
+          "to": 320,
+          "text": {
+            "pl": "Zamknij i dolej resztę",
+            "en": "Close valve and pour remaining water"
+          },
+          "valve": "closed"
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Otwórz zawór",
+            "en": "Open valve"
+          },
+          "valve": "open"
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Asser Christensen",
+        "title": "Coffee Chronicler · 50/50",
+        "url": "https://coffeechronicler.com/hario-switch/"
+      }
+    },
+    {
+      "id": "mine-audit-42",
+      "method": "clever",
+      "verified": false,
+      "name": {
+        "pl": "Ultimate Clever",
+        "en": "Ultimate Clever"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 195,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "to": 250,
+          "text": {
+            "pl": "Najpierw woda, potem kawa. Zwilż wszystkie drobiny",
+            "en": "Water first, then coffee. Wet all grounds"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Rozbij skorupę i odczekaj",
+            "en": "Break crust and wait"
+          }
+        },
+        {
+          "at": 150,
+          "text": {
+            "pl": "Postaw na kubku",
+            "en": "Place on mug"
+          }
+        },
+        {
+          "at": 195,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Ultimate Clever",
+        "url": "https://www.youtube.com/watch?v=RpOdennxP24"
+      }
+    },
+    {
+      "id": "mine-audit-43",
+      "method": "switch",
+      "verified": false,
+      "name": {
+        "pl": "Full Immersion",
+        "en": "Full Immersion"
+      },
+      "dose": 15,
+      "water": 250,
+      "tempC": 95,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 180,
+      "verification": "adapted",
+      "maxWater": 300,
+      "steps": [
+        {
+          "at": 0,
+          "to": 250,
+          "text": {
+            "pl": "Zamknij zawór, zalej i zamieszaj",
+            "en": "Close valve, pour and stir"
+          },
+          "valve": "closed"
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Otwórz zawór",
+            "en": "Open valve"
+          },
+          "valve": "open"
+        },
+        {
+          "at": 180,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial",
+        "title": "Full Immersion",
+        "url": "https://coffeechronicler.com/hario-switch/"
+      }
+    },
+    {
+      "id": "mine-audit-44",
+      "method": "oxo",
+      "verified": false,
+      "name": {
+        "pl": "Soupacano",
+        "en": "Soupacano"
+      },
+      "dose": 22,
+      "water": 80,
+      "tempC": 99,
+      "grindUm": [
+        400,
+        500
+      ],
+      "timeSec": 40,
+      "verification": "adapted",
+      "maxWater": 160,
+      "bypass": 125,
+      "steps": [
+        {
+          "at": 0,
+          "to": 80,
+          "text": {
+            "pl": "Papier, wyrównana i ubita kawa, wilgotny papier. Zalej i zdejmij z wagi",
+            "en": "Layer paper, level tamped grounds and damp paper. Pour and remove from scale"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Pompuj raz powoli i odczekaj (łącznie 10 s)",
+            "en": "One slow pump and a pause (10 s combined)"
+          }
+        },
+        {
+          "at": 20,
+          "text": {
+            "pl": "Pompuj szybko do syku",
+            "en": "Pump briskly until the hiss"
+          }
+        },
+        {
+          "at": 40,
+          "text": {
+            "pl": "Dodaj wodę z pola bypass do smaku",
+            "en": "Dilute to taste using the bypass amount"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "OXO Rapid Brewer SOUP",
+        "url": "https://pourist.app/en/recipes/lance-hedrick-oxo-rapid-brewer-soup"
+      }
+    },
+    {
+      "id": "mine-audit-45",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Mugen · One Pour",
+        "en": "Mugen · One Pour"
+      },
+      "dose": 25,
+      "water": 300,
+      "tempC": 93,
+      "grindUm": [
+        400,
+        550
+      ],
+      "timeSec": 90,
+      "verification": "adapted",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 300,
+          "text": {
+            "pl": "Mugen: zwilż filtr, zalej jednym strumieniem w 15 s",
+            "en": "Mugen: rinse paper, pour continuously for 15 s"
+          }
+        },
+        {
+          "at": 90,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Tetsu Kasuya",
+        "title": "Mugen · One Pour",
+        "url": "https://pourist.app/en/recipes/tetsu-kasuya-mugen-one-pour"
+      }
+    },
+    {
+      "id": "mine-audit-46",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Osmotic Flow · wariant Dial",
+        "en": "Osmotic Flow · Dial variant"
+      },
+      "dose": 20,
+      "water": 300,
+      "tempC": 92,
+      "grindUm": [
+        750,
+        950
+      ],
+      "timeSec": 240,
+      "verification": "adapted",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 40,
+          "text": {
+            "pl": "Powoli zwilż środek, zachowaj kopułę",
+            "en": "Wet centre slowly, preserve the dome"
+          }
+        },
+        {
+          "at": 30,
+          "to": 100,
+          "text": {
+            "pl": "Krótkie dolewki w środek",
+            "en": "Pulse gently into centre"
+          }
+        },
+        {
+          "at": 100,
+          "to": 300,
+          "text": {
+            "pl": "Cienki strumień, małe okręgi, bez mieszania",
+            "en": "Thin stream, small circles, no agitation"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · CAFEC",
+        "title": "Osmotic Flow",
+        "url": "https://baristat.com/en/recipes/v60-osmotic-flow/"
+      }
+    },
+    {
+      "id": "mine-audit-47",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Five Pour · wariant Dial",
+        "en": "Five Pour · Dial variant"
+      },
+      "dose": 20,
+      "water": 300,
+      "tempC": 93,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 195,
+      "verification": "adapted",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 35,
+          "to": 120,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 70,
+          "to": 180,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 105,
+          "to": 240,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 140,
+          "to": 300,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 195,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Matt Winton",
+        "title": "Five Pour",
+        "url": "https://baristat.com/en/recipes/v60-matt-winton-five-pour/"
+      }
+    },
+    {
+      "id": "mine-audit-48",
+      "method": "v60",
+      "verified": false,
+      "name": {
+        "pl": "Updated Manual Pour Over",
+        "en": "Updated Manual Pour Over"
+      },
+      "dose": 20,
+      "water": 340,
+      "tempC": 97,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 210,
+      "verification": "adapted",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zwilż wszystkie drobiny",
+            "en": "Bloom, wet all grounds"
+          }
+        },
+        {
+          "at": 45,
+          "to": 210,
+          "text": {
+            "pl": "Lej po okręgu, gdy odsłoni się kawa",
+            "en": "Pour in circles as the bed emerges"
+          }
+        },
+        {
+          "at": 90,
+          "to": 340,
+          "text": {
+            "pl": "Zalej i zakręć dripperem",
+            "en": "Pour and swirl"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "Scott Rao",
+        "title": "Updated Manual Pour Over",
+        "url": "https://www.youtube.com/watch?v=BjsGf3R9mc0"
+      }
+    },
+    {
+      "id": "mine-audit-49",
+      "method": "aeropress",
+      "verified": false,
+      "name": {
+        "pl": "Alan Adler · Original style · wariant Dial",
+        "en": "Alan Adler · Original style · Dial variant"
+      },
+      "dose": 15,
+      "water": 90,
+      "tempC": 80,
+      "grindUm": [
+        350,
+        500
+      ],
+      "timeSec": 50,
+      "verification": "adapted",
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 90,
+          "text": {
+            "pl": "Pozycja klasyczna. Wyrównaj kawę i zalej",
+            "en": "Upright. Level coffee and pour"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Mieszaj 10 s",
+            "en": "Stir for 10 s"
+          }
+        },
+        {
+          "at": 20,
+          "text": {
+            "pl": "Wyciśnij powoli do początku syku",
+            "en": "Press slowly until the first hiss"
+          }
+        },
+        {
+          "at": 50,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
+      ],
+      "source": {
+        "author": "Alan Adler",
+        "title": "Alan Adler · Original style",
+        "url": "https://aeroprecipe.com/recipes/alan-alder-in-his-kitchen"
+      }
+    },
+    {
+      "id": "mine-audit-50",
+      "method": "aeropress",
+      "verified": false,
+      "inverted": true,
+      "name": {
+        "pl": "Espresso-style",
+        "en": "Espresso-style"
+      },
+      "dose": 18,
+      "water": 90,
+      "tempC": 100,
+      "grindUm": [
+        300,
+        450
+      ],
+      "timeSec": 120,
+      "verification": "adapted",
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 90,
+          "text": {
+            "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej",
+            "en": "Inverted, scald risk. Check stability before pouring"
+          }
+        },
+        {
+          "at": 10,
+          "text": {
+            "pl": "Zamieszaj, zamocuj filtr i odczekaj",
+            "en": "Stir, attach filter cap and wait"
+          }
+        },
+        {
+          "at": 90,
+          "text": {
+            "pl": "Ostrożnie odwróć na kubek i dociśnij do końca",
+            "en": "Carefully invert onto mug and press through the hiss"
+          }
+        },
+        {
+          "at": 120,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Espresso-style",
+        "url": "https://aeroprecipe.com/recipes/james-hoffmann"
+      }
+    },
+    {
+      "id": "mine-audit-51",
+      "method": "aeropress",
+      "verified": false,
+      "inverted": true,
+      "name": {
+        "pl": "WAC 2017",
+        "en": "WAC 2017"
+      },
+      "dose": 35,
+      "water": 150,
+      "tempC": 84,
+      "grindUm": [
+        900,
+        1150
+      ],
+      "timeSec": 95,
+      "verification": "adapted",
+      "targetYield": 90,
+      "bypass": 180,
+      "maxWater": 260,
+      "steps": [
+        {
+          "at": 0,
+          "to": 150,
+          "text": {
+            "pl": "Metoda odwrócona, ryzyko poparzenia. Sprawdź stabilność i zalej",
+            "en": "Inverted, scald risk. Check stability before pouring"
+          }
+        },
+        {
+          "at": 15,
+          "text": {
+            "pl": "Mieszaj przez 20 s",
+            "en": "Stir for 20 s"
+          }
+        },
+        {
+          "at": 35,
+          "text": {
+            "pl": "Zamocuj sitko z mokrym filtrem",
+            "en": "Lock cap with wet filter"
+          }
+        },
+        {
+          "at": 65,
+          "text": {
+            "pl": "Ostrożnie odwróć na kubek i wyciśnij w 30 s",
+            "en": "Carefully invert onto mug and press for 30 s"
+          }
+        },
+        {
+          "at": 95,
+          "text": {
+            "pl": "Dodaj wodę z pola bypass do smaku",
+            "en": "Dilute to taste using the bypass amount"
+          }
+        }
+      ],
+      "source": {
+        "author": "Paulina Miczka",
+        "title": "WAC 2017",
+        "url": "https://worldaeropresschampionship.com/pages/1st-paulina-miczka-england-2017"
+      }
+    },
+    {
+      "id": "mine-audit-52",
+      "method": "orea",
+      "verified": false,
+      "name": {
+        "pl": "V3 · The Wide",
+        "en": "V3 · The Wide"
+      },
+      "dose": 10,
+      "water": 200,
+      "tempC": 96,
+      "grindUm": [
+        400,
+        550
+      ],
+      "timeSec": 240,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "to": 50,
+          "text": {
+            "pl": "Uformuj płaski filtr Negotiatorem i lej spiralnie",
+            "en": "Fit flat filter with Negotiator and spiral pour"
+          }
+        },
+        {
+          "at": 60,
+          "to": 125,
+          "text": {
+            "pl": "Połowa porcji po okręgu, reszta w środek",
+            "en": "Half the pour in circles, rest at centre"
+          }
+        },
+        {
+          "at": 120,
+          "to": 200,
+          "text": {
+            "pl": "Połowa porcji po okręgu, reszta w środek",
+            "en": "Half the pour in circles, rest at centre"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "OREA",
+        "title": "V3 · The Wide",
+        "url": "https://www.orea.uk/guides-v3"
+      }
+    },
+    {
+      "id": "mine-audit-53",
+      "method": "april",
+      "verified": false,
+      "name": {
+        "pl": "April · Obata",
+        "en": "April · Obata"
+      },
+      "dose": 13,
+      "water": 200,
+      "tempC": 94,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 155,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "to": 100,
+          "text": {
+            "pl": "30% porcji po okręgu, 70% w środek",
+            "en": "Circle for 30% of this pour, then 70% in the centre"
+          }
+        },
+        {
+          "at": 35,
+          "to": 200,
+          "text": {
+            "pl": "30% porcji po okręgu, 70% w środek",
+            "en": "Circle for 30% of this pour, then 70% in the centre"
+          }
+        },
+        {
+          "at": 155,
+          "text": {
+            "pl": "Orientacyjny koniec spływu",
+            "en": "Estimated drawdown"
+          }
+        }
+      ],
+      "source": {
+        "author": "April Coffee Roasters",
+        "title": "April · Coffee info & recipes",
+        "url": "https://www.aprilcoffeeroasters.com/pages/coffee-inf-recipes"
+      }
+    },
+    {
+      "id": "mine-audit-54",
+      "method": "iced",
+      "verified": false,
+      "name": {
+        "pl": "Immersion Iced · Clever",
+        "en": "Immersion Iced · Clever"
+      },
+      "dose": 19,
+      "water": 165,
+      "ice": 85,
+      "tempC": 100,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 330,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "to": 165,
+          "text": {
+            "pl": "Zamknij odpływ, zalej i zamieszaj",
+            "en": "Close outlet, pour and stir"
+          }
+        },
+        {
+          "at": 240,
+          "text": {
+            "pl": "Rozbij skorupę i odczekaj",
+            "en": "Break crust and wait"
+          }
+        },
+        {
+          "at": 270,
+          "text": {
+            "pl": "Spuść kawę na lód i wymieszaj",
+            "en": "Drain over ice and stir"
+          }
+        },
+        {
+          "at": 330,
+          "text": {
+            "pl": "Gotowe",
+            "en": "Finish"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "Immersion Iced · Clever",
+        "url": "https://www.youtube.com/watch?v=8uGGeV8A-BM"
+      }
+    },
+    {
+      "id": "mine-audit-55",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Blooming Espresso",
+        "en": "Blooming Espresso"
+      },
+      "dose": 18,
+      "water": 54,
+      "tempC": 93,
+      "grindUm": [
+        200,
+        350
+      ],
+      "timeSec": 65,
+      "verification": "adapted",
+      "steps": [
+        {
+          "at": 0,
+          "text": {
+            "pl": "Zwilż krążek do pierwszych kropel",
+            "en": "Preinfuse to first drops"
+          }
+        },
+        {
+          "at": 8,
+          "text": {
+            "pl": "Wstrzymaj przepływ na 30 s",
+            "en": "Pause flow for 30 s"
+          }
+        },
+        {
+          "at": 38,
+          "text": {
+            "pl": "Wznów i stopniowo zmniejszaj ciśnienie",
+            "en": "Resume and gradually reduce pressure"
+          }
+        },
+        {
+          "at": 65,
+          "to": 54,
+          "text": {
+            "pl": "Zatrzymaj przy docelowej masie",
+            "en": "Stop at target yield"
+          }
+        }
+      ],
+      "source": {
+        "author": "Scott Rao",
+        "title": "Blooming Espresso",
+        "url": "https://decentespresso.com/profile_guide"
+      }
+    },
+    {
+      "id": "mine-audit-56",
+      "method": "espresso",
+      "verified": false,
+      "name": {
+        "pl": "Sprover · 1:12",
+        "en": "Sprover · 1:12"
+      },
+      "dose": 18,
+      "water": 216,
+      "tempC": 93,
+      "grindUm": [
+        400,
+        600
+      ],
+      "timeSec": 65,
+      "verification": "generic",
+      "steps": [
+        {
+          "at": 0,
+          "text": {
+            "pl": "Miel grubiej, ustaw przepływ 3–4 ml/s",
+            "en": "Grind coarser and set flow to 3–4 ml/s"
+          }
+        },
+        {
+          "at": 65,
+          "to": 216,
+          "text": {
+            "pl": "Zatrzymaj przy docelowej masie",
+            "en": "Stop at target yield"
+          }
+        }
+      ],
+      "source": {
+        "author": "Dial · Ogólny / generic",
+        "title": "Sprover · 1:12",
+        "url": ""
+      }
+    }
+  ],
+  "journal": [
+    {
+      "id": "journal-audit-0",
+      "brewedAt": 1798282800000,
+      "origin": "session",
+      "recipeId": "mine-water",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "v60",
+      "dose": 15.1,
+      "water": 251,
+      "ratio": 16.666666666666668,
+      "cup": 221,
+      "tempC": 96,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 180,
+      "bean": "Kenya at start",
+      "beanId": "bean-kenya",
+      "grind": "20 clicks",
+      "grinderId": "c40",
+      "grinderName": "Comandante C40"
+    },
+    {
+      "id": "journal-audit-41",
+      "brewedAt": 1797753600000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "flat"
+      ]
+    },
+    {
+      "id": "journal-audit-84",
+      "brewedAt": 1797753600000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 160,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-2",
+      "brewedAt": 1766966400000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-ultimate",
+      "recipeName": {
+        "pl": "V60 Hoffmann",
+        "en": "V60 Hoffmann"
+      },
+      "method": "v60",
+      "dose": 18,
+      "water": 300,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "bean": "Kenya Kiambu"
+    },
+    {
+      "id": "journal-audit-6",
+      "brewedAt": 1766966400000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-ultimate",
+      "recipeName": {
+        "pl": "V60 Hoffmann",
+        "en": "V60 Hoffmann"
+      },
+      "method": "v60",
+      "dose": 18,
+      "water": 300,
+      "ratio": 16.666666666666668,
+      "bean": "Kenya Kiambu"
+    },
+    {
+      "id": "journal-audit-3",
+      "brewedAt": 1766880000000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-ultimate",
+      "recipeName": {
+        "pl": "V60 Hoffmann",
+        "en": "V60 Hoffmann"
+      },
+      "method": "v60",
+      "dose": 15.2,
+      "water": 253,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "bean": "Kenya Kiambu"
+    },
+    {
+      "id": "journal-audit-5",
+      "brewedAt": 1766880000000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-ultimate",
+      "recipeName": {
+        "pl": "V60 Hoffmann",
+        "en": "V60 Hoffmann"
+      },
+      "method": "v60",
+      "dose": 15.2,
+      "water": 253,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-other",
+      "bean": "Kenya Kiambu"
+    },
+    {
+      "id": "journal-audit-9",
+      "brewedAt": 1766880000000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-ultimate",
+      "recipeName": {
+        "pl": "V60 Hoffmann",
+        "en": "V60 Hoffmann"
+      },
+      "method": "v60",
+      "dose": 22,
+      "water": 253,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "bean": "Kenya Kiambu"
+    },
+    {
+      "id": "journal-audit-1",
+      "brewedAt": 1766797200000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-ultimate",
+      "recipeName": {
+        "pl": "V60 Hoffmann",
+        "en": "V60 Hoffmann"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "bean": "Kenya Kiambu"
+    },
+    {
+      "id": "journal-audit-4",
+      "brewedAt": 1766797200000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-ultimate",
+      "recipeName": {
+        "pl": "V60 Hoffmann",
+        "en": "V60 Hoffmann"
+      },
+      "method": "v60",
+      "dose": 20,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "bean": "Kenya Kiambu"
+    },
+    {
+      "id": "journal-audit-8",
+      "brewedAt": 1766793600000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-ultimate",
+      "recipeName": {
+        "pl": "V60 Hoffmann",
+        "en": "V60 Hoffmann"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "bean": "Kenya Kiambu"
+    },
+    {
+      "id": "journal-audit-7",
+      "brewedAt": 1766793599999,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-ultimate",
+      "recipeName": {
+        "pl": "V60 Hoffmann",
+        "en": "V60 Hoffmann"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "bean": "Kenya Kiambu"
+    },
+    {
+      "id": "journal-audit-16",
+      "brewedAt": 7000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "waterSnapshot": {
+        "version": 1,
+        "profileId": "water-a",
+        "builtin": false,
+        "revision": 1,
+        "name": "Holy na RO",
+        "method": "concentrate",
+        "base": {
+          "kind": "ro",
+          "gh": 5,
+          "kh": 3
+        },
+        "target": {
+          "gh": 60,
+          "kh": 23
+        },
+        "result": {
+          "gh": 60,
+          "kh": 23
+        }
+      }
+    },
+    {
+      "id": "journal-audit-15",
+      "brewedAt": 6000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "waterSnapshot": {
+        "version": 1,
+        "profileId": "water-a",
+        "builtin": false,
+        "revision": 2,
+        "name": "Holy na RO",
+        "method": "concentrate",
+        "base": {
+          "kind": "ro",
+          "gh": 5,
+          "kh": 3
+        },
+        "target": {
+          "gh": 65,
+          "kh": 25
+        },
+        "result": {
+          "gh": 65,
+          "kh": 25
+        }
+      }
+    },
+    {
+      "id": "journal-audit-14",
+      "brewedAt": 5000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k"
+    },
+    {
+      "id": "journal-audit-13",
+      "brewedAt": 4000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-x",
+      "waterSnapshot": {
+        "version": 1,
+        "profileId": "water-a",
+        "builtin": false,
+        "revision": 1,
+        "name": "Holy na RO",
+        "method": "concentrate",
+        "base": {
+          "kind": "ro",
+          "gh": 5,
+          "kh": 3
+        },
+        "target": {
+          "gh": 60,
+          "kh": 23
+        },
+        "result": {
+          "gh": 60,
+          "kh": 23
+        }
+      }
+    },
+    {
+      "id": "journal-audit-12",
+      "brewedAt": 3000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "waterSnapshot": {
+        "version": 1,
+        "profileId": "holy-water",
+        "builtin": true,
+        "revision": 0,
+        "name": "Holy Water",
+        "base": {
+          "kind": "distilled",
+          "gh": 0,
+          "kh": 0
+        },
+        "target": {
+          "gh": 60,
+          "kh": 23
+        },
+        "result": {
+          "gh": 60,
+          "kh": 23
+        }
+      }
+    },
+    {
+      "id": "journal-audit-11",
+      "brewedAt": 2000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "waterSnapshot": {
+        "version": 1,
+        "profileId": "water-a",
+        "builtin": false,
+        "revision": 1,
+        "name": "Holy na RO",
+        "method": "concentrate",
+        "base": {
+          "kind": "ro",
+          "gh": 5,
+          "kh": 3
+        },
+        "target": {
+          "gh": 60,
+          "kh": 23
+        },
+        "result": {
+          "gh": 60,
+          "kh": 23
+        }
+      }
+    },
+    {
+      "id": "journal-audit-10",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "beanId": "bean-k",
+      "waterSnapshot": {
+        "version": 1,
+        "profileId": "holy-water",
+        "builtin": true,
+        "revision": 0,
+        "name": "Holy Water",
+        "base": {
+          "kind": "distilled",
+          "gh": 0,
+          "kh": 0
+        },
+        "target": {
+          "gh": 60,
+          "kh": 23
+        },
+        "result": {
+          "gh": 60,
+          "kh": 23
+        }
+      }
+    },
+    {
+      "id": "journal-audit-102",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-130",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 160,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ],
+      "recommendation": {
+        "version": 1,
+        "id": "rec-journal-audit-130",
+        "from": "journal-audit-130",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sourFast",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "fast",
+            "value": -20
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 160
+        },
+        "events": []
+      }
+    },
+    {
+      "id": "journal-audit-17",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 160,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-18",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-19",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 200,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-20",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 160,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-21",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour",
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-22",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "frenchpress-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "frenchpress",
+      "dose": 30,
+      "water": 500,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 600,
+      "actualSec": 600,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour",
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-23",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-24",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 200,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-25",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter",
+        "strong"
+      ]
+    },
+    {
+      "id": "journal-audit-26",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 150,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour",
+        "strong"
+      ]
+    },
+    {
+      "id": "journal-audit-27",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "tasteDetail": [
+        "heavy"
+      ]
+    },
+    {
+      "id": "journal-audit-28",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak"
+      ]
+    },
+    {
+      "id": "journal-audit-29",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak",
+        "flat"
+      ]
+    },
+    {
+      "id": "journal-audit-30",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak"
+      ],
+      "tasteDetail": [
+        "hollow"
+      ]
+    },
+    {
+      "id": "journal-audit-31",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak",
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-32",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak",
+        "strong"
+      ]
+    },
+    {
+      "id": "journal-audit-33",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "astringent"
+      ]
+    },
+    {
+      "id": "journal-audit-34",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour",
+        "astringent"
+      ]
+    },
+    {
+      "id": "journal-audit-35",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "fellow-ode2",
+      "grind": "11",
+      "rating": 3,
+      "taste": [
+        "astringent"
+      ]
+    },
+    {
+      "id": "journal-audit-36",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "frenchpress-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "frenchpress",
+      "dose": 30,
+      "water": 500,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 600,
+      "actualSec": 600,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "astringent"
+      ]
+    },
+    {
+      "id": "journal-audit-37",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "clever-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "clever",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 195,
+      "actualSec": 235,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "astringent"
+      ]
+    },
+    {
+      "id": "journal-audit-38",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "clever-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "clever",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 195,
+      "actualSec": 195,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "astringent"
+      ]
+    },
+    {
+      "id": "journal-audit-39",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "flat"
+      ]
+    },
+    {
+      "id": "journal-audit-40",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "flat"
+      ],
+      "waterSnapshot": {
+        "version": 1,
+        "profileId": "water-a",
+        "builtin": false,
+        "revision": 1,
+        "name": "Moja woda",
+        "base": {
+          "kind": "distilled",
+          "gh": 0,
+          "kh": 0
+        },
+        "target": {
+          "gh": 62,
+          "kh": 80
+        },
+        "result": {
+          "gh": 62,
+          "kh": 80
+        }
+      }
+    },
+    {
+      "id": "journal-audit-42",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "tasteDetail": [
+        "hollow"
+      ]
+    },
+    {
+      "id": "journal-audit-43",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "flat"
+      ],
+      "tasteDetail": [
+        "hollow"
+      ]
+    },
+    {
+      "id": "journal-audit-44",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "balanced"
+      ]
+    },
+    {
+      "id": "journal-audit-45",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "tasteDetail": [
+        "sweet",
+        "clean"
+      ]
+    },
+    {
+      "id": "journal-audit-46",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ],
+      "tasteDetail": [
+        "sweet"
+      ]
+    },
+    {
+      "id": "journal-audit-47",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ],
+      "tasteDetail": [
+        "acidity"
+      ]
+    },
+    {
+      "id": "journal-audit-48",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 4
+    },
+    {
+      "id": "journal-audit-49",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "k6",
+      "grind": "60",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-50",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "jeplus",
+      "grind": "2",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-51",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "0 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-52",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "espresso-classic",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "espresso",
+      "dose": 18,
+      "water": 36,
+      "ratio": 2,
+      "tempC": 93,
+      "timeSec": 28,
+      "actualSec": 28,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "10 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-53",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "espresso-classic",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "espresso",
+      "dose": 18,
+      "water": 36,
+      "ratio": 2,
+      "tempC": 93,
+      "timeSec": 28,
+      "actualSec": 36,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "10 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-54",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "espresso-classic",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "espresso",
+      "dose": 18,
+      "water": 36,
+      "ratio": 2,
+      "tempC": 93,
+      "timeSec": 28,
+      "actualSec": 28,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "10 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-55",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "espresso-classic",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "espresso",
+      "dose": 18,
+      "water": 36,
+      "ratio": 2,
+      "tempC": 93,
+      "timeSec": 28,
+      "actualSec": 28,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "10 klików",
+      "rating": 3,
+      "taste": [
+        "astringent"
+      ]
+    },
+    {
+      "id": "journal-audit-56",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "espresso-classic",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "espresso",
+      "dose": 18,
+      "water": 36,
+      "ratio": 2,
+      "tempC": 93,
+      "timeSec": 28,
+      "actualSec": 28,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "10 klików",
+      "rating": 3,
+      "taste": [
+        "weak"
+      ]
+    },
+    {
+      "id": "journal-audit-57",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "espresso-classic",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "espresso",
+      "dose": 18,
+      "water": 90,
+      "ratio": 5,
+      "tempC": 93,
+      "timeSec": 28,
+      "actualSec": 28,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "10 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-58",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "frenchpress-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "frenchpress",
+      "dose": 30,
+      "water": 500,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 600,
+      "actualSec": 600,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-59",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "aeropress-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "aeropress",
+      "dose": 11,
+      "water": 200,
+      "ratio": 18.181818181818183,
+      "tempC": 100,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-60",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "aeropress-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "aeropress",
+      "dose": 11,
+      "water": 200,
+      "ratio": 18.181818181818183,
+      "tempC": 100,
+      "timeSec": 1190,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-61",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "aeropress-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "aeropress",
+      "dose": 11,
+      "water": 200,
+      "ratio": 18.181818181818183,
+      "tempC": 100,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak"
+      ]
+    },
+    {
+      "id": "journal-audit-62",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "clever-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "clever",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 195,
+      "actualSec": 195,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-63",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "clever-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "clever",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 195,
+      "actualSec": 195,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-64",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "oxo-hot-concentrate",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "oxo",
+      "dose": 15,
+      "water": 120,
+      "ratio": 8,
+      "tempC": 94,
+      "timeSec": 170,
+      "actualSec": 170,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-65",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "oxo-hot-concentrate",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "oxo",
+      "dose": 18,
+      "water": 160,
+      "ratio": 8.88888888888889,
+      "tempC": 94,
+      "timeSec": 170,
+      "actualSec": 170,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-66",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "moka-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "moka",
+      "dose": 16,
+      "water": 150,
+      "ratio": 9.375,
+      "tempC": 95,
+      "timeSec": 300,
+      "actualSec": 300,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-67",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "moka-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "moka",
+      "dose": 16,
+      "water": 150,
+      "ratio": 9.375,
+      "tempC": 95,
+      "timeSec": 300,
+      "actualSec": 300,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-68",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "moka-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "moka",
+      "dose": 16,
+      "water": 150,
+      "ratio": 9.375,
+      "tempC": 95,
+      "timeSec": 300,
+      "actualSec": 300,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "strong"
+      ]
+    },
+    {
+      "id": "journal-audit-69",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "moka-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "moka",
+      "dose": 16,
+      "water": 150,
+      "ratio": 9.375,
+      "tempC": 95,
+      "timeSec": 300,
+      "actualSec": 300,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "strong",
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-70",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "coldbrew-rtd",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "coldbrew",
+      "dose": 60,
+      "water": 1000,
+      "ratio": 16.666666666666668,
+      "tempC": 20,
+      "timeSec": 57600,
+      "actualSec": 57600,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-71",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "coldbrew-rtd",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "coldbrew",
+      "dose": 60,
+      "water": 1000,
+      "ratio": 16.666666666666668,
+      "tempC": 20,
+      "timeSec": 21600,
+      "actualSec": 21600,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-72",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "coldbrew-rtd",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "coldbrew",
+      "dose": 60,
+      "water": 1000,
+      "ratio": 16.666666666666668,
+      "tempC": 20,
+      "timeSec": 57600,
+      "actualSec": 57600,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-73",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "iced-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "iced",
+      "dose": 32.5,
+      "water": 300,
+      "ratio": 9.23076923076923,
+      "tempC": 100,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "strong"
+      ]
+    },
+    {
+      "id": "journal-audit-74",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "mine-concentrate",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "iced",
+      "dose": 30,
+      "water": 120,
+      "ratio": 4,
+      "tempC": 85,
+      "timeSec": 120,
+      "actualSec": 120,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak"
+      ],
+      "brewSnapshot": {
+        "version": 1,
+        "engine": 1,
+        "recipe": {
+          "id": "mine-concentrate",
+          "method": "iced",
+          "verified": false,
+          "name": {
+            "pl": "Plan testowy",
+            "en": "Contract fixture"
+          },
+          "dose": 30,
+          "water": 120,
+          "ice": 200,
+          "targetYield": 80,
+          "inverted": true,
+          "minDose": 15,
+          "maxDose": 35,
+          "maxWater": 200,
+          "tempC": 85,
+          "grindUm": [
+            500,
+            700
+          ],
+          "timeSec": 120,
+          "steps": [
+            {
+              "at": 0,
+              "to": 40,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 60,
+              "to": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            }
+          ],
+          "source": {
+            "author": "",
+            "title": "Synthetic contract fixture",
+            "url": ""
+          }
+        },
+        "ratio": 4,
+        "input": {
+          "mode": "dose",
+          "value": 30
+        },
+        "method": {
+          "id": "iced",
+          "absorption": 2,
+          "yieldBased": false
+        },
+        "cup": 280,
+        "retention": 1.3333333333333333
+      },
+      "cup": 280
+    },
+    {
+      "id": "journal-audit-75",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "mine-concentrate",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "aeropress",
+      "dose": 30,
+      "water": 120,
+      "ratio": 4,
+      "tempC": 85,
+      "timeSec": 120,
+      "actualSec": 120,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak"
+      ],
+      "brewSnapshot": {
+        "version": 1,
+        "engine": 1,
+        "recipe": {
+          "id": "mine-concentrate",
+          "method": "aeropress",
+          "verified": false,
+          "name": {
+            "pl": "Plan testowy",
+            "en": "Contract fixture"
+          },
+          "dose": 30,
+          "water": 120,
+          "ice": 40,
+          "bypass": 120,
+          "targetYield": 80,
+          "inverted": true,
+          "minDose": 15,
+          "maxDose": 35,
+          "maxWater": 200,
+          "tempC": 85,
+          "grindUm": [
+            500,
+            700
+          ],
+          "timeSec": 120,
+          "steps": [
+            {
+              "at": 0,
+              "to": 40,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 60,
+              "to": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            }
+          ],
+          "source": {
+            "author": "",
+            "title": "Synthetic contract fixture",
+            "url": ""
+          }
+        },
+        "ratio": 4,
+        "input": {
+          "mode": "dose",
+          "value": 30
+        },
+        "method": {
+          "id": "aeropress",
+          "absorption": 2,
+          "yieldBased": false
+        },
+        "cup": 240,
+        "retention": 1.3333333333333333
+      },
+      "cup": 240
+    },
+    {
+      "id": "journal-audit-76",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "mine-concentrate",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "aeropress",
+      "dose": 30,
+      "water": 120,
+      "ratio": 4,
+      "tempC": 85,
+      "timeSec": 120,
+      "actualSec": 120,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "strong"
+      ],
+      "brewSnapshot": {
+        "version": 1,
+        "engine": 1,
+        "recipe": {
+          "id": "mine-concentrate",
+          "method": "aeropress",
+          "verified": false,
+          "name": {
+            "pl": "Plan testowy",
+            "en": "Contract fixture"
+          },
+          "dose": 30,
+          "water": 120,
+          "ice": 40,
+          "bypass": 120,
+          "targetYield": 80,
+          "inverted": true,
+          "minDose": 15,
+          "maxDose": 35,
+          "maxWater": 200,
+          "tempC": 85,
+          "grindUm": [
+            500,
+            700
+          ],
+          "timeSec": 120,
+          "steps": [
+            {
+              "at": 0,
+              "to": 40,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 60,
+              "to": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            }
+          ],
+          "source": {
+            "author": "",
+            "title": "Synthetic contract fixture",
+            "url": ""
+          }
+        },
+        "ratio": 4,
+        "input": {
+          "mode": "dose",
+          "value": 30
+        },
+        "method": {
+          "id": "aeropress",
+          "absorption": 2,
+          "yieldBased": false
+        },
+        "cup": 240,
+        "retention": 1.3333333333333333
+      },
+      "cup": 240
+    },
+    {
+      "id": "journal-audit-77",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "mine-concentrate",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "aeropress",
+      "dose": 30,
+      "water": 120,
+      "ratio": 4,
+      "tempC": 85,
+      "timeSec": 120,
+      "actualSec": 120,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak"
+      ],
+      "brewSnapshot": {
+        "version": 1,
+        "engine": 1,
+        "recipe": {
+          "id": "mine-concentrate",
+          "method": "aeropress",
+          "verified": false,
+          "name": {
+            "pl": "Plan testowy",
+            "en": "Contract fixture"
+          },
+          "dose": 30,
+          "water": 120,
+          "ice": 40,
+          "bypass": 5,
+          "targetYield": 80,
+          "inverted": true,
+          "minDose": 15,
+          "maxDose": 35,
+          "maxWater": 200,
+          "tempC": 85,
+          "grindUm": [
+            500,
+            700
+          ],
+          "timeSec": 120,
+          "steps": [
+            {
+              "at": 0,
+              "to": 40,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 60,
+              "to": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            }
+          ],
+          "source": {
+            "author": "",
+            "title": "Synthetic contract fixture",
+            "url": ""
+          }
+        },
+        "ratio": 4,
+        "input": {
+          "mode": "dose",
+          "value": 30
+        },
+        "method": {
+          "id": "aeropress",
+          "absorption": 2,
+          "yieldBased": false
+        },
+        "cup": 125,
+        "retention": 1.3333333333333333
+      },
+      "cup": 125
+    },
+    {
+      "id": "journal-audit-78",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "mine-concentrate",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "aeropress",
+      "dose": 30,
+      "water": 120,
+      "ratio": 4,
+      "tempC": 85,
+      "timeSec": 120,
+      "actualSec": 120,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "strong"
+      ],
+      "brewSnapshot": {
+        "version": 1,
+        "engine": 1,
+        "recipe": {
+          "id": "mine-concentrate",
+          "method": "aeropress",
+          "verified": false,
+          "name": {
+            "pl": "Plan testowy",
+            "en": "Contract fixture"
+          },
+          "dose": 30,
+          "water": 120,
+          "ice": 40,
+          "bypass": 420,
+          "targetYield": 80,
+          "inverted": true,
+          "minDose": 15,
+          "maxDose": 35,
+          "maxWater": 200,
+          "tempC": 85,
+          "grindUm": [
+            500,
+            700
+          ],
+          "timeSec": 120,
+          "steps": [
+            {
+              "at": 0,
+              "to": 40,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 60,
+              "to": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            }
+          ],
+          "source": {
+            "author": "",
+            "title": "Synthetic contract fixture",
+            "url": ""
+          }
+        },
+        "ratio": 4,
+        "input": {
+          "mode": "dose",
+          "value": 30
+        },
+        "method": {
+          "id": "aeropress",
+          "absorption": 2,
+          "yieldBased": false
+        },
+        "cup": 540,
+        "retention": 1.3333333333333333
+      },
+      "cup": 540
+    },
+    {
+      "id": "journal-audit-79",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "mine-concentrate",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "aeropress",
+      "dose": 30,
+      "water": 120,
+      "ratio": 4,
+      "tempC": 85,
+      "timeSec": 120,
+      "actualSec": 120,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak"
+      ]
+    },
+    {
+      "id": "journal-audit-80",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 160,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "medium-fine",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-81",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 160,
+      "beanId": "bean-k",
+      "grinderId": "gone",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-82",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 160,
+      "beanId": "bean-k",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-83",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "gone",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-85",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-86",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-87",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 4,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-89",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ],
+      "suggestion": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "from": "journal-a"
+      }
+    },
+    {
+      "id": "journal-audit-92",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 3,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-94",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "21 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-95",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-99",
+      "brewedAt": 1000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ],
+      "waterSnapshot": {
+        "version": 1,
+        "profileId": "water-a",
+        "builtin": false,
+        "revision": 2,
+        "name": "Moja woda",
+        "base": {
+          "kind": "distilled",
+          "gh": 0,
+          "kh": 0
+        },
+        "target": {
+          "gh": 62,
+          "kh": 23
+        },
+        "result": {
+          "gh": 62,
+          "kh": 23
+        }
+      }
+    },
+    {
+      "id": "journal-audit-117",
+      "brewedAt": 900,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "18 klików",
+      "rating": 5
+    },
+    {
+      "id": "journal-audit-107",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 4,
+      "suggestion": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "from": "journal-a"
+      }
+    },
+    {
+      "id": "journal-audit-108",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 3,
+      "suggestion": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "from": "journal-a"
+      }
+    },
+    {
+      "id": "journal-audit-109",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 2,
+      "suggestion": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "from": "journal-a"
+      }
+    },
+    {
+      "id": "journal-audit-110",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "suggestion": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "from": "journal-a"
+      }
+    },
+    {
+      "id": "journal-audit-111",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 94,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 4,
+      "suggestion": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "from": "journal-a"
+      }
+    },
+    {
+      "id": "journal-audit-112",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "18 klików",
+      "rating": 4,
+      "suggestion": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "from": "journal-a"
+      }
+    },
+    {
+      "id": "journal-audit-113",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "suggestion": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "from": "journal-a"
+      }
+    },
+    {
+      "id": "journal-audit-114",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 5
+    },
+    {
+      "id": "journal-audit-115",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 98,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 4
+    },
+    {
+      "id": "journal-audit-116",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "fine",
+      "rating": 4
+    },
+    {
+      "id": "journal-audit-118",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 2
+    },
+    {
+      "id": "journal-audit-119",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-z",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 5
+    },
+    {
+      "id": "journal-audit-121",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 5
+    },
+    {
+      "id": "journal-audit-122",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 5,
+      "suggestion": {
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "from": "journal-a"
+      }
+    },
+    {
+      "id": "journal-audit-124",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 4
+    },
+    {
+      "id": "journal-audit-126",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "mine-concentrate",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "aeropress",
+      "dose": 30,
+      "water": 120,
+      "ratio": 4,
+      "tempC": 85,
+      "timeSec": 120,
+      "actualSec": 120,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 4,
+      "brewSnapshot": {
+        "version": 1,
+        "engine": 1,
+        "recipe": {
+          "id": "mine-concentrate",
+          "method": "aeropress",
+          "verified": false,
+          "name": {
+            "pl": "Plan testowy",
+            "en": "Contract fixture"
+          },
+          "dose": 30,
+          "water": 120,
+          "ice": 40,
+          "bypass": 108,
+          "targetYield": 80,
+          "inverted": true,
+          "minDose": 15,
+          "maxDose": 35,
+          "maxWater": 200,
+          "tempC": 85,
+          "grindUm": [
+            500,
+            700
+          ],
+          "timeSec": 120,
+          "steps": [
+            {
+              "at": 0,
+              "to": 40,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 60,
+              "to": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            }
+          ],
+          "source": {
+            "author": "",
+            "title": "Synthetic contract fixture",
+            "url": ""
+          }
+        },
+        "ratio": 4,
+        "input": {
+          "mode": "dose",
+          "value": 30
+        },
+        "method": {
+          "id": "aeropress",
+          "absorption": 2,
+          "yieldBased": false
+        },
+        "cup": 228,
+        "retention": 1.3333333333333333
+      },
+      "cup": 228
+    },
+    {
+      "id": "journal-audit-127",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "mine-concentrate",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "aeropress",
+      "dose": 30,
+      "water": 120,
+      "ratio": 4,
+      "tempC": 85,
+      "timeSec": 120,
+      "actualSec": 120,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 4
+    },
+    {
+      "id": "journal-audit-129",
+      "brewedAt": 700,
+      "origin": "session",
+      "recipeId": "frenchpress-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "frenchpress",
+      "dose": 30,
+      "water": 500,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 630,
+      "actualSec": 630,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3
+    },
+    {
+      "id": "journal-audit-100",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 2,
+      "taste": [
+        "bitter"
+      ],
+      "waterSnapshot": {
+        "version": 1,
+        "profileId": "water-a",
+        "builtin": false,
+        "revision": 1,
+        "name": "Moja woda",
+        "base": {
+          "kind": "distilled",
+          "gh": 0,
+          "kh": 0
+        },
+        "target": {
+          "gh": 62,
+          "kh": 23
+        },
+        "result": {
+          "gh": 62,
+          "kh": 23
+        }
+      }
+    },
+    {
+      "id": "journal-audit-101",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-103",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 1
+    },
+    {
+      "id": "journal-audit-104",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 15.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 2,
+      "taste": [
+        "strong"
+      ]
+    },
+    {
+      "id": "journal-audit-105",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak",
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-106",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour",
+        "flat"
+      ]
+    },
+    {
+      "id": "journal-audit-120",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-123",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "balanced"
+      ]
+    },
+    {
+      "id": "journal-audit-125",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "mine-concentrate",
+      "recipeName": {
+        "pl": "Plan testowy",
+        "en": "Contract fixture"
+      },
+      "method": "aeropress",
+      "dose": 30,
+      "water": 120,
+      "ratio": 4,
+      "tempC": 85,
+      "timeSec": 120,
+      "actualSec": 120,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "weak"
+      ],
+      "brewSnapshot": {
+        "version": 1,
+        "engine": 1,
+        "recipe": {
+          "id": "mine-concentrate",
+          "method": "aeropress",
+          "verified": false,
+          "name": {
+            "pl": "Plan testowy",
+            "en": "Contract fixture"
+          },
+          "dose": 30,
+          "water": 120,
+          "ice": 40,
+          "bypass": 120,
+          "targetYield": 80,
+          "inverted": true,
+          "minDose": 15,
+          "maxDose": 35,
+          "maxWater": 200,
+          "tempC": 85,
+          "grindUm": [
+            500,
+            700
+          ],
+          "timeSec": 120,
+          "steps": [
+            {
+              "at": 0,
+              "to": 40,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 60,
+              "to": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            },
+            {
+              "at": 120,
+              "text": {
+                "pl": "Krok testowy",
+                "en": "Fixture step"
+              }
+            }
+          ],
+          "source": {
+            "author": "",
+            "title": "Synthetic contract fixture",
+            "url": ""
+          }
+        },
+        "ratio": 4,
+        "input": {
+          "mode": "dose",
+          "value": 30
+        },
+        "method": {
+          "id": "aeropress",
+          "absorption": 2,
+          "yieldBased": false
+        },
+        "cup": 240,
+        "retention": 1.3333333333333333
+      },
+      "cup": 240
+    },
+    {
+      "id": "journal-audit-128",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "frenchpress-hoffmann",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "frenchpress",
+      "dose": 30,
+      "water": 500,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 600,
+      "actualSec": 600,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-88",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "17 klików",
+      "rating": 5,
+      "taste": [
+        "balanced"
+      ]
+    },
+    {
+      "id": "journal-audit-90",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "21 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-91",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 2,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-93",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 96,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "20 klików",
+      "rating": 3,
+      "taste": [
+        "sour"
+      ]
+    },
+    {
+      "id": "journal-audit-96",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 2,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-98",
+      "brewedAt": 500,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 94,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "19 klików",
+      "rating": 2,
+      "taste": [
+        "bitter"
+      ]
+    },
+    {
+      "id": "journal-audit-97",
+      "brewedAt": 400,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "tempC": 100,
+      "timeSec": 180,
+      "actualSec": 180,
+      "beanId": "bean-k",
+      "grinderId": "c40",
+      "grind": "22 klików",
+      "rating": 4,
+      "taste": [
+        "sour"
+      ]
+    }
+  ],
+  "beans": [
+    {
+      "id": "bean-a",
+      "name": "Etiopia",
+      "stock": {
+        "since": 1766793600000,
+        "grams": 250,
+        "events": [
+          {
+            "id": "ev-1",
+            "at": 1766793600000,
+            "kind": "adjust",
+            "grams": -3.5,
+            "note": "scale check"
+          },
+          {
+            "id": "ev-2",
+            "at": 1766793600000,
+            "kind": "waste",
+            "grams": 1
+          },
+          {
+            "id": "ev-3",
+            "at": 1766793600000,
+            "kind": "bag",
+            "grams": 1000,
+            "roastedOn": "2026-12-20",
+            "price": 199,
+            "currency": "PLN"
+          },
+          {
+            "id": "ev-4",
+            "at": 1766793600000,
+            "kind": "skip",
+            "entryId": "journal-x"
+          },
+          {
+            "id": "ev-5",
+            "at": 1766793600000,
+            "kind": "undo",
+            "target": "ev-2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bean-r1",
+      "name": "Kenya",
+      "roaster": "X",
+      "roast": "medium",
+      "roastedOn": "2026-12-01",
+      "origin": "Kenia",
+      "process": "natural",
+      "finished": true
+    },
+    {
+      "id": "bean-k",
+      "name": "Kenya Kiambu",
+      "roaster": "Palarnia Przykład",
+      "roast": "light",
+      "roastedOn": "2026-12-10",
+      "origin": "Kenia",
+      "region": "Kiambu",
+      "producer": "Kamundu Estate",
+      "variety": "SL28, SL34",
+      "process": "washed",
+      "flavorNotes": [
+        "czarna porzeczka",
+        "grejpfrut"
+      ],
+      "notes": "Najlepsza po tygodniu.",
+      "purchasedOn": "2026-12-14",
+      "openedOn": "2026-12-15",
+      "price": 64.9,
+      "currency": "PLN",
+      "image": {
+        "id": "img-1",
+        "type": "image/jpeg",
+        "bytes": 182344,
+        "width": 1024,
+        "height": 768
+      },
+      "stock": {
+        "since": 1766793600000,
+        "grams": 250,
+        "events": [
+          {
+            "id": "ev-1",
+            "at": 1766797200000,
+            "kind": "waste",
+            "grams": 2,
+            "note": "purge"
+          }
+        ]
+      },
+      "finished": false,
+      "archived": false
+    }
+  ],
+  "images": {
+    "included": false
+  },
+  "water": [
+    {
+      "id": "water-a",
+      "name": "Holy na RO",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+        "kind": "ro",
+        "gh": 5,
+        "kh": 3
+      },
+      "target": {
+        "gh": 60,
+        "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+        "hardness": "MgSO4_7H2O",
+        "buffer": "NaHCO3"
+      },
+      "concentrates": {
+        "hardness": 1000,
+        "buffer": 1000
+      },
+      "liters": 1,
+      "notes": "RO z kuchni"
+    },
+    {
+      "id": "water-min",
+      "name": "Min",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+        "kind": "distilled",
+        "gh": 0,
+        "kh": 0
+      },
+      "target": {
+        "gh": 60,
+        "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+        "hardness": "MgSO4_7H2O",
+        "buffer": "NaHCO3"
+      },
+      "concentrates": {
+        "hardness": 1000,
+        "buffer": 1000
+      },
+      "liters": 1
+    },
+    {
+      "id": "water-b",
+      "name": "Mineral",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+        "kind": "bottled",
+        "name": "Example spring",
+        "gh": 40,
+        "kh": 30,
+        "tds": 95
+      },
+      "target": {
+        "gh": 68,
+        "kh": 40
+      },
+      "method": "direct",
+      "salts": {
+        "hardness": "MgSO4_7H2O",
+        "buffer": "NaHCO3"
+      },
+      "concentrates": {
+        "hardness": 1000,
+        "buffer": 1000
+      },
+      "liters": 1
+    },
+    {
+      "id": "water-c",
+      "name": "Tap + distilled",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+        "kind": "filtered",
+        "gh": 160,
+        "kh": 80
+      },
+      "target": {
+        "gh": 80,
+        "kh": 40
+      },
+      "method": "blend",
+      "salts": {
+        "hardness": "MgSO4_7H2O",
+        "buffer": "NaHCO3"
+      },
+      "concentrates": {
+        "hardness": 1000,
+        "buffer": 1000
+      },
+      "liters": 1,
+      "blend": {
+        "with": {
+          "kind": "distilled",
+          "gh": 0,
+          "kh": 0
+        },
+        "fractionBase": null
+      }
+    },
+    {
+      "id": "water-d",
+      "name": "Mix",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+        "kind": "filtered",
+        "gh": 160,
+        "kh": 80
+      },
+      "target": {
+        "gh": 60,
+        "kh": 23
+      },
+      "method": "blend",
+      "salts": {
+        "hardness": "MgSO4_7H2O",
+        "buffer": "NaHCO3"
+      },
+      "concentrates": {
+        "hardness": 1000,
+        "buffer": 1000
+      },
+      "liters": 1,
+      "blend": {
+        "with": {
+          "kind": "bottled",
+          "gh": 30,
+          "kh": 20
+        },
+        "fractionBase": 0.4
+      }
+    },
+    {
+      "id": "water-e",
+      "name": "Holy (kopia)",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+        "kind": "distilled",
+        "gh": 0,
+        "kh": 0
+      },
+      "target": {
+        "gh": 60,
+        "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+        "hardness": "MgSO4_7H2O",
+        "buffer": "NaHCO3"
+      },
+      "concentrates": {
+        "hardness": 1000,
+        "buffer": 1000
+      },
+      "liters": 1,
+      "archived": true,
+      "from": "holy-water",
+      "notes": null
+    },
+    {
+      "id": "water-g",
+      "name": "Ca + K",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "base": {
+        "kind": "ro",
+        "gh": 4,
+        "kh": 2,
+        "basis": "measured"
+      },
+      "target": {
+        "gh": 60,
+        "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+        "hardness": "CaCl2_2H2O",
+        "buffer": "KHCO3"
+      },
+      "concentrates": {
+        "hardness": 1000,
+        "buffer": 1000
+      },
+      "liters": 1
+    }
+  ],
+  "grinders": [
+    {
+      "id": "grinder-home",
+      "model": "c40",
+      "name": "C40 dom",
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 1002,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1000,
+          "zeroOffset": 0
+        },
+        {
+          "rev": 2,
+          "at": 5000,
+          "zeroOffset": 2,
+          "note": "after cleaning"
+        }
+      ],
+      "burrs": null,
+      "legacy": true
+    },
+    {
+      "id": "grinder-work",
+      "model": "c40",
+      "name": "C40 praca",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1001,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1000,
+          "zeroOffset": -1
+        }
+      ]
+    },
+    {
+      "id": "grinder-pts",
+      "model": "t-gap",
+      "name": "Mine with a gauge",
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 1002,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1000,
+          "zeroOffset": 0
+        },
+        {
+          "rev": 2,
+          "at": 6000,
+          "zeroOffset": 0,
+          "points": [
+            {
+              "step": 10,
+              "um": 250
+            },
+            {
+              "step": 30,
+              "um": 650
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grinder-one",
+      "model": "fellow-ode2",
+      "name": "Ode",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1001,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1000,
+          "zeroOffset": 0,
+          "points": [
+            {
+              "step": 11,
+              "um": 640,
+              "note": "feeler gauge"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grinder-note",
+      "model": "t-n-lin",
+      "name": "Timemore bez mikronów",
+      "revision": 3,
+      "createdAt": 1000,
+      "updatedAt": 7000,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1000,
+          "zeroOffset": 0
+        },
+        {
+          "rev": 2,
+          "at": 5000,
+          "zeroOffset": 0,
+          "points": [
+            {
+              "step": 8,
+              "um": 400
+            },
+            {
+              "step": 16,
+              "um": 640
+            }
+          ]
+        },
+        {
+          "rev": 3,
+          "at": 7000,
+          "zeroOffset": 0,
+          "points": [
+            {
+              "step": 10,
+              "um": 500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grinder-ode",
+      "model": "fellow-ode2",
+      "name": "Ode po zerowaniu",
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 5000,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1000,
+          "zeroOffset": 0
+        },
+        {
+          "rev": 2,
+          "at": 5000,
+          "zeroOffset": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+[
+  {
+    "tag": "v1.11.0",
+    "commit": "b6d8d1757e5e3b07c439929b9576693a4273e7b7",
+    "producer": "old web exportRecipes, synthetic inputs; current installed Vitest runtime",
+    "command": "/Users/maciejpiesio/src/PERSONAL/coffeecalculator/web/node_modules/.bin/vitest run --root /private/tmp/dial-tags/v1.11.0/web --config /Users/maciejpiesio/src/PERSONAL/coffeecalculator/.director/worktrees/c-data/.scratch/data-audit/vitest.config.mjs",
+    "exit": 0,
+    "file": "v1.11.0-web.json",
+    "sha256": "093b6dc2febf81822f23379b9faa5d57be79c43a56e5bd69ce1b39fd5c0f5f43",
+    "documentVersion": 1,
+    "sections": {
+      "recipes": 1,
+      "journal": 1
+    },
+    "hasBrewSnapshot": false,
+    "schemaRevisions": {
+      "recipe-file": "Schema revision 2.",
+      "journal": "Schema revision 2."
+    }
+  },
+  {
+    "tag": "v1.12.0",
+    "commit": "be107e2bb38953b7b783616232c3da5c30f2dca4",
+    "producer": "old web exportRecipes, synthetic inputs; current installed Vitest runtime",
+    "command": "/Users/maciejpiesio/src/PERSONAL/coffeecalculator/web/node_modules/.bin/vitest run --root /private/tmp/dial-tags/v1.12.0/web --config /Users/maciejpiesio/src/PERSONAL/coffeecalculator/.director/worktrees/c-data/.scratch/data-audit/vitest.config.mjs",
+    "exit": 0,
+    "file": "v1.12.0-web.json",
+    "sha256": "c7c595a546c1eaa371e87adbfe1c35924d71397250f10c53c48c6835d8ee5829",
+    "documentVersion": 1,
+    "sections": {
+      "recipes": 1,
+      "journal": 1,
+      "beans": 1
+    },
+    "hasBrewSnapshot": false,
+    "schemaRevisions": {
+      "recipe-file": "Schema revision 3: beans.",
+      "journal": "Schema revision 4: beanId, taste.",
+      "bean": "Schema revision 1."
+    }
+  },
+  {
+    "tag": "v1.12.2",
+    "commit": "2941039ac28e6aa7028eb03131c6eae646118ec6",
+    "producer": "old web exportRecipes, synthetic inputs; current installed Vitest runtime",
+    "command": "/Users/maciejpiesio/src/PERSONAL/coffeecalculator/web/node_modules/.bin/vitest run --root /private/tmp/dial-tags/v1.12.2/web --config /Users/maciejpiesio/src/PERSONAL/coffeecalculator/.director/worktrees/c-data/.scratch/data-audit/vitest.config.mjs",
+    "exit": 0,
+    "file": "v1.12.2-web.json",
+    "sha256": "f37409c427e2206c21a7c7866363010626096d8a2a6e229d433e2475d95c2518",
+    "documentVersion": 1,
+    "sections": {
+      "recipes": 1,
+      "journal": 1,
+      "beans": 1
+    },
+    "hasBrewSnapshot": true,
+    "schemaRevisions": {
+      "recipe-file": "Schema revision 3: beans.",
+      "journal": "Schema revision 6: optional immutable brewSnapshot (FILE_VERSION stays 1).",
+      "bean": "Schema revision 1."
+    }
+  },
+  {
+    "tag": "v1.14.0",
+    "commit": "8f98b28206676d8123995765cfe1f64e7a36aa1a",
+    "producer": "old web exportRecipes, synthetic inputs; current installed Vitest runtime",
+    "command": "/Users/maciejpiesio/src/PERSONAL/coffeecalculator/web/node_modules/.bin/vitest run --root /private/tmp/dial-tags/v1.14.0/web --config /Users/maciejpiesio/src/PERSONAL/coffeecalculator/.director/worktrees/c-data/.scratch/data-audit/vitest.config.mjs",
+    "exit": 0,
+    "file": "v1.14.0-web.json",
+    "sha256": "45396c14ba0ca15510b5b2ad1ea1dbf9eb2c7e36597472472f8a6929b5e87611",
+    "documentVersion": 1,
+    "sections": {
+      "recipes": 1,
+      "journal": 1,
+      "beans": 4
+    },
+    "hasBrewSnapshot": true,
+    "schemaRevisions": {
+      "recipe-file": "Schema revision 4: images.",
+      "journal": "Schema revision 6: optional immutable brewSnapshot (FILE_VERSION stays 1).",
+      "bean": "Schema revision 2: extended optional profile, optional inventory ledger (stock), optional package image metadata. Every revision 1 bean is a valid revision 2 bean."
+    }
+  },
+  {
+    "tag": "v1.15.0",
+    "commit": "fb9810742901f840be3ccf7ce24d929291cb4f78",
+    "producer": "old web exportRecipes, synthetic inputs; current installed Vitest runtime",
+    "command": "/Users/maciejpiesio/src/PERSONAL/coffeecalculator/web/node_modules/.bin/vitest run --root /private/tmp/dial-tags/v1.15.0/web --config /Users/maciejpiesio/src/PERSONAL/coffeecalculator/.director/worktrees/c-data/.scratch/data-audit/vitest.config.mjs",
+    "exit": 0,
+    "file": "v1.15.0-web.json",
+    "sha256": "25fdd9a53d58df2839e7a6c2cbdf0653a87e33087211a51703a6e2886f3c2a42",
+    "documentVersion": 1,
+    "sections": {
+      "recipes": 1,
+      "journal": 1,
+      "beans": 4,
+      "water": 2
+    },
+    "hasBrewSnapshot": true,
+    "schemaRevisions": {
+      "recipe-file": "Schema revision 5: water profiles.",
+      "journal": "Schema revision 7: optional immutable waterSnapshot (FILE_VERSION stays 1).",
+      "bean": "Schema revision 2: extended optional profile, optional inventory ledger (stock), optional package image metadata. Every revision 1 bean is a valid revision 2 bean."
+    }
+  },
+  {
+    "tag": "v1.16.0",
+    "commit": "b4e835826af10b8fcf687366145a050ba0f5d9b1",
+    "producer": "old web exportRecipes, synthetic inputs; current installed Vitest runtime",
+    "command": "/Users/maciejpiesio/src/PERSONAL/coffeecalculator/web/node_modules/.bin/vitest run --root /private/tmp/dial-tags/v1.16.0/web --config /Users/maciejpiesio/src/PERSONAL/coffeecalculator/.director/worktrees/c-data/.scratch/data-audit/vitest.config.mjs",
+    "exit": 0,
+    "file": "v1.16.0-web.json",
+    "sha256": "63d36073c956808c116c44618c492f9d45338bd21b233cf9a7ad7604474c6442",
+    "documentVersion": 1,
+    "sections": {
+      "recipes": 1,
+      "journal": 1,
+      "beans": 4,
+      "water": 2,
+      "grinders": 2
+    },
+    "hasBrewSnapshot": true,
+    "schemaRevisions": {
+      "recipe-file": "Schema revision 6: the user's grinders (1.16.0 Grinder Lab).",
+      "journal": "Schema revision 8: optional grinderInstanceId and calibrationRev (1.16.0 Grinder Lab; FILE_VERSION stays 1).",
+      "bean": "Schema revision 2: extended optional profile, optional inventory ledger (stock), optional package image metadata. Every revision 1 bean is a valid revision 2 bean."
+    }
+  },
+  {
+    "tag": "v1.17.0",
+    "commit": "0b175d8526c9cbc65ee43f812e83b08a75530554",
+    "producer": "old web exportRecipes, synthetic inputs; current installed Vitest runtime",
+    "command": "/Users/maciejpiesio/src/PERSONAL/coffeecalculator/web/node_modules/.bin/vitest run --root /private/tmp/dial-tags/v1.17.0/web --config /Users/maciejpiesio/src/PERSONAL/coffeecalculator/.director/worktrees/c-data/.scratch/data-audit/vitest.config.mjs",
+    "exit": 0,
+    "file": "v1.17.0-web.json",
+    "sha256": "63d36073c956808c116c44618c492f9d45338bd21b233cf9a7ad7604474c6442",
+    "documentVersion": 1,
+    "sections": {
+      "recipes": 1,
+      "journal": 1,
+      "beans": 4,
+      "water": 2,
+      "grinders": 2
+    },
+    "hasBrewSnapshot": true,
+    "schemaRevisions": {
+      "recipe-file": "Schema revision 6: the user's grinders (1.16.0 Grinder Lab).",
+      "journal": "Schema revision 9: optional tasteDetail and recommendation (1.17.0 dial-in engine; FILE_VERSION stays 1).",
+      "bean": "Schema revision 2: extended optional profile, optional inventory ledger (stock), optional package image metadata. Every revision 1 bean is a valid revision 2 bean."
+    }
+  },
+  {
+    "tag": "v1.18.0",
+    "commit": "c46c46e1c37241e53aa2b6a1ec9b27456800a23d",
+    "producer": "old web exportRecipes, synthetic inputs; current installed Vitest runtime",
+    "command": "/Users/maciejpiesio/src/PERSONAL/coffeecalculator/web/node_modules/.bin/vitest run --root /private/tmp/dial-tags/v1.18.0/web --config /Users/maciejpiesio/src/PERSONAL/coffeecalculator/.director/worktrees/c-data/.scratch/data-audit/vitest.config.mjs",
+    "exit": 0,
+    "file": "v1.18.0-web.json",
+    "sha256": "63d36073c956808c116c44618c492f9d45338bd21b233cf9a7ad7604474c6442",
+    "documentVersion": 1,
+    "sections": {
+      "recipes": 1,
+      "journal": 1,
+      "beans": 4,
+      "water": 2,
+      "grinders": 2
+    },
+    "hasBrewSnapshot": true,
+    "schemaRevisions": {
+      "recipe-file": "Schema revision 6: the user's grinders (1.16.0 Grinder Lab).",
+      "journal": "Schema revision 9: optional tasteDetail and recommendation (1.17.0 dial-in engine; FILE_VERSION stays 1).",
+      "bean": "Schema revision 2: extended optional profile, optional inventory ledger (stock), optional package image metadata. Every revision 1 bean is a valid revision 2 bean."
+    }
+  },
+  {
+    "tag": "v1.19.0",
+    "commit": "790dc8b58177ec905b6dd90285aa1c1813c69746",
+    "producer": "old web exportRecipes, synthetic inputs; current installed Vitest runtime",
+    "command": "/Users/maciejpiesio/src/PERSONAL/coffeecalculator/web/node_modules/.bin/vitest run --root /private/tmp/dial-tags/v1.19.0/web --config /Users/maciejpiesio/src/PERSONAL/coffeecalculator/.director/worktrees/c-data/.scratch/data-audit/vitest.config.mjs",
+    "exit": 0,
+    "file": "v1.19.0-web.json",
+    "sha256": "63d36073c956808c116c44618c492f9d45338bd21b233cf9a7ad7604474c6442",
+    "documentVersion": 1,
+    "sections": {
+      "recipes": 1,
+      "journal": 1,
+      "beans": 4,
+      "water": 2,
+      "grinders": 2
+    },
+    "hasBrewSnapshot": true,
+    "schemaRevisions": {
+      "recipe-file": "Schema revision 6: the user's grinders (1.16.0 Grinder Lab).",
+      "journal": "Schema revision 9: optional tasteDetail and recommendation (1.17.0 dial-in engine; FILE_VERSION stays 1).",
+      "bean": "Schema revision 2: extended optional profile, optional inventory ledger (stock), optional package image metadata. Every revision 1 bean is a valid revision 2 bean."
+    }
+  }
+]
