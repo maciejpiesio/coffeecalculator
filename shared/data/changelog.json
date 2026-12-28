@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.20.0",
+    "date": "2026-12-28",
+    "items": [
+      { "en": "New brew screen: every step in one list with its time and water, the current step highlighted and kept in view, and a progress bar with the share done and time left.", "pl": "Nowy ekran parzenia: wszystkie kroki na jednej liście z czasem i ilością wody, bieżący krok podświetlony i zawsze widoczny, pasek postępu z procentem i pozostałym czasem." },
+      { "en": "Brewing starts with its own Start button and a 3-second countdown, so you can put the phone down before the first pour. You can turn the countdown off in Settings, General.", "pl": "Parzenie zaczyna się osobnym przyciskiem Start i odliczaniem 3 sekund, żeby zdążyć odłożyć telefon przed pierwszym nalewaniem. Odliczanie wyłączysz w Ustawieniach, Ogólne." },
+      { "en": "The timer keeps running after the last step until you tap Drawdown done, so the journal gets the real brew time. A forgotten brew ends by itself 30 minutes after the plan.", "pl": "Po ostatnim kroku czas leci dalej, aż dotkniesz Woda przeszła, więc dziennik dostaje prawdziwy czas parzenia. Zapomniane parzenie samo kończy się 30 minut po planie." },
+      { "en": "The brew screen slides in from the recipe.", "pl": "Ekran parzenia płynnie wjeżdża z ekranu przepisu." }
+    ]
+  },
+  {
     "version": "1.19.5",
     "date": "2026-12-28",
     "items": [
