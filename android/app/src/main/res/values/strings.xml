@@ -693,7 +693,7 @@
     <string name="stats_best_same">This is your best brew of this coffee in this recipe</string>
     <string name="stats_confounded">Several things changed at once: the result cannot tell which one mattered.</string>
     <string name="stats_outcome">Outcome</string>
-    <string name="stats_export_backup">Backup (JSON): recipes, journal, coffees, water and grinders.</string>
+    <string name="stats_export_backup">Portable data (JSON): own recipes, journal, coffees, water profiles and grinders. Settings, favourites and deletion history are not included.</string>
     <string name="stats_export_sheets">Spreadsheets (CSV)</string>
     <string name="stats_export_readonly">Read-only: they cannot be imported back.</string>
     <string name="csv_journal">Journal</string>

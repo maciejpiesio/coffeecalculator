@@ -558,7 +558,7 @@ const dict = {
   stAcrossRecipes: { pl: 'Ta kawa w różnych przepisach', en: 'This coffee across recipes' }, stAcrossWater: { pl: 'Ten przepis z różną wodą', en: 'This recipe across waters' },
   stAcrossGrind: { pl: 'Ta metoda przy różnych ustawieniach', en: 'This method across settings' }, stGroupFew: { pl: 'za mało ocen do porównania', en: 'too few ratings to compare' },
   stOtherDiffered: { pl: 'Inne parametry też się różniły: {list}.', en: 'Other settings differed too: {list}.' },
-  stBackup: { pl: 'Kopia zapasowa (JSON)', en: 'Backup (JSON)' }, stCsv: { pl: 'Arkusze (CSV)', en: 'Spreadsheets (CSV)' },
+  stBackup: { pl: 'Dane przenośne (JSON): własne przepisy, dziennik, kawy, profile wody i młynki. Bez ustawień, ulubionych i historii usunięć.', en: 'Portable data (JSON): own recipes, journal, coffees, water profiles and grinders. Settings, favourites and deletion history are not included.' }, stCsv: { pl: 'Arkusze (CSV)', en: 'Spreadsheets (CSV)' },
   stCsvNote: { pl: 'Tylko do odczytu. Nie da się ich wczytać z powrotem.', en: 'Read-only. They cannot be imported back.' },
   stCsvJournal: { pl: 'Dziennik', en: 'Journal' }, stCsvHistory: { pl: 'Historia do analizy', en: 'History for analysis' }, stCsvBeans: { pl: 'Kawy i zapasy', en: 'Coffees and stock' },
   stCsvGrinder: { pl: 'Obserwacje młynków', en: 'Grinder observations' },

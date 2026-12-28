@@ -699,7 +699,7 @@
     <string name="stats_best_same">To Twoje najlepsze parzenie tej kawy w tym przepisie</string>
     <string name="stats_confounded">Zmieniło się kilka rzeczy naraz: wynik nie wskaże, która zadziałała.</string>
     <string name="stats_outcome">Wynik</string>
-    <string name="stats_export_backup">Kopia zapasowa (JSON): przepisy, dziennik, kawy, woda i młynki.</string>
+    <string name="stats_export_backup">Dane przenośne (JSON): własne przepisy, dziennik, kawy, profile wody i młynki. Bez ustawień, ulubionych i historii usunięć.</string>
     <string name="stats_export_sheets">Arkusze (CSV)</string>
     <string name="stats_export_readonly">Tylko do odczytu: nie da się ich wczytać z powrotem.</string>
     <string name="csv_journal">Dziennik</string>
