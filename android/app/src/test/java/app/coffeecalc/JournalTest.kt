@@ -34,7 +34,7 @@ class JournalTest {
         assertEquals(recipe.timeSec, entry.timeSec)
         val skipped = Session.begin(recipe, 0, "skipped").next(1000).s.finish(2500).journalSnapshot(200.0, 0)
         assertEquals(3, skipped.actualSec)
-        val automatic = Session.begin(recipe, 0, "automatic").pause(1000).resume(9000).tick(recipe.timeSec * 1000L + 8000).first
+        val automatic = Session.begin(recipe, 0, "automatic").pause(1000).resume(9000).tick(recipe.timeSec * 1000L + 8000 + Session.OVERTIME_LIMIT_MS).first // the overtime auto-stop records the planned time
         assertEquals(recipe.timeSec, automatic.journalSnapshot(200.0, 0).actualSec)
         assertEquals(grinder.id, entry.grinderId)
         assertEquals(grinder.name, entry.grinderName)

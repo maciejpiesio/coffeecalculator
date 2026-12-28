@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -13,7 +13,7 @@
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
-  import { swiss, brew, beans, journal, waters, myGrinders, startBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
+  import { swiss, brew, beans, journal, waters, myGrinders, prepareBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import { carry, current, journalGrinder, observedRange, parseSetting, snapshotGrinderId } from '#lib/grinder.ts';
   import { sourceText, estimateText, grinderName, showName, rangeText, resolveGrinder, settingRange, showsUm } from '#lib/grinder-copy.ts';
   import { pickable, profileResult, repeatWater, snapshotFor, waterList, type WaterProfile } from '#lib/waterProfiles.ts';
@@ -237,7 +237,11 @@
   function start() {
     if (active) { brew.visible = true; return; }
     if (!scaled || !canStart) return;
-    startBrew($state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId ?? undefined, instance: instance?.id ?? null, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion, brewSnapshot: capture(), water: waterNow() });
+    const args = [$state.snapshot(scaled) as Recipe, last(), { ratio: r, cup: res.beverage, grinder: grinderId ?? undefined, instance: instance?.id ?? null, grind: repeatedGrind, bean: chosenBean ? $state.snapshot(chosenBean) : undefined, suggestion, brewSnapshot: capture(), water: waterNow() }] as const;
+    // Opens the brew screen with the Start button; the clock starts there. Animated with View Transitions where available.
+    const open = () => prepareBrew(...args);
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) open();
+    else document.startViewTransition(async () => { open(); await tick(); });
   }
 
   let journalDraft = $state<JournalEntry | null>(null);

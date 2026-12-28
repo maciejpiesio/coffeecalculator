@@ -66,7 +66,7 @@ it('records rounded running seconds, excluding pauses and skipped plan time, at 
   expect(done.journal?.actualSec).toBe(4);
   expect(done.journal?.timeSec).toBe(r.timeSec);
   expect(finish(done, 99999).journal?.actualSec).toBe(4);
-  expect(tick(s, 1000000).s.journal?.actualSec).toBe(Math.round((r.timeSec * 1000 - s.skip) / 1000));
+  expect(tick(s, 10_000_000).s.journal?.actualSec) // the 30 min overtime auto-stop records the planned time.toBe(Math.round((r.timeSec * 1000 - s.skip) / 1000));
   expect(entry.actualSec).toBeNull();
   settings.lang = 'pl';
   const body = render(JournalDetails, { props: { entry: { ...entry, actualSec: 192, timeSec: 210 }, available: true } }).body;

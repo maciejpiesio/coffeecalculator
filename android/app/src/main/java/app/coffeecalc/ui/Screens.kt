@@ -647,6 +647,7 @@ fun SettingsPage(state: AppState, id: String, list: LazyListState, onBack: () ->
                         Section(stringResource(R.string.hardness_unit)) { HardnessChoice(state) }
                         Section(stringResource(R.string.water_scale)) { WaterScaleChoice(state) }
                         Section(stringResource(R.string.modules)) { ModuleChoices(state) }
+                        Section(stringResource(R.string.brew_screen)) { CountdownChoice(state) }
                     }
                     "grinders" -> Column {
                         Section(stringResource(R.string.my_grinders), rule = false) { GrinderList(state); GrinderDefaultChoice(state) }

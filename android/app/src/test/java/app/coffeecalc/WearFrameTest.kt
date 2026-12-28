@@ -50,4 +50,21 @@ class WearFrameTest {
         assertEquals(1, en.boundary)
         assertEquals("uuid-1", wearFrame(s.finish(5), 5, wall, "en", Units.METRIC).session)
     }
+
+    /** 1.20.0: past the planned end the watch counts the drawdown up from the moment the end was crossed. */
+    @Test fun overtimeCountsUpFromTheEnd() {
+        val end = recipe.timeSec * 1000L
+        val (s, _) = Session.begin(recipe, 0, "x").tick(end)
+        val f = wearFrame(s, end + 65_000, wall, "pl", Units.METRIC)
+        assertEquals("running", f.status)
+        assertTrue(f.over)
+        assertEquals("Odciek", f.target)
+        assertEquals(wall - 65_000, f.stepEnd)
+        assertEquals("Drawdown", wearFrame(s, end, wall, "en", Units.METRIC).target)
+        val p = wearFrame(s.pause(end + 10_000), end + 99_000, wall, "en", Units.METRIC)
+        assertEquals("paused", p.status)
+        assertEquals(10_000L, p.stepLeft)
+        assertEquals(0L, p.stepEnd)
+        assertEquals("done", wearFrame(s.finish(end + 20_000), end + 20_000, wall, "en", Units.METRIC).status)
+    }
 }

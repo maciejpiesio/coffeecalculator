@@ -124,6 +124,10 @@
     <div class="seg">{#each ['ppm', 'mgl', 'dh', 'gpg'] as const as h}<button aria-pressed={settings.hardness === h} onclick={() => (settings.hardness = h)}>{UNIT_LABEL[h]}</button>{/each}</div></div>
   <div class="row hair"><span class="label">{tr(L, 'scaleLabel')}</span>
     <div class="seg">{#each SCALES as sc}<button aria-pressed={settings.waterScale === sc} onclick={() => (settings.waterScale = sc)}>{num(L, sc, 3)} g</button>{/each}</div></div>
+  <label class="m hair">
+    <span></span><span>{tr(L, 'countdownSetting')}</span>
+    <input type="checkbox" bind:checked={settings.countdown} />
+  </label>
 </section>
 <section class="rule">
   <h2>{tr(L, 'modules')}</h2>

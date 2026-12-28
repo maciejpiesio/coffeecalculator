@@ -35,6 +35,7 @@ object WearSync {
             // Added in 1.7.1; an older watch ignores them, a newer watch without them falls back to title/step.
             if (f.session.isNotEmpty()) dataMap.putString("session", f.session)
             if (f.boundary >= 0) dataMap.putInt("boundary", f.boundary)
+            if (f.over) dataMap.putBoolean("over", true) // 1.20.0: an older watch shows 0:00 and the Drawdown text
             dataMap.putLong("seq", System.currentTimeMillis()) // equal maps are not re-delivered
         }.asPutDataRequest().setUrgent()
         runCatching { Wearable.getDataClient(ctx).putDataItem(req).addOnFailureListener { } }

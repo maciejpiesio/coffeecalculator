@@ -17,14 +17,13 @@ class Regression1122Test {
         for (r in recipes) {
             var s = Session.begin(r, 0, "skip")
             var steps = 0
-            while (true) {
+            while (!s.isLast(500)) {
                 val n = s.next(500)
-                if (n.confirm) break
                 assertEquals(r.id, Signal.STEP, n.signal)
                 s = n.s; steps++
             }
             assertEquals(r.id, boundaries(r).size - 1, steps)
-            assertTrue(r.id, s.isLast(500))
+            assertEquals(r.id, Signal.END, s.next(500).signal) // the last Next moves to the planned end (overtime)
             val done = s.finish(1500)
             assertEquals(r.id, Status.DONE, done.status)
             assertEquals(r.id, r.timeSec * 1000L, done.planMs(1500))
@@ -32,7 +31,7 @@ class Regression1122Test {
             assertEquals(r.id, 2, entry.actualSec) // 1.5 s running, skipped plan time excluded
             assertTrue(r.id, validEntry(entry))
             assertNull(r.id, done.tick(10_000_000).second)
-            assertEquals(r.id, Session.Next(done, null, false), done.next(10_000_000))
+            assertEquals(r.id, Session.Next(done, null), done.next(10_000_000))
         }
     }
 

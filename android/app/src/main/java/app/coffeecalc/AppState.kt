@@ -120,6 +120,12 @@ class AppState(private val context: Context) {
     fun updateWaterEnabled(v: Boolean) {
         if (!blocked && runCatching { prefs.edit().putBoolean("module.water", v).commit() }.getOrDefault(false)) waterEnabled = v else storageError = true
     }
+    /** Brew screen (1.20.0): a 3 s countdown before the timer starts; on by default. */
+    var countdown by mutableStateOf(setting("brew.countdown", true) { prefs.getBoolean("brew.countdown", true) })
+        private set
+    fun updateCountdown(v: Boolean) {
+        if (!blocked && runCatching { prefs.edit().putBoolean("brew.countdown", v).commit() }.getOrDefault(false)) countdown = v else storageError = true
+    }
     /** Statistics period (1.19.0): the last choice, 30 days by default; the custom range is its last valid one. Not exported. */
     var statsPeriod by mutableStateOf(setting("stats.period", "30d") { prefs.getString("stats.period", "30d")!!.also { require(it in app.coffeecalc.domain.PERIODS) } })
         private set

@@ -283,11 +283,12 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
         // A denied permission never blocks brewing; only the Live Update stays hidden.
         val s = snapshotNow()
         val ref = state.grinderRef(selectedGrinder).takeIf { it.grinderId == s.grinder?.id }
-        if (TimerState.start(s.recipe, s.ratio, s.grinder?.id, s.grinder?.name, s.bean?.id, s.bean?.name, s.grinder?.settingText, suggestion, s, state.waterSnapshot(brewWaterId),
-                ref?.grinderInstanceId, ref?.calibrationRev)) {
-            fb(FeedbackEvent.START) // a session was really created: one start
-            state.recordStart(Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio),
-                kasuyaNow))
+        // The brew screen opens on its Start button (and countdown); START sounds there, when the clock really starts.
+        val last = Last(id, inputMode.name.lowercase(), valueG, ratioToKeep(ratioText, ratioTouched, restoredRatio), kasuyaNow)
+        TimerState.prepare(s.recipe, s.ratio, s.grinder?.id, s.grinder?.name, s.bean?.id, s.bean?.name, s.grinder?.settingText, suggestion, s, state.waterSnapshot(brewWaterId),
+                ref?.grinderInstanceId, ref?.calibrationRev) {
+            // Recent only once the brew really started (a cancelled countdown leaves it), like web startBrew.
+            state.recordStart(last)
         }
     }
     fun start() {

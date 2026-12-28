@@ -50,31 +50,42 @@ export function pause(s: Session, now: number): Session {
 export function resume(s: Session, now: number): Session {
   return s.status !== 'paused' ? s : { ...s, status: 'running', anchor: now };
 }
+/** Overtime after which a forgotten session finishes by itself. */
+export const OVERTIME_LIMIT_MS = 30 * 60 * 1000;
+/** Time past the planned end (drawdown, overtime); 0 before it. */
+export const overMs = (s: Session, now: number) => Math.max(0, activeMs(s, now) + s.skip - s.recipe.timeSec * 1000);
+const done = (s: Session, active: number, skip = s.skip): Session =>
+  ({ ...s, status: 'done', active, skip, anchor: null, journal: s.journal ? { ...s.journal, actualSec: Math.round(active / 1000) } : undefined });
+/** Keeps the real brewing time; finishing before the end counts the rest of the plan as skipped. */
 export function finish(s: Session, now: number): Session {
   if (s.status === 'done') return s;
   const active = activeMs(s, now);
-  return { ...s, status: 'done', active, anchor: null, journal: s.journal ? { ...s.journal, actualSec: Math.round(active / 1000) } : undefined, skip: Math.max(s.skip, s.recipe.timeSec * 1000 - active) };
+  return done(s, active, Math.max(s.skip, s.recipe.timeSec * 1000 - active));
 }
-/** True while the plan is in its last segment: "next" then means finishing and needs confirmation. */
+/** True while the plan is in its last segment. */
 export const isLast = (s: Session, now: number) => { const f = frame(s.recipe, planMs(s, now)); return f.done || f.nextAt >= s.recipe.timeSec * 1000; };
+/** signaled past the last segment: the planned end was announced and the session runs in overtime. */
+const endSignal = (s: Session) => boundaries(s.recipe).length + 1;
 
-/** Moves the plan to the next boundary; keeps pause. On the last segment returns confirm instead. */
-export function next(s: Session, now: number): { s: Session; signal: Signal; confirm: boolean } {
-  if (s.status === 'done') return { s, signal: null, confirm: false };
+/** Moves the plan to the next boundary; keeps pause. On the last segment it jumps to the end (END once, overtime follows). */
+export function next(s: Session, now: number): { s: Session; signal: Signal } {
+  if (s.status === 'done') return { s, signal: null };
   const p = planMs(s, now);
   const f = frame(s.recipe, p);
-  if (f.done || f.nextAt >= s.recipe.timeSec * 1000) return { s, signal: null, confirm: true };
-  return { s: { ...s, skip: s.skip + f.nextAt - p, signaled: f.index + 1 }, signal: 'step', confirm: false };
+  if (f.done) return { s, signal: null };
+  if (f.nextAt >= s.recipe.timeSec * 1000) return { s: { ...s, skip: s.skip + s.recipe.timeSec * 1000 - p, signaled: endSignal(s) }, signal: 'end' };
+  return { s: { ...s, skip: s.skip + f.nextAt - p, signaled: f.index + 1 }, signal: 'step' };
 }
-/** Advances signals from the clock: at most one per call, never a backlog. Finishes at the end. */
+/**
+ * Advances signals from the clock: at most one per call, never a backlog. The planned end signals 'end' once and the
+ * session keeps running (overtime) until finish; OVERTIME_LIMIT_MS past the end it finishes by itself with the planned time.
+ */
 export function tick(s: Session, now: number): { s: Session; signal: Signal } {
   if (s.status !== 'running') return { s, signal: null };
-  if (planMs(s, now) >= s.recipe.timeSec * 1000) {
-    const active = s.recipe.timeSec * 1000 - s.skip;
-    return { s: { ...s, status: 'done', active, anchor: null, journal: s.journal ? { ...s.journal, actualSec: Math.round(active / 1000) } : undefined }, signal: 'end' };
-  }
+  if (overMs(s, now) >= OVERTIME_LIMIT_MS) return { s: done(s, s.recipe.timeSec * 1000 - s.skip), signal: null };
   const f = frame(s.recipe, planMs(s, now));
-  if (!f.done && f.index > s.signaled) return { s: { ...s, signaled: f.index }, signal: 'step' };
+  if (f.done) return s.signaled < endSignal(s) ? { s: { ...s, signaled: endSignal(s) }, signal: 'end' } : { s, signal: null };
+  if (f.index > s.signaled) return { s: { ...s, signaled: f.index }, signal: 'step' };
   return { s, signal: null };
 }
 

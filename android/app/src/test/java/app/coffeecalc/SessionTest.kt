@@ -10,6 +10,7 @@ import app.coffeecalc.domain.Txt
 import app.coffeecalc.domain.Units
 import app.coffeecalc.domain.angleFor
 import app.coffeecalc.domain.fmtClock
+import app.coffeecalc.domain.journalSnapshot
 import app.coffeecalc.domain.frame
 import app.coffeecalc.domain.normalize
 import app.coffeecalc.domain.ratio
@@ -95,9 +96,10 @@ class SessionTest {
         // Before the fix, the first tick after restore gave the old boundary as a signal.
         assertEquals("the old path signals history", Signal.STEP, s.tick(35_000).second)
         assertEquals(Signal.END, s.tick(1_000_000).second)
-        val done = s.settle(1_000_000)
+        assertEquals("the planned end starts overtime", app.coffeecalc.domain.Status.RUNNING, s.settle(1_000_000).status)
+        val done = s.settle(2_000_000) // past the 30 min overtime
         assertEquals(app.coffeecalc.domain.Status.DONE, done.status)
-        assertEquals(null, done.tick(1_000_500).second)
+        assertEquals(null, done.tick(2_000_500).second)
         val mid = s.settle(35_000)
         assertEquals(null, mid.tick(35_250).second)
         assertEquals("the next real boundary still signals", Signal.STEP, mid.tick(60_000).second)
@@ -134,13 +136,12 @@ class SessionTest {
                 val op = ev[0].jsonPrimitive.content
                 val now = ev[1].jsonPrimitive.long
                 var signal: Signal? = null
-                var confirm = false
                 when (op) {
                     "start" -> s = Session.begin(r, now, "x")
                     "pause" -> s = s!!.pause(now)
                     "resume" -> s = s!!.resume(now)
                     "finish" -> s = s!!.finish(now)
-                    "next" -> s!!.next(now).also { s = it.s; signal = it.signal; confirm = it.confirm }
+                    "next" -> s!!.next(now).also { s = it.s; signal = it.signal }
                     else -> s!!.tick(now).also { s = it.first; signal = it.second }
                 }
                 val e = ev.getOrNull(2)?.jsonObject ?: continue
@@ -152,7 +153,9 @@ class SessionTest {
                     "active" -> assertEquals("$label active", x.jsonPrimitive.long, cur.activeMs(now))
                     "status" -> assertEquals("$label status", x.jsonPrimitive.content.uppercase(), cur.status.name)
                     "signal" -> assertEquals("$label signal", if (x is JsonNull) null else x.jsonPrimitive.content.uppercase(), signal?.name)
-                    "confirm" -> assertEquals("$label confirm", x.jsonPrimitive.content.toBoolean(), confirm)
+                    "over" -> assertEquals("$label over", x.jsonPrimitive.long, cur.overMs(now))
+                    "signaled" -> assertEquals("$label signaled", x.jsonPrimitive.int, cur.signaled)
+                    "actualSec" -> assertEquals("$label actualSec", x.jsonPrimitive.int, cur.journalSnapshot(cur.recipe.water, 0).actualSec)
                     else -> check(f, JsonObject(mapOf(k to x)), label)
                 }
             }

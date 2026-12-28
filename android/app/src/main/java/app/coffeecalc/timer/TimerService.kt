@@ -108,8 +108,9 @@ class TimerService : Service() {
             val now = TimerState.clock()
             val plan = s.planMs(now)
             val f = frame(s.recipe, plan)
+            val over = s.status != Status.DONE && f is Frame.Done // past the planned end, until "Drawdown done"
             val text = when (f) {
-                is Frame.Done -> ctx.getString(R.string.brew_done)
+                is Frame.Done -> ctx.getString(if (over) R.string.drawdown else R.string.brew_done)
                 is Frame.Running -> {
                     val t = stepTarget(s.recipe.steps, f.current)
                     "${ctx.getString(R.string.step)} ${f.index}/${f.count} · " + (t?.let { targetText(it, l, AppState.get(ctx).units) } ?: stepTitle(s.recipe.steps, f.current, f.index).of(l))
@@ -132,7 +133,7 @@ class TimerService : Service() {
                 .setOngoing(true)
                 // Live Update request; SDK 36 has no setter, this is the extra NotificationCompat sets.
                 .addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
-                .setShortCriticalText(fmtClock(left))
+                .setShortCriticalText(if (over) "+" + fmtClock(s.overMs(now)) else fmtClock(left))
                 .addAction(Notification.Action.Builder(null, ctx.getString(R.string.pause), pause).build())
                 .build()
         }

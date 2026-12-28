@@ -63,30 +63,40 @@ data class Session(
     val end get() = recipe.timeSec * 1000L
     fun activeMs(now: Long) = if (status == Status.RUNNING && anchor != null) active + maxOf(0L, now - anchor) else active
     fun planMs(now: Long) = minOf(end, activeMs(now) + skip)
+    /** Time past the planned end (drawdown, overtime); 0 before it. */
+    fun overMs(now: Long) = maxOf(0L, activeMs(now) + skip - end)
     fun pause(now: Long) = if (status != Status.RUNNING) this else copy(status = Status.PAUSED, active = activeMs(now), anchor = null)
     fun resume(now: Long) = if (status != Status.PAUSED) this else copy(status = Status.RUNNING, anchor = now)
+    /** Keeps the real brewing time; finishing before the end counts the rest of the plan as skipped. */
     fun finish(now: Long): Session {
         if (status == Status.DONE) return this
         val a = activeMs(now)
         return copy(status = Status.DONE, active = a, anchor = null, skip = maxOf(skip, end - a))
     }
     fun isLast(now: Long) = when (val f = frame(recipe, planMs(now))) { is Frame.Done -> true; is Frame.Running -> f.nextAt >= end }
+    /** signaled past the last segment: the planned end was announced and the session runs in overtime. */
+    private val endSignal get() = boundaries(recipe).size + 1
 
-    data class Next(val s: Session, val signal: Signal?, val confirm: Boolean)
-    /** Moves the plan to the next boundary; keeps pause. On the last segment asks for confirmation instead. */
+    data class Next(val s: Session, val signal: Signal?)
+    /** Moves the plan to the next boundary; keeps pause. On the last segment it jumps to the end (END once, overtime follows). */
     fun next(now: Long): Next {
-        if (status == Status.DONE) return Next(this, null, false)
+        if (status == Status.DONE) return Next(this, null)
         val p = planMs(now)
         val f = frame(recipe, p)
-        if (f !is Frame.Running || f.nextAt >= end) return Next(this, null, true)
-        return Next(copy(skip = skip + f.nextAt - p, signaled = f.index + 1), Signal.STEP, false)
+        if (f !is Frame.Running) return Next(this, null)
+        if (f.nextAt >= end) return Next(copy(skip = skip + end - p, signaled = endSignal), Signal.END)
+        return Next(copy(skip = skip + f.nextAt - p, signaled = f.index + 1), Signal.STEP)
     }
 
-    /** Advances signals from the clock: at most one per call, never a backlog. Finishes at the end. */
+    /**
+     * Advances signals from the clock: at most one per call, never a backlog. The planned end signals END once and the
+     * session keeps running (overtime) until finish; OVERTIME_LIMIT_MS past the end it finishes by itself with the planned time.
+     */
     fun tick(now: Long): Pair<Session, Signal?> {
         if (status != Status.RUNNING) return this to null
-        if (planMs(now) >= end) return copy(status = Status.DONE, active = end - skip, anchor = null) to Signal.END
+        if (overMs(now) >= OVERTIME_LIMIT_MS) return copy(status = Status.DONE, active = end - skip, anchor = null) to null
         val f = frame(recipe, planMs(now))
+        if (f is Frame.Done) return if (signaled < endSignal) copy(signaled = endSignal) to Signal.END else this to null
         if (f is Frame.Running && f.index > signaled) return copy(signaled = f.index) to Signal.STEP
         return this to null
     }
@@ -102,6 +112,8 @@ data class Session(
         (brewSnapshot == null || brewSnapshot.valid() && brewSnapshot.recipe == recipe)
 
     companion object {
+        /** Overtime after which a forgotten session finishes by itself. */
+        const val OVERTIME_LIMIT_MS = 30 * 60 * 1000L
         fun begin(recipe: Recipe, now: Long, id: String) = Session(1, id, recipe, Status.RUNNING, 0, 0, now, 1)
     }
 }

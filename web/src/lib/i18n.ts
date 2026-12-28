@@ -562,6 +562,11 @@ const dict = {
   stCsvNote: { pl: 'Tylko do odczytu. Nie da się ich wczytać z powrotem.', en: 'Read-only. They cannot be imported back.' },
   stCsvJournal: { pl: 'Dziennik', en: 'Journal' }, stCsvHistory: { pl: 'Historia do analizy', en: 'History for analysis' }, stCsvBeans: { pl: 'Kawy i zapasy', en: 'Coffees and stock' },
   stCsvGrinder: { pl: 'Obserwacje młynków', en: 'Grinder observations' },
+  // Brew screen v2 (1.20.0)
+  countdownSetting: { pl: 'Odliczanie przed startem (3 s)', en: 'Countdown before start (3 s)' },
+  drawdownDone: { pl: 'Woda przeszła', en: 'Drawdown done' }, drawdown: { pl: 'Odciek', en: 'Drawdown' },
+  overPlan: { pl: 'ponad plan', en: 'over plan' }, progress: { pl: 'Postęp parzenia', en: 'Brew progress' },
+  stepDone: { pl: 'zrobione', en: 'done' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;
