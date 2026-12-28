@@ -25,7 +25,12 @@ export const FEEDBACK_KEYS = ['touchHaptics', 'uiSounds', 'dialClicks', 'brewSou
 const KEY = 'cc.settings';
 const MINE = 'cc.mine';
 /** failed: a read or write went wrong; temporary: no IndexedDB, changes live only in this tab; reload: a newer version opened elsewhere. */
-export const storageStatus = $state({ failed: false, temporary: false, reload: false });
+export const storageStatus = $state({ failed: false, temporary: false, reload: false, invalid: { recipes: 0, journal: 0, beans: 0, water: 0, grinders: 0 } });
+/** Refresh replaces each count, so repeated reads do not count the same damaged record twice. */
+export function storageDamage(store: keyof typeof storageStatus.invalid, count: number) {
+  storageStatus.invalid[store] = count;
+  if (count > 0) storageStatus.failed = true;
+}
 /** False until storage is opened and migrated (swiss.svelte.ts initStorage); the layout renders routes only after. */
 export const app = $state({ ready: false });
 const blocked = new Set<string>();
@@ -123,7 +128,7 @@ export function useRecipeDb(d: IDBDatabase | null, notify: () => void) { db = d;
 /** Reads the stored list again (another tab changed it). */
 export async function refreshMine() {
   if (!db) return;
-  try { mine.list = await listRecipes(db); } catch { storageStatus.failed = true; }
+  try { mine.list = await listRecipes(db, count => storageDamage('recipes', count)); } catch { storageStatus.failed = true; }
 }
 /**
  * Adds recipes one id at a time, so two tabs saving at once both keep theirs. Same content again is a no-op; an id

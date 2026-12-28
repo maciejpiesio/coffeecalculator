@@ -11,7 +11,7 @@ import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEnt
 import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, listJournal, saveJournal, saveRecommendation, deleteJournal, importRecipeFile } from './db';
 import { validRecipe } from './recipes';
 import { copySnapshot, normalizeSnapshot, validSnapshot, type BrewSnapshot } from './snapshot';
-import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
+import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, storageDamage, useRecipeDb } from './settings.svelte';
 import { claimClock, getSession, migrate, openDb, releaseClock, updateSession, type SessionRec } from './db';
 import { applyCommand, command, type Kind } from './commands';
 import { begin, next as nextStep, tick, validSession, type Session, type Signal } from './session';
@@ -326,7 +326,7 @@ export function closeTab() {
 export const journal = $state({ list: [] as JournalEntry[] });
 async function refreshJournal() {
   if (!db) return;
-  try { journal.list = await listJournal(db); } catch { storageStatus.failed = true; }
+  try { journal.list = await listJournal(db, count => storageDamage('journal', count)); } catch { storageStatus.failed = true; }
 }
 export async function saveJournalEntry(entry: JournalEntry, notes: JournalNotes): Promise<boolean> {
   if (storageStatus.reload) return false;
@@ -387,7 +387,7 @@ export async function importRecipeEntries(recipes: Recipe[], imported: unknown[]
 export const waters = $state({ list: [] as WaterProfile[] });
 async function refreshWater() {
   if (!db) return;
-  try { waters.list = await listWater(db); } catch { storageStatus.failed = true; }
+  try { waters.list = await listWater(db, count => storageDamage('water', count)); } catch { storageStatus.failed = true; }
 }
 /** Saves a new profile (base null) or a change of the copy the form started from; a stale copy is refused. */
 export async function saveWaterEntry(profile: WaterProfile, base: WaterProfile | null): Promise<boolean> {
@@ -405,7 +405,7 @@ export async function saveWaterEntry(profile: WaterProfile, base: WaterProfile |
 export const myGrinders = $state({ list: [] as GrinderInstance[] });
 async function refreshGrinders() {
   if (!db) return;
-  try { myGrinders.list = await listGrinders(db); } catch { storageStatus.failed = true; }
+  try { myGrinders.list = await listGrinders(db, count => storageDamage('grinders', count)); } catch { storageStatus.failed = true; }
 }
 /** Saves a new grinder (base null) or a change of the copy the form started from; a stale copy is refused. */
 export async function saveGrinderEntry(instance: GrinderInstance, base: GrinderInstance | null): Promise<boolean> {
@@ -428,7 +428,7 @@ export async function removeGrinderEntry(id: string): Promise<boolean> {
 export const beans = $state({ list: [] as Bean[] });
 async function refreshBeans() {
   if (!db) return;
-  try { beans.list = await listBeans(db); } catch { storageStatus.failed = true; }
+  try { beans.list = await listBeans(db, count => storageDamage('beans', count)); } catch { storageStatus.failed = true; }
 }
 /**
  * Saves a profile edit. image: a new picture (stored under bean.image.id, the old one removed) or 'remove'.
