@@ -56,9 +56,17 @@ class ComparisonTest {
     }
 
     @Test fun behaviorVectors() {
+        val failures = mutableListOf<String>()
         for (c in cases) {
-            if (pending(c)) continue
+            if (c.skipPending()) continue
             val name = c.getValue("id").jsonPrimitive.content
+            try { behavior(c, name) } catch (e: AssertionError) { failures += e.message ?: name }
+        }
+        assertTrue(failures.size.toString() + " failed\n" + failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    private fun behavior(c: JsonObject, name: String) {
+        run {
             val v = input(c)
             val source = entry(v.getValue("source")); val current = entry(v.getValue("entry"))
             val shown = json.decodeFromJsonElement<NextChange>(v.getValue("shown"))

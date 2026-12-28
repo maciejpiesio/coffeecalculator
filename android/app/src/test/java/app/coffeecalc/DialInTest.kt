@@ -67,7 +67,7 @@ class DialInTest {
     @Test fun decisionVectors() {
         val failures = mutableListOf<String>()
         for (c in cases("dial-in-decision")) {
-            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
+            if (c.skipPending()) continue
             assertTrue("${c.name()}: the fixture is a valid entry", validEntry(c.getValue("entry")))
             val e = entry(c.getValue("entry"))
             val history = c.getValue("history").jsonArray.map(::entry)

@@ -22,12 +22,14 @@ class InsightTest {
     }
 
     @Test fun nextChangeVectors() {
+        val failures = mutableListOf<String>()
         for (raw in vectors("next-change").getValue("cases").jsonArray) {
             val c = raw.jsonObject
-            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
+            if (c.skipPending()) continue
             val result = nextChange(entry(c.getValue("entry")), c.getValue("history").jsonArray.map(::entry), recipe(c), grinders)
-            assertEquals(c.getValue("name").jsonPrimitive.content, change(c.getValue("expected")), result)
+            if (change(c.getValue("expected")) != result) failures += "${c.getValue("name").jsonPrimitive.content}: expected ${c["expected"]}, got $result"
         }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test fun ratioPolicyVectors() {
@@ -53,12 +55,14 @@ class InsightTest {
     }
 
     @Test fun suggestionOutcomeVectors() {
+        val failures = mutableListOf<String>()
         for (raw in vectors("suggestion-outcome").getValue("cases").jsonArray) {
             val c = raw.jsonObject
-            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
-            assertEquals(c.getValue("name").jsonPrimitive.content, json.decodeFromJsonElement<SuggestionOutcome>(c.getValue("expected")),
-                suggestionOutcome(entry(c.getValue("entry")), entry(c.getValue("source")), change(c.getValue("shown"))!!, grinders))
+            if (c.skipPending()) continue
+            val result = suggestionOutcome(entry(c.getValue("entry")), entry(c.getValue("source")), change(c.getValue("shown"))!!, grinders)
+            if (json.decodeFromJsonElement<SuggestionOutcome>(c.getValue("expected")) != result) failures += "${c.getValue("name").jsonPrimitive.content}: expected ${c["expected"]}, got $result"
         }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test fun suggestionIsRecordedOnlyForALeverAndSurvivesTheJournalFile() {
@@ -78,13 +82,13 @@ class InsightTest {
     @Test fun comparisonVectors() {
         for (raw in vectors("journal-compare").getValue("diff").jsonArray) {
             val c = raw.jsonObject
-            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
+            if (c.skipPending()) continue
             assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("expected"),
                 json.encodeToJsonElement(diffEntries(entry(c.getValue("a")), entry(c.getValue("b")))))
         }
         for (raw in vectors("journal-compare").getValue("previous").jsonArray) {
             val c = raw.jsonObject
-            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
+            if (c.skipPending()) continue
             val entries = c.getValue("entries").jsonArray.map(::entry)
             val current = entries.first { it.id == c.getValue("entry").jsonPrimitive.content }
             assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("expected").jsonPrimitive.contentOrNull,

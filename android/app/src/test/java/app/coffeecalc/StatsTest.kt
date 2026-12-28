@@ -92,7 +92,7 @@ class StatsTest {
     @Test fun trendVectors() {
         for (raw in vectors("stats-trends").getValue("cases").jsonArray) {
             val c = raw.jsonObject
-            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
+            if (c.skipPending()) continue
             val name = c.getValue("name").jsonPrimitive.content
             val t = trends(entries, range(c), tz, now, grinders, beans)
             val exp = c.getValue("expected").jsonObject
@@ -148,19 +148,19 @@ class StatsTest {
         val byId = entries.associateBy { it.id }
         for (raw in v.getValue("pairs").jsonArray) {
             val c = raw.jsonObject
-            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
+            if (c.skipPending()) continue
             same(c.getValue("name").jsonPrimitive.content, c["expected"], json.encodeToJsonElement(
                 comparePair(byId.getValue(c.getValue("a").jsonPrimitive.content), byId.getValue(c.getValue("b").jsonPrimitive.content), grinders)))
         }
         for (raw in v.getValue("lastVsBest").jsonArray) {
             val c = raw.jsonObject
-            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
+            if (c.skipPending()) continue
             same(c.getValue("name").jsonPrimitive.content, c["expected"],
                 json.encodeToJsonElement(lastVsBest(entries, c.getValue("entryId").jsonPrimitive.contentOrNull, grinders)))
         }
         for (raw in v.getValue("groups").jsonArray) {
             val c = raw.jsonObject
-            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
+            if (c.skipPending()) continue
             val arg = c.getValue("arg").let { if (it is JsonArray) it.map { x -> x.jsonPrimitive.content } else listOf(it.jsonPrimitive.content) }
             same(c.getValue("name").jsonPrimitive.content, c["expected"],
                 json.encodeToJsonElement(groupCompare(entries, c.getValue("mode").jsonPrimitive.content, arg, grinders)))
