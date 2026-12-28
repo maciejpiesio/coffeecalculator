@@ -243,7 +243,7 @@ export const actionLabel = (a: RecommendationAction, r: Recommendation, lang: La
 } as Record<RecommendationAction, [string, string]>)[a][lang === 'pl' ? 0 : 1];
 
 /** "Brew again with this change" could not apply the change (BUG-008): say why, never show the unchanged recipe as applied. */
-export function changeUnavailableText(r: { unavailable?: 'noGrind' | 'grinder' | 'range' }, lang: Lang): string {
+export function changeUnavailableText(r: { applied: boolean; unavailable?: 'noGrind' | 'grinder' | 'range' }, lang: Lang): string {
   const pl = lang === 'pl';
   switch (r.unavailable) {
     case 'noGrind': return pl ? 'Zmiana mielenia niedostępna: wpis nie ma rozpoznanego ustawienia młynka. Ustawienia są takie jak w zapisanym parzeniu.' : 'Grind change unavailable: the entry has no recognised grinder setting. The settings are those of the recorded brew.';

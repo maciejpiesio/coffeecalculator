@@ -150,8 +150,8 @@ function moved(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | null): Br
     }
     case 'steep': return e.recipe.timeSec == null || r.timeSec == null ? null : { ...s, recipe: shiftSteep(r, e.recipe.timeSec - r.timeSec) };
     case 'bypass': case 'ice': {
-      const recipe = { ...r, [lever]: e.recipe[lever] ?? 0 };
-      return { ...s, recipe, cup: s.cup - Math.round(r[lever] ?? 0) + Math.round(recipe[lever]) };
+      const grams = e.recipe[lever] ?? 0;
+      return { ...s, recipe: { ...r, [lever]: grams }, cup: s.cup - Math.round(r[lever] ?? 0) + Math.round(grams) };
     }
     default: return s;
   }
