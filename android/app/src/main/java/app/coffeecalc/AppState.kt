@@ -182,7 +182,7 @@ class AppState(private val context: Context) {
     private fun applyImport(data: ImportedData) {
         require(data.recipes.all { it.valid(catalog.brew.methods) })
         require(data.journal.all(::validEntry))
-        journalStore.write(data.journal)
+        journalStore.writeRecords(data.journalRecords ?: app.coffeecalc.domain.journalRecords(journalStore.loadRecords().first, data.journal))
         beanStore.write(data.beans)
         data.water?.let(waterStore::write)
         data.grinders?.let(grinderStore::write)
@@ -204,19 +204,23 @@ class AppState(private val context: Context) {
     }
 
     private var journalBlocked = importStore.pending
+    private var journalRecords = emptyList<app.coffeecalc.domain.JournalRecord>()
     val journal = mutableStateListOf<JournalEntry>().apply {
         try {
-            val (entries, damaged) = journalStore.load()
-            addAll(entries)
+            val (records, damaged) = journalStore.loadRecords()
+            journalRecords = records
+            addAll(sortJournal(records.mapNotNull { it.entry }))
             if (damaged) storageError = true
         } catch (_: Exception) { storageError = true; journalBlocked = true }
     }
     fun replaceJournal(entries: List<JournalEntry>): Boolean {
-        val ok = !journalBlocked && runCatching { journalStore.write(entries) }.isSuccess
-        if (ok) { journal.clear(); journal.addAll(sortJournal(entries)) } else storageError = true
+        val records = runCatching { app.coffeecalc.domain.journalRecords(journalRecords, entries) }.getOrElse { return false }
+        val ok = !journalBlocked && runCatching { journalStore.writeRecords(records) }.isSuccess
+        if (ok) { journalRecords = records; journal.clear(); journal.addAll(sortJournal(records.mapNotNull { it.entry })) } else storageError = true
         return ok
     }
     fun saveJournal(entry: JournalEntry): Boolean {
+        if (journalRecords.any { it.id == entry.id && it.entry == null }) return false
         val bean = entry.beanId?.let(::bean)
         val before = bean?.let { beanLedger(it, journal.toList()) }
         // upsertJournal checks the entry it stores (an update keeps the stored snapshot), and refuses an invalid one.
@@ -384,6 +388,7 @@ class AppState(private val context: Context) {
         val beforeGrinders = grinderInstances.toList()
         val beforeWater = waterProfiles.toList()
         val beforeJournal = journal.toList()
+        val afterJournal = runCatching { app.coffeecalc.domain.journalRecords(journalRecords, entries) }.getOrElse { return false }
         val beforeBeans = beanRecords
         // Image files first: an unreferenced file after a failed import is harmless, a bean without its file is not.
         // One image that cannot be stored is skipped: its bean comes in without the picture, the rest of the import goes on.
@@ -394,7 +399,7 @@ class AppState(private val context: Context) {
         val records = beanRecords.map { r -> merged[r.id]?.takeIf { r.bean != null && it != r.bean }?.let { BeanRecord(r.id, r.revision + 1, it) } ?: r } +
             importedBeans.filter { bean -> beanRecords.none { it.id == bean.id } }.map { BeanRecord(it.id, 1, it) }
         val ok = runCatching {
-            importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans, beforeWater, beforeGrinders), ImportedData(recipes, entries, records, water, grinderList), ::applyImport)
+            importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans, beforeWater, beforeGrinders, journalRecords), ImportedData(recipes, afterJournal.mapNotNull { it.entry }, records, water, grinderList, afterJournal), ::applyImport)
         }.isSuccess
         if (!ok) {
             if (importStore.pending) { blocked = true; journalBlocked = true; beansBlocked = true; waterBlocked = true; grindersBlocked = true }
@@ -402,7 +407,8 @@ class AppState(private val context: Context) {
             return false
         }
         mine.clear(); mine.addAll(recipes)
-        journal.clear(); journal.addAll(sortJournal(entries))
+        journalRecords = afterJournal
+        journal.clear(); journal.addAll(sortJournal(afterJournal.mapNotNull { it.entry }))
         publishBeans(records)
         waterProfiles.clear(); waterProfiles.addAll(water)
         grinderInstances.clear(); grinderInstances.addAll(grinderList)

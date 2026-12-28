@@ -43,6 +43,19 @@ describe('journal storage', () => {
     expect(await importJournal(b, [e])).toEqual({ added: 0, rejected: 0 });
     expect(await listJournal(a)).toEqual([]);
   });
+  it('keeps a delete after closing the database and importing an old export', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = await open(), e = entry();
+    await saveJournal(db, e, {});
+    const old = exportRecipes([], await listJournal(db));
+    await deleteJournal(db, e.id);
+    db.close();
+    const restarted = await open();
+    const file = readRecipeFile(old);
+    expect(await importRecipeFile(restarted, [], file.journal!)).toEqual({ added: 0, rejected: 0 });
+    expect(await saveJournal(restarted, e, { note: 'stale' })).toBe(false);
+    expect(await listJournal(restarted)).toEqual([]);
+  });
   it('imports against stored ids, rejects invalid entries, and does not store malformed saves', async () => {
     vi.stubGlobal('indexedDB', new IDBFactory());
     const a = await open(), b = await open(), e = entry();

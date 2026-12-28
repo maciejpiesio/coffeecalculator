@@ -160,33 +160,66 @@ fun journalSnapshot(recipe: Recipe, cup: Double, ratio: Double, origin: String, 
     grinderInstanceId = grinderInstanceId, calibrationRev = calibrationRev,
 )
 
+@Serializable
+data class JournalRecord(val id: String, val revision: Long, val entry: JournalEntry? = null)
+
+/** Local deletions never travel in the portable export, but survive imports and stale forms on this device. */
+fun journalRecords(existing: List<JournalRecord>, entries: List<JournalEntry>): List<JournalRecord> {
+    require(entries.all(::validEntry) && entries.distinctBy { it.id }.size == entries.size)
+    val incoming = entries.associateBy { it.id }
+    return existing.map { r ->
+        val next = incoming[r.id]
+        if (r.entry == null || r.entry == next) r else JournalRecord(r.id, r.revision + 1, next)
+    } + entries.filter { e -> existing.none { it.id == e.id } }.map { JournalRecord(it.id, 1, it) }
+}
+
 /** Temp file and rename keep the previous journal intact if a write fails. */
 class JournalStore(private val file: File) {
     private val temp get() = File(file.parentFile, "${file.name}.tmp")
-    fun write(entries: List<JournalEntry>) {
-        require(entries.all(::validEntry))
+    fun write(entries: List<JournalEntry>) = writeRecords(journalRecords(loadRecords().first, entries))
+
+    fun writeRecords(records: List<JournalRecord>) {
+        require(records.distinctBy { it.id }.size == records.size)
+        require(records.all { it.id.isNotEmpty() && it.revision > 0 && (it.entry == null || it.entry.id == it.id && validEntry(it.entry)) })
         try {
             FileOutputStream(temp).use { out ->
-                out.write(json.encodeToString(sortJournal(entries)).toByteArray(Charsets.UTF_8))
+                out.write(json.encodeToString(records).toByteArray(Charsets.UTF_8))
                 out.fd.sync()
             }
             check(temp.renameTo(file)) { "Journal rename failed" }
         } finally { temp.delete() }
     }
 
+    fun load(): Pair<List<JournalEntry>, Boolean> = loadRecords().let { (records, damaged) ->
+        sortJournal(records.mapNotNull { it.entry }) to damaged
+    }
+
     /** The cleaned file replaces damage only after its original bytes have been backed up. */
-    fun load(): Pair<List<JournalEntry>, Boolean> {
-        if (!file.exists()) return emptyList<JournalEntry>() to false
-        val raw = file.readText()
-        val parsed = runCatching { json.parseToJsonElement(raw).jsonArray }.getOrNull()
-        val merged = parsed?.let { mergeJournal(emptyList(), it) }
-        val clean = merged?.entries ?: emptyList()
-        val damaged = parsed == null || merged!!.rejected > 0 || clean.size != parsed.size
+    fun loadRecords(): Pair<List<JournalRecord>, Boolean> {
+        if (!file.exists()) return emptyList<JournalRecord>() to false
+        val parsed = runCatching { json.parseToJsonElement(file.readText()).jsonArray }.getOrNull()
+        var legacy = false
+        val clean = parsed.orEmpty().mapNotNull { raw -> runCatching {
+            val o = raw.jsonObject
+            if ("revision" !in o && "origin" in o) {
+                legacy = true
+                val entry = requireNotNull(readJournalEntry(raw))
+                JournalRecord(entry.id, 1, entry)
+            } else {
+                val id = o.getValue("id").jsonPrimitive.also { require(it.isString && it.content.isNotEmpty()) }.content
+                val revision = o.getValue("revision").jsonPrimitive.also { require(!it.isString) }.long.also { require(it > 0) }
+                require("entry" in o)
+                val entry = o["entry"]?.takeUnless { it == JsonNull }?.let { requireNotNull(readJournalEntry(it)) }
+                require(entry == null || entry.id == id)
+                JournalRecord(id, revision, entry)
+            }
+        }.getOrNull() }.distinctBy { it.id }
+        val damaged = parsed == null || clean.size != parsed.size
         if (damaged) {
             val backup = File.createTempFile("${file.name}.damaged.", ".json", file.parentFile)
             file.copyTo(backup, overwrite = true)
-            write(clean)
         }
+        if (damaged || legacy) writeRecords(clean)
         return clean to damaged
     }
 }

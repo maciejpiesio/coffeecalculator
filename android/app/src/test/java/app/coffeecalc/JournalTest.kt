@@ -14,6 +14,23 @@ class JournalTest {
 
     private val catalog get() = Catalog(File("../../shared/data/methods.json").readText(), File("../../shared/data/grinders.json").readText(), File("../../shared/data/water.json").readText())
 
+    @Test fun deletionSurvivesOldImportStaleSaveAndRestart() {
+        val dir = Files.createTempDirectory("journal-delete").toFile()
+        try {
+            val file = File(dir, "journal.json")
+            file.writeText(json.encodeToString(listOf(sample)))
+            val store = JournalStore(file)
+            assertEquals(listOf(sample) to false, store.load())
+            store.write(emptyList())
+            val restarted = JournalStore(file)
+            assertEquals(emptyList<JournalEntry>() to false, restarted.load())
+            restarted.write(importJournal(json.encodeToString(RecipeFile(1, emptyList(), listOf(sample))), emptyList()).entries)
+            assertEquals(emptyList<JournalEntry>() to false, restarted.load())
+            restarted.write(upsertJournal(emptyList(), sample.copy(note = "stale")))
+            assertEquals(emptyList<JournalEntry>() to false, JournalStore(file).load())
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun espressoHasOneYieldAndFilterKeepsItsCup() {
         assertFalse(sample.copy(cup = 36.0).showCup(true))
         assertTrue(sample.copy(cup = 220.0).showCup(false))
