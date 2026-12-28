@@ -262,7 +262,8 @@ export function snapshotGrinderId(model: string | null, instanceId: string | nul
 /** What a journal entry records about the grinder at capture; no instance = the model only (nothing new). */
 export function journalGrinder(model: Grinder | null, x: GrinderInstance | null) {
   if (!x) return { grinderId: model?.id ?? null, grinderName: model?.name ?? null };
-  return { grinderId: x.model, grinderName: x.name, grinderInstanceId: x.id, calibrationRev: current(x).rev };
+  // Burrs are captured as recorded today and never recovered later (comparison.md "Grinder").
+  return { grinderId: x.model, grinderName: x.name, grinderInstanceId: x.id, calibrationRev: current(x).rev, ...(x.burrs?.trim() ? { grinderBurrs: x.burrs } : {}) };
 }
 
 /** Catalog ids in catalog order, then non-archived instances in instance order; ['c40'] when none is left. */
