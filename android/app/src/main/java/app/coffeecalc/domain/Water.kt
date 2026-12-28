@@ -7,7 +7,7 @@ private const val CONC_PPM = 1000.0
 class WaterCalc(molarMass: Map<String, Double>) {
     private val caco3 = molarMass.getValue("CaCO3")
 
-    /** g of salt per 1 L distilled for a 1000 ppm (as CaCO3) concentrate. HCO3-: 2 mol per CaCO3 eq. */
+    /** Salt topped up with distilled water to 1000 g finished 1000 ppm concentrate (≈ 1 L). HCO3-: 2 mol per CaCO3 eq. */
     val nahco3PerLitre = CONC_PPM / caco3 * 2 * molarMass.getValue("NaHCO3") / 1000
     val mgso4PerLitre = CONC_PPM / caco3 * molarMass.getValue("MgSO4_7H2O") / 1000
 

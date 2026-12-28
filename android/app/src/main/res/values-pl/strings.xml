@@ -33,9 +33,9 @@
     <string name="volume">Objętość (l)</string>
     <string name="concentrates">Koncentraty</string>
     <string name="direct_salts">Sole wprost</string>
-    <string name="distilled">Woda destylowana / RO</string>
+    <string name="distilled">Woda destylowana (GH 0 / KH 0)</string>
     <string name="prepare">Przygotowanie koncentratów (1000 ppm)</string>
-    <string name="per_litre">na 1 l wody destylowanej</string>
+    <string name="per_litre">— rozpuść i dopełnij wodą destylowaną do 1000 g gotowego koncentratu</string>
     <string name="small_dose">Poniżej 0,1 g: potrzebna waga 0,01 g albo użyj koncentratów.</string>
     <string name="ppm_note">GH i KH w ppm jako CaCO3</string>
     <string name="hardness_conc">Twardość (sól Epsom)</string>
@@ -388,12 +388,12 @@
     <string name="water_basis_measured">Zmierzone (test kropelkowy)</string>
     <string name="water_basis_label">Z etykiety (średnia)</string>
     <string name="water_basis_estimate">Szacunek</string>
-    <string name="water_tds">TDS (odczyt miernika)</string>
-    <string name="water_tds_note">TDS to odczyt miernika, tylko do wglądu. GH i KH nigdy z niego nie wynikają.</string>
+    <string name="water_tds">TDS (opcjonalnie)</string>
+    <string name="water_tds_note">Miernik szacuje TDS z przewodności; sucha pozostałość w 180 °C to laboratoryjna metoda pomiaru TDS. Z żadnego wyniku nie wyliczysz GH ani KH.</string>
     <string name="water_ro_hint">Woda RO często zostawia kilka ppm. Zmierz ją testem; Dial niczego nie zakłada.</string>
     <string name="water_label_title">Z etykiety butelki (mg/L)</string>
     <string name="water_label_apply">Użyj tych wartości</string>
-    <string name="water_label_note">Sucha pozostałość (180 °C) to nie TDS: pomiń ją.</string>
+    <string name="water_label_note">Wpisz poszczególne jony z etykiety; sucha pozostałość (laboratoryjny TDS) nie określa GH ani KH.</string>
     <string name="water_label_invalid">Wartości jonów muszą być liczbami ≥ 0.</string>
     <string name="water_method">Przygotowanie</string>
     <string name="water_method_blend">Mieszanie</string>
@@ -415,7 +415,7 @@
     <string name="water_water_a">Woda A</string>
     <string name="water_water_b">Woda B</string>
     <string name="water_blend_ok">%1$s g wody A i %2$s g wody B dają GH %3$s, KH %4$s.</string>
-    <string name="water_blend_conflict">Jedna proporcja nie spełni obu: GH wymaga %1$s %% wody A, KH %2$s %%. Najbliższa mieszanka (%3$s %%) daje %4$s/%5$s.</string>
+    <string name="water_blend_conflict">Udziały docelowe: GH wymaga %1$s %% wody A, KH %2$s %%. Mieszanka z odważonych ilości (%3$s %% A) daje %4$s/%5$s.</string>
     <string name="water_blend_above">Żadna mieszanka tych dwóch nie osiągnie %1$s %2$s: dodaj sole (profil z koncentratami lub bezpośredni).</string>
     <string name="water_blend_below">Obie wody mają więcej %1$s niż %2$s: rozcieńcz wodą destylowaną (woda bazowa).</string>
     <string name="water_dilute">Twoja woda bazowa ma więcej %1$s (%2$s) niż cel (%3$s). Użyj %4$s g tej wody i %5$s g wody destylowanej, %6$s.</string>
@@ -428,14 +428,14 @@
     <string name="water_never_mix">Nigdy nie mieszaj butelki z wapniem z butelką wodorowęglanu: węglan wapnia wytrąca się i woda przestaje odpowiadać liczbom.</string>
     <string name="water_bicarb_note">Trzymaj ją zamkniętą i w chłodzie; zrób nową, gdy zmętnieje, albo po około miesiącu.</string>
     <string name="water_one_bottle">Jedna butelka na sól, z wodą destylowaną</string>
-    <string name="water_bottle_line">%1$s: %2$s g na %3$s L dla %4$s ppm</string>
+    <string name="water_bottle_line">%1$s: rozpuść %2$s g i dopełnij wodą destylowaną do %3$s g gotowego koncentratu (%4$s ppm).</string>
     <string name="water_added_ions">Dodane przez sole (mg/L)</string>
     <string name="water_added_ions_note">Tylko to, co dodają sole. Sód, chlorki i siarczany samej wody bazowej są nieznane.</string>
     <string name="water_unmeasurable">Poniżej jednej działki Twojej wagi %1$s g.</string>
-    <string name="water_coarse">Mniej niż 10 działek wagi %1$s g: błąd może przekroczyć 5 %%.</string>
+    <string name="water_coarse">Mniej niż 10 działek wagi %1$s g: sam błąd zaokrąglenia może przekroczyć 5 %%.</string>
     <string name="water_offer_conc">Za mało dla Twojej wagi. Ta sama woda z koncentratów 1000 ppm:</string>
-    <string name="water_min_bottle">Najmniejsza butelka %1$s, którą dobrze odważysz: %2$s L</string>
-    <string name="water_scale">Dokładność wagi</string>
+    <string name="water_min_bottle">Najmniejsza butelka %1$s z co najmniej 10 działkami wagi na sól: około %2$s L</string>
+    <string name="water_scale">Rozdzielczość wagi</string>
     <string name="water_machine">Specyfikacja wody mojego ekspresu</string>
     <string name="water_machine_hint">Opcjonalne. Wpisz liczby z instrukcji ekspresu (GH i KH w ppm jako CaCO3, chlorki w mg/L). Nie trafia do eksportu.</string>
     <string name="water_machine_copy">To cele parzenia dla smaku. Ekspresy i bojlery mają własne wymagania co do wody: postępuj zgodnie z instrukcją urządzenia.</string>
@@ -717,4 +717,8 @@
     <string name="step_completed">Zrobione</string>
     <string name="plan_progress">%1$d %% planu, pozostało %2$s</string>
     <string name="countdown_left">Start za %1$d</string>
+    <!-- Water correctness (D-21). -->
+    <string name="water_blend_weighing">Ilości zaokrąglone do 0,1 g poniżej 1 l, inaczej do 1 g. Wynik z tych mas; tolerancja celu: ±1 ppm GH i KH.</string>
+    <string name="water_potability">Używaj wody zdatnej do picia; Dial nie ocenia jej bezpieczeństwa, a minerały nie uzdatniają przemysłowej wody demineralizowanej.</string>
+    <string name="water_mass_model">Model przyjmuje 1 kg ≈ 1 l; 1 g koncentratu 1000 ppm na 1 l gotowej wody dodaje 1 ppm. Objętości i dawki soli wprost są przybliżone; działki wagi nie gwarantują dokładności.</string>
 </resources>

@@ -1,5 +1,5 @@
 {
- "$comment": "WATER-003 blendWater(a, b, fractionA, liters) and blendFor(a, b, target, liters). fractionA is the share of A by mass (= volume), 0..1. aG = Math.round(fractionA x liters x 1000) half-up, bG = liters x 1000 - aG; gh/kh come from the exact fraction. blendFor: least-squares fraction over the axes where A and B differ, clamped to [0, 1]; ok when both axes land within 1 ppm of the target; else outOfRange (target outside both sources by more than 1 ppm, listed per axis) or conflict (each axis has its own ratio, perAxis). perAxis: the exact ratio for that axis alone, null when the axis does not vary or the ratio falls outside [0, 1]. Floats tolerance 5e-4.",
+ "$comment": "WATER-003 blendWater(a, b, fractionA, liters) and blendFor(a, b, target, liters). fractionA is the share of A by mass (= volume), 0..1. Finished batch and A round half-up to 0.1 g below 1 L, whole grams otherwise; B is the remaining weighable mass. GH/KH and status come from those achieved masses. blendFor: least-squares fraction over the axes where A and B differ, clamped to [0, 1]; ok when both axes land within 1 ppm of the target; else outOfRange (target outside both sources by more than 1 ppm, listed per axis) or conflict (each axis has its own ratio, perAxis). perAxis: the exact ratio for that axis alone, null when the axis does not vary or the ratio falls outside [0, 1]. Floats tolerance 5e-4. New blendRounding cases reweigh the independent c-sci comparison inputs at the D-21 resolution; original theoretical fraction/perAxis are retained.",
  "blend": [
   {
    "name": "tap 150/120 with distilled 1:3",
@@ -76,6 +76,82 @@
     "aG": 500,
     "bG": 1000.0
    }
+  },
+  {
+   "name": "sub-litre half-up at 0.1 g",
+   "a": {
+    "gh": 1000,
+    "kh": 0
+   },
+   "b": {
+    "gh": 0,
+    "kh": 0
+   },
+   "fractionA": 0.005,
+   "liters": 0.05,
+   "expected": {
+    "aG": 0.3,
+    "bG": 49.7,
+    "gh": 6.0,
+    "kh": 0.0
+   }
+  },
+  {
+   "name": "whole gram half-up",
+   "a": {
+    "gh": 1000,
+    "kh": 0
+   },
+   "b": {
+    "gh": 0,
+    "kh": 0
+   },
+   "fractionA": 0.0005,
+   "liters": 1,
+   "expected": {
+    "aG": 1.0,
+    "bG": 999.0,
+    "gh": 1.0,
+    "kh": 0.0
+   }
+  },
+  {
+   "name": "batch rounded to weighable tenths",
+   "a": {
+    "gh": 320,
+    "kh": 280
+   },
+   "b": {
+    "gh": 3,
+    "kh": 2
+   },
+   "fractionA": 0.051767703757,
+   "liters": 0.05005,
+   "expected": {
+    "aG": 2.6,
+    "bG": 47.5,
+    "gh": 19.451097804391217,
+    "kh": 16.427145708582835
+   }
+  },
+  {
+   "name": "batch rounded to whole grams",
+   "a": {
+    "gh": 320,
+    "kh": 280
+   },
+   "b": {
+    "gh": 3,
+    "kh": 2
+   },
+   "fractionA": 0.051767703757,
+   "liters": 1.2345,
+   "expected": {
+    "aG": 64.0,
+    "bG": 1171.0,
+    "gh": 19.42753036437247,
+    "kh": 16.406477732793523
+   }
   }
  ],
  "solve": [
@@ -99,7 +175,7 @@
     "fractionA": 0.5,
     "gh": 80.0,
     "kh": 40.0,
-    "aG": 500,
+    "aG": 500.0,
     "bG": 500.0,
     "perAxis": {
      "gh": 0.5,
@@ -126,9 +202,9 @@
    "expected": {
     "status": "ok",
     "fractionA": 0.4016,
-    "gh": 60.2439,
-    "kh": 48.1951,
-    "aG": 803,
+    "gh": 60.225,
+    "kh": 48.18,
+    "aG": 803.0,
     "bG": 1197.0,
     "perAxis": {
      "gh": 0.4,
@@ -155,9 +231,9 @@
    "expected": {
     "status": "conflict",
     "fractionA": 0.3187,
-    "gh": 47.8049,
-    "kh": 38.2439,
-    "aG": 319,
+    "gh": 47.85,
+    "kh": 38.28,
+    "aG": 319.0,
     "bG": 681.0,
     "perAxis": {
      "gh": 0.4,
@@ -186,7 +262,7 @@
     "fractionA": 1.0,
     "gh": 60.0,
     "kh": 23.0,
-    "aG": 1000,
+    "aG": 1000.0,
     "bG": 0.0,
     "perAxis": {
      "gh": null,
@@ -218,9 +294,9 @@
    "expected": {
     "status": "outOfRange",
     "fractionA": 0.6471,
-    "gh": 74.1176,
-    "kh": 43.5294,
-    "aG": 647,
+    "gh": 74.12,
+    "kh": 43.53,
+    "aG": 647.0,
     "bG": 353.0,
     "perAxis": {
      "gh": 0.5,
@@ -253,8 +329,8 @@
     "status": "ok",
     "fractionA": 0.3333,
     "gh": 50.0,
-    "kh": 40.0,
-    "aG": 333,
+    "kh": 39.98,
+    "aG": 333.0,
     "bG": 667.0,
     "perAxis": {
      "gh": null,
@@ -282,8 +358,8 @@
     "status": "outOfRange",
     "fractionA": 0.3333,
     "gh": 50.0,
-    "kh": 40.0,
-    "aG": 333,
+    "kh": 39.98,
+    "aG": 333.0,
     "bG": 667.0,
     "perAxis": {
      "gh": null,
@@ -317,11 +393,185 @@
     "fractionA": 1.0,
     "gh": 60.0,
     "kh": 23.0,
-    "aG": 1000,
+    "aG": 1000.0,
     "bG": 0.0,
     "perAxis": {
      "gh": null,
      "kh": null
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "independent blendRounding case 14457 at 0.05 L",
+   "a": {
+    "gh": 0,
+    "kh": 0
+   },
+   "b": {
+    "gh": 40,
+    "kh": 20
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "liters": 0.05,
+   "expected": {
+    "status": "ok",
+    "fractionA": 0.411,
+    "gh": 23.52,
+    "kh": 11.76,
+    "aG": 20.6,
+    "bG": 29.4,
+    "perAxis": {
+     "gh": 0.40750000000000003,
+     "kh": 0.425
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "independent blendRounding case 15240 at 0.05 L",
+   "a": {
+    "gh": 320,
+    "kh": 280
+   },
+   "b": {
+    "gh": 3,
+    "kh": 2
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "liters": 0.05,
+   "expected": {
+    "status": "conflict",
+    "fractionA": 0.05176770375703847,
+    "gh": 19.484,
+    "kh": 16.456,
+    "aG": 2.6,
+    "bG": 47.4,
+    "perAxis": {
+     "gh": 0.06529968454258675,
+     "kh": 0.0341726618705036
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "independent blendRounding case 14485 at 1 L",
+   "a": {
+    "gh": 0,
+    "kh": 0
+   },
+   "b": {
+    "gh": 80,
+    "kh": 40
+   },
+   "target": {
+    "gh": 23.7,
+    "kh": 11.5
+   },
+   "liters": 1,
+   "expected": {
+    "status": "ok",
+    "fractionA": 0.7055,
+    "gh": 23.52,
+    "kh": 11.76,
+    "aG": 706.0,
+    "bG": 294.0,
+    "perAxis": {
+     "gh": 0.70375,
+     "kh": 0.7125
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "independent blendRounding case 14516 at 5 L",
+   "a": {
+    "gh": 0,
+    "kh": 0
+   },
+   "b": {
+    "gh": 180,
+    "kh": 140
+   },
+   "target": {
+    "gh": 62,
+    "kh": 23
+   },
+   "liters": 5,
+   "expected": {
+    "status": "conflict",
+    "fractionA": 0.7234615384615385,
+    "gh": 49.788,
+    "kh": 38.724,
+    "aG": 3617.0,
+    "bG": 1383.0,
+    "perAxis": {
+     "gh": 0.6555555555555556,
+     "kh": 0.8357142857142857
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "weighed blend exceeds 1 ppm despite ideal fit at 1 L",
+   "a": {
+    "gh": 1000,
+    "kh": 1000
+   },
+   "b": {
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 100.2,
+    "kh": 102.18
+   },
+   "liters": 1,
+   "expected": {
+    "status": "conflict",
+    "fractionA": 0.10119,
+    "gh": 101.0,
+    "kh": 101.0,
+    "aG": 101,
+    "bG": 899,
+    "perAxis": {
+     "gh": 0.1002,
+     "kh": 0.10218
+    },
+    "outOfRange": []
+   }
+  },
+  {
+   "name": "weighed blend exceeds 1 ppm despite ideal fit at 0.05 L",
+   "a": {
+    "gh": 1000,
+    "kh": 1000
+   },
+   "b": {
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 100.2,
+    "kh": 102.18
+   },
+   "liters": 0.05,
+   "expected": {
+    "status": "conflict",
+    "fractionA": 0.10119,
+    "gh": 102.0,
+    "kh": 102.0,
+    "aG": 5.1,
+    "bG": 44.9,
+    "perAxis": {
+     "gh": 0.1002,
+     "kh": 0.10218
     },
     "outOfRange": []
    }

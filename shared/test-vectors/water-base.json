@@ -1,5 +1,5 @@
 {
- "$comment": "WATER-002 prepareWater({base, target, method, liters, concentrates}) in docs/superpowers/specs/2026-12-28-water-lab.md. All GH/KH in ppm as CaCO3; grams are g (= ml). concentrates default {hardness: 1000, buffer: 1000}; salts default {hardness: MgSO4_7H2O, buffer: NaHCO3} (direct grams use spl of the chosen salt; concentrate grams do not depend on the salt). Floats compare with absolute tolerance 5e-4; status, errors (sorted) and dilution.axis exactly. builtin: each water.json recipe from distilled at 1 L must equal the 1.14 concentrate()/direct() result. grid: every case must also satisfy concentrateG/saltG/baseG/distilledG >= 0 and result == target.",
+ "$comment": "WATER-002 prepareWater({base, target, method, liters, concentrates}) in docs/superpowers/specs/2026-12-28-water-lab.md. All GH/KH in ppm as CaCO3; grams are g (= ml). concentrates default {hardness: 1000, buffer: 1000}; salts default {hardness: MgSO4_7H2O, buffer: NaHCO3} (direct grams use spl of the chosen salt; concentrate grams do not depend on the salt). Floats compare with absolute tolerance 5e-4; status, errors (sorted) and dilution.axis exactly. builtin: each water.json recipe from distilled at 1 L must equal the 1.14 concentrate()/direct() result. grid: every case must also satisfy concentrateG/saltG/baseG/distilledG >= 0 and result == target. Regression cases use c-sci/ref/reference.py independent nonnegative conservation vertices (including case 7684).",
  "cases": [
   {
    "name": "distilled 70/40 1 L concentrate = 1.14 concentrate()",
@@ -762,6 +762,336 @@
     "status": "invalid",
     "errors": [
      "batch"
+    ]
+   }
+  },
+  {
+   "name": "reference case 7684: weak stocks permit dilution",
+   "base": {
+    "kind": "custom",
+    "gh": 180,
+    "kh": 140
+   },
+   "target": {
+    "gh": 62,
+    "kh": 23
+   },
+   "liters": 1,
+   "concentrates": {
+    "hardness": 100,
+    "buffer": 100
+   },
+   "method": "concentrate",
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "dilute",
+    "baseG": 164.2857142857143,
+    "distilledG": 511.42857142857144,
+    "concentrateG": {
+     "hardness": 324.2857142857143,
+     "buffer": 0.0
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.1642857142857143
+    }
+   }
+  },
+  {
+   "name": "target stronger than stocks, source supplies excess",
+   "base": {
+    "kind": "custom",
+    "gh": 180,
+    "kh": 140
+   },
+   "target": {
+    "gh": 150,
+    "kh": 100
+   },
+   "concentrates": {
+    "hardness": 100,
+    "buffer": 100
+   },
+   "liters": 1,
+   "method": "concentrate",
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "dilute",
+    "baseG": 714.2857142857143,
+    "distilledG": 71.42857142857137,
+    "concentrateG": {
+     "hardness": 214.28571428571433,
+     "buffer": 0.0
+    },
+    "result": {
+     "gh": 150,
+     "kh": 100
+    },
+    "method": "concentrate",
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.7142857142857143
+    }
+   }
+  },
+  {
+   "name": "saturated base, already matching",
+   "base": {
+    "kind": "custom",
+    "gh": 500,
+    "kh": 500
+   },
+   "target": {
+    "gh": 500,
+    "kh": 500
+   },
+   "concentrates": {
+    "hardness": 1000,
+    "buffer": 1000
+   },
+   "liters": 1,
+   "method": "concentrate",
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "ok",
+    "baseG": 1000.0,
+    "distilledG": 0,
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 0
+    },
+    "result": {
+     "gh": 500,
+     "kh": 500
+    },
+    "method": "concentrate",
+    "dilution": null
+   }
+  },
+  {
+   "name": "above stock capacity, already matching",
+   "base": {
+    "kind": "custom",
+    "gh": 180,
+    "kh": 140
+   },
+   "target": {
+    "gh": 180,
+    "kh": 140
+   },
+   "concentrates": {
+    "hardness": 100,
+    "buffer": 100
+   },
+   "liters": 1,
+   "method": "concentrate",
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "ok",
+    "baseG": 1000.0,
+    "distilledG": 0,
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 0
+    },
+    "result": {
+     "gh": 180,
+     "kh": 140
+    },
+    "method": "concentrate",
+    "dilution": null
+   }
+  },
+  {
+   "name": "saturated base diluted without stocks",
+   "base": {
+    "kind": "custom",
+    "gh": 500,
+    "kh": 500
+   },
+   "target": {
+    "gh": 62,
+    "kh": 62
+   },
+   "concentrates": {
+    "hardness": 1000,
+    "buffer": 1000
+   },
+   "liters": 1,
+   "method": "concentrate",
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "dilute",
+    "baseG": 124.0,
+    "distilledG": 876.0,
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 0
+    },
+    "result": {
+     "gh": 62,
+     "kh": 62
+    },
+    "method": "concentrate",
+    "dilution": {
+     "axis": "both",
+     "baseFraction": 0.124
+    }
+   }
+  },
+  {
+   "name": "saturated base needs buffer stock",
+   "base": {
+    "kind": "custom",
+    "gh": 1000,
+    "kh": 0
+   },
+   "target": {
+    "gh": 62,
+    "kh": 23
+   },
+   "concentrates": {
+    "hardness": 1000,
+    "buffer": 1000
+   },
+   "liters": 1,
+   "method": "concentrate",
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "dilute",
+    "baseG": 62.0,
+    "distilledG": 915.0,
+    "concentrateG": {
+     "hardness": 0.0,
+     "buffer": 23.0
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "dilution": {
+     "axis": "gh",
+     "baseFraction": 0.062
+    }
+   }
+  },
+  {
+   "name": "weak unequal stocks need dilution",
+   "base": {
+    "kind": "custom",
+    "gh": 180,
+    "kh": 140
+   },
+   "target": {
+    "gh": 62,
+    "kh": 23
+   },
+   "concentrates": {
+    "hardness": 100,
+    "buffer": 500
+   },
+   "liters": 1,
+   "method": "concentrate",
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "dilute",
+    "baseG": 164.2857142857143,
+    "distilledG": 511.42857142857144,
+    "concentrateG": {
+     "hardness": 324.2857142857143,
+     "buffer": 0.0
+    },
+    "result": {
+     "gh": 62,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "dilution": {
+     "axis": "kh",
+     "baseFraction": 0.1642857142857143
+    }
+   }
+  },
+  {
+   "name": "impossible even with mineral source",
+   "base": {
+    "kind": "custom",
+    "gh": 180,
+    "kh": 140
+   },
+   "target": {
+    "gh": 1000,
+    "kh": 1000
+   },
+   "concentrates": {
+    "hardness": 100,
+    "buffer": 100
+   },
+   "liters": 1,
+   "method": "concentrate",
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "concentrateFull"
+    ]
+   }
+  },
+  {
+   "name": "reference case 1700: impossible distilled target",
+   "base": {
+    "kind": "distilled",
+    "gh": 0,
+    "kh": 0
+   },
+   "target": {
+    "gh": 1000,
+    "kh": 1000
+   },
+   "concentrates": {
+    "hardness": 1000,
+    "buffer": 1000
+   },
+   "liters": 1,
+   "method": "concentrate",
+   "salts": {
+    "hardness": "MgSO4_7H2O",
+    "buffer": "NaHCO3"
+   },
+   "expected": {
+    "status": "invalid",
+    "errors": [
+     "concentrateFull"
     ]
    }
   }

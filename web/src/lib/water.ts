@@ -32,13 +32,13 @@ export const DEFAULT_CONCENTRATES: Concentrates = { hardness: 1000, buffer: 1000
 /** Salt formula as printed: MgSO4·7H2O. */
 export const saltFormula = (s: SaltId) => s.replace('_2H2O', '·2H2O').replace('_7H2O', '·7H2O');
 
-/** g of salt per litre of distilled water for a 1000 ppm (as CaCO3) concentrate. */
+/** g of salt topped up with distilled water to 1000 g of finished 1000 ppm concentrate (≈ 1 L). */
 export const spl = (salt: SaltId) => (CONC_PPM / M.CaCO3) * SALTS[salt].k * M[salt] / 1000;
 
-/** Grams of salt per litre of distilled water that give a 1000 ppm (as CaCO3) concentrate (1.14 names). */
+/** Salt per 1000 g of finished 1000 ppm concentrate (1.14 names). */
 export const saltPerLitre = { nahco3: spl('NaHCO3'), mgso4: spl('MgSO4_7H2O') };
 
-/** Two-bottle method: grams of each concentrate, topped up with distilled water to `liters` (1.14). */
+/** Two-bottle method: grams of each concentrate, topped up to `liters * 1000` g finished water (1.14). */
 export function concentrate(gh: number, kh: number, liters: number) {
   const hardnessG = (gh * liters * 1000) / CONC_PPM;
   const bufferG = (kh * liters * 1000) / CONC_PPM;
@@ -102,7 +102,7 @@ export function measure(grams: number, scale: number): { steps: number; value: n
   const level: Level = grams === 0 ? 'zero' : grams < scale ? 'unmeasurable' : grams < 10 * scale ? 'coarse' : 'ok';
   return { steps, value: steps * scale, level };
 }
-/** Grams of salt for a concentrate bottle of `liters` at `ppm`. */
+/** Salt for a bottle topped up to `liters * 1000` g finished concentrate at `ppm`. */
 export const concentrateSalt = (salt: SaltId, ppm: number, liters: number) => spl(salt) * ppm / 1000 * liters;
 /** The smallest bottle, in 0.1 L steps, whose salt weighs ok on the scale. */
 export const minConcentrateL = (salt: SaltId, ppm: number, scale: number) =>
@@ -120,6 +120,14 @@ export type PlanInput = { base: Source; target: Hardness; method: 'concentrate' 
   concentrates?: Concentrates; salts?: Salts };
 
 const ppmOk = (x: unknown) => finite(x) && x >= 0 && x <= 1000;
+/** Largest source share with nonnegative stocks and top-up: d = 1 - targetLoad - f * (1 - baseLoad). */
+function concentrateBase(base: Hardness, target: Hardness, c: Concentrates): number | null {
+  const space = 1 - target.gh / c.hardness - target.kh / c.buffer;
+  const slope = 1 - base.gh / c.hardness - base.kh / c.buffer;
+  let f = Math.min(1, base.gh > 0 ? target.gh / base.gh : Infinity, base.kh > 0 ? target.kh / base.kh : Infinity);
+  if (slope > 0) f = Math.min(f, space / slope);
+  return f < -1e-12 || space - f * slope < -1e-12 ? null : Math.max(0, f);
+}
 /** The input checks shared by prepareWater and validWaterProfile; codes sorted. */
 export function waterErrors(i: { base: Source; target: Hardness; method: string; liters: number | null; concentrates?: Concentrates }): WaterError[] {
   const errs = new Set<WaterError>();
@@ -130,8 +138,7 @@ export function waterErrors(i: { base: Source; target: Hardness; method: string;
   const cOk = [c.hardness, c.buffer].every(x => finite(x) && x >= 100 && x <= 10000);
   if (!cOk) errs.add('concentrate');
   if (i.base?.kind === 'distilled' && (i.base.gh !== 0 || i.base.kh !== 0)) errs.add('distilledNotZero');
-  if (i.method === 'concentrate' && cOk && vals.every(finite) &&
-    (i.target.gh / c.hardness + i.target.kh / c.buffer > 1 + 1e-12 || i.base.gh / c.hardness + i.base.kh / c.buffer >= 1)) errs.add('concentrateFull');
+  if (i.method === 'concentrate' && cOk && vals.every(ppmOk) && concentrateBase(i.base, i.target, c) === null) errs.add('concentrateFull');
   return [...errs].sort();
 }
 
@@ -147,21 +154,21 @@ export function prepareWater(i: PlanInput): Plan {
   const c = i.concentrates ?? DEFAULT_CONCENTRATES, salts = i.salts ?? DEFAULT_SALTS;
   const W = 1000 * i.liters!, { gh: g0, kh: k0 } = i.base, { gh: Gt, kh: Kt } = i.target;
   const conc = i.method === 'concentrate';
-  const B0 = conc ? W * (1 - Gt / c.hardness - Kt / c.buffer) / (1 - g0 / c.hardness - k0 / c.buffer) : W;
   const limG = g0 > 0 ? W * Gt / g0 : Infinity, limK = k0 > 0 ? W * Kt / k0 : Infinity;
-  const B = Math.min(B0, limG, limK);
+  const B = conc ? W * concentrateBase(i.base, i.target, c)! : Math.min(W, limG, limK);
+  const addG = Math.max(0, W * Gt - B * g0), addK = Math.max(0, W * Kt - B * k0);
+  const h = conc ? addG / c.hardness : 0, b = conc ? addK / c.buffer : 0;
+  const distilledG = Math.max(0, nz(W - B - h - b));
   const eps = 1e-9 * W;
-  const dilution: Dilution | null = B < B0 - eps
+  const dilution: Dilution | null = distilledG > eps
     ? { axis: Math.abs(limG - limK) <= eps ? 'both' : limG < limK ? 'gh' : 'kh', baseFraction: B / W } : null;
-  const addG = nz(W * Gt - B * g0), addK = nz(W * Kt - B * k0); // ppm·g each axis still needs
-  const common = { status: dilution ? 'dilute' as const : 'ok' as const, baseG: B, dilution };
+  const common = { status: dilution ? 'dilute' as const : 'ok' as const, baseG: B, distilledG, dilution };
   if (conc) {
-    const h = addG / c.hardness, b = addK / c.buffer;
-    return { ...common, method: 'concentrate', concentrateG: { hardness: h, buffer: b }, distilledG: nz(W - B - h - b),
+    return { ...common, method: 'concentrate', concentrateG: { hardness: h, buffer: b },
       result: { gh: (B * g0 + h * c.hardness) / W, kh: (B * k0 + b * c.buffer) / W } };
   }
   return { ...common, method: 'direct', saltG: { hardness: addG / 1000 * spl(salts.hardness) / 1000, buffer: addK / 1000 * spl(salts.buffer) / 1000 },
-    distilledG: nz(W - B), result: { gh: (B * g0 + addG) / W, kh: (B * k0 + addK) / W } };
+    result: { gh: (B * g0 + addG) / W, kh: (B * k0 + addK) / W } };
 }
 
 /** GH/KH the salts add to the batch (what a machine chloride check may count). */
@@ -185,8 +192,11 @@ export function advice(i: { base: Source; target: Hardness; liters: number; scal
 // ---- Blending (WATER-003) ----
 
 export function blendWater(a: Hardness, b: Hardness, fractionA: number, liters: number) {
-  const W = 1000 * liters, aG = Math.round(fractionA * W);
-  return { gh: b.gh + fractionA * (a.gh - b.gh), kh: b.kh + fractionA * (a.kh - b.kh), aG, bG: W - aG };
+  const steps = liters < 1 ? 10 : 1;
+  // Remove binary noise at half-step ties before half-up rounding.
+  const W = Math.round(1000 * liters * steps + 1e-10) / steps, aG = Math.round(fractionA * W * steps + 1e-10) / steps;
+  const bG = Math.round((W - aG) * steps) / steps;
+  return { gh: (aG * a.gh + bG * b.gh) / W, kh: (aG * a.kh + bG * b.kh) / W, aG, bG };
 }
 export type BlendStatus = 'ok' | 'outOfRange' | 'conflict';
 export type OutOfRange = { axis: 'gh' | 'kh'; side: 'above' | 'below' };
@@ -203,7 +213,7 @@ export function blendFor(a: Hardness, b: Hardness, target: Hardness, liters: num
   })) as { gh: number | null; kh: number | null };
   const outOfRange: OutOfRange[] = axes.flatMap((x): OutOfRange[] =>
     target[x] > Math.max(a[x], b[x]) + 1 ? [{ axis: x, side: 'above' }] : target[x] < Math.min(a[x], b[x]) - 1 ? [{ axis: x, side: 'below' }] : []);
-  const status: BlendStatus = axes.every(x => Math.abs(mix[x] - target[x]) <= 1) ? 'ok' : outOfRange.length ? 'outOfRange' : 'conflict';
+  const status: BlendStatus = axes.every(x => Math.abs(mix[x] - target[x]) <= 1 + 1e-9) ? 'ok' : outOfRange.length ? 'outOfRange' : 'conflict';
   return { status, fractionA, ...mix, perAxis, outOfRange };
 }
 

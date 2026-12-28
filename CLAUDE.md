@@ -94,11 +94,11 @@ Rounding must match. Dose rounds to 0.1 g and water to 1 g, half-up: JS `Math.ro
 
 ### Water (all values in ppm as CaCO3)
 - Each concentrate is 1000 ppm, so **1 g of concentrate per 1 L of finished water adds 1 ppm**.
-- Salt per litre of distilled water is computed from the molar masses in `water.json`:
+- Salt topped up with distilled water to **1000 g of finished concentrate** (about 1 L) is computed from the molar masses in `water.json`; never add it to 1000 g of water:
   - NaHCO3: `1000 / 100.087 × 2 × 84.007 / 1000` ≈ 1.6787 g. HCO3⁻ counts as ½ CaCO3 equivalent.
   - MgSO4·7H2O: `1000 / 100.087 × 246.47 / 1000` ≈ 2.4626 g. Barista Hustle rounds these to 1.68 g and 2.45 g.
-- Concentrate mode: `hardnessG = GH × L`, `bufferG = KH × L`, `distilled = 1000·L − both`. Shown in g and in ml (assumes 1 g/ml).
-- Direct mode: `salt g = ppm × L × saltPerLitre / 1000`. Below 0.1 g, the UI warns that a 0.01 g scale is needed.
+- Concentrate mode with a zero-mineral base: `hardnessG = GH × L`, `bufferG = KH × L`, `distilled = 1000·L − both`. Finished water is `1000·L` g; ml and L assume 1 g/ml and are approximate.
+- Direct mode: `salt g = ppm × L × saltPerLitre / 1000` (dilute-solution approximation). Below 0.1 g, the UI warns that a scale with 0.01 g resolution is needed; resolution does not establish accuracy.
 - Unit conversions: °dH = ppm / 17.848, gpg = ppm / 17.118.
 - Salts in v1 were NaHCO3 and MgSO4·7H2O only; 1.15.0 adds KHCO3 and CaCl2·2H2O (see Water Lab). Adding KHCO3 or CaCl2 means:
   1. Add the molar mass and concentrate to `water.json`.
@@ -341,7 +341,10 @@ Design: `docs/superpowers/specs/2026-12-20-wear-companion-design.md`.
 
 - Spec `docs/superpowers/specs/2026-12-28-water-lab.md`, chemistry review `docs/superpowers/specs` findings summarised there; schema `water-profile.schema.json`, journal `waterSnapshot`, export `water[]`; vectors `water-base.json`, `water-blend.json`, `water-brew.json`, `water-profile.json`, `water-units.json` (web `lib/water*.ts`, Android `domain/WaterLab.kt`).
 - Salts go through one table: MgSO4·7H2O and CaCl2·2H2O (hardness), NaHCO3 and KHCO3 (alkalinity). Dihydrate CaCl2 only (anhydrous is a different salt, ~32 % more calcium). One concentrate bottle per salt; never premix calcium with bicarbonate. A new salt needs a chemistry review first.
-- Base water: `prepareWater` is an exact mass balance; a target below the base is reached by dilution and says so; salt grams are never negative. Labels: GH = 2.4973·Ca + 4.1179·Mg, KH = 0.82016·HCO3 (mg/L); nothing is inferred from TDS alone.
+- Base water: `prepareWater` maximizes source mass subject to nonnegative stocks and distilled top-up (finished mass `1000·L` g); dilute before refusing a target. Weak stocks, saturated bases and already-matching sources remain feasible whenever mass balance permits; impossible targets still return `concentrateFull`. Labels: GH = 2.4973·Ca + 4.1179·Mg, KH = 0.82016·HCO3 (mg/L).
+- Blends: finished batch and A round half-up to 0.1 g below 1 L, whole grams otherwise; B is the remaining weighable mass. GH/KH and status use these shown masses, with ±1 ppm target tolerance per axis; the least-squares fraction and per-axis ratios remain theoretical.
+- Stock instructions dissolve salt and top up to the finished mass (1000 g for a nominal 1 L bottle). Scale levels describe resolution (10 divisions), never guaranteed accuracy. A conductivity meter estimates TDS; dried residue at 180 °C is a laboratory TDS method. Neither determines GH/KH.
+- Input water must be drinking-quality: Dial does not judge potability or make industrial demineralised water safe with minerals. Zero-mineral top-up says distilled; RO may retain minerals and must be entered as a measured source.
 - No machine targets ship; the optional machine spec check is arithmetic only and points to the manufacturer's documentation.
 
 ## Coffees and stock (1.14.0)

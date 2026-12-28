@@ -75,7 +75,7 @@ data class WaterPlan(
 )
 data class Dilution(val axis: String, val baseFraction: Double)
 
-data class Blend(val gh: Double, val kh: Double, val aG: Long, val bG: Double)
+data class Blend(val gh: Double, val kh: Double, val aG: Double, val bG: Double)
 data class BlendSolve(val status: String, val fractionA: Double, val blend: Blend, val perAxis: Pair<Double?, Double?>, val outOfRange: List<Pair<String, String>>)
 
 data class Measure(val steps: Long, val value: Double, val level: String)
@@ -91,6 +91,15 @@ data class MachineRow(val param: String, val value: Double, val min: Double?, va
 
 fun copySuffix(lang: String) = if (lang == "pl") " (kopia)" else " (copy)"
 
+/** Largest source share with nonnegative stocks and top-up: d = 1 - targetLoad - f * (1 - baseLoad). */
+private fun concentrateBase(base: BaseWater, target: WaterHardness, conc: WaterConcentrates): Double? {
+    val space = 1 - target.gh / conc.hardness - target.kh / conc.buffer
+    val slope = 1 - base.gh / conc.hardness - base.kh / conc.buffer
+    var f = minOf(1.0, if (base.gh > 0) target.gh / base.gh else Double.POSITIVE_INFINITY, if (base.kh > 0) target.kh / base.kh else Double.POSITIVE_INFINITY)
+    if (slope > 0) f = minOf(f, space / slope)
+    return if (f < -1e-12 || space - f * slope < -1e-12) null else maxOf(0.0, f)
+}
+
 /** Shared checks of prepareWater and validWaterProfile; codes sorted. */
 fun waterErrors(base: BaseWater, target: WaterHardness, method: String, liters: Double?, conc: WaterConcentrates, blend: WaterBlend? = null): List<String> {
     val e = sortedSetOf<String>()
@@ -100,8 +109,7 @@ fun waterErrors(base: BaseWater, target: WaterHardness, method: String, liters: 
     if (liters == null || !liters.isFinite() || liters < 0.05 || liters > 100) e += "batch"
     val strengthOk = listOf(conc.hardness, conc.buffer).all { it.isFinite() && it in 100.0..10000.0 }
     if (!strengthOk) e += "concentrate"
-    if (method == "concentrate" && strengthOk && "ppm" !in e &&
-        (target.gh / conc.hardness + target.kh / conc.buffer > 1 + 1e-12 || base.gh / conc.hardness + base.kh / conc.buffer >= 1)) e += "concentrateFull"
+    if (method == "concentrate" && strengthOk && "ppm" !in e && concentrateBase(base, target, conc) == null) e += "concentrateFull"
     if (method == "blend" && blend == null) e += "blendMissing"
     if (method != "blend" && blend != null) e += "blendUnexpected"
     if (blend?.fractionBase?.let { !it.isFinite() || it < 0 || it > 1 } == true) e += "fraction"
@@ -112,7 +120,7 @@ class WaterLab(private val molarMass: Map<String, Double>) {
     private fun m(id: String) = molarMass.getValue(id)
     private val caco3 = m("CaCO3")
 
-    /** g of salt per litre for a 1000 ppm concentrate (the 1.14 saltPerLitre). */
+    /** Salt topped up with distilled water to 1000 g finished 1000 ppm concentrate (≈ 1 L; 1.14 saltPerLitre). */
     fun spl(id: String) = 1000 / caco3 * salt(id).k * m(id) / 1000
 
     /** WATER-002: exact mass balance; the base is diluted when an axis is above its target. */
@@ -123,30 +131,30 @@ class WaterLab(private val molarMass: Map<String, Double>) {
         val w = 1000 * liters
         val (g0, k0, gt, kt) = listOf(base.gh, base.kh, target.gh, target.kh)
         val direct = method == "direct"
-        val b0 = if (direct) w else w * (1 - gt / conc.hardness - kt / conc.buffer) / (1 - g0 / conc.hardness - k0 / conc.buffer)
         val limits = listOf("gh" to (if (g0 > 0) w * gt / g0 else Double.POSITIVE_INFINITY), "kh" to (if (k0 > 0) w * kt / k0 else Double.POSITIVE_INFINITY))
         val bMax = limits.minOf { it.second }
-        val b = minOf(b0, bMax)
+        val b = if (direct) minOf(w, bMax) else w * concentrateBase(base, target, conc)!!
         val addH = maxOf(0.0, w * gt - b * g0)
         val addB = maxOf(0.0, w * kt - b * k0)
-        val dilute = b < b0 - 1e-9
+        val h = if (direct) 0.0 else addH / conc.hardness
+        val bf = if (direct) 0.0 else addB / conc.buffer
+        val distilledG = maxOf(0.0, w - b - h - bf)
+        val dilute = distilledG > 1e-9 * w
         val dilution = if (!dilute) null else {
             val axes = limits.filter { abs(it.second - b) <= 1e-9 * maxOf(1.0, w) }.map { it.first }
             Dilution(if (axes.size == 2) "both" else axes.first(), b / w)
         }
         return if (direct) {
             val salt = WaterConcentrates(addH / 1000 * spl(salts.hardness) / 1000, addB / 1000 * spl(salts.buffer) / 1000)
-            WaterPlan(if (dilute) "dilute" else "ok", saltG = salt, baseG = b, distilledG = w - b,
+            WaterPlan(if (dilute) "dilute" else "ok", saltG = salt, baseG = b, distilledG = distilledG,
                 result = WaterHardness((b * g0 + addH) / w, (b * k0 + addB) / w), dilution = dilution)
         } else {
-            val h = addH / conc.hardness
-            val bf = addB / conc.buffer
-            WaterPlan(if (dilute) "dilute" else "ok", concentrateG = WaterConcentrates(h, bf), baseG = b, distilledG = maxOf(0.0, w - b - h - bf),
+            WaterPlan(if (dilute) "dilute" else "ok", concentrateG = WaterConcentrates(h, bf), baseG = b, distilledG = distilledG,
                 result = WaterHardness((b * g0 + h * conc.hardness) / w, (b * k0 + bf * conc.buffer) / w), dilution = dilution)
         }
     }
 
-    /** Grams of salt for a concentrate bottle of [liters] at [ppm]. */
+    /** Salt for a bottle topped up to [liters] * 1000 g finished concentrate at [ppm]. */
     fun concentrateSalt(id: String, ppm: Double, liters: Double) = spl(id) * ppm / 1000 * liters
 
     /** The smallest bottle, in 0.1 L steps, whose salt weighs ok on [scale]. */
@@ -200,11 +208,14 @@ class WaterLab(private val molarMass: Map<String, Double>) {
 
 private fun abs(x: Double) = kotlin.math.abs(x)
 
-/** WATER-003: share [f] of A by mass; aG rounds half-up. */
+/** WATER-003: achieved blend; batch and A round half-up to 0.1 g below 1 L, whole grams otherwise. */
 fun blendWater(a: BaseWater, b: BaseWater, f: Double, liters: Double): Blend {
-    val w = 1000 * liters
-    val aG = Math.round(f * w)
-    return Blend(b.gh + f * (a.gh - b.gh), b.kh + f * (a.kh - b.kh), aG, w - aG)
+    val steps = if (liters < 1) 10.0 else 1.0
+    // Remove binary noise at half-step ties before half-up rounding.
+    val w = Math.round(1000 * liters * steps + 1e-10) / steps
+    val aG = Math.round(f * w * steps + 1e-10) / steps
+    val bG = Math.round((w - aG) * steps) / steps
+    return Blend((aG * a.gh + bG * b.gh) / w, (aG * a.kh + bG * b.kh) / w, aG, bG)
 }
 
 /** Least-squares share over the axes where A and B differ, clamped to [0, 1]. */

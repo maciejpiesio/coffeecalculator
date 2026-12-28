@@ -103,6 +103,7 @@ fun WaterScreen(state: AppState) {
     Column(mod.verticalScroll(scroll)) {
         ResumeRow()
         ScreenTitle(stringResource(R.string.water))
+        Text(stringResource(R.string.water_potability), style = Swiss.caption, color = c.secondary)
         editing?.let { raw ->
             val p = remember(raw) { json.decodeFromString<WaterProfile>(raw) }
             ProfileEditor(state, p, onCancel = { editing = null }) { edited ->
@@ -254,9 +255,10 @@ private fun WaterPlanView(state: AppState, base: BaseWater, target: WaterHardnes
             val f = blend.fractionBase
             val solve = if (f == null) blendFor(base, blend.with, target, liters) else null
             val mix = solve?.blend ?: blendWater(base, blend.with, f!!, liters)
-            Big(stringResource(R.string.water_water_a), "${mix.aG} g")
-            Big(stringResource(R.string.water_water_b), "${num(mix.bG, 0)} g")
-            Text(solve?.let { blendText(state, it, target) } ?: stringResource(R.string.water_blend_ok, mix.aG.toString(), num(mix.bG, 0), fmtHard(state.hardness, mix.gh), fmtHard(state.hardness, mix.kh)),
+            Big(stringResource(R.string.water_water_a), "${num(mix.aG, 1)} g")
+            Big(stringResource(R.string.water_water_b), "${num(mix.bG, 1)} g")
+            Text(stringResource(R.string.water_blend_weighing), style = Swiss.caption, color = c.secondary)
+            Text(solve?.let { blendText(state, it, target) } ?: stringResource(R.string.water_blend_ok, num(mix.aG, 1), num(mix.bG, 1), fmtHard(state.hardness, mix.gh), fmtHard(state.hardness, mix.kh)),
                 Modifier.padding(top = 12.dp), style = Swiss.body, color = c.ink)
             MachineRows(state, WaterHardness(mix.gh, mix.kh), emptyMap())
         }
@@ -324,11 +326,12 @@ private fun Bottles(state: AppState, method: String, conc: WaterConcentrates, sa
         for ((id, ppm) in listOf(salts.hardness to conc.hardness, salts.buffer to conc.buffer)) {
             val g = state.lab.concentrateSalt(id, ppm, 1.0)
             val m = measure(g, scale)
-            Text(stringResource(R.string.water_bottle_line, saltName(id), num(g, 3), "1", num(ppm, 0)), style = Swiss.body, color = c.ink)
+            Text(stringResource(R.string.water_bottle_line, saltName(id), num(g, 3), "1000", num(ppm, 0)), style = Swiss.body, color = c.ink)
             levelNote(m.level, scale)?.let {
                 Text("$it ${stringResource(R.string.water_min_bottle, saltName(id), num(state.lab.minConcentrateL(id, ppm, scale), 1))}", style = Swiss.caption, color = c.accent)
             }
         }
+        Text(stringResource(R.string.water_mass_model), Modifier.padding(top = 8.dp), style = Swiss.caption, color = c.secondary)
         if (salts.hardness == "CaCl2_2H2O") Text(stringResource(R.string.water_cacl2_note), Modifier.padding(top = 8.dp), style = Swiss.caption, color = c.secondary)
         Text(stringResource(R.string.water_bicarb_note), Modifier.padding(top = 8.dp), style = Swiss.caption, color = c.secondary)
         if (method == "concentrate") Text(stringResource(R.string.water_never_mix), Modifier.padding(top = 8.dp), style = Swiss.caption, color = c.accent)
@@ -364,8 +367,8 @@ private fun blendText(state: AppState, r: BlendSolve, target: WaterHardness): St
     val h = state.hardness
     fun pct(x: Double?) = x?.let { num(it * 100, 0) } ?: "—"
     return when (r.status) {
-        "ok" -> stringResource(R.string.water_blend_ok, r.blend.aG.toString(), num(r.blend.bG, 0), fmtHard(h, r.blend.gh), fmtHard(h, r.blend.kh))
-        "conflict" -> stringResource(R.string.water_blend_conflict, pct(r.perAxis.first), pct(r.perAxis.second), pct(r.fractionA), num(fromPpm(h, r.blend.gh), 0), num(fromPpm(h, r.blend.kh), 0))
+        "ok" -> stringResource(R.string.water_blend_ok, num(r.blend.aG, 1), num(r.blend.bG, 1), fmtHard(h, r.blend.gh), fmtHard(h, r.blend.kh))
+        "conflict" -> stringResource(R.string.water_blend_conflict, pct(r.perAxis.first), pct(r.perAxis.second), pct(r.blend.aG / (r.blend.aG + r.blend.bG)), num(fromPpm(h, r.blend.gh), 0), num(fromPpm(h, r.blend.kh), 0))
         else -> {
             val (axis, side) = r.outOfRange.first()
             val t = fmtHard(h, if (axis == "gh") target.gh else target.kh)
@@ -386,12 +389,13 @@ private fun BlendTool(state: AppState, target: WaterHardness) {
         Label(stringResource(R.string.water_water_b), Modifier.padding(top = 8.dp))
         HardnessFields(state, WaterHardness(b[0], b[1]), { b = listOf(it.gh, it.kh) })
         NumberField(stringResource(R.string.volume), liters, { liters = it }, Modifier.padding(top = 8.dp))
-        val ok = (a + b + liters + target.gh + target.kh).all { it.isFinite() && it >= 0 } && liters > 0
+        val ok = (a + b + target.gh + target.kh).all { it.isFinite() && it >= 0 } && liters in 0.05..100.0
         if (!ok) { Text("—", style = Swiss.body); return@Section }
         val r = blendFor(BaseWater("custom", gh = a[0], kh = a[1]), BaseWater("custom", gh = b[0], kh = b[1]), target, liters)
         Kv("${stringResource(R.string.water_target)}", "GH ${fmtHard(state.hardness, target.gh)} · KH ${fmtHard(state.hardness, target.kh)}")
-        Big(stringResource(R.string.water_water_a), "${r.blend.aG} g")
-        Big(stringResource(R.string.water_water_b), "${num(r.blend.bG, 0)} g")
+        Big(stringResource(R.string.water_water_a), "${num(r.blend.aG, 1)} g")
+        Big(stringResource(R.string.water_water_b), "${num(r.blend.bG, 1)} g")
+        Text(stringResource(R.string.water_blend_weighing), style = Swiss.caption, color = LocalSwiss.current.secondary)
         Text(blendText(state, r, target), Modifier.padding(top = 8.dp), style = Swiss.body, color = LocalSwiss.current.ink)
     }
 }

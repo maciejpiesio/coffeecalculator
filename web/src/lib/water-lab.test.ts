@@ -10,7 +10,7 @@ import profileV from '../../../shared/test-vectors/water-profile.json';
 import brew from '../../../shared/test-vectors/water-brew.json';
 import { water, waterRecipes } from './data';
 import { addedIons, advice, labelIons, blendFor, blendWater, concentrate, concentrateSalt, direct, fromPpm, ionsToPpm, machineCheck, measure, minConcentrateL, prepareWater, toPpm, type Plan } from './water';
-import { archiveProfile, duplicateProfile, normalizeWaterSnapshot, editProfile, mergeWaterProfiles, profileFromBuiltin, repeatWater, sameBeanOtherWater, waterDiff, waterProfileErrors, waterSnapshot, type WaterProfile } from './waterProfiles';
+import { archiveProfile, duplicateProfile, normalizeWaterSnapshot, editProfile, mergeWaterProfiles, profileFromBuiltin, profileResult, repeatWater, sameBeanOtherWater, waterDiff, waterProfileErrors, waterSnapshot, type WaterProfile } from './waterProfiles';
 import { diffEntries } from './insight';
 import { mergeJournal, normalizeEntry, validEntry, type JournalEntry } from './journal';
 
@@ -29,7 +29,10 @@ const nonNegative = (p: Plan) => {
 };
 
 describe('water-base: prepareWater', () => {
-  for (const c of base.cases) it(c.name, () => { const p = plan(c); close(p, c.expected); nonNegative(p); });
+  for (const c of base.cases) it(c.name, () => {
+    const p = plan(c); close(p, c.expected); nonNegative(p);
+    if (p.status !== 'invalid' && p.concentrateG) close(p.baseG + p.distilledG + p.concentrateG.hardness + p.concentrateG.buffer, c.liters! * 1000);
+  });
   for (const c of base.builtin) it(`built-in ${c.recipe} ${c.method}`, () => {
     const r = waterRecipes.find(w => w.id === c.recipe)!;
     const p = prepareWater({ base: { kind: 'distilled', gh: 0, kh: 0 }, target: { gh: r.gh, kh: r.kh }, method: c.method as 'direct', liters: c.liters });
@@ -47,7 +50,13 @@ describe('water-base: prepareWater', () => {
 
 describe('water-blend', () => {
   for (const c of blend.blend) it(c.name, () => close(blendWater(c.a, c.b, c.fractionA, c.liters), c.expected));
-  for (const c of blend.solve) it(c.name, () => close(blendFor(c.a, c.b, c.target, c.liters), c.expected));
+  for (const c of blend.solve) it(c.name, () => {
+    close(blendFor(c.a, c.b, c.target, c.liters), c.expected);
+    const p = { ...profileV.validation[0].profile, method: 'blend', base: { kind: 'custom', ...c.a }, target: c.target, liters: c.liters,
+      blend: { with: { kind: 'custom', ...c.b } } } as WaterProfile;
+    close(profileResult(p), { gh: c.expected.gh, kh: c.expected.kh });
+    close(profileResult({ ...p, blend: { ...p.blend!, fractionBase: blendFor(c.a, c.b, c.target, c.liters).fractionA } }), { gh: c.expected.gh, kh: c.expected.kh });
+  });
 });
 
 describe('water-units', () => {

@@ -33,9 +33,9 @@
     <string name="volume">Volume (L)</string>
     <string name="concentrates">Concentrates</string>
     <string name="direct_salts">Direct salts</string>
-    <string name="distilled">Distilled / RO water</string>
+    <string name="distilled">Distilled water (GH 0 / KH 0)</string>
     <string name="prepare">Preparing concentrates (1000 ppm)</string>
-    <string name="per_litre">per 1 L distilled water</string>
+    <string name="per_litre">— dissolve and top up with distilled water to 1000 g of finished concentrate</string>
     <string name="small_dose">Below 0.1 g: you need a 0.01 g scale, or use concentrates.</string>
     <string name="ppm_note">GH and KH in ppm as CaCO3</string>
     <string name="hardness_conc">Hardness (Epsom salt)</string>
@@ -386,12 +386,12 @@
     <string name="water_basis_measured">Measured (test kit)</string>
     <string name="water_basis_label">From a label (an average)</string>
     <string name="water_basis_estimate">Estimate</string>
-    <string name="water_tds">TDS (meter reading)</string>
-    <string name="water_tds_note">TDS is a meter reading, shown only. GH and KH are never derived from it.</string>
+    <string name="water_tds">TDS (optional)</string>
+    <string name="water_tds_note">A meter estimates TDS from conductivity; dried residue at 180 °C is a laboratory TDS method. Neither result determines GH or KH.</string>
     <string name="water_ro_hint">RO water often keeps a few ppm. Measure it with a test kit; Dial assumes nothing.</string>
     <string name="water_label_title">From a bottle label (mg/L)</string>
     <string name="water_label_apply">Use these values</string>
-    <string name="water_label_note">Dry residue at 180 °C is not TDS: leave it out.</string>
+    <string name="water_label_note">Enter individual ions from the label; dried residue (laboratory TDS) does not determine GH or KH.</string>
     <string name="water_label_invalid">Ion values must be numbers of 0 or more.</string>
     <string name="water_method">Preparation</string>
     <string name="water_method_blend">Blend</string>
@@ -413,7 +413,7 @@
     <string name="water_water_a">Water A</string>
     <string name="water_water_b">Water B</string>
     <string name="water_blend_ok">%1$s g of A and %2$s g of B give GH %3$s, KH %4$s.</string>
-    <string name="water_blend_conflict">One ratio cannot meet both: GH needs %1$s %% of A, KH needs %2$s %%. The closest mix (%3$s %%) gives %4$s/%5$s.</string>
+    <string name="water_blend_conflict">Target shares: GH needs %1$s %% of A, KH needs %2$s %%. The weighed mix (%3$s %% A) gives %4$s/%5$s.</string>
     <string name="water_blend_above">No mix of these two reaches %1$s %2$s: add salts (concentrate or direct profile).</string>
     <string name="water_blend_below">Both waters have more %1$s than %2$s: dilute with distilled water (base water).</string>
     <string name="water_dilute">Your base water has more %1$s (%2$s) than the target (%3$s). Use %4$s g of it and %5$s g of distilled water, %6$s.</string>
@@ -426,13 +426,13 @@
     <string name="water_never_mix">Never mix the calcium bottle with a bicarbonate bottle: calcium carbonate comes out of solution and the water no longer matches the numbers.</string>
     <string name="water_bicarb_note">Keep it closed and cold; make a new one when it turns cloudy or after about a month.</string>
     <string name="water_one_bottle">One bottle per salt, made with distilled water</string>
-    <string name="water_bottle_line">%1$s: %2$s g per %3$s L for %4$s ppm</string>
+    <string name="water_bottle_line">%1$s: dissolve %2$s g and top up with distilled water to %3$s g of finished concentrate (%4$s ppm).</string>
     <string name="water_added_ions">Added by the salts (mg/L)</string>
     <string name="water_added_ions_note">Only what the salts add. The base water\'s own sodium, chloride and sulfate are unknown.</string>
     <string name="water_unmeasurable">Below one step of your %1$s g scale.</string>
-    <string name="water_coarse">Under 10 steps of your %1$s g scale: the error can exceed 5 %%.</string>
+    <string name="water_coarse">Under 10 steps of your %1$s g scale: rounding alone can exceed 5 %%.</string>
     <string name="water_offer_conc">Too fine for your scale. The same water from 1000 ppm concentrates:</string>
-    <string name="water_min_bottle">Smallest %1$s bottle your scale weighs well: %2$s L</string>
+    <string name="water_min_bottle">Smallest %1$s bottle with at least 10 scale steps of salt: about %2$s L</string>
     <string name="water_scale">Scale resolution</string>
     <string name="water_machine">My machine\'s water spec</string>
     <string name="water_machine_hint">Optional. Type the numbers from your machine\'s manual (GH and KH in ppm as CaCO3, chloride in mg/L). Never exported.</string>
@@ -711,4 +711,8 @@
     <string name="step_completed">Completed</string>
     <string name="plan_progress">%1$d %% of the plan, %2$s left</string>
     <string name="countdown_left">Starting in %1$d</string>
+    <!-- Water correctness (D-21). -->
+    <string name="water_blend_weighing">Amounts rounded to 0.1 g below 1 L, otherwise 1 g. Result uses these masses; target tolerance: ±1 ppm GH and KH.</string>
+    <string name="water_potability">Use drinking-quality water; Dial does not assess potability, and minerals do not make industrial demineralised water safe.</string>
+    <string name="water_mass_model">The model assumes 1 kg ≈ 1 L; 1 g of 1000 ppm concentrate per 1 L of finished water adds 1 ppm. Volumes and direct salt doses are approximate; scale resolution does not guarantee accuracy.</string>
 </resources>
