@@ -17,6 +17,7 @@ export type WaterProfile = {
 export type WaterSnapshot = {
   version: 1; profileId: string; builtin: boolean; revision: number; name: string; method?: WaterProfile['method'] | null;
   base: Source; target: Hardness; result: Hardness; blend?: Blend | null;
+  composition?: { base: Source; baseGramsPerLitre: number; salts?: Salts | null; concentrates?: Concentrates | null; gramsPerLitre?: Concentrates | null } | null;
 };
 
 const validate = makeValidator({ 'water-profile.schema.json': profileSchema, 'common.schema.json': commonSchema });

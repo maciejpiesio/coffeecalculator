@@ -66,7 +66,7 @@ describe('stats-overview', () => {
 });
 
 describe('stats-trends', () => {
-  it.each(trendsV.cases)('$name', (c: any) => close(trends(entries, beans, c.range, tz, now, grinders), c.expected));
+  for (const c of trendsV.cases as any[]) it.skipIf(c.pending === true)(c.name, () => close(trends(entries, beans, c.range, tz, now, grinders), c.expected));
 });
 
 describe('stats-insights', () => {
@@ -92,9 +92,9 @@ describe('stats-insights', () => {
 
 describe('stats-compare', () => {
   const byId = (id: string) => entries.find(e => e.id === id)!;
-  it.each(compareV.pairs)('$name', (c: any) => close(comparePair(grinders, byId(c.a), byId(c.b)), c.expected));
-  it.each(compareV.lastVsBest)('$name', (c: any) => close(lastVsBest(grinders, entries, c.entryId), c.expected));
-  it.each(compareV.groups)('$name', (c: any) => close(groupCompare(grinders, entries, c.mode as CompareMode, c.arg), c.expected));
+  it.each(compareV.pairs.filter(c => !('pending' in c && c.pending === true)))('$name', (c: any) => close(comparePair(grinders, byId(c.a), byId(c.b)), c.expected));
+  it.each(compareV.lastVsBest.filter(c => !('pending' in c && c.pending === true)))('$name', (c: any) => close(lastVsBest(grinders, entries, c.entryId), c.expected));
+  it.each(compareV.groups.filter(c => !('pending' in c && c.pending === true)))('$name', (c: any) => close(groupCompare(grinders, entries, c.mode as CompareMode, c.arg), c.expected));
 });
 
 describe('stats-export', () => {

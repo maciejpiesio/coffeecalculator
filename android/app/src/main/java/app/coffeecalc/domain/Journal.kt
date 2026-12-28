@@ -39,6 +39,7 @@ data class JournalEntry(
     /** Revision 8: the user's grinder (GrinderInstance id) and its calibration revision at brew start; never rewritten. */
     val grinderInstanceId: String? = null,
     val calibrationRev: Int? = null,
+    val grinderBurrs: String? = null,
     /** Revision 9: the 1.17.0 taste tags (hollow, heavy, sweet, clean, acidity), apart from [taste] so a revision 8 reader keeps the entry. */
     val tasteDetail: List<String>? = null,
     /** Revision 9: the dial-in record for this entry, stored once the user acted on it; only its events change. */

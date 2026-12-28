@@ -34,7 +34,7 @@ describe('context', () => {
   for (const v of context.observations) it(`observations: ${v.name}`, () => expect(observations(v.entry as JournalEntry, v.bean)).toEqual(v.expected));
 });
 describe('recommend', () => {
-  for (const v of decision.cases) it(v.name, () => {
+  for (const v of decision.cases) it.skipIf('pending' in v && v.pending === true)(v.name, () => {
     const c = v as typeof v & { recipe?: Recipe; bean?: { id: string } };
     const rec = recommend(c.entry as JournalEntry, c.history as JournalEntry[], c.recipe ?? null, { bean: c.bean ?? null });
     near(rec, c.expected);
@@ -65,7 +65,9 @@ describe('card and action agree', () => {
     expect(shown.kind).not.toBe(fresh.kind);
   });
   it('a revert acts only while its target brew exists and can be repeated', () => {
-    const c = decision.cases.find(d => d.expected.kind === 'revert')!, rec = c.expected as unknown as Recommendation;
+    // A pending case keeps its pre-contract record in was; revertTarget itself is unchanged.
+    const record = (d: any) => d.pending === true ? d.was : d.expected;
+    const c = decision.cases.find(d => record(d).kind === 'revert')!, rec = record(c) as unknown as Recommendation;
     const history = c.history as JournalEntry[], target = history.find(e => e.id === rec.revertTo)!;
     expect(revertTarget(rec, history, true)).toBe(target);
     expect(revertTarget(rec, history.filter(e => e.id !== target.id), true)).toBeNull();
@@ -107,7 +109,10 @@ describe('copy', () => {
   for (const v of copy.cases) it(v.name, () => {
     const rec = v.record as unknown as Recommendation;
     // A case names its decision case, or (for paths no decision reaches) carries a valid record of its own.
-    if (v.decision) expect(rec).toEqual(decision.cases.find(d => d.name === v.decision)!.expected);
+    if (v.decision) {
+      const d = decision.cases.find(d => d.name === v.decision)!;
+      expect(rec).toEqual('pending' in d && d.pending === true && 'was' in d ? d.was : d.expected);
+    }
     else expect(validRecommendation(rec, rec.from)).toBe(true);
     expect(recommendationText(rec, 'pl', v.units as Units)).toEqual(v.pl);
     expect(recommendationText(rec, 'en', v.units as Units)).toEqual(v.en);

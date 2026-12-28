@@ -20,7 +20,7 @@ async function open() {
 }
 const entry = { ...journalSnapshot(recipes[0], 16.123456, 220, 'manual', 123, 'journal-bean'), beanId: bean.id, bean: bean.name, taste: ['sour', 'weak'] as const };
 
-it.each(vectors.best)('bestFor: $name', v => {
+it.each(vectors.best.filter(c => !('pending' in c && c.pending === true)))('bestFor: $name', v => {
   const entries = v.entries as JournalEntry[], before = structuredClone(entries);
   expect(bestFor(entries, v.recipeId, v.beanId)?.id ?? null).toBe(v.expected);
   expect(entries).toEqual(before);

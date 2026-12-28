@@ -67,6 +67,18 @@ describe('shipped data matches its schema', () => {
 });
 
 describe('files the apps write match their schema', () => {
+  it('comparison schema additions are optional, nullable and shape-checked', () => {
+    const e = read('test-vectors/comparison.json').base.source;
+    expect(check('journal.schema.json', e)).toEqual([]);
+    const { grinderBurrs, ...legacy } = e;
+    const { composition, ...water } = e.waterSnapshot;
+    expect(check('journal.schema.json', { ...legacy, waterSnapshot: water })).toEqual([]);
+    expect(check('journal.schema.json', { ...e, grinderBurrs: null, waterSnapshot: { ...water, composition: null } })).toEqual([]);
+    expect(check('journal.schema.json', { ...e, grinderBurrs: 1 }).length).toBeGreaterThan(0);
+    for (const invalid of [{}, { ...composition, baseGramsPerLitre: -1 }, { ...composition, gramsPerLitre: { hardness: -1, buffer: 20 } }, { ...composition, extra: true }]) {
+      expect(check('journal.schema.json', { ...e, waterSnapshot: { ...water, composition: invalid } }).length).toBeGreaterThan(0);
+    }
+  });
   it('export (web and Android style), 4:6 variants and an imported file', () => {
     const own = recipes.map(r => ({ ...r, id: 'mine-' + r.id }));
     expect(check('recipe-file.schema.json', { version: 1, recipes: own })).toEqual([]);

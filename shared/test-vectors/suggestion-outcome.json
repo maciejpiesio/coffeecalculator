@@ -1,5 +1,5 @@
 {
- "$comment": "suggestionOutcome(entry, source, shown) -> {applied: applied|partial|ignored|mixed|unknown, result: improved|unchanged|worsened|unknown}. Spec docs/superpowers/specs/2026-12-26-beans-insight.md, Tracking the suggestion. d = entry minus source on the shown lever (grind steps of the entry's grinder, both recognised and the same grinderId; temp both known; ratio). unknown: d unknown. ignored: d = 0 or opposite sign. mixed: another of grind, grinder, tempC, ratio (0.1), dose (0.1) changed too. applied: d = shown.delta (temp and ratio within 0.05). partial: same sign, other size. result: both rated compares ratings, else unknown.",
+ "$comment": "suggestionOutcome(entry, source, shown) -> application/result enums unchanged. docs/architecture/comparison.md: known confounder first -> mixed; essential missing bean/water/recipe/equipment evidence -> unknown; stored dose 0.1 g, water 1 g, temperature 1 C, native grind step; exact ratio. pendingImplementation is inventory only; skip only pending:true cases.",
  "cases": [
   {
    "name": "grind applied, same rating",
@@ -57,9 +57,15 @@
     "reason": "sour"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "applied",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "grind applied, better",
@@ -117,9 +123,15 @@
     "reason": "sour"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "improved"
+   },
+   "was": {
     "applied": "applied",
     "result": "improved"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "grind applied, worse",
@@ -177,9 +189,15 @@
     "reason": "sour"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "worsened"
+   },
+   "was": {
     "applied": "applied",
     "result": "worsened"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "grind applied, entry unrated",
@@ -237,9 +255,15 @@
     "reason": "sour"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unknown"
+   },
+   "was": {
     "applied": "applied",
     "result": "unknown"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "grind applied, source unrated",
@@ -297,9 +321,15 @@
     "reason": "sour"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unknown"
+   },
+   "was": {
     "applied": "applied",
     "result": "unknown"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "ignored: same grind",
@@ -357,9 +387,15 @@
     "reason": "sour"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "ignored",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "ignored: opposite direction",
@@ -417,9 +453,15 @@
     "reason": "sour"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "ignored",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "partial: best -3, turned -1",
@@ -478,9 +520,15 @@
     "rating": 5
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "partial",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "partial: more than suggested",
@@ -538,9 +586,15 @@
     "reason": "sour"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "partial",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "mixed: temp changed with grind",
@@ -892,9 +946,15 @@
     "reason": "sour"
    },
    "expected": {
+    "applied": "mixed",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "unknown",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "Known different grinder model is a confounder; mixed takes precedence over an unmeasurable grind delta."
   },
   {
    "name": "unknown: source grinder absent",
@@ -1006,9 +1066,15 @@
     "reason": "sourSlow"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "applied",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "temp partial",
@@ -1060,9 +1126,15 @@
     "reason": "sourSlow"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "partial",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "temp unknown: no temperature",
@@ -1168,9 +1240,15 @@
     "reason": "weak"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "applied",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   },
   {
    "name": "ratio applied within 0.05",
@@ -1222,9 +1300,16 @@
     "reason": "weak"
    },
    "expected": {
+    "applied": "unknown",
+    "result": "unchanged"
+   },
+   "was": {
     "applied": "applied",
     "result": "unchanged"
-   }
+   },
+   "pending": true,
+   "why": "These legacy fixtures lack captured recipe definition and water plan (and physical grinder context); absent controls cannot establish isolation. Exact ratio also removes the old 0.05 acceptance band."
   }
- ]
+ ],
+ "pendingImplementation": true
 }

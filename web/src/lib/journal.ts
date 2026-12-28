@@ -24,6 +24,7 @@ export type JournalEntry = {
   waterSnapshot?: WaterSnapshot | null;
   /** Revision 8 (Grinder Lab): my physical grinder and its calibration revision at capture; never rewritten. */
   grinderInstanceId?: string | null; calibrationRev?: number | null;
+  grinderBurrs?: string | null;
   /** Revision 9 (dial-in engine): the 1.17.0 taste tags, kept apart from taste so a revision 8 reader keeps the entry. */
   tasteDetail?: TasteDetail[] | null;
   /** Revision 9: the recommendation for this entry, stored once the user acted on it (events append only). */

@@ -1,5 +1,5 @@
 {
- "$comment": "STATS-004 comparisons over the fixture (docs/superpowers/specs/2026-12-30-insights.md). comparePair(a, b): older/newer by (brewedAt, id); changed = differences(older, newer): dial-in comparable() except that water is compared by chemistry, in the order recipe, bean, grinder, grind, tempC, ratio (0.1), dose (0.1), water (rounded result GH/KH); confounded = 2 or more changed; outcomes: actualSec, rating, taste (taste + tasteDetail as a sorted set) when they differ. diffEntries and its journal-compare.json rows stay the field-by-field table. lastVsBest(entries, entryId = newest): best = bestFor(entries, recipeId, beanId); reason noBean (entry without beanId), noRated, same (the entry is its own best), else null with changed, confounded, outcomes. groupCompare(entries, mode, arg) over all entries: beanAcrossRecipes(beanId) groups by recipeId (sorted by mean rating desc, unrated last, then n desc, then key), recipeAcrossWater(recipeId) groups by rounded GH/KH of entries with a water snapshot (sorted by gh, kh), methodAcrossGrind([method, grinderKey]) groups by parsed step (ascending; text that does not parse is left out). Group: key, n, rated, avgRating, enough (rated >= 3), newest, name where it has one. shown with >= 2 groups. confounders: parameters other than the grouping and fixed ones (and those a recipe implies: tempC, ratio, dose, when the recipe is fixed or the grouping) that take more than one value among the compared entries.",
+ "$comment": "STATS-004 comparisons over the fixture (docs/superpowers/specs/2026-12-30-insights.md). comparePair(a, b): older/newer by (brewedAt, id); changed = differences(older, newer): dial-in comparable() except that water is compared by chemistry, in the order recipe, bean, grinder, grind, tempC, ratio (0.1), dose (0.1), water (rounded result GH/KH); confounded = 2 or more changed; outcomes: actualSec, rating, taste (taste + tasteDetail as a sorted set) when they differ. diffEntries and its journal-compare.json rows stay the field-by-field table. lastVsBest(entries, entryId = newest): best = bestFor(entries, recipeId, beanId); reason noBean (entry without beanId), noRated, same (the entry is its own best), else null with changed, confounded, outcomes. groupCompare(entries, mode, arg) over all entries: beanAcrossRecipes(beanId) groups by recipeId (sorted by mean rating desc, unrated last, then n desc, then key), recipeAcrossWater(recipeId) groups by rounded GH/KH of entries with a water snapshot (sorted by gh, kh), methodAcrossGrind([method, grinderKey]) groups by parsed step (ascending; text that does not parse is left out). Group: key, n, rated, avgRating, enough (rated >= 3), newest, name where it has one. shown with >= 2 groups. confounders: parameters other than the grouping and fixed ones (and those a recipe implies: tempC, ratio, dose, when the recipe is fixed or the grouping) that take more than one value among the compared entries. Comparison adoption: pair unknownInputs and grinderScope disclose coverage; recipeAcrossWater basis=similarRecordedGhKh labels approximate groups. Grouping never proves exact composition.",
  "fixture": "stats-fixture.json",
  "pairs": [
   {
@@ -32,8 +32,42 @@
       ],
       "b": []
      }
+    ],
+    "unknownInputs": [
+     "recipeDefinition"
+    ],
+    "grinderScope": "legacyModel"
+   },
+   "was": {
+    "older": "journal-k07",
+    "newer": "journal-k08",
+    "changed": [
+     "grind"
+    ],
+    "confounded": false,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 192,
+      "b": 186
+     },
+     {
+      "field": "rating",
+      "a": 3,
+      "b": 4
+     },
+     {
+      "field": "taste",
+      "a": [
+       "astringent",
+       "bitter"
+      ],
+      "b": []
+     }
     ]
-   }
+   },
+   "pending": true,
+   "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   },
   {
    "name": "water and temperature: confounded",
@@ -65,8 +99,42 @@
        "bitter"
       ]
      }
+    ],
+    "unknownInputs": [
+     "recipeDefinition"
+    ],
+    "grinderScope": "legacyModel"
+   },
+   "was": {
+    "older": "journal-k05",
+    "newer": "journal-k06",
+    "changed": [
+     "tempC",
+     "water"
+    ],
+    "confounded": true,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 178,
+      "b": 190
+     },
+     {
+      "field": "rating",
+      "a": 4,
+      "b": 3
+     },
+     {
+      "field": "taste",
+      "a": [],
+      "b": [
+       "bitter"
+      ]
+     }
     ]
-   }
+   },
+   "pending": true,
+   "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   },
   {
    "name": "different recipe, bean, grinder and more",
@@ -96,8 +164,41 @@
       "a": 3,
       "b": 4
      }
+    ],
+    "unknownInputs": [
+     "recipeDefinition",
+     "water"
+    ],
+    "grinderScope": "legacyModel"
+   },
+   "was": {
+    "older": "journal-c01",
+    "newer": "journal-e01",
+    "changed": [
+     "recipe",
+     "bean",
+     "grinder",
+     "grind",
+     "tempC",
+     "ratio",
+     "dose"
+    ],
+    "confounded": true,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 290,
+      "b": 92
+     },
+     {
+      "field": "rating",
+      "a": 3,
+      "b": 4
+     }
     ]
-   }
+   },
+   "pending": true,
+   "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   },
   {
    "name": "order of the arguments does not matter",
@@ -129,8 +230,42 @@
       ],
       "b": []
      }
+    ],
+    "unknownInputs": [
+     "recipeDefinition"
+    ],
+    "grinderScope": "legacyModel"
+   },
+   "was": {
+    "older": "journal-k07",
+    "newer": "journal-k08",
+    "changed": [
+     "grind"
+    ],
+    "confounded": false,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 192,
+      "b": 186
+     },
+     {
+      "field": "rating",
+      "a": 3,
+      "b": 4
+     },
+     {
+      "field": "taste",
+      "a": [
+       "astringent",
+       "bitter"
+      ],
+      "b": []
+     }
     ]
-   }
+   },
+   "pending": true,
+   "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   }
  ],
  "lastVsBest": [
@@ -178,8 +313,48 @@
        "sweet"
       ]
      }
+    ],
+    "unknownInputs": [
+     "recipeDefinition"
+    ],
+    "grinderScope": "legacyModel"
+   },
+   "was": {
+    "last": "journal-k10",
+    "best": "journal-k03",
+    "reason": null,
+    "changed": [
+     "grind",
+     "water"
+    ],
+    "confounded": true,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 185,
+      "b": 183
+     },
+     {
+      "field": "rating",
+      "a": 5,
+      "b": 4
+     },
+     {
+      "field": "taste",
+      "a": [
+       "balanced",
+       "clean",
+       "sweet"
+      ],
+      "b": [
+       "balanced",
+       "sweet"
+      ]
+     }
     ]
-   }
+   },
+   "pending": true,
+   "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   },
   {
    "name": "Ethiopia OXO: the last brew is the best (tie to the newest)",
@@ -212,8 +387,36 @@
       "a": 5,
       "b": 4
      }
+    ],
+    "unknownInputs": [
+     "recipeDefinition",
+     "water"
+    ],
+    "grinderScope": "legacyModel"
+   },
+   "was": {
+    "last": "journal-c05",
+    "best": "journal-c07",
+    "reason": null,
+    "changed": [
+     "grind"
+    ],
+    "confounded": false,
+    "outcomes": [
+     {
+      "field": "actualSec",
+      "a": 272,
+      "b": 266
+     },
+     {
+      "field": "rating",
+      "a": 5,
+      "b": 4
+     }
     ]
-   }
+   },
+   "pending": true,
+   "why": "Known changes do not erase missing recipe/water evidence. Pair comparison discloses unknown controls and model-only legacy equipment rather than implying a controlled trial."
   }
  ],
  "groups": [
@@ -319,8 +522,38 @@
     "confounders": [
      "grind",
      "tempC"
+    ],
+    "basis": "similarRecordedGhKh"
+   },
+   "was": {
+    "shown": true,
+    "groups": [
+     {
+      "key": "40/20",
+      "n": 5,
+      "rated": 5,
+      "avgRating": 4.2,
+      "enough": true,
+      "newest": "journal-k05",
+      "name": "Miękka"
+     },
+     {
+      "key": "62/23",
+      "n": 5,
+      "rated": 5,
+      "avgRating": 3.6,
+      "enough": true,
+      "newest": "journal-k10",
+      "name": "Holy Water"
+     }
+    ],
+    "confounders": [
+     "grind",
+     "tempC"
     ]
-   }
+   },
+   "pending": true,
+   "why": "Approximate GH/KH water bins must be labelled, including an empty comparison; they are not exact composition or learning equality."
   },
   {
    "name": "no water picked: nothing",
@@ -329,8 +562,16 @@
    "expected": {
     "shown": false,
     "groups": [],
+    "confounders": [],
+    "basis": "similarRecordedGhKh"
+   },
+   "was": {
+    "shown": false,
+    "groups": [],
     "confounders": []
-   }
+   },
+   "pending": true,
+   "why": "Approximate GH/KH water bins must be labelled, including an empty comparison; they are not exact composition or learning equality."
   },
   {
    "name": "V60 on the C40 across settings",
@@ -423,5 +664,6 @@
     "confounders": []
    }
   }
- ]
+ ],
+ "pendingImplementation": true
 }

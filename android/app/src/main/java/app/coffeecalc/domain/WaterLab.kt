@@ -46,6 +46,14 @@ data class WaterSnapshot(
     val version: Int = 1, val profileId: String, val builtin: Boolean, val revision: Int, val name: String,
     val method: String? = null, val base: BaseWater, val target: WaterHardness, val result: WaterHardness,
     val blend: WaterBlend? = null,
+    val composition: WaterComposition? = null,
+)
+
+@Serializable
+data class WaterComposition(
+    val base: BaseWater, val baseGramsPerLitre: Double,
+    val salts: WaterSalts? = null, val concentrates: WaterConcentrates? = null,
+    val gramsPerLitre: WaterConcentrates? = null,
 )
 
 val DISTILLED = BaseWater("distilled", gh = 0.0, kh = 0.0)

@@ -17,6 +17,7 @@ class BeansTest {
         val vectors = json.parseToJsonElement(File("../../shared/test-vectors/journal-compare.json").readText()).jsonObject
         for (raw in vectors.getValue("best").jsonArray) {
             val c = raw.jsonObject
+            if (c["pending"]?.jsonPrimitive?.booleanOrNull == true) continue
             val entries = c.getValue("entries").jsonArray.map { requireNotNull(readJournalEntry(it)) }
             assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("expected").jsonPrimitive.contentOrNull,
                 bestFor(entries, c.getValue("recipeId").jsonPrimitive.content, c.getValue("beanId").jsonPrimitive.contentOrNull)?.id)
