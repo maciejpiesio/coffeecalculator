@@ -517,7 +517,7 @@ export function recommendationStatus(record: Recommendation, entries: JournalEnt
   const o = suggestionOutcome(follow, src, record);
   const outcome = { ...o, entry: follow.id };
   const status: RecStatus = o.applied === 'applied' ? (o.result === 'unknown' ? 'applied' : o.result)
-    : o.applied === 'partial' || o.applied === 'mixed' ? 'inconclusive' : o.applied === 'ignored' ? 'ignored' : 'superseded';
+    : o.applied === 'ignored' ? 'ignored' : 'inconclusive'; // partial, mixed, unknown: a later brew exists, its evidence is not isolated (D-29)
   return { status, outcome };
 }
 

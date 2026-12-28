@@ -585,13 +585,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "improved",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "improved",
         "outcome": {
           "applied": "applied",
           "result": "improved",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "linked brew, same rating: unchanged",
@@ -705,13 +714,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "unchanged",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "unchanged",
         "outcome": {
           "applied": "applied",
           "result": "unchanged",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "linked brew, lower rating: worsened",
@@ -825,13 +843,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "worsened",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "worsened",
         "outcome": {
           "applied": "applied",
           "result": "worsened",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "linked brew not rated: applied",
@@ -944,13 +971,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "unknown",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "applied",
         "outcome": {
           "applied": "applied",
           "result": "unknown",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "linked brew changed the temperature too: inconclusive",
@@ -1186,11 +1222,20 @@
       "expected": {
         "status": "inconclusive",
         "outcome": {
+          "applied": "unknown",
+          "result": "improved",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
+        "status": "inconclusive",
+        "outcome": {
           "applied": "partial",
           "result": "improved",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "linked brew kept the grind: ignored",
@@ -1304,13 +1349,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "unchanged",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "ignored",
         "outcome": {
           "applied": "ignored",
           "result": "unchanged",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "later brew of this coffee made the change by hand: improved",
@@ -1418,13 +1472,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "improved",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "improved",
         "outcome": {
           "applied": "applied",
           "result": "improved",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "later brew did something else: ignored",
@@ -1532,13 +1595,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "mixed",
+          "result": "improved",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "ignored",
         "outcome": {
           "applied": "ignored",
           "result": "improved",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "later brew with a free-text grind: superseded",
@@ -1646,13 +1718,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "improved",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "superseded",
         "outcome": {
           "applied": "unknown",
           "result": "improved",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "only the earliest later brew counts",
@@ -1781,13 +1862,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "worsened",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "worsened",
         "outcome": {
           "applied": "applied",
           "result": "worsened",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "later brew of another bean does not count",
@@ -2117,13 +2207,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "improved",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "improved",
         "outcome": {
           "applied": "applied",
           "result": "improved",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "keep, a later brew exists: superseded",
@@ -2585,13 +2684,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "improved",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "improved",
         "outcome": {
           "applied": "applied",
           "result": "improved",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "bypass change without a snapshot on the later brew: superseded",
@@ -2759,13 +2867,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "improved",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "superseded",
         "outcome": {
           "applied": "unknown",
           "result": "improved",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     },
     {
       "name": "steep change measured from the planned time: unchanged",
@@ -2862,13 +2979,22 @@
         }
       ],
       "expected": {
+        "status": "inconclusive",
+        "outcome": {
+          "applied": "unknown",
+          "result": "unchanged",
+          "entry": "journal-b"
+        }
+      },
+      "was": {
         "status": "unchanged",
         "outcome": {
           "applied": "applied",
           "result": "unchanged",
           "entry": "journal-b"
         }
-      }
+      },
+      "why": "Contract (docs/architecture/comparison.md, D-29): these fixtures lack captured recipe definition, water plan and physical grinder context, so the outcome is unknown (or mixed); a later brew with unknown, partial or mixed evidence is inconclusive, not superseded."
     }
   ]
 }
