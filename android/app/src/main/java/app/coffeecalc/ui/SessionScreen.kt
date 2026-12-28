@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import app.coffeecalc.domain.withBurrs
 import app.coffeecalc.domain.boundaries
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -196,7 +197,7 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
                 if (state.journalEnabled) {
                     val entryId = "journal-${s.id}"
                     val entry = state.journal.firstOrNull { it.id == entryId } ?: s.journalSnapshot(
-                        brewCup(recipe, Mode.DOSE, recipe.dose, recipe.ratio, method.absorption).beverage, legacyStart)
+                        brewCup(recipe, Mode.DOSE, recipe.dose, recipe.ratio, method.absorption).beverage, legacyStart).withBurrs(state.grinderInstances)
                     JournalForm(state, entry, sessionEnd = true) { TimerState.end(); onDone() }
                     // Brew Passport of this brew: the saved entry when there is one, else the session's own record.
                     var sharing by remember { mutableStateOf(false) }

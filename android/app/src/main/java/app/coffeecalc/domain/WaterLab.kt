@@ -209,9 +209,26 @@ class WaterLab(private val molarMass: Map<String, Double>) {
 
     /** WATER-006: snapshot of a user profile at plan time. */
     fun snapshot(p: WaterProfile) = WaterSnapshot(1, p.id, false, p.revision, p.name, p.method, p.base, p.target,
-        result(p) ?: p.target, p.blend)
+        result(p) ?: p.target, p.blend, composition(p.base, p.target, p.method, p.liters, p.concentrates, p.salts, p.blend))
 
-    fun snapshot(r: WaterRecipe) = WaterSnapshot(1, r.id, true, 0, r.name, null, DISTILLED, WaterHardness(r.gh, r.kh), WaterHardness(r.gh, r.kh))
+    /** A built-in is a 1000 ppm concentrate recipe with the default salts on distilled water. */
+    fun snapshot(r: WaterRecipe) = WaterSnapshot(1, r.id, true, 0, r.name, null, DISTILLED, WaterHardness(r.gh, r.kh), WaterHardness(r.gh, r.kh),
+        composition = WaterComposition(DISTILLED, 1000 - r.gh - r.kh, DEFAULT_SALTS, DEFAULT_CONC, WaterConcentrates(r.gh, r.kh)))
+
+    /** The recorded preparation per litre, before display rounding (water-profile.schema.json composition); null when it cannot be made. */
+    fun composition(base: BaseWater, target: WaterHardness, method: String, liters: Double, conc: WaterConcentrates, salts: WaterSalts,
+                    blend: WaterBlend?): WaterComposition? {
+        if (method == "blend") {
+            val b = blend ?: return null
+            if (waterErrors(base, target, method, liters, conc, b).isNotEmpty()) return null
+            val mix = b.fractionBase?.let { blendWater(base, b.with, it, liters) } ?: blendFor(base, b.with, target, liters).blend
+            return WaterComposition(base, mix.aG / liters)
+        }
+        val plan = prepareWater(base, target, method, liters, conc, salts)
+        if (plan.status == "invalid") return null
+        return if (method == "direct") plan.saltG?.let { WaterComposition(base, plan.baseG / liters, salts, null, WaterConcentrates(it.hardness / liters, it.buffer / liters)) }
+            else plan.concentrateG?.let { WaterComposition(base, plan.baseG / liters, salts, conc, WaterConcentrates(it.hardness / liters, it.buffer / liters)) }
+    }
 }
 
 private fun abs(x: Double) = kotlin.math.abs(x)

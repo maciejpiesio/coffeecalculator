@@ -477,8 +477,8 @@ fun insightText(i: StatsInsight, lang: String, methodName: (String) -> String): 
 // ---- STATS-004 comparisons ----
 
 @Serializable data class Outcome(val field: String, val a: JsonElement, val b: JsonElement)
-/** [unknownInputs]: controls the two entries do not record comparably (recipeDefinition, water); [grinderScope] "legacyModel" when
- *  either has no physical grinder, so the grind series is the model only. A short diff never implies an isolated trial. */
+/** [unknownInputs]: controls the pair cannot show as equal or different (recipeDefinition, bean, grinder, water); [grinderScope]
+ *  instance, legacyModel (model only on both sides) or mixed. A short diff never implies an isolated trial. */
 @Serializable data class PairCompare(val older: String, val newer: String, val changed: List<String>, val confounded: Boolean, val outcomes: List<Outcome>,
     val unknownInputs: List<String> = emptyList(), val grinderScope: String? = null)
 
@@ -493,10 +493,10 @@ fun comparePair(a: JournalEntry, b: JournalEntry, grinders: List<Grinder>): Pair
         if (o.rating != n.rating) add(Outcome("rating", intEl(o.rating), intEl(n.rating)))
         if (tags(o) != tags(n)) add(Outcome("taste", JsonArray(tags(o).map(::JsonPrimitive)), JsonArray(tags(n).map(::JsonPrimitive))))
     }
-    val unknown = listOfNotNull("recipeDefinition".takeIf { o.brewSnapshot == null || n.brewSnapshot == null },
-        "water".takeIf { sameWater(o.waterSnapshot, n.waterSnapshot) == null })
-    return PairCompare(o.id, n.id, changed, changed.size >= 2, outcomes, unknown,
-        "legacyModel".takeIf { o.grinderInstanceId == null || n.grinderInstanceId == null })
+    val u = controls(o, n, null, grinders).unknown
+    val unknown = listOf("recipeDefinition" to "recipeDefinition", "bean" to "bean", "grinder" to "grinderModel", "water" to "water")
+        .filter { it.second in u }.map { it.first }
+    return PairCompare(o.id, n.id, changed, changed.size >= 2, outcomes, unknown, grinderScope(o, n))
 }
 
 @Serializable data class LastVsBest(val last: String, val best: String?, val reason: String?, val changed: List<String>? = null,

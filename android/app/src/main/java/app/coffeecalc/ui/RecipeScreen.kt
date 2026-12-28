@@ -116,6 +116,7 @@ import app.coffeecalc.domain.restoreBrew
 import app.coffeecalc.domain.recorded
 import app.coffeecalc.domain.repeatGrindFor
 import app.coffeecalc.domain.repeatStart
+import app.coffeecalc.domain.withBurrs
 import app.coffeecalc.domain.forJournalRepeat
 import app.coffeecalc.domain.entryGrinder
 import app.coffeecalc.domain.Last
@@ -528,7 +529,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     val s = snapshotNow()
                     val ref = state.grinderRef(selectedGrinder).takeIf { it.grinderId == s.grinder?.id }
                     journalDraft = json.encodeToString(s.journal("manual", System.currentTimeMillis(), "journal-${java.util.UUID.randomUUID()}", suggestion = suggestion)
-                        .copy(waterSnapshot = state.waterSnapshot(brewWaterId), grinderInstanceId = ref?.grinderInstanceId, calibrationRev = ref?.calibrationRev)) }) {
+                        .copy(waterSnapshot = state.waterSnapshot(brewWaterId), grinderInstanceId = ref?.grinderInstanceId, calibrationRev = ref?.calibrationRev).withBurrs(state.grinderInstances)) }) {
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->

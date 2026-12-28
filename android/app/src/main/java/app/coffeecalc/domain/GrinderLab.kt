@@ -430,6 +430,12 @@ fun grinderRef(grinders: List<Grinder>, instances: List<GrinderInstance>, id: St
     return GrinderRef(g.id, g.name)
 }
 
+/** The burrs a new entry records: the instance's text, only while its current revision is the entry's (a burrs edit appends a revision). */
+fun JournalEntry.withBurrs(instances: List<GrinderInstance>): JournalEntry {
+    val i = instances.firstOrNull { it.id == grinderInstanceId } ?: return this
+    return if (grinderBurrs == null && calibrationRev == i.current.rev) copy(grinderBurrs = i.burrs) else this
+}
+
 /** The model behind an owned id (catalog id or instance id); null for an unknown id or an unknown model. */
 fun modelOf(grinders: List<Grinder>, instances: List<GrinderInstance>, id: String?): Grinder? =
     grinders.firstOrNull { it.id == id } ?: instances.firstOrNull { it.id == id }?.let { i -> grinders.firstOrNull { it.id == i.model } }
