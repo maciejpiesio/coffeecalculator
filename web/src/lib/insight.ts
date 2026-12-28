@@ -4,6 +4,7 @@ import { grindStep, sortJournal, type JournalEntry } from './journal';
 import { lastPourAt, replanSnapshot } from './snapshot';
 import { grindLabel } from './brew';
 import { waterDiff, WATER_FIELDS, type WaterField } from './waterProfiles';
+import { controls, quantize, sameGrinder, settingStep } from './comparison';
 // Moved to snapshot.ts so snapshot.ts never imports insight.ts (no cycle); re-exported for callers.
 export { repeatTemps } from './snapshot';
 
@@ -316,8 +317,9 @@ export function recommend(entry: JournalEntry, history: JournalEntry[] = [], rec
     // H9: back to the best-rated grind of this coffee, when it lies in the suggested direction.
     let best = false;
     if (c.lever === 'grind' && at != null) {
-      const top = earlier.filter(e => (e.rating ?? 0) > (entry.rating ?? 0) && (e.grinderId == null || e.grinderId === entry.grinderId) && step(e, entry.grinderId) != null)
-        .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt)[0];
+      // Same model and physical tuple (or model-only on both sides), and every other recorded control comparable.
+      const top = earlier.filter(e => (e.rating ?? 0) > (entry.rating ?? 0) && step(e, entry.grinderId) != null && h9Comparable(e, entry))
+        .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
       const delta = top ? step(top, entry.grinderId)! - at : 0;
       if (delta && sign(delta) === sign(c.delta)) {
         c = { lever: 'grind', delta, reason: 'best', rule: 'H9' }; rating = top.rating!; best = true;
@@ -341,10 +343,11 @@ export function recommend(entry: JournalEntry, history: JournalEntry[] = [], rec
     // L1: never a target that rated lower (tried) or the same with the opposite defect (oscillation) in a comparable brew.
     const blocker = (x: Cand) => {
       if (entry.rating == null) return null;
-      const field: Param | null = x.lever === 'grind' ? 'grind' : x.lever === 'temp' ? 'tempC' : x.lever === 'ratio' ? 'ratio' : null;
       for (const e of earlier) {
         if (e.rating == null || !sameValue(entry, e, x)) continue;
-        if (comparable(entry, e).some(p => p !== field)) continue;
+        // Complete comparable controls except exactly the target lever and its verified descendants.
+        const ctx = controls(e, entry, x.lever);
+        if (ctx.different.length || ctx.unknown.length) continue;
         if (e.rating < entry.rating) return { e, code: 'tried' };
         const a = modelOf(entry).extraction, b = modelOf(e).extraction;
         if (e.rating === entry.rating && ((a === 'under' && b === 'over') || (a === 'over' && b === 'under'))) return { e, code: 'oscillation' };
@@ -411,12 +414,20 @@ export function recommend(entry: JournalEntry, history: JournalEntry[] = [], rec
     events: []
   };
 }
+/** H9: a learning predecessor whose grind may be reused: hardware per sameGrinder, every other control known and equal. */
+function h9Comparable(e: JournalEntry, entry: JournalEntry): boolean {
+  if (!sameGrinder(e, entry)) return false;
+  const ctx = controls(e, entry, 'grind');
+  // Model-only on both sides is the labelled legacy scope: its missing instance and revision are expected.
+  const legacy = !e.grinderInstanceId && !entry.grinderInstanceId;
+  return !ctx.different.length && ctx.unknown.every(c => legacy && (c === 'grinderInstance' || c === 'calibrationRev'));
+}
 /** Does e hold the value entry would reach with this change (the L1 guard)? */
 function sameValue(entry: JournalEntry, e: JournalEntry, c: { lever: Lever; delta: number }): boolean {
   switch (c.lever) {
     case 'grind': { const a = step(entry, entry.grinderId), b = step(e, entry.grinderId); return a != null && b != null && b === a + c.delta; }
     case 'temp': return entry.tempC != null && e.tempC != null && Math.abs(e.tempC - entry.tempC - c.delta) < EPS;
-    case 'ratio': return r1(e.ratio) === r1(entry.ratio + c.delta);
+    case 'ratio': return Math.abs(e.ratio - entry.ratio - c.delta) < EPS; // exact, never the displayed 0.1
     case 'steep': return entry.timeSec != null && e.timeSec === entry.timeSec + c.delta;
     default: {
       const a = entry.brewSnapshot?.recipe, b = e.brewSnapshot?.recipe;
@@ -435,30 +446,40 @@ export function nextChange(entry: JournalEntry, history: JournalEntry[] = [], re
 export function suggestionOutcome(entry: JournalEntry, source: JournalEntry, shown: Pick<Change, 'kind' | 'delta'>): Outcome {
   const result: Outcome['result'] = entry.rating == null || source.rating == null ? 'unknown'
     : entry.rating > source.rating ? 'improved' : entry.rating < source.rating ? 'worsened' : 'unchanged';
-  let d: number | null = null;
-  if (shown.kind === 'grind') {
-    const a = step(entry, entry.grinderId), b = step(source, entry.grinderId);
-    if (a != null && b != null && source.grinderId === entry.grinderId) d = a - b;
-  } else if (shown.kind === 'temp') d = entry.tempC != null && source.tempC != null ? entry.tempC - source.tempC : null;
-  else if (shown.kind === 'ratio') d = entry.ratio - source.ratio;
-  else if (shown.kind === 'steep') d = entry.timeSec != null && source.timeSec != null ? entry.timeSec - source.timeSec : null;
-  else if (shown.kind === 'bypass' || shown.kind === 'ice') {
-    const a = entry.brewSnapshot?.recipe, b = source.brewSnapshot?.recipe;
-    d = a && b ? (a[shown.kind] ?? 0) - (b[shown.kind] ?? 0) : null;
+  const lever = LEVER_SET.has(shown.kind) ? shown.kind as Lever : null;
+  // 1. Any known unrelated change is mixed, ahead of ignored, partial and missing context.
+  const ctx = controls(source, entry, lever);
+  if (ctx.different.length) return { applied: 'mixed', result };
+  // 2. Missing essential context or an unmeasurable / unsupported lever is unknown.
+  const reach = lever && Number.isFinite(shown.delta) && shown.delta !== 0 ? leverReach(source, entry, lever, shown.delta) : null;
+  if (!reach || ctx.unknown.length) return { applied: 'unknown', result };
+  // 3. Zero or opposite movement is ignored; the same direction is partial unless it reaches the target at the stored precision.
+  const moved = reach.reached - reach.from;
+  if (moved === 0 || Math.sign(moved) !== Math.sign(reach.target - reach.from)) return { applied: 'ignored', result };
+  return { applied: reach.reached === reach.target ? 'applied' : 'partial', result };
+}
+const LEVER_SET = new Set<string>(ORDER);
+/** The lever's value before, at the target and as reached, quantized at the registry precision (ratio exact, 1e-9); null when unmeasurable. */
+function leverReach(source: JournalEntry, entry: JournalEntry, lever: Lever, delta: number): { from: number; target: number; reached: number } | null {
+  const of = (a: number | null | undefined, b: number | null | undefined, q: (v: number) => number) =>
+    a == null || b == null ? null : { from: q(a), target: q(a + delta), reached: q(b) };
+  switch (lever) {
+    case 'grind': {
+      // Native steps of the recorded model (both sides on it, or controls() already reported the grinder).
+      const a = settingStep(source.grind, source.grinderId), b = settingStep(entry.grind, entry.grinderId);
+      return a == null || b == null ? null : { from: a, target: a + delta, reached: b };
+    }
+    case 'temp': return of(source.tempC ?? source.brewSnapshot?.recipe.tempC, entry.tempC ?? entry.brewSnapshot?.recipe.tempC, v => quantize(v, 1));
+    case 'ratio': {
+      const a = source.brewSnapshot?.ratio ?? source.ratio, b = entry.brewSnapshot?.ratio ?? entry.ratio;
+      return { from: a, target: a + delta, reached: Math.abs(b - (a + delta)) <= EPS ? a + delta : Math.abs(b - a) <= EPS ? a : b };
+    }
+    case 'steep': return of(source.timeSec ?? source.brewSnapshot?.recipe.timeSec, entry.timeSec ?? entry.brewSnapshot?.recipe.timeSec, v => v);
+    default: {
+      const a = source.brewSnapshot?.recipe, b = entry.brewSnapshot?.recipe;
+      return a && b ? of(a[lever] ?? 0, b[lever] ?? 0, v => quantize(v, 1)) : null;
+    }
   }
-  if (d == null) return { applied: 'unknown', result };
-  if (Math.abs(d) < 1e-9 || Math.sign(d) !== Math.sign(shown.delta)) return { applied: 'ignored', result };
-  const grindOf = (e: JournalEntry) => step(e, e.grinderId) ?? e.grind?.trim() ?? null;
-  const others = [
-    shown.kind !== 'grind' && grindOf(entry) !== grindOf(source),
-    (entry.grinderId ?? null) !== (source.grinderId ?? null),
-    shown.kind !== 'temp' && (entry.tempC ?? null) !== (source.tempC ?? null),
-    shown.kind !== 'ratio' && r1(entry.ratio) !== r1(source.ratio),
-    r1(entry.dose) !== r1(source.dose)
-  ];
-  if (others.some(Boolean)) return { applied: 'mixed', result };
-  const exact = shown.kind === 'grind' ? d === shown.delta : Math.abs(d - shown.delta) <= 0.05 + 1e-9;
-  return { applied: exact ? 'applied' : 'partial', result };
 }
 
 // Tags are sets: order and repeats never change the inputs (same as Android).
@@ -513,8 +534,9 @@ export function diffEntries(a: JournalEntry, b: JournalEntry) {
     if (field === 'taste') return e.taste?.length ? [...e.taste].sort() : null;
     const v = e[field];
     if (v == null || v === '') return null;
-    if (field === 'dose' || field === 'ratio') return r1(v as number);
-    if (field === 'water') return Math.round(v as number);
+    // Stored precision (half-up 0.1 g / 1 g); the ratio stays exact, its 1-decimal text never decides equality.
+    if (field === 'dose') return quantize(v as number, 0.1) / 10;
+    if (field === 'water') return quantize(v as number, 1);
     return v;
   };
   const rows: { field: DiffField | WaterField; a: unknown; b: unknown }[] = DIFF_FIELDS.flatMap(field => {

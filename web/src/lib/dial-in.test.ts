@@ -65,8 +65,8 @@ describe('card and action agree', () => {
     expect(shown.kind).not.toBe(fresh.kind);
   });
   it('a revert acts only while its target brew exists and can be repeated', () => {
-    // A pending case keeps its pre-contract record in was; revertTarget itself is unchanged.
-    const record = (d: any) => d.pending === true ? d.was : d.expected;
+    // A case the contract changed keeps its pre-contract record in was; revertTarget itself is unchanged.
+    const record = (d: any) => d.was ?? d.expected;
     const c = decision.cases.find(d => record(d).kind === 'revert')!, rec = record(c) as unknown as Recommendation;
     const history = c.history as JournalEntry[], target = history.find(e => e.id === rec.revertTo)!;
     expect(revertTarget(rec, history, true)).toBe(target);
@@ -111,7 +111,8 @@ describe('copy', () => {
     // A case names its decision case, or (for paths no decision reaches) carries a valid record of its own.
     if (v.decision) {
       const d = decision.cases.find(d => d.name === v.decision)!;
-      expect(rec).toEqual('pending' in d && d.pending === true && 'was' in d ? d.was : d.expected);
+      // A case the contract changed keeps its pre-contract record in was: the copy of that record is still tested.
+      expect(rec).toEqual('was' in d ? d.was : d.expected);
     }
     else expect(validRecommendation(rec, rec.from)).toBe(true);
     expect(recommendationText(rec, 'pl', v.units as Units)).toEqual(v.pl);
