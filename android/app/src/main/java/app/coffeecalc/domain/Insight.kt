@@ -7,7 +7,7 @@ import kotlinx.serialization.json.*
 
 val TASTES = listOf("sour", "bitter", "weak", "strong", "astringent", "flat", "balanced")
 
-/** [rating] is the best brew's rating, present only for reason "best". [delta]: grind steps (negative = finer), °C, or ratio units. */
+/** [rating] is the rating of the brew the change goes back to, present only for reason "best" and "revert". [delta]: grind steps (negative = finer), °C, or ratio units. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class NextChange(val kind: String, val delta: Double, val reason: String,

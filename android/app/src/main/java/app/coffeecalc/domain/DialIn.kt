@@ -180,7 +180,7 @@ data class Recommendation(
     val observations: List<Observation>, val constraints: List<RecConstraint>,
     val equipment: RecEquipment, val inputs: RecInputs, val events: List<RecEvent> = emptyList(),
 ) {
-    val change get() = NextChange(kind, delta, reason, rating?.takeIf { reason == "best" })
+    val change get() = NextChange(kind, delta, reason, rating?.takeIf { reason == "best" || reason == "revert" })
 }
 
 fun validRecommendation(r: Recommendation): Boolean = r.version == 1 && r.id.startsWith("rec-") && r.id.length > 4 &&
