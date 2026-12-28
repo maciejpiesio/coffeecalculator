@@ -89,6 +89,10 @@
     <string name="choose_gear">Wybierz sprzęt</string>
     <string name="resume_brew">Wróć do parzenia</string>
     <string name="favorites">Ulubione</string>
+    <string name="state_expanded">Rozwinięte</string>
+    <string name="state_collapsed">Zwinięte</string>
+    <string name="favorites_show">Pokaż ulubione</string>
+    <string name="favorites_hide">Ukryj ulubione</string>
     <string name="add_favorite">Dodaj do ulubionych</string>
     <string name="remove_favorite">Usuń z ulubionych</string>
     <string name="own_recipes">Własne</string>

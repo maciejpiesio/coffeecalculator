@@ -67,6 +67,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -223,6 +224,24 @@ private fun HomeCard(label: String, labelColor: androidx.compose.ui.graphics.Col
     }
 }
 
+/** Home favourites disclosure: section label, tabular count and a chevron (down closed, up open); one focus stop. */
+@Composable
+private fun FavoritesHeader(count: Int, open: Boolean, onToggle: () -> Unit) {
+    val c = LocalSwiss.current
+    val label = stringResource(R.string.favorites)
+    val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
+    val action = stringResource(if (open) R.string.favorites_hide else R.string.favorites_show)
+    Row(
+        Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onToggle)
+            .clearAndSetSemantics { contentDescription = "$label, $count"; stateDescription = state; role = Role.Button; onClick(action) { onToggle(); true } },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Label(label, Modifier.weight(1f), style = Swiss.section)
+        Text(count.toString(), Modifier.padding(start = 12.dp), style = Swiss.counter, color = c.secondary)
+        Icon(painterResource(R.drawable.ic_sp_chevron), null, Modifier.padding(start = 12.dp).size(20.dp).rotate(if (open) -90f else 90f), tint = c.ink)
+    }
+}
+
 @Composable
 fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -> Unit, onRepeat: (JournalEntry) -> Unit, onMethod: (Method) -> Unit, onAll: () -> Unit, onSettings: () -> Unit) {
     val l = lang()
@@ -241,6 +260,8 @@ fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -
     val bestSec = sections.firstOrNull { it.kind == "best" }
     val favSec = sections.firstOrNull { it.kind == "favorites" }
     val entryOf = { id: String? -> state.journal.firstOrNull { it.id == id } }
+    // Favourites start collapsed on every app start; only rotation and config changes keep the state.
+    var favOpen by rememberSaveable { mutableStateOf(false) }
     TabScaffold { mod ->
         LazyColumn(mod, state = list) {
             item("resume") { ResumeRow() }
@@ -258,8 +279,9 @@ fun BrewScreen(state: AppState, list: LazyListState, onOpen: (String, Boolean) -
                 HomeCard(stringResource(R.string.home_best), c.ink, state.catalog.method(e.method).name.of(l), e.recipeName.of(l), "$bean  ${e.rating}/5", primary = false) { onRepeat(e) }
             }
             if (favSec != null) {
-                item("favorites") { Label(stringResource(R.string.favorites), Modifier.padding(top = 24.dp, bottom = 8.dp), style = Swiss.section) }
-                items(favSec.ids!!, key = { "fav-$it" }) { id -> state.available(id)?.let { r -> RecipeRow(r, state, { onOpen(it, false) }, showMethod = true, outside = r.method in state.hiddenMethods) } }
+                val favIds = favSec.ids!!
+                item("favorites") { FavoritesHeader(favIds.size, favOpen) { favOpen = !favOpen } }
+                if (favOpen) items(favIds, key = { "fav-$it" }) { id -> state.available(id)?.let { r -> RecipeRow(r, state, { onOpen(it, false) }, showMethod = true, outside = r.method in state.hiddenMethods) } }
             }
             item("gear") { Label(stringResource(R.string.my_gear), Modifier.padding(top = 24.dp, bottom = 8.dp), style = Swiss.section) }
             val open = { m: Method -> state.listOf(m).let { if (it.size == 1) onOpen(it[0].id, false) else onMethod(m) } }
