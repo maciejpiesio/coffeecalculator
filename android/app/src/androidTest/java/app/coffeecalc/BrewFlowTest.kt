@@ -1,11 +1,8 @@
 package app.coffeecalc
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onAllNodesWithText
 import app.coffeecalc.timer.TimerState

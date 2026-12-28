@@ -10,11 +10,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onFirst
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -80,12 +77,6 @@ abstract class UiTest {
     /** Scrolls a composed node into view first when it sits in a scrollable column (no-op otherwise), then taps it. */
     fun click(text: String, substring: Boolean = false) { text(text, substring).also { runCatching { it.performScrollTo() } }.performClick(); compose.waitForIdle() }
     fun clickDesc(text: String, substring: Boolean = false) { desc(text, substring).also { runCatching { it.performScrollTo() } }.performClick(); compose.waitForIdle() }
-
-    /** Scrolls the first scrollable container that holds a node with this text, then returns it. */
-    fun scrollTo(text: String, substring: Boolean = false): SemanticsNodeInteraction {
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring, ignoreCase = true))
-        return compose.onNodeWithText(text, substring, ignoreCase = true)
-    }
 
     /** A bottom navigation tab by its label (never a screen title with the same text). */
     fun tab(@StringRes label: Int) {
