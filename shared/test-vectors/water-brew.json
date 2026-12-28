@@ -22,6 +22,26 @@
     "result": {
      "gh": 62,
      "kh": 23
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 915,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 62,
+      "buffer": 23
+     }
     }
    }
   },
@@ -73,6 +93,26 @@
     "result": {
      "gh": 60.0,
      "kh": 23.0
+    },
+    "composition": {
+     "base": {
+      "kind": "ro",
+      "gh": 5,
+      "kh": 3
+     },
+     "baseGramsPerLitre": 924.3951612903226,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 55.378024193548384,
+      "buffer": 20.226814516129032
+     }
     }
    }
   },
@@ -125,6 +165,23 @@
     "result": {
      "gh": 60.0,
      "kh": 23.0
+    },
+    "composition": {
+     "base": {
+      "kind": "bottled",
+      "name": "Example spring",
+      "gh": 120,
+      "kh": 20
+     },
+     "baseGramsPerLitre": 500,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "gramsPerLitre": {
+      "hardness": 0,
+      "buffer": 0.021822834134303158
+     }
     }
    }
   },
@@ -191,6 +248,14 @@
       "kh": 0
      },
      "fractionBase": null
+    },
+    "composition": {
+     "base": {
+      "kind": "filtered",
+      "gh": 160,
+      "kh": 80
+     },
+     "baseGramsPerLitre": 500
     }
    }
   }
