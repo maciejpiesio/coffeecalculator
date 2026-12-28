@@ -63,7 +63,7 @@ export function importRecipes(raw: string, existing: Recipe[]): Recipe[] {
   const list = file.recipes.map(normalizeRecipe);
   if (!list.every(validRecipe)) throw new FileError('invalid');
   const result = [...existing];
-  const content = (r: Recipe) => JSON.stringify([r.method, r.verified, r.name.pl, r.name.en, r.dose, r.water, r.ice ?? null, r.bypass, r.targetYield, r.maxWater, r.minDose, r.maxDose, r.verification, r.tempC, r.grindUm, r.timeSec, r.steps.map(s => [s.at, s.to ?? null, s.text.pl, s.text.en, s.tempC, s.valve, s.durationSec]), r.source.author, r.source.title, r.source.url]);
+  const content = (r: Recipe) => JSON.stringify([r.method, r.verified, r.inverted ?? null, r.submittedBy ?? null, r.name.pl, r.name.en, r.dose, r.water, r.ice ?? null, r.bypass, r.targetYield, r.maxWater, r.minDose, r.maxDose, r.verification, r.tempC, r.grindUm, r.timeSec, r.steps.map(s => [s.at, s.to ?? null, s.text.pl, s.text.en, s.tempC, s.valve, s.durationSec]), r.source.author, r.source.title, r.source.url]);
   for (const recipe of list as Recipe[]) {
     if (result.some(r => content(r) === content(recipe))) continue;
     // A catalog id would be shadowed by the built-in recipe on open, so it counts as a conflict too.

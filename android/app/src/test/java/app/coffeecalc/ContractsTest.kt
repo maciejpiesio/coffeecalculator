@@ -63,6 +63,18 @@ class ContractsTest {
     private fun same(what: String, schemaProps: Set<String>, model: Set<String>, ignored: Set<String> = emptySet()) =
         assertEquals("$what: model fields vs schema properties", schemaProps - ignored, model)
 
+    @Test fun recipeContentEqualityVectors() {
+        val vectors = json.parseToJsonElement(File(shared, "test-vectors/recipe-equality.json").readText()).jsonObject
+        val base = vectors.getValue("base").jsonObject
+        val existing = listOf(json.decodeFromString<Recipe>(base.toString()))
+        for (c in vectors.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val other = JsonObject(base + ("id" to JsonPrimitive("mine-other")) + c.getValue("patch").jsonObject)
+            val raw = JsonObject(mapOf("version" to JsonPrimitive(1), "recipes" to kotlinx.serialization.json.JsonArray(listOf(other)))).toString()
+            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("expectedCount").jsonPrimitive.content.toInt(),
+                importRecipes(raw, existing, methods).size)
+        }
+    }
+
     @Test fun modelsFollowTheSchema() {
         val recipe = schema("recipe.schema.json")
         same("Recipe", props(recipe), fields(Recipe.serializer()))
