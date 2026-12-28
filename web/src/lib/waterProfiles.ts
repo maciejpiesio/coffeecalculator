@@ -53,6 +53,15 @@ export function normalizeWaterSnapshot(v: unknown): unknown {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return s;
   for (const k of ['target', 'result']) if (k in s) s[k] = keep(s[k], props(defs.hardness));
   if ('base' in s) s.base = keep(s.base, props(defs.source));
+  if ('composition' in s) {
+    const c = s.composition = keep(s.composition, props(defs.composition)) as any;
+    if (c && typeof c === 'object' && !Array.isArray(c)) {
+      if ('base' in c) c.base = keep(c.base, props(defs.source));
+      if ('gramsPerLitre' in c) c.gramsPerLitre = keep(c.gramsPerLitre, ['hardness', 'buffer']);
+      if ('salts' in c) c.salts = keep(c.salts, ['hardness', 'buffer']);
+      if ('concentrates' in c) c.concentrates = keep(c.concentrates, ['hardness', 'buffer']);
+    }
+  }
   if ('blend' in s) {
     s.blend = keep(s.blend, props(defs.snapshot.properties.blend.anyOf[0]));
     if (s.blend && typeof s.blend === 'object' && 'with' in s.blend) s.blend.with = keep(s.blend.with, props(defs.source));
@@ -133,17 +142,32 @@ export function profileResult(p: WaterProfile): Hardness | null {
 
 /** Plain deep copy; works on Svelte $state proxies, which structuredClone refuses. */
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
-/** The immutable copy a brew records. A built-in has revision 0, a distilled base and no method. */
+type Composition = NonNullable<WaterSnapshot['composition']>;
+/** The recorded preparation per litre (comparison.md "Water"), from the resolved plan before display rounding; inactive salts left out. */
+function compositionOf(p: WaterProfile): Composition | null {
+  const r = planProfile(p), L = p.liters;
+  if (r.kind === 'blend') return { base: clone(p.base), baseGramsPerLitre: r.blend.aG / L };
+  const plan = r.plan;
+  if (plan.status === 'invalid') return null;
+  const per = (c: Concentrates) => ({ hardness: c.hardness / L, buffer: c.buffer / L });
+  return plan.method === 'direct'
+    ? { base: clone(p.base), baseGramsPerLitre: plan.baseG / L, salts: { ...p.salts }, gramsPerLitre: per(plan.saltG!) }
+    : { base: clone(p.base), baseGramsPerLitre: plan.baseG / L, salts: { ...p.salts }, concentrates: { ...p.concentrates }, gramsPerLitre: per(plan.concentrateG!) };
+}
+/** The immutable copy a brew records. A built-in has revision 0, a distilled base and no method (made as 1000 ppm concentrates). */
 export function waterSnapshot(src: WaterProfile | WaterRecipe): WaterSnapshot | null {
   if (!('revision' in src)) {
     return { version: 1, profileId: src.id, builtin: true, revision: 0, name: src.name, base: { kind: 'distilled', gh: 0, kh: 0 },
-      target: { gh: src.gh, kh: src.kh }, result: { gh: src.gh, kh: src.kh } };
+      target: { gh: src.gh, kh: src.kh }, result: { gh: src.gh, kh: src.kh },
+      composition: { base: { kind: 'distilled', gh: 0, kh: 0 }, baseGramsPerLitre: 1000 - src.gh - src.kh, salts: { ...DEFAULT_SALTS },
+        concentrates: { ...DEFAULT_CONCENTRATES }, gramsPerLitre: { hardness: src.gh, buffer: src.kh } } };
   }
-  const result = profileResult(src);
+  const result = profileResult(src), composition = compositionOf(src);
   if (!result) return null;
   const s: WaterSnapshot = { version: 1, profileId: src.id, builtin: false, revision: src.revision, name: src.name, method: src.method,
     base: clone(src.base), target: { ...src.target }, result };
   if (src.method === 'blend' && src.blend) s.blend = clone(src.blend);
+  if (composition) s.composition = composition;
   return s;
 }
 /** The snapshot for a picked id (built-in or profile), or null for None / an unknown id. */
