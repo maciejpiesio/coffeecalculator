@@ -41,6 +41,8 @@
   const lastSec = $derived(section('last'));
   const bestSec = $derived(section('best'));
   const favSec = $derived(section('favorites'));
+  // Collapsed on every page load; not persisted.
+  let favOpen = $state(false);
   const entryOf = (id: string | null) => journal.list.find(e => e.id === id);
   const repeatHref = (recipeId: string, entryId: string) => resolve('/recipe') + '?id=' + encodeURIComponent(recipeId) + '&journal=' + encodeURIComponent(entryId);
   const results = $derived(q === null ? [] : search(q, [...catalog, ...mine.list], methods));
@@ -140,8 +142,16 @@
     <div class="rule"></div>
   {/if}
   {#if favSec}
-    <h2 class="gear t-section">{tr(L, 'favorites')}</h2>
-    {#each favSec.ids as id (id)}{@const r = findRecipe(id)}{#if r}<RecipeRow {r} showMethod outside={settings.hidden.includes(r.method)} />{/if}{/each}
+    <h2 class="gear t-section">
+      <button class="fav" aria-expanded={favOpen} aria-controls="home-favorites" onclick={() => (favOpen = !favOpen)}>
+        <span class="grow">{tr(L, 'favorites')}</span>
+        <span class="count t-counter muted tnum">{favSec.ids.length}</span>
+        <span class="chev" class:open={favOpen} aria-hidden="true"><Icon name="chevron" size={20} /></span>
+      </button>
+    </h2>
+    <div id="home-favorites">
+      {#if favOpen}{#each favSec.ids as id (id)}{@const r = findRecipe(id)}{#if r}<RecipeRow {r} showMethod outside={settings.hidden.includes(r.method)} />{/if}{/each}{/if}
+    </div>
   {/if}
   <h2 class="gear t-section">{tr(L, 'myGear')}</h2>
   {#if visible.length === 0}
@@ -170,6 +180,10 @@
   .go.quiet { background: none; color: var(--fg); border: 1px solid var(--fg); }
   .tnum { font-feature-settings: 'tnum' 1; }
   .gear { margin: 24px 0 8px; }
+  .fav { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--hit); padding: 0; border: 0; border-radius: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; }
+  .fav .grow { display: block; }
+  .chev { display: grid; transform: rotate(90deg); }
+  .chev.open { transform: rotate(-90deg); }
   .group h2 { margin: 24px 0 8px; color: var(--muted); }
   .group:first-of-type h2 { margin-top: 8px; }
   .all { display: inline-flex; align-items: center; gap: 8px; min-height: var(--hit); margin-top: 16px; font-weight: 600; }
