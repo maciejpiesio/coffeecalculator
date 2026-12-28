@@ -81,8 +81,8 @@ class ComparisonTest {
             expected["previous"]?.let { same(name, it, previousEntry(history, current)?.id?.let(::JsonPrimitive) ?: JsonNull) }
             expected["repeat"]?.let {
                 val before = json.encodeToJsonElement(source)
-                // BUG-008's implementer must route through the journal action with its actual grind baseline.
-                val (snapshot, applied) = source.brewSnapshot!!.repeat(shown, grinders, v.getValue("lang").jsonPrimitive.content)
+                // The journal action: its actual grind is the baseline of a grind change (BUG-008).
+                val (snapshot, applied) = source.repeatStart(shown, grinders, v.getValue("lang").jsonPrimitive.content)!!
                 val actual = buildJsonObject { put("applied", applied); put("settingText", snapshot.grinder?.settingText?.let(::JsonPrimitive) ?: JsonNull) }
                 same(name, it, actual)
                 assertEquals(name, before, json.encodeToJsonElement(source))

@@ -391,8 +391,6 @@ private class Engine(val entry: JournalEntry, val history: List<JournalEntry>, v
 
     fun target(c: Cand): Double? = value(c.kind, entry)?.let { if (c.kind == "ratio") Math.round((entry.ratio + c.delta) * 10) / 10.0 else it + c.delta }
 
-    private val param = mapOf("grind" to "grind", "temp" to "tempC", "ratio" to "ratio")
-
     /** L1: the earlier comparable, rated brew of this coffee at the target that rated lower or swapped the extraction defect. */
     fun blocker(c: Cand): Pair<JournalEntry, String>? {
         val own = entry.rating ?: return null
@@ -401,7 +399,7 @@ private class Engine(val entry: JournalEntry, val history: List<JournalEntry>, v
             val r = e.rating ?: continue
             val v = value(c.kind, e) ?: continue
             if (Math.abs(v - t) > EPS) continue
-            if (comparable(entry, e, grinders).any { it != param[c.kind] }) continue
+            if (!learningComparable(e, entry, c.kind, grinders)) continue
             val theirs = tasteModel(e.taste, e.tasteDetail).extraction
             if (r < own) return e to "tried"
             if (r == own && setOf(model.extraction, theirs) == setOf("under", "over")) return e to "oscillation"
@@ -437,16 +435,20 @@ private class Engine(val entry: JournalEntry, val history: List<JournalEntry>, v
         return none("explored", "L3", "repeat")
     }
 
-    /** Rule 9 (H9): the highest-rated earlier brew of this coffee with this grinder, when its setting lies in the same direction. */
+    /**
+     * Rule 9 (H9): the highest-rated earlier brew of this coffee on the same grinder model, instance and revision (or both model-only,
+     * labelled legacy scope) with the same recorded water and recipe, when its setting lies in the same direction and in range.
+     */
     fun best(delta: Double): Decision? {
         val g = grinder ?: return null
         val s = step ?: return null
         val own = entry.rating ?: 0
-        val top = earlier.filter { (it.rating ?: 0) > own && (it.grinderId == null || it.grinderId == g.id) }
+        val top = earlier.filter { (it.rating ?: 0) > own && learningComparable(it, entry, "grind", grinders, legacyGrinder = true) }
             .mapNotNull { e -> grindStep(e.grind, g)?.let { e to it } }
-            .maxByOrNull { it.first.rating ?: 0 } ?: return null
+            .sortedWith(compareByDescending<Pair<JournalEntry, Int>> { it.first.rating }.thenByDescending { it.first.brewedAt }.thenBy { it.first.id })
+            .firstOrNull() ?: return null
         val diff = top.second - s
-        if (diff == 0 || (diff > 0) != (delta > 0)) return null
+        if (diff == 0 || (diff > 0) != (delta > 0) || check(Cand("grind", diff.toDouble(), "best")) != null) return null
         found += Observation("history", "best", top.first.rating!!.toDouble(), top.first.id)
         return Decision("grind", diff.toDouble(), "best", "H9", rating = top.first.rating)
     }

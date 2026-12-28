@@ -117,6 +117,22 @@ data class BrewSnapshot(
     }
 }
 
+/**
+ * Journal "Brew again with this change" (BUG-008): a grind change starts from the recorded actual [JournalEntry.grind], parsed on the
+ * entry's own model, never from the start snapshot's setting text. The source entry and snapshot are never changed. Unavailable
+ * (actual missing or unparseable, another or unknown model, a clamped target) returns the start unchanged with false.
+ */
+fun JournalEntry.repeatStart(change: NextChange?, grinders: List<Grinder>, l: String): Pair<BrewSnapshot, Boolean>? {
+    val start = brewSnapshot ?: return null
+    if (change?.kind != "grind") return start.repeat(change, grinders, l)
+    val model = start.grinder?.id ?: grinderId
+    val g = grinders.firstOrNull { it.id == model }?.takeIf { grinderId == null || grinderId == it.id } ?: return start to false
+    val from = grindStep(grind, g) ?: return start to false
+    val next = shiftGrind(grind, g, change, l)
+    if (change.delta == 0.0 || grindStep(next, g) == from) return start to false
+    return start.copy(grinder = (start.grinder ?: SnapGrinder(g.id, g.name)).copy(settingText = next)) to true
+}
+
 /** Repeat with a snapshot opens it exactly; a legacy entry may only be rebuilt from today's recipe, after a disclosure. */
 enum class RepeatSource { EXACT, RECONSTRUCT, UNAVAILABLE }
 

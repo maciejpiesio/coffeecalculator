@@ -99,7 +99,8 @@ class InsightTest {
     @Test fun historyFiltersRecipeBeanAndTimeBeforeSwitching() {
         val current = sample.copy(brewedAt = 5000, taste = listOf("sour"), rating = 2, beanId = "bean-k", grinderId = "c40", grind = "19 klików")
         val old = current.copy(id = "old", brewedAt = 1000, grind = "20 klików")
-        assertEquals("switchLever", nextChange(current, listOf(old), grinders = grinders).reason)
+        // Legacy entries (no captured recipe, water or physical grinder) never teach H8; comparison.json covers the isolated case.
+        assertEquals("sour", nextChange(current, listOf(old), grinders = grinders).reason)
         for (unrelated in listOf(old.copy(recipeId = "other"), old.copy(beanId = "bean-other"), old.copy(brewedAt = 6000), old.copy(beanId = null))) {
             assertEquals("sour", nextChange(current, listOf(unrelated), grinders = grinders).reason)
         }
@@ -114,8 +115,10 @@ class InsightTest {
 
     @Test fun comparisonUsesHalfUpRoundingAndTasteSets() {
         val a = sample.copy(dose = 15.05, water = 250.5, ratio = 16.65, taste = listOf("sour", "weak"))
-        val b = a.copy(dose = 15.1, water = 251.0, ratio = 16.7, taste = listOf("weak", "sour"))
+        val b = a.copy(dose = 15.1, water = 251.0, taste = listOf("weak", "sour"))
         assertTrue(diffEntries(a, b).isEmpty())
+        // The ratio is exact: 16.65 and 16.7 show the same 1 decimal but differ.
+        assertEquals(listOf("ratio"), diffEntries(a, a.copy(ratio = 16.7)).map { it.field })
     }
     @Test fun repeatAppliesOnlyRequestedLeverAndKeepsTheGrindText() {
         fun read(name: String) = File("../../shared/data/$name.json").readText()

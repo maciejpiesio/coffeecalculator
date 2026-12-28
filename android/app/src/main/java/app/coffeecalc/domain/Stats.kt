@@ -225,7 +225,8 @@ fun overview(entries: List<JournalEntry>, beans: List<Bean>, range: StatsRange, 
 @Serializable data class Bucket(val start: String, val n: Int, val mean: Double, val min: Double, val max: Double)
 @Serializable data class Series(val key: String, val n: Int, val buckets: List<Bucket>, val shown: Boolean, val reason: String?, val value: Double? = null)
 @Serializable data class NumericChart(val id: String, val series: List<Series>)
-@Serializable data class ChangeEvent(val entryId: String, val previousId: String, val params: List<String>)
+/** [beanScope] "unidentified": a predecessor by chronology without a beanId; descriptive, never a learning trial. */
+@Serializable data class ChangeEvent(val entryId: String, val previousId: String, val params: List<String>, val beanScope: String? = null)
 @Serializable data class ParamBar(val param: String, val n: Int)
 @Serializable data class ChangesChart(val id: String, val n: Int, val shown: Boolean, val events: List<ChangeEvent>, val bars: List<ParamBar>)
 @Serializable data class GramBucket(val start: String, val grams: Double, val n: Int)
@@ -236,7 +237,11 @@ fun overview(entries: List<JournalEntry>, beans: List<Bean>, range: StatsRange, 
 @Serializable data class TasteChart(val id: String, val n: Int, val shown: Boolean, val bars: List<TagCount>)
 @Serializable data class WaterGroup(val key: String, val name: String?, val gh: Double, val kh: Double, val n: Int, val rated: Int,
     val avgRating: Double?, val enough: Boolean)
-@Serializable data class WaterChart(val id: String, val n: Int, val shown: Boolean, val groups: List<WaterGroup>, val confounders: List<String>)
+/** [basis]: the groups are approximate recorded GH/KH bins, never exact composition or learning equality. */
+@Serializable data class WaterChart(val id: String, val n: Int, val shown: Boolean, val groups: List<WaterGroup>, val confounders: List<String>,
+    val basis: String = WATER_BASIS)
+
+const val WATER_BASIS = "similarRecordedGhKh"
 
 @Serializable
 data class Trends(val granularity: String?, val rating: NumericChart, val grind: NumericChart, val time: NumericChart, val temp: NumericChart,
@@ -293,7 +298,7 @@ fun trends(entries: List<JournalEntry>, range: StatsRange, tz: String, now: Long
 
     val previousOf = previousIndex(entries)
     val events = chrono(es).mapNotNull { e ->
-        previousOf(e)?.let { p -> differences(p, e, grinders).filter { it != "recipe" && it != "bean" }.takeIf { it.isNotEmpty() }?.let { ChangeEvent(e.id, p.id, it) } }
+        previousOf(e)?.let { p -> differences(p, e, grinders).filter { it != "recipe" && it != "bean" }.takeIf { it.isNotEmpty() }?.let { ChangeEvent(e.id, p.id, it, if (e.beanId == null) "unidentified" else null) } }
     }
     val bars = PARAMS.map { p -> ParamBar(p, events.count { p in it.params }) }.filter { it.n > 0 }
     val changes = ChangesChart("changes", events.size, events.size >= 3, events, bars)
@@ -472,7 +477,10 @@ fun insightText(i: StatsInsight, lang: String, methodName: (String) -> String): 
 // ---- STATS-004 comparisons ----
 
 @Serializable data class Outcome(val field: String, val a: JsonElement, val b: JsonElement)
-@Serializable data class PairCompare(val older: String, val newer: String, val changed: List<String>, val confounded: Boolean, val outcomes: List<Outcome>)
+/** [unknownInputs]: controls the two entries do not record comparably (recipeDefinition, water); [grinderScope] "legacyModel" when
+ *  either has no physical grinder, so the grind series is the model only. A short diff never implies an isolated trial. */
+@Serializable data class PairCompare(val older: String, val newer: String, val changed: List<String>, val confounded: Boolean, val outcomes: List<Outcome>,
+    val unknownInputs: List<String> = emptyList(), val grinderScope: String? = null)
 
 private fun tags(e: JournalEntry) = (e.taste.orEmpty() + e.tasteDetail.orEmpty()).distinct().sorted()
 private fun intEl(x: Int?): JsonElement = x?.let { JsonPrimitive(it) } ?: JsonNull
@@ -485,11 +493,14 @@ fun comparePair(a: JournalEntry, b: JournalEntry, grinders: List<Grinder>): Pair
         if (o.rating != n.rating) add(Outcome("rating", intEl(o.rating), intEl(n.rating)))
         if (tags(o) != tags(n)) add(Outcome("taste", JsonArray(tags(o).map(::JsonPrimitive)), JsonArray(tags(n).map(::JsonPrimitive))))
     }
-    return PairCompare(o.id, n.id, changed, changed.size >= 2, outcomes)
+    val unknown = listOfNotNull("recipeDefinition".takeIf { o.brewSnapshot == null || n.brewSnapshot == null },
+        "water".takeIf { sameWater(o.waterSnapshot, n.waterSnapshot) == null })
+    return PairCompare(o.id, n.id, changed, changed.size >= 2, outcomes, unknown,
+        "legacyModel".takeIf { o.grinderInstanceId == null || n.grinderInstanceId == null })
 }
 
 @Serializable data class LastVsBest(val last: String, val best: String?, val reason: String?, val changed: List<String>? = null,
-    val confounded: Boolean? = null, val outcomes: List<Outcome>? = null)
+    val confounded: Boolean? = null, val outcomes: List<Outcome>? = null, val unknownInputs: List<String>? = null, val grinderScope: String? = null)
 
 /** [entryId] null = the newest entry; null with no entries. */
 fun lastVsBest(entries: List<JournalEntry>, entryId: String?, grinders: List<Grinder>): LastVsBest? {
@@ -498,12 +509,13 @@ fun lastVsBest(entries: List<JournalEntry>, entryId: String?, grinders: List<Gri
     val best = bestFor(entries, last.recipeId, last.beanId) ?: return LastVsBest(last.id, null, "noRated")
     if (best.id == last.id) return LastVsBest(last.id, best.id, "same")
     val p = comparePair(best, last, grinders)
-    return LastVsBest(last.id, best.id, null, p.changed, p.confounded, p.outcomes)
+    return LastVsBest(last.id, best.id, null, p.changed, p.confounded, p.outcomes, p.unknownInputs, p.grinderScope)
 }
 
 @Serializable data class CompareGroup(val key: String, val n: Int, val rated: Int, val avgRating: Double?, val enough: Boolean, val newest: String,
     val name: JsonElement? = null)
-@Serializable data class GroupCompare(val shown: Boolean, val groups: List<CompareGroup>, val confounders: List<String>)
+/** [basis] WATER_BASIS for recipeAcrossWater (approximate GH/KH bins), else null. */
+@Serializable data class GroupCompare(val shown: Boolean, val groups: List<CompareGroup>, val confounders: List<String>, val basis: String? = null)
 
 private fun group(key: String, xs: List<JournalEntry>, name: JsonElement?): CompareGroup {
     val r = ratings(xs)
@@ -527,7 +539,8 @@ fun groupCompare(entries: List<JournalEntry>, mode: String, arg: List<String>, g
             listOf("recipe", "bean", "tempC", "ratio", "dose", "water")
     }
     val shown = groups.size >= 2
-    return GroupCompare(shown, groups.map { it.first }, if (shown) confounders(groups.flatMap { it.second }, params, grinders) else emptyList())
+    return GroupCompare(shown, groups.map { it.first }, if (shown) confounders(groups.flatMap { it.second }, params, grinders) else emptyList(),
+        WATER_BASIS.takeIf { mode == "recipeAcrossWater" })
 }
 
 // ---- STATS-005 CSV ----

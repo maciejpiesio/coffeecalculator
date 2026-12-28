@@ -39,7 +39,6 @@ fun ratioPolicy(method: String, ratio: Double, recipe: Recipe?): RatioPolicy? {
     }
 }
 
-private const val EPS = 1e-9
 
 /** [recipe]: the current recipe of the entry, or null when it no longer exists (limits on its steps and maxWater skipped).
  *  [grinders] from grinders.json enable rule 9 and the grind limits. The change of [recommend] without a bean (1.17.0). */
@@ -49,38 +48,11 @@ fun nextChange(entry: JournalEntry, history: List<JournalEntry> = emptyList(), r
 @Serializable
 data class SuggestionOutcome(val applied: String, val result: String)
 
-/** Whether a brew made the [shown] change computed for [source], and whether the rating rose (suggestion-outcome.json). */
+/** Whether a brew made the [shown] change computed for [source] (comparison contract), and whether the rating rose (suggestion-outcome.json). */
 fun suggestionOutcome(entry: JournalEntry, source: JournalEntry, shown: NextChange, grinders: List<Grinder>): SuggestionOutcome {
-    val grinder = entry.entryGrinder(grinders)?.takeIf { source.grinderId == entry.grinderId }
-    fun steps() = grinder?.let { g -> grindStep(entry.grind, g)?.let { a -> grindStep(source.grind, g)?.let { b -> a - b } } }
-    val d: Double? = when (shown.kind) {
-        "grind" -> steps()?.toDouble()
-        "temp" -> if (entry.tempC != null && source.tempC != null) entry.tempC - source.tempC else null
-        "ratio" -> entry.ratio - source.ratio
-        "steep" -> if (entry.timeSec != null && source.timeSec != null) (entry.timeSec - source.timeSec).toDouble() else null
-        "bypass" -> entry.brewSnapshot?.recipe?.let { a -> source.brewSnapshot?.recipe?.let { b -> (a.bypass ?: 0.0) - (b.bypass ?: 0.0) } }
-        "ice" -> entry.brewSnapshot?.recipe?.let { a -> source.brewSnapshot?.recipe?.let { b -> (a.ice ?: 0.0) - (b.ice ?: 0.0) } }
-        else -> null
-    }
-    fun r1(x: Double) = Math.round(x * 10)
-    val grindSame = steps()?.let { it == 0 } ?: (entry.grind.orEmpty().trim() == source.grind.orEmpty().trim())
-    val others = buildList {
-        if (shown.kind != "grind") { add(grindSame); add(entry.grinderId == source.grinderId) }
-        if (shown.kind != "temp") add(entry.tempC == source.tempC)
-        if (shown.kind != "ratio") add(r1(entry.ratio) == r1(source.ratio))
-        add(r1(entry.dose) == r1(source.dose))
-    }
-    val sameSize = if (shown.kind == "grind") d == shown.delta else d != null && Math.abs(d - shown.delta) <= 0.05 + EPS
-    val applied = when {
-        d == null -> "unknown"
-        Math.abs(d) <= EPS || Math.signum(d) != Math.signum(shown.delta) -> "ignored"
-        !others.all { it } -> "mixed"
-        sameSize -> "applied"
-        else -> "partial"
-    }
     val result = if (entry.rating == null || source.rating == null) "unknown"
         else if (entry.rating > source.rating) "improved" else if (entry.rating == source.rating) "unchanged" else "worsened"
-    return SuggestionOutcome(applied, result)
+    return SuggestionOutcome(interventionApplied(entry, source, shown, grinders), result)
 }
 
 /** Descriptive, never a recommendation: the same bean state (the same beanId, or none on both). */
@@ -98,7 +70,8 @@ fun diffEntries(a: JournalEntry, b: JournalEntry): List<EntryDiff> {
             "bean" to text(e.beanId ?: e.bean), "grinder" to text(e.grinderId), "grind" to text(e.grind),
             "dose" to JsonPrimitive(Math.round(e.dose * 10) / 10.0),
             "water" to JsonPrimitive(Math.round(e.water)),
-            "ratio" to JsonPrimitive(Math.round(e.ratio * 10) / 10.0),
+            // Exact stored ratio: 1-decimal display formatting never hides a difference.
+            "ratio" to JsonPrimitive(e.ratio),
             "tempC" to (e.tempC?.let(::JsonPrimitive) ?: JsonNull),
             "actualSec" to (e.actualSec?.let(::JsonPrimitive) ?: JsonNull),
             "rating" to (e.rating?.let(::JsonPrimitive) ?: JsonNull),

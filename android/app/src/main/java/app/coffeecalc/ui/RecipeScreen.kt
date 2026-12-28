@@ -115,6 +115,7 @@ import app.coffeecalc.domain.restoreGrinder
 import app.coffeecalc.domain.restoreBrew
 import app.coffeecalc.domain.recorded
 import app.coffeecalc.domain.repeatGrindFor
+import app.coffeecalc.domain.repeatStart
 import app.coffeecalc.domain.forJournalRepeat
 import app.coffeecalc.domain.entryGrinder
 import app.coffeecalc.domain.Last
@@ -168,7 +169,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     // A ratio change plans again through the edit path below, so an invalid result keeps Start and Save disabled.
     val ratioChange = snap != null && change?.kind == "ratio"
     val (start, applied) = remember(snap, change, l) {
-        if (snap == null) null to false else if (ratioChange) snap to true else snap.repeat(change, state.catalog.grind.grinders, l)
+        if (snap == null) null to false else if (ratioChange) snap to true
+        else journalEntry?.repeatStart(change, state.catalog.grind.grinders, l) ?: snap.repeat(change, state.catalog.grind.grinders, l)
     }
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
     // A brew on one of the user's grinders restores that grinder (while it is in use); the snapshot itself records its model.

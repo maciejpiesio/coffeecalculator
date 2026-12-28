@@ -85,10 +85,14 @@ class DialInTest {
     }
 
     @Test fun statusVectors() {
+        val failures = mutableListOf<String>()
         for (c in cases("recommendation-status")) {
+            if (c.skipPending()) continue
             val record = json.decodeFromJsonElement<Recommendation>(c.getValue("record"))
-            assertSame(c.name(), c["expected"], json.encodeToJsonElement(recommendationStatus(record, c.getValue("entries").jsonArray.map(::entry), grinders)))
+            val actual = json.encodeToJsonElement(recommendationStatus(record, c.getValue("entries").jsonArray.map(::entry), grinders))
+            if (!same(c["expected"], actual)) failures += "${c.name()}\n  expected ${c["expected"]}\n  actual   $actual"
         }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test fun copyVectors() {
