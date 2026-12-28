@@ -168,7 +168,8 @@ export function normalizeInstance(v: unknown): unknown {
 }
 
 // ── a physical grinder's calibration ────────────────────────────────────────────────────────────────────────
-export const current = (x: GrinderInstance) => x.calibrations.at(-1)!;
+/** The calibration with the newest `at` (ties: higher rev); an imported older revision appended later never becomes current. */
+export const current = (x: GrinderInstance) => x.calibrations.reduce((a, c) => c.at > a.at || (c.at === a.at && c.rev > a.rev) ? c : a);
 export const calibrationOf = (x: GrinderInstance, rev: number) => x.calibrations.find(c => c.rev === rev) ?? null;
 const pts = (c: Calibration) => c.points ?? [];
 /** One personal point shifts the model curve through it: µm added at every reading. */
@@ -239,7 +240,7 @@ export function newInstance(model: string, name: string, now: number, id = 'grin
 }
 /** Appends a revision; earlier ones are never edited. */
 export function recalibrate(x: GrinderInstance, c: { zeroOffset?: number | null; points?: Point[] | null; note?: string | null; reason?: Calibration['reason'] }, now: number): GrinderInstance {
-  return { ...x, revision: x.revision + 1, updatedAt: now, calibrations: [...x.calibrations, { rev: current(x).rev + 1, at: now, ...defined(c) }] };
+  return { ...x, revision: x.revision + 1, updatedAt: now, calibrations: [...x.calibrations, { rev: x.calibrations.length + 1, at: now, ...defined(c) }] };
 }
 type Patch = Partial<Pick<GrinderInstance, 'name' | 'burrs' | 'notes' | 'legacy' | 'preferred' | 'model'>>;
 /** Changes revision and updatedAt only when a field changes; a burrs change appends a revision (last offset, no points). */
@@ -248,7 +249,7 @@ export function edit(x: GrinderInstance, patch: Patch, now: number): GrinderInst
   if (!changed.length) return x;
   const next = { ...x, ...patch, revision: x.revision + 1, updatedAt: now };
   if (!changed.includes('burrs')) return next;
-  return { ...next, calibrations: [...x.calibrations, { rev: current(x).rev + 1, at: now, zeroOffset: current(x).zeroOffset ?? 0, reason: 'burrs' }] };
+  return { ...next, calibrations: [...x.calibrations, { rev: x.calibrations.length + 1, at: now, zeroOffset: current(x).zeroOffset ?? 0, reason: 'burrs' }] };
 }
 export const archive = (x: GrinderInstance, archived: boolean, now: number): GrinderInstance => ({ ...x, archived, updatedAt: now });
 

@@ -148,6 +148,22 @@ class GrinderLabTest {
         assertEquals(merged.remapped, again.remapped)
     }
 
+    @Test fun importLocalWinsKeepsTheLocalCurrentCalibration() {
+        val v = vectors("grinder-import.json").getValue("localWins").jsonObject
+        val merged = mergeGrinderInstances(v.getValue("existing").jsonArray.map { json.decodeFromJsonElement<GrinderInstance>(it) }, v.getValue("imported").jsonArray)
+        val x = v.getValue("expect").jsonObject
+        assertEquals(x.getValue("instances").jsonArray.map { json.decodeFromJsonElement<GrinderInstance>(it) }, merged.instances)
+        assertEquals(x.getValue("remapped").jsonArray.map { it.jsonObject.let { r -> CalibrationRemap(r.str("id")!!, r.int("fromRev")!!, r.int("toRev")!!) } }, merged.remapped)
+        val inst = merged.instances.single()
+        assertEquals(x.int("currentRev"), inst.current.rev)
+        assertEquals(x.int("nextRev"), recalibrate(inst, 1, null, null, 9).current.rev)
+        val c = x.getValue("carry").jsonObject
+        val e = c.getValue("expect").jsonObject
+        val g = json.parseToJsonElement(File("../../shared/data/grinders.json").readText()).jsonObject.getValue("grinders").jsonArray
+            .map { json.decodeFromJsonElement<Grinder>(it) }.first { it.id == inst.model }
+        assertEquals(Carry(e.int("step")!!, e.str("label")!!, e.getValue("exact").jsonPrimitive.boolean, e.str("clamped")), carry(g, inst, c.int("fromRev")!!, c.int("step")!!))
+    }
+
     @Test fun observed() {
         val v = vectors("grinder-observed.json")
         val gs = grinders(v)

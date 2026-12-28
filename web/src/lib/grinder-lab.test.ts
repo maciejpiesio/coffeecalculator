@@ -10,7 +10,7 @@ import observed from '../../../shared/test-vectors/grinder-observed.json';
 import convert from '../../../shared/test-vectors/grinder-convert.json';
 import type { Grinder } from './data';
 import {
-  archive, canon, carry, confidence, convertGrind, edit, grinderErrors, instanceErrors, journalGrinder, label, maxStep, mechanism, mergeGrinderInstances,
+  archive, canon, carry, confidence, current, convertGrind, edit, grinderErrors, instanceErrors, journalGrinder, label, maxStep, mechanism, mergeGrinderInstances,
   observedRange, ownedIds, remapGrinderJournal, parseSetting, readingFor, readingUm, recalibrate, snapshotGrinderId, stepFor, umAt, type GrinderInstance
 } from './grinder';
 
@@ -171,6 +171,16 @@ describe('grinder-import.json', () => {
     const again = mergeGrinderInstances(merged.instances, imports.imported);
     expect(again.instances).toEqual(merged.instances);
     expect(again.remapped).toEqual(merged.remapped);
+  });
+  it('local wins: the older imported calibration is kept but never becomes current', () => {
+    const v = imports.localWins;
+    const merged = mergeGrinderInstances(v.existing as GrinderInstance[], v.imported);
+    expect(merged.instances).toEqual(v.expect.instances);
+    expect(merged.remapped).toEqual(v.expect.remapped);
+    const x = merged.instances[0];
+    expect(current(x).rev).toBe(v.expect.currentRev);
+    expect(current(recalibrate(x, { zeroOffset: 1 }, 9)).rev).toBe(v.expect.nextRev);
+    expect(carry(catalog.find(g => g.id === x.model)!, x, v.expect.carry.fromRev, v.expect.carry.step)).toEqual(v.expect.carry.expect);
   });
   it('the atomic file import remaps only incoming journal references', async () => {
     const { IDBFactory } = await import('fake-indexeddb');

@@ -42,7 +42,7 @@
 <section class="rule result" aria-live="polite">
   {#if out.result && b.model}
     <p class="t-method big">≈ {out.result.labels[0] === out.result.labels[1] ? out.result.labels[0] : `${out.result.labels[0]}–${out.result.labels[1]}`} {b.model.unit[L]}</p>
-    <p class="t-caption">{confText(L, out.result.confidence) + ' · ' + sourceText(L, b.model, !!b.instance?.calibrations.at(-1)?.points?.length)}</p>
+    <p class="t-caption">{confText(L, out.result.confidence) + ' · ' + sourceText(L, b.model, !!(b.instance && current(b.instance).points?.length))}</p>
     <p class="t-caption muted">{estimateText(L, out.result.um, null)}</p>
     <details>
       <summary>{tr(L, 'whyNotExact')}</summary>

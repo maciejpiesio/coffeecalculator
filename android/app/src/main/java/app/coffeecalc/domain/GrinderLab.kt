@@ -204,7 +204,8 @@ data class PreferredSetting(val method: String, val step: Int, val rev: Int, val
 data class GrinderInstance(val id: String, val model: String, val name: String, val burrs: String? = null, val notes: String? = null,
     val legacy: Boolean? = null, val revision: Int, val createdAt: Long, val updatedAt: Long, val archived: Boolean? = null,
     val calibrations: List<Calibration>, val preferred: List<PreferredSetting>? = null) {
-    val current get() = calibrations.last()
+    /** The calibration with the newest `at` (ties: higher rev); an imported older revision appended later never becomes current. */
+    val current get() = calibrations.maxWith(compareBy<Calibration>({ it.at }, { it.rev }))
     fun calibration(rev: Int) = calibrations.firstOrNull { it.rev == rev }
 }
 
@@ -290,14 +291,14 @@ fun newGrinderInstance(id: String, model: Grinder, name: String, now: Long, lega
 /** Appends rev = last + 1; earlier revisions never change. */
 fun recalibrate(i: GrinderInstance, zeroOffset: Int?, points: List<CalPoint>?, note: String?, now: Long) =
     i.copy(revision = i.revision + 1, updatedAt = now,
-        calibrations = i.calibrations + Calibration(i.current.rev + 1, now, zeroOffset, points?.ifEmpty { null }, note = note?.ifBlank { null }))
+        calibrations = i.calibrations + Calibration(i.calibrations.size + 1, now, zeroOffset, points?.ifEmpty { null }, note = note?.ifBlank { null }))
 
 /** Changes revision/updatedAt only when a field changes; other burrs append a revision (last zeroOffset, no points, reason burrs). */
 fun editGrinder(i: GrinderInstance, now: Long, name: String = i.name, burrs: String? = i.burrs, notes: String? = i.notes,
     legacy: Boolean? = i.legacy, preferred: List<PreferredSetting>? = i.preferred): GrinderInstance {
     val next = i.copy(name = name, burrs = burrs, notes = notes, legacy = legacy, preferred = preferred)
     if (next == i) return i
-    val cals = if (burrs != i.burrs) i.calibrations + Calibration(i.current.rev + 1, now, i.current.zeroOffset, reason = "burrs") else i.calibrations
+    val cals = if (burrs != i.burrs) i.calibrations + Calibration(i.calibrations.size + 1, now, i.current.zeroOffset, reason = "burrs") else i.calibrations
     return next.copy(revision = i.revision + 1, updatedAt = now, calibrations = cals)
 }
 

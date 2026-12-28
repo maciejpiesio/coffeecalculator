@@ -63,7 +63,7 @@
       ]
     },
     "calibrations": {
-      "description": "Append-only; the last one is current. A journal entry records the revision it was brewed with; editing a revision in place is not allowed.",
+      "description": "Append-only, numbered 1..n; the current one has the newest at (ties: higher rev), so an older imported revision appended under a new number never becomes current; a new revision gets n + 1. A journal entry records the revision it was brewed with; editing a revision in place is not allowed.",
       "type": "array",
       "minItems": 1,
       "items": {
