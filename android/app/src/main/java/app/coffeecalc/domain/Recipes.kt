@@ -58,7 +58,7 @@ class FileError(val reason: String, val version: Int? = null) :
 fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, catalog: List<Recipe> = emptyList()): List<Recipe> {
     val v = runCatching { json.parseToJsonElement(raw).jsonObject["version"]?.jsonPrimitive?.intOrNull }.getOrElse { throw FileError("invalid") }
     if (v != null && v > FILE_VERSION) throw FileError("newer", v)
-    val file = runCatching { json.decodeFromString<RecipeFile>(JsonObject(json.parseToJsonElement(raw).jsonObject - "journal" - "beans" - "images" - "water").toString()) }.getOrElse { throw FileError("invalid") }
+    val file = runCatching { json.decodeFromString<RecipeFile>(JsonObject(json.parseToJsonElement(raw).jsonObject - "journal" - "beans" - "images" - "water" - "grinders").toString()) }.getOrElse { throw FileError("invalid") }
     if (file.version != FILE_VERSION || !file.recipes.all { it.valid(methods) }) throw FileError("invalid")
     val result = existing.toMutableList()
     for (r in file.recipes) {
