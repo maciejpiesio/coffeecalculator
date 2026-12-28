@@ -83,25 +83,25 @@ class MainActivity : ComponentActivity() {
                 return@Box
             }
             val left = f.left(now)
-            val progress = if (f.stepLen > 0) 1f - left.toFloat() / f.stepLen else 0f
+            val progress = if (f.over) 1f else if (f.stepLen > 0) 1f - left.toFloat() / f.stepLen else 0f
             CircularProgressIndicator(
                 progress = { progress.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxSize(),
                 colors = ProgressIndicatorDefaults.colors(indicatorColor = Red, trackColor = Color(0xFF333333)),
                 strokeWidth = 6.dp,
             )
-            Controls(f, left)
+            Controls(f, left, now)
         }
     }
 
     @Composable
-    private fun Controls(f: Frame, left: Long) {
+    private fun Controls(f: Frame, left: Long, now: Long) {
         val scope = rememberCoroutineScope()
         val running = f.status == "running"
         Column(Modifier.padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(f.title, color = Secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            Text("${stringResource(R.string.step)} ${f.step}", color = Secondary, fontSize = 12.sp)
-            Text(clock(left), color = Ink, style = TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"))
+            if (!f.over) Text("${stringResource(R.string.step)} ${f.step}", color = Secondary, fontSize = 12.sp)
+            Text(if (f.over) "+" + clock(f.overtime(now)) else clock(left), color = Ink, style = TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"))
             Text(f.target, color = Ink, fontSize = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
             FilledIconButton(
                 onClick = { scope.launch { WatchState.send(this@MainActivity, if (running) Paths.PAUSE else Paths.RESUME) } },

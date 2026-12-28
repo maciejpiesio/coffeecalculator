@@ -28,6 +28,6 @@ export function applyCommand(cur: { rev: number; s: Session | null }, c: Command
   const sameStep = stepOf(s, now) === c.expectedStep;
   if ((c.kind === 'next' || c.kind === 'finish' || cur.rev !== c.expectedRevision) && !sameStep) return undefined;
   const n = c.kind === 'pause' ? pause(s, now) : c.kind === 'resume' ? resume(s, now) : c.kind === 'finish' ? finish(s, now) : next(s, now);
-  const out = 'confirm' in n ? (n.confirm ? s : n.s) : n;
+  const out = 's' in n ? n.s : n;
   return out === s ? undefined : out;
 }

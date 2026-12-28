@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import V from '../../../shared/test-vectors/session.json';
 import SD from '../../../shared/test-vectors/search-dial.json';
-import { begin, finish, frame, next, pause, planMs, activeMs, resume, tick, stepTitle, stepTarget, targetText, type Session, type Signal } from './session';
+import { begin, finish, frame, next, pause, planMs, activeMs, overMs, resume, tick, stepTitle, stepTarget, targetText, type Session, type Signal } from './session';
 import { normalize, search } from './search';
 import { angleFor, pointerAngle, turn, Drag } from './dial';
 import { methods, recipes, type Recipe } from './data';
@@ -34,18 +34,18 @@ describe('session machine with a fake clock', () => {
   it.each(V.sessions)('$id', ({ recipe, events }) => {
     let s: Session | null = null;
     for (const [op, now, e] of events as [string, number, Record<string, any>?][]) {
-      let signal: Signal = null, confirm = false;
-      if (op === 'start') s = begin(asRecipe(recipe), now, 'x');
+      let signal: Signal = null;
+      if (op === 'start') s = { ...begin(asRecipe(recipe), now, 'x'), journal: {} as any }; // done() fills actualSec
       else if (op === 'pause') s = pause(s!, now);
       else if (op === 'resume') s = resume(s!, now);
       else if (op === 'finish') s = finish(s!, now);
-      else if (op === 'next') ({ s, signal, confirm } = next(s!, now));
+      else if (op === 'next') ({ s, signal } = next(s!, now));
       else ({ s, signal } = tick(s!, now));
       if (!e) continue;
       const f = frame(s!.recipe, planMs(s!, now));
       for (const [k, v] of Object.entries(e)) {
-        const got = k === 'plan' ? planMs(s!, now) : k === 'active' ? activeMs(s!, now) : k === 'status' ? s!.status
-          : k === 'signal' ? signal : k === 'confirm' ? confirm : (f as any)[k];
+        const got = k === 'plan' ? planMs(s!, now) : k === 'active' ? activeMs(s!, now) : k === 'over' ? overMs(s!, now) : k === 'status' ? s!.status
+          : k === 'signal' ? signal : k === 'signaled' ? s!.signaled : k === 'actualSec' ? s!.journal?.actualSec : (f as any)[k];
         expect(got, `${op}@${now} ${k}`).toEqual(v);
       }
     }

@@ -111,6 +111,7 @@
     <string name="done">Done</string>
     <string name="repeat">Repeat</string>
     <string name="brew_done">Brew complete</string>
+    <string name="drawdown">Drawdown</string>
     <string name="total_time">Total time</string>
     <string name="total">Total</string>
     <string name="of">of</string>

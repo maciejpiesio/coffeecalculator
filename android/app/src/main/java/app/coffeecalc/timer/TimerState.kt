@@ -31,6 +31,9 @@ object TimerState {
     var visible by mutableStateOf(false)
     /** Restored after a reboot or an inconsistent clock: the user chooses to resume or discard. */
     var recovered by mutableStateOf(false)
+    /** A start waiting for the brew screen's Start (and countdown). In process only: process death drops it. */
+    var pending by mutableStateOf<PendingStart?>(null)
+        private set
     /** Clock for the UI; updated by the visible screen only. */
     var now by mutableLongStateOf(SystemClock.elapsedRealtime())
 
@@ -68,13 +71,33 @@ object TimerState {
         visible = true
         return true // the screen gives the one start signal; the first step needs none
     }
+    /** Opens the brew screen for a start that runs on [confirmStart]. False (and the running brew shown) while another session is active. */
+    fun prepare(recipe: Recipe, ratio: Double = recipe.water / recipe.dose, grinder: String? = null, grinderName: String? = null, beanId: String? = null, bean: String? = null, grind: String? = null, suggestion: JournalSuggestion? = null, snapshot: BrewSnapshot? = null, water: WaterSnapshot? = null, instance: String? = null, calibrationRev: Int? = null, onStarted: (() -> Unit)? = null): Boolean {
+        if (!ratio.isFinite() || ratio <= 0) return false
+        visible = true
+        if (session?.status.let { it == Status.RUNNING || it == Status.PAUSED }) return false
+        pending = PendingStart(recipe, ratio, grinder, grinderName, beanId, bean, grind, suggestion, snapshot, water, instance, calibrationRev, onStarted)
+        return true
+    }
+    /** Starts the pending brew (after the countdown); false when there is none or another session started meanwhile. */
+    fun confirmStart(): Boolean {
+        val p = pending ?: return false
+        // Cleared only after start() set the session, so the overlay never sees neither.
+        val ok = start(p.recipe, p.ratio, p.grinder, p.grinderName, p.beanId, p.bean, p.grind, p.suggestion, p.snapshot, p.water, p.instance, p.calibrationRev)
+        pending = null
+        if (ok) p.onStarted?.invoke()
+        return ok
+    }
+    /** Drops the pending start; the screen decides what to show. */
+    fun cancelPending() { pending = null }
+
     /** True when the state changed. Callers confirm only their own command (the watch and the notification stay quiet). */
     fun pause(): Boolean { val s = session ?: return false; val n = s.pause(clock()); if (n == s) return false; set(n); return true }
     fun resume(): Boolean { val s = session ?: return false; val n = s.resume(clock()); if (n == s) return false; recovered = false; set(n); return true }
-    /** True when the plan is on its last segment and finishing needs confirmation. */
+    /** Next step; on the last one it moves to the planned end (overtime). Always false: no confirmation any more (kept for callers). */
     fun next(): Boolean {
         val r = session?.next(clock()) ?: return false
-        if (r.confirm) return true
+        if (r.s == session) return false
         set(r.s)
         r.signal?.let { signal(it, Origin.USER) }
         return false
@@ -100,3 +123,11 @@ object TimerState {
         Sensory.emit(c, if (kind == Signal.END) FeedbackEvent.FINISH else FeedbackEvent.STEP, origin, key = key)
     }
 }
+
+/** The arguments of [TimerState.start], held until the brew screen's Start. */
+data class PendingStart(
+    val recipe: Recipe, val ratio: Double, val grinder: String?, val grinderName: String?, val beanId: String?, val bean: String?,
+    val grind: String?, val suggestion: JournalSuggestion?, val snapshot: BrewSnapshot?, val water: WaterSnapshot?, val instance: String?, val calibrationRev: Int?,
+    /** Runs once start() succeeded (the recipe screen records Recent here, so a cancelled start never does). */
+    val onStarted: (() -> Unit)?,
+)

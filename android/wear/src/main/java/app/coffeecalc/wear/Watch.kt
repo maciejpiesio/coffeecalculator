@@ -36,16 +36,20 @@ data class Frame(
     val status: String, val title: String, val step: String, val target: String, val stepEnd: Long, val stepLeft: Long, val stepLen: Long,
     /** The phone's session UUID and the logical boundary index shown (1.7.1+); empty / -1 from an older phone. */
     val session: String = "", val boundary: Int = -1,
+    /** Past the planned end (1.20.0): stepEnd is when the end was crossed, stepLeft the overtime while paused. */
+    val over: Boolean = false,
 ) {
     val active get() = status == "running" || status == "paused"
     /** Remaining step time at wall clock [now]. */
     fun left(now: Long) = if (status == "running") maxOf(0L, stepEnd - now) else stepLeft
+    /** Overtime at wall clock [now], counting up. */
+    fun overtime(now: Long) = if (status == "running") maxOf(0L, now - stepEnd) else stepLeft
 
     companion object {
         fun of(m: DataMap) = Frame(
             m.getString("status") ?: "none", m.getString("title") ?: "", m.getString("step") ?: "", m.getString("target") ?: "",
             m.getLong("stepEnd"), m.getLong("stepLeft"), m.getLong("stepLen"),
-            m.getString("session") ?: "", m.getInt("boundary", -1),
+            m.getString("session") ?: "", m.getInt("boundary", -1), m.getBoolean("over", false),
         )
     }
 }

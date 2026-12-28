@@ -93,8 +93,12 @@ export const brew = $state({
   now: Date.now(),
   visible: false,
   recovered: false,
-  announce: ''
+  announce: '',
+  /** A start waiting for the brew screen's Start (and countdown): the arguments of startBrew. In memory only. */
+  pending: null as Pending | null
 });
+type StartExtra = Parameters<typeof startBrew>[2];
+export type Pending = { recipe: Recipe; last: Last; snapshot?: StartExtra };
 let db: IDBDatabase | null = null;
 let channel: BroadcastChannel | null = null;
 const notify = (kind: 'session' | 'recipes' | 'journal' | 'beans' | 'favorites' | 'water' | 'grinders') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
@@ -162,14 +166,30 @@ export async function startBrew(recipe: Recipe, last: Last, snapshot?: { ratio: 
   feedback('start'); // one start; the first step needs no second signal
   return true;
 }
+/** Opens the brew screen for a start that runs on confirmBrew. False (and the running brew shown) while another session is active. */
+export function prepareBrew(recipe: Recipe, last: Last, snapshot?: StartExtra): boolean {
+  brew.visible = true;
+  if (brew.s && brew.s.status !== 'done') return false; // never two clocks
+  brew.pending = { recipe, last, snapshot };
+  return true;
+}
+/** Starts the pending brew (after the countdown); false when there is none or another session started meanwhile. */
+export async function confirmBrew(): Promise<boolean> {
+  if (!brew.pending) return false;
+  const p = $state.snapshot(brew.pending) as Pending; // plain copies: begin() structuredClones the recipe
+  // Cleared only after startBrew set brew.s, so the view never sees neither for a frame.
+  try { return await startBrew(p.recipe, p.last, p.snapshot); } finally { brew.pending = null; }
+}
+/** Drops the pending start; the view decides what to show. */
+export function cancelPending() { brew.pending = null; }
 // Manual commands confirm only in the tab that sent them, and only when the stored session changed.
 export function pauseBrew() { return send('pause').then(changed => { if (changed) feedback('pause'); return changed; }); }
 export function resumeBrew() { return send('resume').then(changed => { if (changed) feedback('resume'); return changed; }); }
-/** Returns true when the plan is on its last segment and finishing needs confirmation. */
+/** Next step; on the last one it moves to the planned end (overtime). Always false: no confirmation any more (kept for callers). */
 export function nextBrew(): boolean {
   if (!brew.s) return false;
-  if (nextStep(brew.s, Date.now()).confirm) return true;
-  void send('next').then(changed => { if (changed) feedback('step', 'user', true, boundary(brew.s)); });
+  const signal = nextStep(brew.s, Date.now()).signal;
+  void send('next').then(changed => { if (changed) feedback(signal === 'end' ? 'finish' : 'step', 'user', true, boundary(brew.s)); });
   return false;
 }
 export function finishBrew() { void send('finish').then(changed => { if (changed) feedback('finish', 'user', true, boundary(brew.s)); }); }

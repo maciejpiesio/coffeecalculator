@@ -534,7 +534,23 @@ describe('A05 two tabs', () => {
   // 1.7.1 fix 3: a restored or taken-over clock reconciles silently, then signals only real future boundaries.
   const short = () => structuredClone({ ...recipe, timeSec: 120, water: 300,
     steps: [0, 10, 20, 30, 60].map((at, i) => ({ ...recipe.steps[0], at, to: [60, 120, 180, 240, 300][i] })) });
-  it('a 120 s session restored after 1000 s is done, with zero sounds and vibrations', async () => {
+  it('a pending start runs nothing until confirmBrew; cancel drops it', async () => {
+    setup();
+    const a = await tab();
+    expect(a.prepareBrew(short(), last)).toBe(true);
+    expect(a.brew.s).toBeNull();
+    a.cancelPending();
+    expect(a.brew.pending).toBeNull();
+    expect(await a.confirmBrew()).toBe(false);
+    a.prepareBrew(short(), last);
+    expect(await a.confirmBrew()).toBe(true);
+    expect(a.brew.s?.status).toBe('running');
+    expect(a.brew.pending).toBeNull();
+    expect(a.prepareBrew(short(), last), 'never two clocks').toBe(false);
+    expect(a.brew.pending).toBeNull();
+  });
+
+  it('a 120 s session restored after 1000 s runs in overtime, with zero sounds and vibrations', async () => {
     setup();
     const a = await tab();
     await a.startBrew(short(), last);
@@ -543,7 +559,21 @@ describe('A05 two tabs', () => {
     patterns = [];
     const b = await tab();
     await run(3_000);
+    expect(b.brew.s?.status).toBe('running');
+    expect(patterns).toEqual([]);
+  });
+
+  it('a 120 s session restored past the 30 min overtime is done with the planned time, silently', async () => {
+    setup();
+    const a = await tab();
+    await a.startBrew(short(), last);
+    a.closeTab();
+    vi.setSystemTime(Date.now() + 2_000_000);
+    patterns = [];
+    const b = await tab();
+    await run(3_000);
     expect(b.brew.s?.status).toBe('done');
+    expect(b.brew.s?.journal?.actualSec).toBe(120);
     expect(patterns).toEqual([]);
   });
 
@@ -561,7 +591,7 @@ describe('A05 two tabs', () => {
     expect(patterns).toEqual([[42]]);
     await run(70_000); // the end at 120
     expect(patterns, 'finish exactly once').toEqual([[42], [48, 95, 72]]);
-    expect(b.brew.s?.status).toBe('done');
+    expect(b.brew.s?.status, 'the planned end starts overtime').toBe('running');
   });
 
   it('restored just before a boundary: that boundary is not muted', async () => {

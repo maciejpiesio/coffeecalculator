@@ -14,21 +14,20 @@ describe('skipping every step still completes the session', () => {
   it.each(recipes.map(r => [r.id, r] as const))('%s', (_, r) => {
     let s: Session = { ...begin(r, 0, 'skip'), journal: journalSnapshot(r, ratioOf(r), r.water, 'session', 0, 'journal-skip') };
     let steps = 0;
-    for (;;) {
+    while (!isLast(s, 500)) {
       const n = next(s, 500);
-      if (n.confirm) break;
       expect(n.signal).toBe('step');
       s = n.s; steps++;
     }
     expect(steps).toBe(boundaries(r).length - 1);
-    expect(isLast(s, 500)).toBe(true);
+    expect(next(s, 500).signal).toBe('end'); // the last Next moves to the planned end (overtime)
     const done = finish(s, 1500);
     expect(done.status).toBe('done');
     expect(planMs(done, 1500)).toBe(r.timeSec * 1000);
     expect(done.journal!.actualSec).toBe(2); // 1.5 s running, skipped plan time excluded
     expect(validEntry(done.journal)).toBe(true);
     expect(tick(done, 10_000_000).signal).toBeNull();
-    expect(next(done, 10_000_000)).toEqual({ s: done, signal: null, confirm: false });
+    expect(next(done, 10_000_000)).toEqual({ s: done, signal: null });
   });
 });
 
