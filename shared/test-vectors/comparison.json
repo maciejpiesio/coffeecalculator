@@ -6771,6 +6771,408 @@
       }
     },
     {
+      "id": "l2-revert",
+      "name": "Tried target and blocked temperature: back to the best comparable brew",
+      "bugs": [],
+      "qa": [
+        "oscillation",
+        "revert"
+      ],
+      "why": "Oscillation blocks the grind target (full comparable controls), the paired temperature would pass 100 C, and an earlier higher-rated brew of this coffee exists: revert. Source of the dial-in-copy revert record (lead C-1 #15).",
+      "input": {
+        "source": {
+          "grind": "19 clicks",
+          "rating": 3,
+          "taste": [
+            "bitter"
+          ],
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            },
+            "recipe": {
+              "tempC": 99,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 99,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          },
+          "tempC": 99
+        },
+        "entry": {
+          "tempC": 99,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 99,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 99,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "shown": {
+          "kind": "grind",
+          "delta": -1
+        },
+        "history": [
+          {
+            "id": "journal-source",
+            "brewedAt": 1000,
+            "origin": "session",
+            "recipeId": "comparison-v60",
+            "recipeName": {
+              "pl": "Comparison V60",
+              "en": "Comparison V60"
+            },
+            "method": "v60",
+            "dose": 15,
+            "water": 240,
+            "ratio": 16,
+            "cup": 210,
+            "tempC": 99,
+            "timeSec": 180,
+            "actualSec": 180,
+            "beanId": "bean-a",
+            "bean": "Kenya",
+            "grinderId": "c40",
+            "grinderName": "C40",
+            "grinderInstanceId": "grinder-a",
+            "calibrationRev": 1,
+            "grinderBurrs": "Stock steel",
+            "grind": "19 clicks",
+            "rating": 3,
+            "taste": [
+              "bitter"
+            ],
+            "brewSnapshot": {
+              "version": 1,
+              "engine": 1,
+              "recipe": {
+                "id": "comparison-v60",
+                "name": {
+                  "pl": "Comparison V60",
+                  "en": "Comparison V60"
+                },
+                "method": "v60",
+                "dose": 15,
+                "water": 240,
+                "tempC": 99,
+                "grindUm": [
+                  500,
+                  700
+                ],
+                "timeSec": 180,
+                "steps": [
+                  {
+                    "at": 0,
+                    "to": 60,
+                    "tempC": 99,
+                    "valve": "closed",
+                    "durationSec": 15,
+                    "text": {
+                      "pl": "Bloom",
+                      "en": "Bloom"
+                    }
+                  },
+                  {
+                    "at": 30,
+                    "to": 240,
+                    "text": {
+                      "pl": "Pour",
+                      "en": "Pour"
+                    }
+                  },
+                  {
+                    "at": 180,
+                    "to": 240,
+                    "text": {
+                      "pl": "Finish",
+                      "en": "Finish"
+                    }
+                  }
+                ],
+                "source": {
+                  "author": "Dial",
+                  "title": "Synthetic contract fixture",
+                  "url": "https://example.com/comparison"
+                },
+                "verified": false
+              },
+              "ratio": 16,
+              "input": {
+                "mode": "dose",
+                "value": 15
+              },
+              "method": {
+                "id": "v60",
+                "absorption": 2,
+                "yieldBased": false
+              },
+              "cup": 210,
+              "retention": 2,
+              "grinder": {
+                "id": "c40",
+                "name": "C40",
+                "settingText": "19 clicks"
+              },
+              "bean": {
+                "id": "bean-a",
+                "name": "Kenya"
+              }
+            },
+            "waterSnapshot": {
+              "version": 1,
+              "profileId": "water-a",
+              "builtin": false,
+              "revision": 1,
+              "name": "Water A",
+              "method": "concentrate",
+              "base": {
+                "kind": "distilled",
+                "gh": 0,
+                "kh": 0
+              },
+              "target": {
+                "gh": 60,
+                "kh": 20
+              },
+              "result": {
+                "gh": 60,
+                "kh": 20
+              },
+              "composition": {
+                "base": {
+                  "kind": "distilled",
+                  "gh": 0,
+                  "kh": 0
+                },
+                "baseGramsPerLitre": 920,
+                "salts": {
+                  "hardness": "MgSO4_7H2O",
+                  "buffer": "NaHCO3"
+                },
+                "concentrates": {
+                  "hardness": 1000,
+                  "buffer": 1000
+                },
+                "gramsPerLitre": {
+                  "hardness": 60,
+                  "buffer": 20
+                }
+              }
+            }
+          },
+          {
+            "id": "journal-best",
+            "brewedAt": 500,
+            "origin": "session",
+            "recipeId": "comparison-v60",
+            "recipeName": {
+              "pl": "Comparison V60",
+              "en": "Comparison V60"
+            },
+            "method": "v60",
+            "dose": 15,
+            "water": 240,
+            "ratio": 16,
+            "cup": 210,
+            "tempC": 99,
+            "timeSec": 180,
+            "actualSec": 180,
+            "beanId": "bean-a",
+            "bean": "Kenya",
+            "grinderId": "c40",
+            "grinderName": "C40",
+            "grinderInstanceId": "grinder-a",
+            "calibrationRev": 1,
+            "grinderBurrs": "Stock steel",
+            "grind": "21 clicks",
+            "rating": 5,
+            "taste": [
+              "balanced"
+            ],
+            "brewSnapshot": {
+              "version": 1,
+              "engine": 1,
+              "recipe": {
+                "id": "comparison-v60",
+                "name": {
+                  "pl": "Comparison V60",
+                  "en": "Comparison V60"
+                },
+                "method": "v60",
+                "dose": 15,
+                "water": 240,
+                "tempC": 99,
+                "grindUm": [
+                  500,
+                  700
+                ],
+                "timeSec": 180,
+                "steps": [
+                  {
+                    "at": 0,
+                    "to": 60,
+                    "tempC": 99,
+                    "valve": "closed",
+                    "durationSec": 15,
+                    "text": {
+                      "pl": "Bloom",
+                      "en": "Bloom"
+                    }
+                  },
+                  {
+                    "at": 30,
+                    "to": 240,
+                    "text": {
+                      "pl": "Pour",
+                      "en": "Pour"
+                    }
+                  },
+                  {
+                    "at": 180,
+                    "to": 240,
+                    "text": {
+                      "pl": "Finish",
+                      "en": "Finish"
+                    }
+                  }
+                ],
+                "source": {
+                  "author": "Dial",
+                  "title": "Synthetic contract fixture",
+                  "url": "https://example.com/comparison"
+                },
+                "verified": false
+              },
+              "ratio": 16,
+              "input": {
+                "mode": "dose",
+                "value": 15
+              },
+              "method": {
+                "id": "v60",
+                "absorption": 2,
+                "yieldBased": false
+              },
+              "cup": 210,
+              "retention": 2,
+              "grinder": {
+                "id": "c40",
+                "name": "C40",
+                "settingText": "21 clicks"
+              },
+              "bean": {
+                "id": "bean-a",
+                "name": "Kenya"
+              }
+            },
+            "waterSnapshot": {
+              "version": 1,
+              "profileId": "water-a",
+              "builtin": false,
+              "revision": 1,
+              "name": "Water A",
+              "method": "concentrate",
+              "base": {
+                "kind": "distilled",
+                "gh": 0,
+                "kh": 0
+              },
+              "target": {
+                "gh": 60,
+                "kh": 20
+              },
+              "result": {
+                "gh": 60,
+                "kh": 20
+              },
+              "composition": {
+                "base": {
+                  "kind": "distilled",
+                  "gh": 0,
+                  "kh": 0
+                },
+                "baseGramsPerLitre": 920,
+                "salts": {
+                  "hardness": "MgSO4_7H2O",
+                  "buffer": "NaHCO3"
+                },
+                "concentrates": {
+                  "hardness": 1000,
+                  "buffer": 1000
+                },
+                "gramsPerLitre": {
+                  "hardness": 60,
+                  "buffer": 20
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "change": {
+          "kind": "revert",
+          "delta": 0,
+          "reason": "revert",
+          "rating": 5
+        }
+      }
+    },
+    {
       "id": "l1-water-confounder",
       "name": "Other water does not establish an oscillation target",
       "bugs": [],

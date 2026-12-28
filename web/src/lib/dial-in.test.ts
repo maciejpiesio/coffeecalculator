@@ -7,12 +7,17 @@ import context from '../../../shared/test-vectors/dial-in-context.json';
 import decision from '../../../shared/test-vectors/dial-in-decision.json';
 import status from '../../../shared/test-vectors/recommendation-status.json';
 import copy from '../../../shared/test-vectors/dial-in-copy.json';
+import comparisonV from '../../../shared/test-vectors/comparison.json';
 import rules from '../../../shared/data/dial-in-rules.json';
 import { beanAge, cardRecommendation, comparable, currentRecommendation, revertTarget, withEvent, grindNotch, nextChange, observations, recommend, recommendationStatus, strategyFor, tasteModel, timeSignal, type Recommendation } from './insight';
 import { actionLabel, recommendationActions, recommendationText, revertGoneText } from './insight-copy';
 import { validEntry, validRecommendation, type JournalEntry } from './journal';
 import type { Recipe } from './data';
 import type { Units } from './units';
+// comparison.json input: its case overlaid on base (objects merge, arrays and null replace), as comparison.test.ts reads it.
+const overlay = (a: any, b: any): any => b && typeof b === 'object' && !Array.isArray(b)
+  ? Object.fromEntries(Object.keys({ ...a, ...b }).map(k => [k, k in b ? overlay(a?.[k], b[k]) : structuredClone(a[k])])) : structuredClone(b);
+const comparisonInput = (id: string) => overlay(comparisonV.base, (comparisonV.cases as any[]).find(c => c.id === id)!.input);
 
 // Numbers within 1e-9, everything else exactly.
 const close = (a: unknown, b: unknown): boolean => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-9
@@ -65,10 +70,11 @@ describe('card and action agree', () => {
     expect(shown.kind).not.toBe(fresh.kind);
   });
   it('a revert acts only while its target brew exists and can be repeated', () => {
-    // A case the contract changed keeps its pre-contract record in was; revertTarget itself is unchanged.
-    const record = (d: any) => d.was ?? d.expected;
-    const c = decision.cases.find(d => record(d).kind === 'revert')!, rec = record(c) as unknown as Recommendation;
-    const history = c.history as JournalEntry[], target = history.find(e => e.id === rec.revertTo)!;
+    // The revert record of comparison.json l2-revert (its copy case in dial-in-copy.json).
+    const v = comparisonInput('l2-revert'), history = v.history as JournalEntry[];
+    const rec = recommend(v.entry, history, null, null);
+    expect(rec.kind).toBe('revert');
+    const target = history.find(e => e.id === rec.revertTo)!;
     expect(revertTarget(rec, history, true)).toBe(target);
     expect(revertTarget(rec, history.filter(e => e.id !== target.id), true)).toBeNull();
     const plain = history.map(e => e.id === target.id ? { ...e, brewSnapshot: undefined } : e);
@@ -108,12 +114,9 @@ describe('stored record', () => {
 describe('copy', () => {
   for (const v of copy.cases) it(v.name, () => {
     const rec = v.record as unknown as Recommendation;
-    // A case names its decision case, or (for paths no decision reaches) carries a valid record of its own.
-    if (v.decision) {
-      const d = decision.cases.find(d => d.name === v.decision)!;
-      // A case the contract changed keeps its pre-contract record in was: the copy of that record is still tested.
-      expect(rec).toEqual('was' in d ? d.was : d.expected);
-    }
+    // A case names its decision case or comparison case, or (for paths neither reaches) carries a valid record of its own.
+    if (v.decision) expect(rec).toEqual(decision.cases.find(d => d.name === v.decision)!.expected);
+    else if (v.comparison) { const i = comparisonInput(v.comparison); expect(rec).toEqual(recommend(i.entry, i.history, i.recipe ?? null, null)); }
     else expect(validRecommendation(rec, rec.from)).toBe(true);
     expect(recommendationText(rec, 'pl', v.units as Units)).toEqual(v.pl);
     expect(recommendationText(rec, 'en', v.units as Units)).toEqual(v.en);
