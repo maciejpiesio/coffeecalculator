@@ -706,4 +706,15 @@
     <string name="csv_history">Historia parzeń</string>
     <string name="csv_beans">Kawy</string>
     <string name="csv_grinder">Obserwacje młynka</string>
+    <!-- Brew screen v2 (1.20.0) -->
+    <string name="brew_screen">Ekran parzenia</string>
+    <string name="countdown_setting">Odliczanie przed startem (3 s)</string>
+    <string name="brew_start">Start</string>
+    <string name="countdown_cancel">Anuluj</string>
+    <string name="drawdown_done">Woda przeszła</string>
+    <string name="over_plan">ponad plan</string>
+    <string name="step_current">Bieżący krok</string>
+    <string name="step_completed">Zrobione</string>
+    <string name="plan_progress">%1$d %% planu, pozostało %2$s</string>
+    <string name="countdown_left">Start za %1$d</string>
 </resources>

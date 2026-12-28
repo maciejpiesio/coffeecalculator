@@ -700,4 +700,15 @@
     <string name="csv_history">Brew history</string>
     <string name="csv_beans">Coffees</string>
     <string name="csv_grinder">Grinder observations</string>
+    <!-- Brew screen v2 (1.20.0) -->
+    <string name="brew_screen">Brew screen</string>
+    <string name="countdown_setting">Countdown before start (3 s)</string>
+    <string name="brew_start">Start</string>
+    <string name="countdown_cancel">Cancel</string>
+    <string name="drawdown_done">Drawdown done</string>
+    <string name="over_plan">over plan</string>
+    <string name="step_current">Current step</string>
+    <string name="step_completed">Completed</string>
+    <string name="plan_progress">%1$d %% of the plan, %2$s left</string>
+    <string name="countdown_left">Starting in %1$d</string>
 </resources>

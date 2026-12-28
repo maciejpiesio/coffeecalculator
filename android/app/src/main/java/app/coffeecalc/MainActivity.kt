@@ -224,7 +224,7 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
         Triple(Dest.Mine, R.string.mine, R.drawable.ic_sp_mine),
         Triple(Dest.Settings, R.string.settings, R.drawable.ic_sp_settings),
     ).filter { it.first.enabled(state.journalEnabled, state.waterEnabled) }
-    val session = TimerState.visible && TimerState.session != null
+    val session = TimerState.visible && TimerState.session != null || TimerState.pending != null
     val c = LocalSwiss.current
     CompositionLocalProvider(LocalOpenSearch provides { if (stack.last() != Dest.Search) { if (stack.first() != Dest.Brew) tab(Dest.Brew); open(Dest.Search) } }) {
     Scaffold(
@@ -307,7 +307,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
     }
 
     // The session covers the app on black; Back hides it and the resume row brings it back.
-    AnimatedVisibility(session, enter = fadeIn(tween(200)), exit = fadeOut(tween(120))) {
+    // Slides up from the recipe screen; the system animation scale applies (0 = no motion).
+    AnimatedVisibility(session, enter = slideInVertically(tween(280)) { it / 6 } + fadeIn(tween(200)), exit = slideOutVertically(tween(160)) { it / 8 } + fadeOut(tween(120))) {
         CoffeeTheme(dynamic = false, palette = state.palette, brew = true) {
             SessionScreen(state,
                 onRepeat = { id, snap, water -> while (stack.size > 1) stack.removeAt(stack.lastIndex); if (stack.first() != Dest.Brew) tab(Dest.Brew); open(Dest.Recipe(id, restore = true, snapshot = snap?.let { json.encodeToString(it) }, water = water?.let { json.encodeToString(it) })) },

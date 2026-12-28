@@ -243,6 +243,15 @@ fun ModuleChoices(state: AppState) {
     ) { Text(stringResource(R.string.module_water), style = MaterialTheme.typography.titleMedium) }
 }
 
+/** Brew screen: 3 s countdown between Start and the running clock (pref brew.countdown). */
+@Composable
+fun CountdownChoice(state: AppState) = SegmentedListItem(
+    checked = state.countdown,
+    onCheckedChange = state::updateCountdown,
+    shapes = ListItemDefaults.segmentedShapes(0, 1),
+    trailingContent = { Switch(state.countdown, onCheckedChange = null) },
+) { Text(stringResource(R.string.countdown_setting), style = MaterialTheme.typography.titleMedium) }
+
 /** Scale resolution for the water calculator (pref water.scale); grades every salt and concentrate dose. */
 @Composable
 fun WaterScaleChoice(state: AppState) =
