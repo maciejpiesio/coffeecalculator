@@ -545,7 +545,8 @@ fun recommendationStatus(record: Recommendation, entries: List<JournalEntry>, gr
     val o = suggestionOutcome(follow, source, record.change, grinders)
     val status = when (o.applied) {
         "applied" -> if (o.result == "unknown") "applied" else o.result
-        "partial", "mixed" -> "inconclusive"
+        // Unknown application is inconclusive, never a failure (D-29).
+        "partial", "mixed", "unknown" -> "inconclusive"
         "ignored" -> "ignored"
         else -> "superseded"
     }

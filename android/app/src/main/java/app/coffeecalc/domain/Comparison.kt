@@ -135,18 +135,8 @@ private fun moved(from: BrewSnapshot, to: BrewSnapshot, lever: String?): BrewSna
     else -> from
 }
 
-/**
- * [moved], and for a ratio replan the factor the source's own pour targets follow (the re-planned water over the source water): pours
- * are its descendants within the 1 g rounding of two scaling stages, as web transformed() compares them.
- */
-private fun intervened(from: BrewSnapshot, to: BrewSnapshot, lever: String?): Pair<BrewSnapshot, Double?>? {
-    val t = moved(from, to, lever) ?: return null
-    if (lever != "ratio") return t to null
-    return t.copy(recipe = t.recipe.copy(steps = from.recipe.steps)) to t.recipe.water / from.recipe.water
-}
-
 /** Captured material definitions: method semantics, controls, ordered steps; names, source badges, input UI mode and engine are metadata. */
-private fun Collect.snapshots(a: BrewSnapshot, b: BrewSnapshot, scale: Double?) {
+private fun Collect.snapshots(a: BrewSnapshot, b: BrewSnapshot) {
     val x = a.recipe
     val y = b.recipe
     put("recipe", x.id == y.id && x.method == y.method)
@@ -158,8 +148,7 @@ private fun Collect.snapshots(a: BrewSnapshot, b: BrewSnapshot, scale: Double?) 
     put("cup", a.cup == b.cup)
     put("tempC", sameQ(x.tempC, y.tempC, 1.0))
     put("steps", x.steps.size == y.steps.size && x.steps.zip(y.steps).all { (s, t) ->
-        val to = if (scale == null) sameQ(s.to, t.to, 1.0) else if (s.to == null || t.to == null) s.to == t.to else Math.abs(t.to - s.to * scale) <= 1 + TOL
-        s.at == t.at && to && sameQ(s.tempC, t.tempC, 1.0) && s.valve == t.valve && s.durationSec == t.durationSec && s.text == t.text
+        s.at == t.at && sameQ(s.to, t.to, 1.0) && sameQ(s.tempC, t.tempC, 1.0) && s.valve == t.valve && s.durationSec == t.durationSec && s.text == t.text
     })
     put("ice", sameQ(x.ice ?: 0.0, y.ice ?: 0.0, 1.0))
     put("bypass", sameQ(x.bypass ?: 0.0, y.bypass ?: 0.0, 1.0))
@@ -201,7 +190,7 @@ fun controls(a: JournalEntry, b: JournalEntry, lever: String?, grinders: List<Gr
     if (lever != "temp" && a.tempC != null && b.tempC != null) put("tempC", sameQ(a.tempC, b.tempC, 1.0))
     if (lever != "steep" && a.timeSec != null && b.timeSec != null) put("timeSec", a.timeSec == b.timeSec)
     if (sa == null || sb == null) unknown("recipeDefinition")
-    else intervened(sa, sb, lever)?.let { (t, scale) -> snapshots(t, sb, scale) } ?: unknown("recipeDefinition")
+    else moved(sa, sb, lever)?.let { snapshots(it, sb) } ?: unknown("recipeDefinition")
 }.done()
 
 // ---- intervention outcome ----
