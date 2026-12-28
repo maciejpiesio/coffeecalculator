@@ -20,8 +20,8 @@
     "en": "A flat-bottom brew with a short bloom followed by three progressively smaller pours."
   },
   "chemex-hoffmann": {
-    "pl": "Większa porcja do dzielenia się. Po dwóch głównych zalaniach delikatnie zakręć dzbankiem i daj kawie czas na powolny spływ.",
-    "en": "A larger brew to share. Swirl the Chemex after the two main pours and leave plenty of time for drawdown."
+    "pl": "Większa porcja do dzielenia się. Po ostatnim zalaniu zamieszaj łyżką i zakręć dzbankiem; spływ trwa kilka minut.",
+    "en": "A larger brew to share. Stir gently and swirl after the last pour, then allow a few minutes for drawdown."
   },
   "origami-generic": {
     "pl": "Prosty rytm na jedną filiżankę. Najpierw zwilżasz kawę, potem dolewasz wodę w dwóch podobnych porcjach.",
@@ -56,24 +56,24 @@
     "en": "Water first, then coffee. Stir again after two minutes and set the Clever on a mug to drain."
   },
   "switch-kasuya-hybrid": {
-    "pl": "Dwa gorące zalania przy otwartym zaworze, potem krótkie zanurzenie w chłodniejszej wodzie przy zamkniętym zaworze.",
-    "en": "Two hot pours with the valve open, followed by a short steep in cooler water with the valve closed."
+    "pl": "Dwa gorące zalania przy otwartym zaworze, potem krótkie zanurzenie w chłodniejszej wodzie. Kawa jest chłodniejsza; podgrzej filiżankę.",
+    "en": "Two hot pours with the valve open, then a short steep in cooler water with it closed. The cup ends cooler; preheat it."
   },
   "siphon-generic": {
     "pl": "Kawę mieszasz w górnej komorze syfonu. Po zdjęciu z ognia napar wraca przez filtr do dolnego naczynia.",
     "en": "Stir the coffee in the upper chamber. Once the siphon is off the heat, the brew flows back through the filter."
   },
   "phin-traditional": {
-    "pl": "Mała porcja kawy powoli kapie przez metalowy filtr. Możesz zaparzyć ją prosto na słodzone mleko skondensowane.",
-    "en": "A small brew that drips slowly through a metal filter. Try brewing directly over sweetened condensed milk."
+    "pl": "Mała porcja kawy powoli kapie przez metalowy filtr. Możesz najpierw wlać do kubka 1–2 łyżki słodzonego mleka skondensowanego.",
+    "en": "A small brew that drips slowly through a metal filter. You can first add 1–2 tablespoons of sweetened condensed milk to the cup."
   },
   "oxo-soup-hedrick": {
     "pl": "Krótka, skoncentrowana kawa z OXO. Po jednym powolnym ruchu pompki robisz przerwę, a potem pompujesz szybko.",
     "en": "A short, concentrated OXO brew. Start with one slow pump, pause briefly, then pump quickly."
   },
   "oxo-zuppa-lunga": {
-    "pl": "Dłuższy SOUP, grubsze mielenie. Źródła: 22 g kawy, 220 g wody. Lej tylko do linii komory; sposób podania 220 g zgodnie z nią nie jest sprawdzony.",
-    "en": "A longer SOUP, coarser grind. Sources: 22 g coffee, 220 g water. Fill only to the chamber line; delivering 220 g within it is unverified."
+    "pl": "Dłuższy SOUP: proporcja 1:10, 95 °C i grubsze mielenie. Autor napełnia komorę prawie do krawędzi.",
+    "en": "A longer SOUP: a 1:10 ratio, 95 °C and a coarser grind. The author fills the chamber almost to the rim."
   },
   "oxo-soup-hoffmann": {
     "pl": "Kawa między dwoma papierowymi filtrami, chłodniejsza woda niż w SOUP shocie i powolne pompowanie od pierwszych kropli.",
@@ -88,8 +88,8 @@
     "en": "Cold concentrate in minutes. This uses a larger coffee dose and a longer steep than the hot OXO version."
   },
   "espresso-classic": {
-    "pl": "Punkt odniesienia do ustawiania młynka. W klasycznej proporcji masa espresso w filiżance to dwukrotność dawki kawy.",
-    "en": "A starting point for dialling in your grinder. The classic shot weighs twice as much as the dry coffee dose."
+    "pl": "Punkt odniesienia do ustawiania młynka. W domyślnej proporcji 1:2 espresso w filiżance waży dwa razy więcej niż dawka kawy.",
+    "en": "A starting point for dialling in your grinder. At the default 1:2 ratio, the shot weighs twice the dry coffee dose."
   },
   "espresso-ristretto": {
     "pl": "Krótsze, bardziej skoncentrowane espresso. Przy tej samej dawce kończysz ekstrakcję wcześniej niż w klasycznym przepisie.",
@@ -100,8 +100,8 @@
     "en": "A longer espresso. More water flows through the same dose of coffee to produce a larger drink."
   },
   "espresso-turbo": {
-    "pl": "Uzysk jak w lungo, ale w znacznie krótszym czasie. Przepis łączy grubsze mielenie z niższym ciśnieniem. 18 → 54 g w 15 s to interpretacja Dial.",
-    "en": "The same yield as the lungo in much less time. A coarser grind pairs with lower pressure for a fast shot. 18 → 54 g in 15 s is a Dial interpretation."
+    "pl": "Mniej kawy, grubsze mielenie i ok. 6 bar dają szybki shot. Napój jest słabszy niż klasyczne espresso. Nazwa „turbo” pochodzi od społeczności.",
+    "en": "Less coffee, a coarser grind and about 6 bar give a fast shot. The drink is weaker than a classic espresso. The name “turbo” comes from the community."
   },
   "espresso-allonge": {
     "pl": "Długi, szybko płynący napar z ekspresu do jasno palonych ziaren. Wymaga grubszego mielenia niż klasyczne espresso.",
@@ -112,8 +112,8 @@
     "en": "Gentle heat and a full basket without tamping. The first sputter tells you when to stop, even if the timer is still running."
   },
   "coldbrew-concentrate": {
-    "pl": "Mocna baza parzona przez noc w lodówce. Po filtracji dolewasz wodę do smaku, więc możesz dobrać moc każdej porcji.",
-    "en": "A concentrated base steeped overnight in the fridge. Dilute after filtering to adjust each serving individually."
+    "pl": "Mocna baza parzona przez noc w lodówce. Domyślnie rozcieńczasz ją wodą mniej więcej 1:1, ale moc każdej porcji dobierasz sam.",
+    "en": "A strong base steeped overnight in the fridge. By default it is diluted about 1:1 with water, but you set the strength of each serving."
   },
   "coldbrew-rtd": {
     "pl": "Cold brew do picia od razu po przefiltrowaniu. Całą wodę dodajesz przed długim parzeniem w lodówce.",
@@ -124,32 +124,32 @@
     "en": "Hot coffee drips directly onto ice in the server. Stir at the end until the ice melts."
   },
   "v60-hedrick-ultimate": {
-    "pl": "Minuta na zwilżenie kawy, potem jedno równomierne zalanie. Jeśli woda spływa wolno, delikatnie zakręć dripperem.",
-    "en": "A one-minute bloom followed by a single steady pour. Give the dripper a gentle swirl if the drawdown slows."
+    "pl": "Minuta bloomu z rozkopaniem kawy, potem jedno równe zalanie 6–8 g/s. Spływ decyduje: wolny zakręć, szybki zamieszaj.",
+    "en": "A one-minute bloom with the bed dug through, then one steady pour at 6–8 g/s. Swirl if the drawdown is slow, stir if it is fast."
   },
   "v60-hedrick-121": {
-    "pl": "Dwie minuty na wstępne zwilżenie i jedno zdecydowane dolanie reszty wody. Prosty rytm bez kolejnych przerw.",
-    "en": "A two-minute bloom followed by one strong pour. All the remaining water goes in without another pause."
+    "pl": "Dwie minuty bloomu, potem jedno zalanie: szybko do połowy wysokości, wolno do końca. Na koniec delikatnie zamieszaj wierzch.",
+    "en": "A two-minute bloom, then one pour: fast to half height, slowly to the end. Finish by gently stirring the top."
   },
   "v60-hedrick-double": {
     "pl": "Dwa małe zalania na początek, potem dwa większe. Po każdej porcji wody zakręć dripperem.",
     "en": "Two small bloom pours followed by two larger pours. Swirl the dripper after each one."
   },
   "v60-hedrick-two": {
-    "pl": "Przelew na dwie filiżanki z chłodniejszą wodą. Zacznij łagodnie, zwilż suche miejsca i zakończ dużym zalaniem w środek.",
-    "en": "A two-cup brew using cooler water. Start gently, wet any dry patches and finish with a large centre pour."
+    "pl": "Przepis na dwie filiżanki z chłodniejszą wodą. Zacznij łagodnie, zwilż suche miejsca i zakończ szybkim zalaniem w środek.",
+    "en": "A two-cup brew with cooler water. Start gently, wet any dry patches and finish with a fast pour into the centre."
   },
   "iced-hedrick-flash": {
-    "pl": "Parzysz do pustego dzbanka. Dopiero po zakończeniu spływu dodajesz lód i mieszasz kawę, żeby szybko ją schłodzić.",
-    "en": "Brew into an empty server. Once the drawdown is complete, add ice and stir to chill the coffee quickly."
+    "pl": "Parzysz do pustego dzbanka. Po spływie dodajesz lód i mieszasz do 5–10 °C, a potem przelewasz kawę na świeży lód.",
+    "en": "Brew into an empty server. After drawdown, add ice and stir to 5–10 °C, then pour over fresh ice."
   },
   "aeropress-hedrick-different": {
     "pl": "Odwrócony AeroPress, chłodniejsza woda i energiczne mieszanie. Po powolnym wyciśnięciu rozcieńczasz koncentrat do smaku.",
     "en": "An inverted AeroPress brew with cooler water and vigorous stirring. Press slowly, then dilute the concentrate to taste."
   },
   "aeropress-hedrick-zuppa": {
-    "pl": "Wersja Zuppa Lunga na AeroPress. Kawę umieszczasz między dwoma papierowymi filtrami i powoli wyciskasz do początku syku.",
-    "en": "An AeroPress take on Zuppa Lunga. The coffee sits between two paper filters. Press slowly until the hiss begins."
+    "pl": "Zuppa Lunga na AeroPressie z nakładką na sitko 51 mm. Ubita kawa i powolne wyciskanie. Zwykły AeroPress się nie nada.",
+    "en": "Zuppa Lunga on an AeroPress with a 51 mm basket attachment. Tamped coffee and a slow press. A standard AeroPress will not work."
   },
   "aeropress-gagne": {
     "pl": "Długie parzenie z zaworem Prismo. W połowie delikatnie zakręć zaparzaczem, a po dziewięciu minutach zacznij wyciskać.",
@@ -160,8 +160,8 @@
     "en": "An inverted brew with rapid stirring. Make a concentrate in one minute, then add water to dilute it."
   },
   "aeropress-wendelboe-strong": {
-    "pl": "Mała, intensywna porcja. Po krótkim, energicznym mieszaniu niemal od razu zaczynasz powoli wyciskać kawę.",
-    "en": "A small, strong serving. After a quick, vigorous stir, begin a slow press right away."
+    "pl": "Mała, intensywna porcja jak z kawiarki. Po trzech energicznych ruchach łyżką wyciskasz kawę ciężarem ciała.",
+    "en": "A small, strong cup like a moka pot. After three vigorous stirs, press with your body weight."
   },
   "switch-chronicler": {
     "pl": "Połowa wody przepływa od razu przez kawę. Drugą połowę zatrzymujesz w dripperze, zamykając zawór na czas parzenia.",
@@ -176,28 +176,28 @@
     "en": "Add all the water with the valve closed. After a two-minute steep, open the valve to filter the brew."
   },
   "oxo-soupacano": {
-    "pl": "Zaczynasz od krótkiego SOUP shota. Dodatkową wodę wlewasz prosto do filiżanki, żeby dobrać moc bez dalszej ekstrakcji.",
-    "en": "Start with a short SOUP shot. Add water directly to the cup to adjust strength without extracting any further."
+    "pl": "Zaczynasz od krótkiego SOUP shota. Wodę wlewasz prosto do filiżanki i dobierasz moc. Rozcieńczenie to propozycja Dial.",
+    "en": "Start with a short SOUP shot. Add water directly to the cup to adjust strength. The dilution is a Dial suggestion."
   },
   "v60-mugen-kasuya": {
     "pl": "Całą wodę wlewasz jednym ciągłym strumieniem. Mugen nie wymaga tu osobnego etapu wstępnego zwilżania kawy.",
     "en": "Pour all the water in one continuous stream. This Mugen recipe skips a separate bloom."
   },
   "v60-osmotic": {
-    "pl": "Krótkie dolewki w środek pomagają zachować kopułę kawy. Następnie prowadzisz cienki strumień po małych okręgach bez mieszania. Dial: inne porcje i rytm zalań.",
-    "en": "Short centre pours help preserve the dome of coffee. Finish with a thin stream in small circles, without stirring. Dial: altered pours and timing."
+    "pl": "Bardzo powolne lanie w środek, woda tuż nad kawą, zachowuje kopułę. Potem cienki strumień małymi okręgami. Dial: własne porcje i rytm.",
+    "en": "A very slow centre pour, water just above the bed, keeps the dome. Then a thin stream in small circles. Dial: own pours and timing."
   },
   "v60-winton": {
-    "pl": "Pięć równych zalań. Gdy powierzchnia kawy znów się odsłania, zaczynasz kolejną porcję, lejąc po okręgu. Dial: inne porcje, czas i temperatura.",
-    "en": "Five equal pours. As the coffee bed comes back into view, start the next pour in a circular motion. Dial: changed pours, time and temperature."
+    "pl": "Pięć równych zalań. Każde zaczynasz, gdy dripper prawie opustoszeje: najpierw w środek, potem po bokach. Dial: stałe czasy zamiast obserwacji.",
+    "en": "Five equal pours. Start each as the dripper nearly empties: centre first, then around the sides. Dial: fixed times instead of watching."
   },
   "v60-rao-updated": {
-    "pl": "Po wstępnym zwilżeniu dzielisz resztę wody na dwa zalania. Pierwsze prowadzisz po okręgu, po drugim zakręcasz dripperem.",
-    "en": "After the bloom, split the remaining water into two pours. Pour in circles for the first and swirl after the second."
+    "pl": "Po bloomie dwa zalania ze stałej wysokości. Drugie zaczynasz, gdy zawiesina opadnie do połowy, i kończysz delikatnym zakręceniem.",
+    "en": "After the bloom, two pours from one height. Start the second when the slurry has drained halfway, then give a gentle spin."
   },
   "aeropress-adler": {
-    "pl": "Krótka metoda w klasycznym ustawieniu AeroPressu. Używasz chłodniejszej wody, mieszasz przez chwilę i powoli wyciskasz. Dial: 50 s zamiast 1:30.",
-    "en": "A short upright AeroPress recipe. Use cooler water, stir briefly and press slowly. Dial: 50 s instead of 1:30."
+    "pl": "Krótka metoda w klasycznym ustawieniu AeroPressu: chłodniejsza woda, chwila mieszania, delikatne wyciskanie. Dial: gramy oszacowane z miarek.",
+    "en": "A short upright AeroPress recipe: cooler water, a brief stir and a gentle press. Dial: grams estimated from scoops."
   },
   "aeropress-hoffmann-espresso": {
     "pl": "Skoncentrowana baza do kaw mlecznych z odwróconego AeroPressu. Po krótkim mieszaniu dajesz kawie czas przed wyciśnięciem.",
@@ -208,23 +208,23 @@
     "en": "A large dose and a longer stir in an inverted AeroPress. Press the concentrate slowly, then dilute to taste."
   },
   "orea-wide": {
-    "pl": "Płaski filtr formujesz Negotiatorem. Po spiralnym zalaniu kolejne dwie porcje dzielisz między okrąg i środek.",
-    "en": "Shape a flat filter with the Negotiator. Start with a spiral pour, then split each of the next two pours between circles and the centre."
+    "pl": "Płaski filtr na wkładce Negotiator i drobne mielenie. Po spiralnym zalaniu dwie porcje, każda pół po okręgu, pół w środek.",
+    "en": "Flat paper on the Negotiator insert and a fine grind. After a spiral pour, two pours, each half in circles and half in the centre."
   },
   "april-obata": {
-    "pl": "Dwa równe zalania jak w bazowym April. W tej wersji woda jest nieco chłodniejsza, a przerwa między zalaniami krótsza.",
-    "en": "Two equal pours like the base April recipe. This version uses slightly cooler water and a shorter gap between pours."
+    "pl": "Dwa równe zalania w stylu April. Nie znaleźliśmy opublikowanego przepisu April dla tej kawy, więc liczby są do sprawdzenia.",
+    "en": "Two equal pours in the April style. We found no published April recipe for this coffee, so the numbers are unverified."
   },
   "iced-immersion": {
-    "pl": "Kawa najpierw parzy się w zamkniętym Cleverze. Po rozbiciu kożucha i krótkiej przerwie spuszczasz napar prosto na lód.",
-    "en": "Steep the coffee in a closed Clever. Break the crust, wait briefly, then drain the brew directly onto ice."
+    "pl": "Najpierw gorąca woda, potem kawa. Parzysz co najmniej pięć minut i spuszczasz napar prosto na lód.",
+    "en": "Hot water first, then the coffee. Steep for at least five minutes and drain the brew directly onto ice."
   },
   "espresso-blooming": {
-    "pl": "Po pierwszych kroplach zatrzymujesz przepływ na pół minuty. Po wznowieniu ekstrakcji stopniowo zmniejszasz ciśnienie.",
-    "en": "Pause the flow for half a minute after the first drops. Gradually reduce pressure as extraction resumes."
+    "pl": "Szybka preinfuzja, pół minuty bloomu bez wody, potem wzrost do ok. 9 bar i stały przepływ. Wymaga ekspresu, który zatrzyma przepływ.",
+    "en": "Fast preinfusion, a half-minute bloom with no water, then a ramp to about 9 bar and steady flow. Needs a machine that can stop the flow."
   },
   "espresso-sprover": {
-    "pl": "Duża porcja z ekspresu o charakterze przelewu. Grubsze mielenie i kontrolowany przepływ pozwalają uzyskać długi napar. Eksperyment Dial bez źródła.",
-    "en": "A filter-style cup from an espresso machine. A coarser grind and controlled flow produce an extra-long shot. A Dial experiment without a source."
+    "pl": "Długi napar z ekspresu w stylu przelewu, znany też jako café crème. Blogi podają proporcje 1:10–1:16; ten przepis to eksperyment Dial.",
+    "en": "A long, filter-style shot, also known as café crème. Blogs give ratios of 1:10–1:16; this recipe is a Dial experiment."
   }
 }

@@ -1,8 +1,8 @@
 {
   "_comment": "Swiss Precision acceptance cases (QA.md B01-B10) through the recipe pipeline kasuya -> brewCup -> scaleTo with the recipe's exact ratio. Both clients must pass.",
   "cases": [
-    { "id": "B01", "recipe": "v60-hedrick-121", "mode": "dose", "value": 20, "expect": { "water": 340, "tempC": 100, "timeSec": 225, "targets": [60, 340], "ats": [0, 120, 225], "capacityWarning": false } },
-    { "id": "B02", "recipe": "v60-hedrick-121", "mode": "dose", "value": 15, "expect": { "water": 255, "targets": [45, 255], "ats": [0, 120, 225] } },
+    { "id": "B01", "recipe": "v60-hedrick-121", "mode": "dose", "value": 20, "expect": { "water": 340, "tempC": 100, "timeSec": 230, "targets": [60, 340], "ats": [0, 120, 230], "capacityWarning": false } },
+    { "id": "B02", "recipe": "v60-hedrick-121", "mode": "dose", "value": 15, "expect": { "water": 255, "targets": [45, 255], "ats": [0, 120, 230] } },
     { "id": "B03", "recipe": "v60-hoffmann-ultimate", "mode": "dose", "value": 30, "expect": { "water": 500 } },
     { "id": "B04", "recipe": "espresso-classic", "mode": "dose", "value": 20, "expect": { "water": 40, "targets": [40] } },
     { "id": "B05", "recipe": "iced-hedrick-flash", "mode": "dose", "value": 20, "expect": { "water": 240, "ice": 60, "beverage": 260 } },
