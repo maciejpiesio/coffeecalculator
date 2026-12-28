@@ -1,5 +1,9 @@
 // Grinder Lab shared vectors (1.16.0): grinder-model.json, grinder-calibration.json, grinder-observed.json, grinder-convert.json.
 import { describe, expect, it } from 'vitest';
+import imports from '../../../shared/test-vectors/grinder-import.json';
+import semantics from '../../../shared/test-vectors/grinder-semantics.json';
+import { grinders as catalog } from './data';
+import { estimateText, basisText } from './grinder-copy';
 import model from '../../../shared/test-vectors/grinder-model.json';
 import cal from '../../../shared/test-vectors/grinder-calibration.json';
 import observed from '../../../shared/test-vectors/grinder-observed.json';
@@ -7,7 +11,7 @@ import convert from '../../../shared/test-vectors/grinder-convert.json';
 import type { Grinder } from './data';
 import {
   archive, canon, carry, confidence, convertGrind, edit, grinderErrors, instanceErrors, journalGrinder, label, maxStep, mechanism, mergeGrinderInstances,
-  observedRange, ownedIds, parseSetting, readingFor, readingUm, recalibrate, snapshotGrinderId, stepFor, umAt, type GrinderInstance
+  observedRange, ownedIds, remapGrinderJournal, parseSetting, readingFor, readingUm, recalibrate, snapshotGrinderId, stepFor, umAt, type GrinderInstance
 } from './grinder';
 
 const near = (a: number | null | undefined, b: number | null | undefined) => {
@@ -120,7 +124,7 @@ describe('my grinders in IndexedDB and the export file', () => {
       expect([r.grindersAdded, r.grindersRejected]).toEqual([1, 1]);
       expect(r.grinderConflicts).toEqual([{ id: 'grinder-home', rev: 2, name: 'C40 (laptop)' }]);
       const [merged, added] = await listGrinders(db);
-      expect(merged.calibrations.map(c => c.zeroOffset)).toEqual([0, 2, 3]);
+      expect(merged.calibrations.map(c => c.zeroOffset)).toEqual([0, 2, 1, 3]);
       expect(added.legacy).toBe(false); // a second legacy instance of one model loses it
       const again = await importRecipeFile(db, [], [], [], null, [], file.grinders!);
       expect(again.grindersAdded).toBe(0);
@@ -128,6 +132,59 @@ describe('my grinders in IndexedDB and the export file', () => {
       await deleteGrinder(db, 'grinder-new');
       await importRecipeFile(db, [], [], [], null, [], file.grinders!);
       expect((await listGrinders(db)).map(x => x.id)).toEqual(['grinder-home']);
+    } finally { db.close(); vi.unstubAllGlobals(); }
+  });
+});
+
+
+describe('grinder-semantics.json', () => {
+  it.each(semantics.notation)('$id notation and limits', v => {
+    const g = catalog.find(g => g.id === v.id)!;
+    expect([mechanism(g), maxStep(g)]).toEqual([v.mechanism, v.maxStep]);
+    for (const c of v.parse) expect(parseSetting(g, c.text)).toBe(c.step);
+  });
+  it.each(semantics.measure)('$id source measure', v => expect(catalog.find(g => g.id === v.id)?.measure).toBe(v.measure));
+  it.each(semantics.dialEstimates)('%s is interpolated from recommended ranges', id => {
+    const g = catalog.find(g => g.id === id)!;
+    expect([g.basis, g.verified]).toEqual(['estimate', false]);
+    expect(basisText('en', g)).toContain('interpolated from recommended grind ranges');
+  });
+  it('keeps the documented 2x C40 / Red Clix click relation as separate models', () => {
+    const r = semantics.relation, g = (id: string) => catalog.find(g => g.id === id)!;
+    expect(stepFor(g(r.to), umAt(g(r.from), r.step)!).step).toBe(r.targetStep);
+  });
+  it.each(['pl', 'en'] as const)('labels µm as grind size estimates in %s', L => {
+    expect(estimateText(L, [600, 700], 'low')).toContain(semantics.copy[L]);
+  });
+});
+
+
+describe('grinder-import.json', () => {
+  it('keeps both calibration histories, remaps imported references and preferred settings, and is idempotent', () => {
+    const merged = mergeGrinderInstances(imports.existing as GrinderInstance[], imports.imported);
+    expect(merged.instances).toEqual(imports.expect.instances);
+    expect(merged.remapped).toEqual(imports.expect.remapped);
+    const existingIds = new Set(imports.existingJournal.map(e => e.id));
+    const incoming = imports.journal.filter(e => !existingIds.has(e.id));
+    expect([...remapGrinderJournal(incoming, merged.remapped), ...imports.existingJournal].sort((a: any, b: any) => a.id.localeCompare(b.id)))
+      .toEqual([...imports.expect.journal].sort((a, b) => a.id.localeCompare(b.id)));
+    const again = mergeGrinderInstances(merged.instances, imports.imported);
+    expect(again.instances).toEqual(merged.instances);
+    expect(again.remapped).toEqual(merged.remapped);
+  });
+  it('the atomic file import remaps only incoming journal references', async () => {
+    const { IDBFactory } = await import('fake-indexeddb');
+    const { vi } = await import('vitest');
+    const { importRecipeFile, listGrinders, listJournal, openDb } = await import('./db');
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = (await openDb(() => {}))!;
+    try {
+      await importRecipeFile(db, [], imports.existingJournal, [], null, [], imports.existing);
+      await importRecipeFile(db, [], imports.journal, [], null, [], imports.imported);
+      expect(await listGrinders(db)).toEqual(imports.expect.instances);
+      expect((await listJournal(db)).map(e => [e.id, e.calibrationRev ?? null]).sort()).toEqual(imports.expect.journal.map(e => [e.id, e.calibrationRev ?? null]).sort());
+      await importRecipeFile(db, [], imports.journal, [], null, [], imports.imported);
+      expect(await listGrinders(db)).toEqual(imports.expect.instances);
     } finally { db.close(); vi.unstubAllGlobals(); }
   });
 });

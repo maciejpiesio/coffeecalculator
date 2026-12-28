@@ -150,7 +150,7 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
         val grinder = entry.entryGrinder(state.catalog.grind.grinders)
         val descriptor = state.catalog.descriptor(((range[0] + range[1]) / 2).toInt()).text.of(l)
         val advice = grinder?.let { grindAdvice(it, entry.calibrationRev?.let { r -> instance?.calibration(r) }, range) }
-        // The setting is primary; µm only as a labelled burr travel estimate, never for a notation-only grinder.
+        // The setting is primary; µm only as a labelled estimated grind size, never for a notation-only grinder.
         Kv(stringResource(R.string.grind), advice?.let { a -> "${if (a.lo == a.hi) grindLabel(a.lo, grinder) else "${grindLabel(a.lo, grinder)}–${grindLabel(a.hi, grinder)}"} ${grinder.unit.of(l)}" } ?: descriptor,
             note = listOfNotNull(advice?.let { descriptor }, advice?.um?.let { um ->
                 stringResource(R.string.grind_estimate, "${Math.round(um[0])}–${Math.round(um[1])}", confidenceText(advice.confidence!!)) }).joinToString(" · ").ifEmpty { null })

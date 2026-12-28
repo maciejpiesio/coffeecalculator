@@ -5,7 +5,7 @@ import type { Recipe } from './data';
 import type { Session } from './session';
 import { withEvent, type RecEvent, type Recommendation } from './insight';
 import { mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
-import { mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
+import { remapGrinderJournal, mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
 import { mergeWaterProfiles, validWaterProfile, type WaterProfile } from './waterProfiles';
 import { matchingImage, mergeBeans, normalizeBean, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
 
@@ -302,11 +302,12 @@ export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: u
       const w = await addRecipeIn(store, r);
       if (w === 'conflict' || w === 'deleted') await addRecipeIn(store, { ...r, id: 'mine-' + crypto.randomUUID() });
     }
-    const journal = await importJournalIn(t.objectStore('journal'), imported);
+    const g = grinders.length ? await importGrindersIn(t.objectStore('grinders'), grinders) : null;
+    const journal = await importJournalIn(t.objectStore('journal'), remapGrinderJournal(imported, g?.remapped ?? []));
     const r = await importBeansIn(t.objectStore('beans'), t.objectStore('images'), beans, images);
     const w = water.length ? await importWaterIn(t.objectStore('water'), water) : null;
-    const g = grinders.length ? await importGrindersIn(t.objectStore('grinders'), grinders) : null;
-    return { ...(g ?? {}), ...journal, ...(beans.length ? { beansAdded: r.added, beansRejected: r.rejected, eventsAdded: r.eventsAdded, imagesMissing: r.imagesMissing } : {}),
+    const { remapped, ...grinderSummary } = g ?? {};
+    return { ...grinderSummary, ...journal, ...(beans.length ? { beansAdded: r.added, beansRejected: r.rejected, eventsAdded: r.eventsAdded, imagesMissing: r.imagesMissing } : {}),
       ...(w ? { waterAdded: w.added, waterReplaced: w.replaced, waterRejected: w.rejected } : {}) };
   });
 }
@@ -451,7 +452,7 @@ export function deleteGrinder(db: IDBDatabase, id: string): Promise<void> {
     await req(store.put({ id, rev: (cur?.rev ?? 0) + 1, deleted: true, instance: null } satisfies GrinderRec));
   });
 }
-/** Union merge (mergeGrinderInstances): a calibration revision is never dropped; a deleted grinder is never revived. */
+/** Lossless merge: conflicting calibration revisions are remapped; a deleted grinder is never revived. */
 async function importGrindersIn(store: IDBObjectStore, imported: unknown[]) {
   const records = await req(store.getAll()) as GrinderRec[];
   const gone = new Set(records.filter(r => r.deleted).map(r => r.id));
@@ -465,6 +466,6 @@ async function importGrindersIn(store: IDBObjectStore, imported: unknown[]) {
     if (!cur) added++;
     await req(store.put({ id: x.id, rev: (cur?.rev ?? 0) + 1, deleted: false, instance: x } satisfies GrinderRec));
   }
-  return { grindersAdded: added, grindersRejected: result.rejected,
+  return { remapped: result.remapped, grindersAdded: added, grindersRejected: result.rejected,
     grinderConflicts: result.conflicts.map(c => ({ ...c, name: result.instances.find(x => x.id === c.id)?.name ?? c.id })) };
 }

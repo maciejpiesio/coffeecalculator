@@ -277,7 +277,7 @@
     <string name="journal_select_two">Wybierz dwa wpisy (%1$d/2)</string>
     <string name="journal_rating_short">Ocena</string>
     <string name="journal_taste_short">Smak</string>
-    <string name="grinder_per_step">≈ %1$s µm na krok · szacowany ruch żaren</string>
+    <string name="grinder_per_step">≈ %1$s µm na krok · szacowana wielkość mielenia</string>
     <string name="time_left">pozostało</string>
     <string name="in_time">za</string>
     <string name="ob_prefs">Moduły i preferencje</string>
@@ -465,7 +465,7 @@
     <string name="water_revision">wer. %1$d</string>
     <string name="water_builtin">Wbudowana</string>
     <string name="water_method_direct">Bezpośrednio</string>
-    <!-- Grinder Lab (1.16.0): µm to zawsze szacowany ruch żaren, nigdy wielkość cząstek. -->
+    <!-- Grinder Lab (1.16.0): µm to zawsze szacowana wielkość mielenia, katalogowe szacunki wielkości cząstek. -->
     <string name="save">Zapisz</string>
     <string name="confidence_low">niska pewność</string>
     <string name="confidence_medium">średnia pewność</string>
@@ -473,12 +473,12 @@
     <string name="basis_manufacturer">tabela producenta</string>
     <string name="basis_measured">udokumentowany pomiar</string>
     <string name="basis_community">poradnik społeczności</string>
-    <string name="basis_estimate">szacunek Dial</string>
+    <string name="basis_estimate">interpolacja zalecanych zakresów mielenia</string>
     <string name="basis_personal">Twoje punkty odniesienia</string>
     <string name="basis_unknown">źródło nie podane</string>
-    <string name="grind_estimate">≈ %1$s µm · szacowany ruch żaren (%2$s)</string>
+    <string name="grind_estimate">≈ %1$s µm · szacowana wielkość mielenia (%2$s)</string>
     <string name="grind_estimate_title">Co znaczą te µm</string>
-    <string name="grind_estimate_body">Producenci podają, o ile przesuwają się żarna na klik. W żarnach stożkowych wielkość cząstek zmienia się tylko o około 30–55 % tego ruchu (Honest Coffee Guide), więc ta liczba to szacowany ruch żaren, nie wielkość cząstek. Ustawiasz nastawę; decyduje smak.</string>
+    <string name="grind_estimate_body">µm to katalogowy szacunek wielkości mielenia, oparty na poradnikach i danych regulacji producenta. Nie jest pomiarem cząstek ani szczeliny żaren. Różne młynki dają inny rozkład cząstek; ustawienie jest punktem wyjścia, decyduje smak.</string>
     <string name="grind_basis">Podstawa</string>
     <string name="grind_extrapolated">Poza Twoimi punktami odniesienia: przedłużone od najbliższych.</string>
     <string name="grind_unverified">Wartości dla tego młynka nie sprawdzono u źródła.</string>
@@ -505,8 +505,8 @@
     <string name="grinder_add">Dodaj jako mój młynek</string>
     <string name="grinder_model">Model</string>
     <string name="grinder_name">Nazwa</string>
-    <string name="grinder_burrs">Żarna</string>
-    <string name="grinder_burrs_hint">Inne żarna zaczynają nową kalibrację; Twoje zakresy liczą się od nowa.</string>
+    <string name="grinder_burrs">Żarna / mechanizm regulacji</string>
+    <string name="grinder_burrs_hint">Zmiana żaren lub mechanizmu regulacji tworzy nową kalibrację; przeniesienie dawnych ustawień jest szacunkiem. Dla Red Clix wybierz osobny model.</string>
     <string name="grinder_notes">Notatki</string>
     <string name="grinder_archive">Archiwizuj</string>
     <string name="grinder_restore">Przywróć</string>
@@ -517,9 +517,9 @@
     <string name="calibration_note">Notatka do nowej kalibracji</string>
     <string name="calibration_burrs">zmiana żaren</string>
     <string name="zero_offset">Odczyt w zerze modelu</string>
-    <string name="zero_offset_hint">Co pokazuje Twój młynek tam, gdzie model liczy 0 (np. 2, jeśli przy zetknięciu żaren widać 2).</string>
+    <string name="zero_offset_hint">Odczyt przy zerze modelu (np. zetknięcie żaren albo początek tarczy). Przykład: 2, wtedy odczyt 22 = krok modelu 20.</string>
     <string name="zero_offset_short">zero %1$d</string>
-    <string name="reference_points_hint">Punkty odniesienia (opcjonalnie): odczyt i µm za nim, ze szczelinomierza albo znanego dopasowania. Dwa zastępują krzywą modelu.</string>
+    <string name="reference_points_hint">Odczyt i szacowana wielkość mielenia w µm z pomiaru cząstek lub znanego dopasowania. Dwa punkty zastępują krzywą modelu, jeden ją przesuwa; inne odczyty są ekstrapolowane.</string>
     <string name="reference_reading">Odczyt</string>
     <string name="reference_points_bad">Punkt odniesienia wymaga poprawnego odczytu i µm; dwa punkty muszą rosnąć razem.</string>
     <plurals name="reference_points">
@@ -536,14 +536,14 @@
     <string name="convert_result">≈ %1$s %2$s · %3$s</string>
     <string name="convert_note">Punkt startowy do dostrojenia smakiem, nie dokładny odpowiednik.</string>
     <string name="convert_unparsed">To nie jest nastawa tego młynka.</string>
-    <string name="reason_burr_geometry">Różne żarna, ich geometria, wyosiowanie i obroty dają inny rozkład cząstek przy tej samej szczelinie: dokładny odpowiednik może nie istnieć.</string>
+    <string name="reason_burr_geometry">Różne żarna, wyosiowanie i obroty dają inny rozkład cząstek przy tej samej szacowanej wielkości mielenia. Przeliczenie jest punktem wyjścia do degustacji.</string>
     <string name="reason_measure_unknown">Nie podano, co oznaczają wartości jednego ze źródeł.</string>
-    <string name="reason_measure_differs">Jedno źródło podaje ruch żaren, drugie wielkość cząstek: nie da się ich porównać.</string>
+    <string name="reason_measure_differs">Źródła opisują inne wielkości: regulację żaren i wielkość cząstek. Przeliczenie ma niską pewność.</string>
     <string name="reason_unverified">Wartości nie sprawdzono u źródła.</string>
     <string name="reason_extrapolated">Poza Twoimi punktami odniesienia.</string>
     <string name="reason_clamped">Tu kończy się zakres docelowego młynka.</string>
     <string name="reason_no_estimate">Brak szacunku: jeden z młynków nie ma wartości µm.</string>
-    <string name="import_grinder_conflict">%1$s: kalibracja %2$d różni się na obu urządzeniach, zachowano tę z tego urządzenia</string>
+    <string name="import_grinder_conflict">Kalibracja %2$d (%1$s) różni się między urządzeniami; obie zachowano, importowaną pod nowym numerem</string>
     <string name="grinders_imported">Młynki: %1$d dodane lub zmienione, %2$d pominięte</string>
     <string name="grind_pin">Przypnij na %1$s dla: %2$s</string>
     <string name="grind_pinned">Przypięte: %1$s</string>

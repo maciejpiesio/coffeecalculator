@@ -54,7 +54,7 @@
     void write(recalibrate(x, { zeroOffset: Number(zero), points: pts.length ? pts : null, note: calNote.trim() || null }, Date.now()), x);
   }
 
-  // Check a reading on the current calibration: the setting is primary, µm a burr travel estimate.
+  // Check a reading on the current calibration: the setting is primary, µm a estimated grind size.
   let probe = $state('');
   const probeStep = $derived(model && probe ? parseSetting(model, probe) : null);
   const probeUm = $derived(x && model && probeStep != null ? readingUm(model, current(x), probeStep) : null);
@@ -107,7 +107,7 @@
   <h2>{tr(L, 'calibration')} · {current(x).rev}</h2>
   {#if model}
     <SettingControl grinder={model} bind:value={probe} id="g-probe" labelText={tr(L, 'readingCheck')} />
-    {#if probeStep != null}<p class="t-caption" role="status">{label(model, probeStep)} {model.unit[L]}{#if probeUm}{' · ' + estimateText(L, [probeUm.um, probeUm.um], probeUm.confidence) + ' · ' + sourceText(L, model, probeUm.basis === 'personal')}{:else if !notationOnly(model) || (current(x).points?.length ?? 0) >= 2}{' · ' + tr(L, 'convertNoEstimate')}{/if}</p>{/if}
+    {#if probeStep != null}<p class="t-caption" role="status">{label(model, probeStep)} {model.unit[L]}{#if probeUm}{' · ' + estimateText(L, [probeUm.um, probeUm.um], probeUm.confidence) + ' · ' + sourceText(L, model, probeUm.basis === 'personal')}{#if probeUm.extrapolated}{' · ' + tr(L, 'reasonExtrapolated')}{/if}{:else if !notationOnly(model) || (current(x).points?.length ?? 0) >= 2}{' · ' + tr(L, 'convertNoEstimate')}{/if}</p>{/if}
   {/if}
   <div class="row hair"><label class="label" for="g-zero">{tr(L, 'zeroOffset')}</label><input id="g-zero" inputmode="numeric" bind:value={zero} /></div>
   <p class="muted hint">{tr(L, 'zeroOffsetHint')}</p>

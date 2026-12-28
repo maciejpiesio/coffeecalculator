@@ -125,9 +125,27 @@ class GrinderLabTest {
             assertEquals(name, x.int("rejected"), m.rejected)
             assertEquals(name, x.getValue("legacyCleared").jsonArray.map { it.jsonPrimitive.content }, m.legacyCleared)
             assertEquals(name, x.getValue("conflicts").jsonArray.map { RevConflict(it.jsonObject.str("id")!!, it.jsonObject.int("rev")!!) }, m.conflicts)
+            assertEquals(name, x.getValue("remapped").jsonArray.map { it.jsonObject.let { r -> CalibrationRemap(r.str("id")!!, r.int("fromRev")!!, r.int("toRev")!!) } }, m.remapped)
             // Importing the result again changes nothing.
             assertEquals(name, m.instances, mergeGrinderInstances(m.instances, json.encodeToJsonElement(m.instances).jsonArray).instances)
         }
+    }
+
+    @Test fun importKeepsBothHistoriesAndRemapsOnlyImportedJournal() {
+        val v = vectors("grinder-import.json")
+        val old = v.getValue("existing").jsonArray.map { json.decodeFromJsonElement<GrinderInstance>(it) }
+        val imported = v.getValue("imported").jsonArray
+        val merged = mergeGrinderInstances(old, imported)
+        val x = v.getValue("expect").jsonObject
+        assertEquals(x.getValue("instances").jsonArray.map { json.decodeFromJsonElement<GrinderInstance>(it) }, merged.instances)
+        assertEquals(x.getValue("remapped").jsonArray.map { it.jsonObject.let { r -> CalibrationRemap(r.str("id")!!, r.int("fromRev")!!, r.int("toRev")!!) } }, merged.remapped)
+        val existing = v.getValue("existingJournal").jsonArray.map { json.decodeFromJsonElement<JournalEntry>(it) }
+        val journal = mergeJournal(existing, v.getValue("journal").jsonArray).entries
+        assertEquals(x.getValue("journal").jsonArray.map { json.decodeFromJsonElement<JournalEntry>(it) }.sortedBy { it.id },
+            merged.remapJournal(journal, existing.map { it.id }.toSet()).sortedBy { it.id })
+        val again = mergeGrinderInstances(merged.instances, imported)
+        assertEquals(merged.instances, again.instances)
+        assertEquals(merged.remapped, again.remapped)
     }
 
     @Test fun observed() {
@@ -173,6 +191,30 @@ class GrinderLabTest {
             if (e == null) { assertNull(name, r.result); continue }
             assertEquals(name, Conversion(e.getValue("um").jsonArray.map { it.jsonPrimitive.long }, e.getValue("steps").jsonArray.map { it.jsonPrimitive.int },
                 e.getValue("labels").jsonArray.map { it.jsonPrimitive.content }, e.str("confidence")!!), r.result)
+        }
+    }
+
+    @Test fun catalogMeasureSemantics() {
+        val v = vectors("grinder-semantics.json")
+        val gs = json.parseToJsonElement(File("../../shared/data/grinders.json").readText()).jsonObject.getValue("grinders").jsonArray
+            .map { json.decodeFromJsonElement<Grinder>(it) }.associateBy { it.id }
+        for (c in v.list("notation")) {
+            val g = gs.getValue(c.str("id")!!)
+            assertEquals(c.str("mechanism"), mechanism(g))
+            assertEquals(c.int("maxStep"), maxStep(g))
+            for (p in c.list("parse")) assertEquals(p.toString(), p.int("step"), parseSetting(g, p.str("text")))
+        }
+        for (c in v.list("measure")) assertEquals(c.toString(), c.str("measure"), gs.getValue(c.str("id")!!).measure)
+        for (id in v.getValue("dialEstimates").jsonArray.map { it.jsonPrimitive.content }) {
+            assertEquals("estimate", gs.getValue(id).basis)
+            assertFalse(gs.getValue(id).verified)
+        }
+        val r = v.getValue("relation").jsonObject
+        assertEquals(r.int("targetStep"), stepFor(gs.getValue(r.str("to")!!), umAt(gs.getValue(r.str("from")!!), r.dbl("step")!!)!!)!!.step)
+        for ((dir, lang) in listOf("values" to "en", "values-pl" to "pl")) {
+            val strings = File("src/main/res/$dir/strings.xml").readText()
+            assertTrue(strings.substringAfter("name=\"grind_estimate\">").substringBefore("</string>").contains(v.getValue("copy").jsonObject.str(lang)!!))
+            assertTrue(strings.contains(if (lang == "en") "interpolated from recommended grind ranges" else "interpolacja zalecanych zakresów mielenia"))
         }
     }
 

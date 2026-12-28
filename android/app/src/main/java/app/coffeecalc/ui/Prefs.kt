@@ -279,7 +279,7 @@ fun MachineSpecEditor(state: AppState) {
     }
 }
 
-/** One line per model: the notation, and µm only as a labelled burr travel estimate (none for a notation-only model). */
+/** One line per model: the notation, and µm only as a labelled estimated grind size (none for a notation-only model). */
 @Composable
 fun grinderSummary(g: app.coffeecalc.domain.Grinder, l: String): String = grinderSummary(g, l, LocalContext.current.resources)
 

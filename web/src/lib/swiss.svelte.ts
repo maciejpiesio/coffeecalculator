@@ -2,7 +2,7 @@
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
 import { beanLedger, eventId, mergeBeans, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
 import { listBeans, saveBean, deleteBean, addBeanEvents, getImage, listWater, saveWater, listGrinders, saveGrinder, deleteGrinder, type ImportResult } from './db';
-import { journalGrinder, mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
+import { journalGrinder, remapGrinderJournal, mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
 import { mergeWaterProfiles, validWaterProfile, validWaterSnapshot, type WaterProfile, type WaterSnapshot } from './waterProfiles';
 import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
@@ -369,10 +369,11 @@ export async function importRecipeEntries(recipes: Recipe[], imported: unknown[]
   if (storageStatus.reload) return null;
   if (!db) {
     await addMine(...recipes);
-    const result = mergeJournal(journal.list, imported); journal.list = result.entries;
+    const grinders = mergeGrinderInstances(myGrinders.list, importedGrinders);
+    const result = mergeJournal(journal.list, remapGrinderJournal(imported, grinders.remapped)); journal.list = result.entries;
     beans.list = mergeBeans(beans.list, importedBeans).beans;
     waters.list = mergeWaterProfiles(waters.list, importedWater).profiles;
-    myGrinders.list = mergeGrinderInstances(myGrinders.list, importedGrinders).instances;
+    myGrinders.list = grinders.instances;
     return null;
   }
   try {

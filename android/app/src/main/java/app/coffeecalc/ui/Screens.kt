@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import app.coffeecalc.domain.remapJournal
 import app.coffeecalc.ThemeMode
 import app.coffeecalc.Hardness
 import app.coffeecalc.domain.JournalEntry
@@ -447,7 +448,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onPreview: (String) ->
                 val water = app.coffeecalc.domain.importWater(raw, state.waterProfiles.toList())
                 val grinders = app.coffeecalc.domain.importGrinders(raw, state.grinderInstances.toList())
                 val grindersChanged = grinders.instances.count { it !in state.grinderInstances }
-                check(state.importData(merged, journal.entries, beans.beans, beans.imageData, water.profiles, grinders.instances))
+                check(state.importData(merged, grinders.remapJournal(journal.entries, state.journal.map { it.id }.toSet()), beans.beans, beans.imageData, water.profiles, grinders.instances))
                 if (merged.size > before || journal.added > 0 || beans.added > 0 || beans.eventsAdded > 0 || water.added + water.replaced > 0 || grindersChanged > 0) fb(FeedbackEvent.SAVE)
                 // Image loss is never silent: beans kept without their picture are counted.
                 (listOfNotNull(ctx.getString(R.string.journal_imported, journal.added, journal.rejected), ctx.getString(R.string.beans_imported, beans.added, beans.rejected),
@@ -455,7 +456,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onPreview: (String) ->
                     beans.imagesMissing.takeIf { it > 0 }?.let { ctx.getString(R.string.beans_images_missing, it) },
                     (water.added + water.replaced + water.rejected).takeIf { it > 0 }?.let { ctx.getString(R.string.water_imported, water.added + water.replaced, water.rejected) },
                     (grindersChanged + grinders.rejected).takeIf { it > 0 }?.let { ctx.getString(R.string.grinders_imported, grindersChanged, grinders.rejected) }) +
-                    // A calibration revision made differently on two devices: this device's is kept, and the summary says which.
+                    // Conflicting imported calibrations are retained under new revisions; the summary identifies the conflict.
                     grinders.conflicts.map { k -> ctx.getString(R.string.import_grinder_conflict, grinders.instances.firstOrNull { it.id == k.id }?.name ?: k.id, k.rev) }).joinToString(" · ")
             }
         }

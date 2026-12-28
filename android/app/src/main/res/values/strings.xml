@@ -275,7 +275,7 @@
     <string name="journal_select_two">Select two entries (%1$d/2)</string>
     <string name="journal_rating_short">Rating</string>
     <string name="journal_taste_short">Taste</string>
-    <string name="grinder_per_step">≈ %1$s µm per step · burr travel estimate</string>
+    <string name="grinder_per_step">≈ %1$s µm per step · estimated grind size</string>
     <string name="time_left">left</string>
     <string name="in_time">in</string>
     <string name="ob_prefs">Modules and preferences</string>
@@ -463,7 +463,7 @@
     <string name="water_revision">rev. %1$d</string>
     <string name="water_builtin">Built-in</string>
     <string name="water_method_direct">Direct</string>
-    <!-- Grinder Lab (1.16.0): µm are always a burr travel estimate, never a particle size. -->
+    <!-- Grinder Lab (1.16.0): µm are always estimated grind size (catalog particle-size estimates). -->
     <string name="save">Save</string>
     <string name="confidence_low">low confidence</string>
     <string name="confidence_medium">medium confidence</string>
@@ -471,12 +471,12 @@
     <string name="basis_manufacturer">manufacturer\'s table</string>
     <string name="basis_measured">documented measurement</string>
     <string name="basis_community">community guide</string>
-    <string name="basis_estimate">Dial\'s estimate</string>
+    <string name="basis_estimate">interpolated from recommended grind ranges</string>
     <string name="basis_personal">your reference points</string>
     <string name="basis_unknown">source not stated</string>
-    <string name="grind_estimate">≈ %1$s µm · burr travel estimate (%2$s)</string>
+    <string name="grind_estimate">≈ %1$s µm · estimated grind size (%2$s)</string>
     <string name="grind_estimate_title">What these µm mean</string>
-    <string name="grind_estimate_body">Makers advertise how far the burrs move per click. On conical burrs the particle size changes by only about 30–55 % of that travel (Honest Coffee Guide), so this number is an estimate of burr travel, not a particle size. The setting is what to dial in; taste decides.</string>
+    <string name="grind_estimate_body">µm are catalog grind-size estimates based on guides and manufacturer adjustment data. They are not measurements of particles or burr gap. Different grinders produce different particle distributions; the setting is a starting point, taste decides.</string>
     <string name="grind_basis">Basis</string>
     <string name="grind_extrapolated">Outside your reference points: extended from the nearest ones.</string>
     <string name="grind_unverified">The figure for this grinder was not checked at its source.</string>
@@ -501,8 +501,8 @@
     <string name="grinder_add">Add as my grinder</string>
     <string name="grinder_model">Model</string>
     <string name="grinder_name">Name</string>
-    <string name="grinder_burrs">Burrs</string>
-    <string name="grinder_burrs_hint">Other burrs start a new calibration; your ranges start again.</string>
+    <string name="grinder_burrs">Burrs / adjustment mechanism</string>
+    <string name="grinder_burrs_hint">A burr or drivetrain change starts a new calibration; carrying old settings is an estimate. Choose the separate model for Red Clix.</string>
     <string name="grinder_notes">Notes</string>
     <string name="grinder_archive">Archive</string>
     <string name="grinder_restore">Restore</string>
@@ -513,9 +513,9 @@
     <string name="calibration_note">Note for the new calibration</string>
     <string name="calibration_burrs">burrs changed</string>
     <string name="zero_offset">Reading at the model\'s zero</string>
-    <string name="zero_offset_hint">What your grinder shows where the model counts 0 (e.g. 2 if it reads 2 with the burrs touching).</string>
+    <string name="zero_offset_hint">Reading at the model zero (e.g. burrs touching or the dial start). Example: 2, then reading 22 = model step 20.</string>
     <string name="zero_offset_short">zero %1$d</string>
-    <string name="reference_points_hint">Reference points (optional): a reading and the µm behind it, from a feeler gauge or a known match. Two replace the model curve.</string>
+    <string name="reference_points_hint">A reading and estimated grind size in µm from particle measurement or a known match. Two points replace the model curve, one shifts it; other readings are extrapolated.</string>
     <string name="reference_reading">Reading</string>
     <string name="reference_points_bad">A reference point needs a valid reading and µm; two points must rise together.</string>
     <plurals name="reference_points">
@@ -530,14 +530,14 @@
     <string name="convert_result">≈ %1$s %2$s · %3$s</string>
     <string name="convert_note">A starting point to taste from, not an exact equivalent.</string>
     <string name="convert_unparsed">Not a setting on this grinder.</string>
-    <string name="reason_burr_geometry">Different burrs, alignment and speed give a different particle distribution at the same gap, so an exact equivalent may not exist.</string>
+    <string name="reason_burr_geometry">Different burrs, alignment and speed give different particle distributions at the same estimated grind size. The conversion is a starting point to taste from.</string>
     <string name="reason_measure_unknown">What one source\'s figures stand for is not stated.</string>
-    <string name="reason_measure_differs">One source gives burr travel, the other a particle size: they do not compare.</string>
+    <string name="reason_measure_differs">The sources describe different quantities: burr adjustment and particle size. The conversion has low confidence.</string>
     <string name="reason_unverified">A figure was not checked at its source.</string>
     <string name="reason_extrapolated">Outside your reference points.</string>
     <string name="reason_clamped">The target grinder\'s range ends here.</string>
     <string name="reason_no_estimate">No estimate: one of the grinders has no µm figures.</string>
-    <string name="import_grinder_conflict">%1$s: calibration %2$d differs between the devices, this device\'s is kept</string>
+    <string name="import_grinder_conflict">%1$s: calibration %2$d differs between devices; both kept, the imported one under a new number</string>
     <string name="grinders_imported">Grinders: %1$d added or updated, %2$d skipped</string>
     <string name="grind_pin">Pin on %1$s for %2$s</string>
     <string name="grind_pinned">Pinned: %1$s</string>

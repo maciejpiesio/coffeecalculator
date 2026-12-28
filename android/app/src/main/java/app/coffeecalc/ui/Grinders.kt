@@ -39,8 +39,8 @@ import app.coffeecalc.R
 import app.coffeecalc.domain.*
 import app.coffeecalc.feedback.rememberFeedback
 
-// Grinder Lab UI (1.16.0). The setting is the primary value; µm are secondary, always "≈" and "burr travel estimate",
-// never a particle size, and never in the accent colour. A notation-only model shows no µm at all.
+// Grinder Lab UI (1.16.0). The setting is the primary value; µm are secondary, always "≈" and "estimated grind size",
+// a catalog particle-size estimate, and never in the accent colour. A notation-only model shows no µm at all.
 
 @Composable
 fun confidenceText(c: String) = stringResource(when (c) { "high" -> R.string.confidence_high; "medium" -> R.string.confidence_medium; else -> R.string.confidence_low })
@@ -55,7 +55,7 @@ fun basisText(basis: String?) = stringResource(when (basis) {
     else -> R.string.basis_unknown
 })
 
-/** "≈ 540–600 µm · burr travel estimate (low confidence)": one tap opens what it means, the basis and the source. */
+/** "≈ 540–600 µm · estimated grind size (low confidence)": one tap opens what it means, the basis and the source. */
 @Composable
 fun EstimateLine(g: Grinder, um: List<Double>, confidence: String, basis: String?, extrapolated: Boolean = false) {
     val c = LocalSwiss.current
@@ -330,6 +330,7 @@ fun ConverterSection(state: AppState) {
                     val range = res.labels.distinct().joinToString("–")
                     Text(stringResource(R.string.convert_result, range, dst.unit.of(l), confidenceText(res.confidence)), style = Swiss.row, color = c.ink)
                     Text(stringResource(R.string.grind_estimate, "${res.um[0]}–${res.um[1]}", confidenceText(res.confidence)), style = Swiss.caption, color = c.secondary)
+                    Text(basisText(if (!state.grinderInstance(to)?.current?.points.isNullOrEmpty()) "personal" else dst.basis), style = Swiss.caption, color = c.secondary)
                 }
                 for (code in r.reasons) Text(reasonText(code), style = Swiss.caption, color = c.secondary)
                 if (r.result != null) Text(stringResource(R.string.convert_note), style = Swiss.caption, color = c.secondary)

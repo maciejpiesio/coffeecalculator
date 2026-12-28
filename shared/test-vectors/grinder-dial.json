@@ -28,8 +28,8 @@
     ".75"
    ],
    "unit": {
-    "pl": "na tarczy",
-    "en": "on the dial"
+    "pl": "na tarczy zewnętrznej (bez regulacji wewnętrznej)",
+    "en": "on the outer dial (inner ring excluded)"
    }
   },
   {
@@ -167,18 +167,18 @@
    ],
    "text": {
     "pl": [
-     "5 na tarczy",
-     "5.5 na tarczy",
-     "5.75 na tarczy",
-     "6.25 na tarczy",
-     "6.5 na tarczy"
+     "5 na tarczy zewnętrznej (bez regulacji wewnętrznej)",
+     "5.5 na tarczy zewnętrznej (bez regulacji wewnętrznej)",
+     "5.75 na tarczy zewnętrznej (bez regulacji wewnętrznej)",
+     "6.25 na tarczy zewnętrznej (bez regulacji wewnętrznej)",
+     "6.5 na tarczy zewnętrznej (bez regulacji wewnętrznej)"
     ],
     "en": [
-     "5 on the dial",
-     "5.5 on the dial",
-     "5.75 on the dial",
-     "6.25 on the dial",
-     "6.5 on the dial"
+     "5 on the outer dial (inner ring excluded)",
+     "5.5 on the outer dial (inner ring excluded)",
+     "5.75 on the outer dial (inner ring excluded)",
+     "6.25 on the outer dial (inner ring excluded)",
+     "6.5 on the outer dial (inner ring excluded)"
     ]
    }
   },
