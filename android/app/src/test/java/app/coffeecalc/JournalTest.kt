@@ -31,6 +31,46 @@ class JournalTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun journalFileStaysThePlainArrayThe1200ReaderParses() {
+        val dir = Files.createTempDirectory("journal-compat").toFile()
+        try {
+            val file = File(dir, "journal.json")
+            val other = sample.copy(id = "journal-other", brewedAt = sample.brewedAt + 1)
+            JournalStore(file).write(listOf(sample, other))
+            JournalStore(file).write(listOf(other))
+            // 1.20.0 JournalStore.load: a JSON array of entries, merged with nothing rejected.
+            val raw = json.parseToJsonElement(file.readText()).jsonArray
+            val merged = mergeJournal(emptyList(), raw)
+            assertEquals(0, merged.rejected)
+            assertEquals(listOf(other), merged.entries)
+            assertEquals(listOf(other), json.decodeFromString<List<JournalEntry>>(file.readText()))
+            assertEquals(listOf(sample.id), json.parseToJsonElement(File(dir, "journal-deleted.json").readText()).jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content })
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun damagedDeletionsFileNeverBlocksTheJournalAndIsBackedUpOnce() {
+        val dir = Files.createTempDirectory("journal-deleted").toFile()
+        try {
+            val file = File(dir, "journal.json")
+            val deleted = File(dir, "journal-deleted.json")
+            file.writeText(json.encodeToString(listOf(sample)))
+            deleted.writeText("broken")
+            assertEquals(listOf(sample) to true, JournalStore(file).load())
+            assertEquals(1, dir.listFiles()!!.count { it.name.startsWith("journal-deleted.json.damaged.") })
+            assertEquals("[]", deleted.readText())
+            assertEquals(listOf(sample) to false, JournalStore(file).load())
+            assertEquals(1, dir.listFiles()!!.count { it.name.startsWith("journal-deleted.json.damaged.") })
+            // One bad record is dropped, the valid deletion still applies.
+            deleted.writeText("""[{"id":"${sample.id}","revision":2},{"id":"","revision":1}]""")
+            assertEquals(emptyList<JournalEntry>() to true, JournalStore(file).load())
+            assertEquals(emptyList<JournalEntry>(), json.decodeFromString<List<JournalEntry>>(file.readText()))
+            assertEquals(2, dir.listFiles()!!.count { it.name.startsWith("journal-deleted.json.damaged.") })
+            assertEquals(listOf(sample.id), json.parseToJsonElement(deleted.readText()).jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content })
+            assertFalse(File(dir, "journal.json.damaged").exists())
+            assertEquals(0, dir.listFiles()!!.count { it.name.startsWith("journal.json.damaged.") })
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun espressoHasOneYieldAndFilterKeepsItsCup() {
         assertFalse(sample.copy(cup = 36.0).showCup(true))
         assertTrue(sample.copy(cup = 220.0).showCup(false))
