@@ -114,30 +114,23 @@ export function waterEvidence(a: WaterSnapshot | null | undefined, b: WaterSnaps
 const sameText = (a: { pl: string; en: string }, b: { pl: string; en: string }) => a.pl === b.pl && a.en === b.en;
 const optNum = (a: number | null | undefined, b: number | null | undefined, precision: number | null) =>
   a == null && b == null ? true : a != null && b != null && nums(a, b, precision) === 'equal';
-/** scale: pour targets are descendants of a verified mass transform; equal within the 1 g rounding of two scaling stages. */
-function sameStep(a: Step, b: Step, scale: number | null): boolean {
-  const to = scale == null ? optNum(a.to, b.to, 1) : a.to == null ? b.to == null : b.to != null && Math.abs(b.to - a.to * scale) <= 1 + EPS;
+function sameStep(a: Step, b: Step): boolean {
   return a.at === b.at && (a.durationSec ?? null) === (b.durationSec ?? null) && (a.valve ?? null) === (b.valve ?? null) && sameText(a.text, b.text)
-    && optNum(a.tempC, b.tempC, 1) && to;
+    && optNum(a.tempC, b.tempC, 1) && optNum(a.to, b.to, 1);
 }
-function sameRecipe(a: Recipe, b: Recipe, scale: number | null): boolean {
+function sameRecipe(a: Recipe, b: Recipe): boolean {
   return a.id === b.id && a.method === b.method && nums(a.dose, b.dose, 0.1) === 'equal' && nums(a.water, b.water, 1) === 'equal'
     && optNum(a.tempC, b.tempC, 1) && (a.timeSec ?? null) === (b.timeSec ?? null) && !!a.inverted === !!b.inverted
     && nums(a.ice ?? 0, b.ice ?? 0, 1) === 'equal' && nums(a.bypass ?? 0, b.bypass ?? 0, 1) === 'equal'
-    && a.steps.length === b.steps.length && a.steps.every((s, i) => sameStep(s, b.steps[i], scale));
+    && a.steps.length === b.steps.length && a.steps.every((s, i) => sameStep(s, b.steps[i]));
 }
 const sameKasuya = (a: BrewSnapshot['kasuya'], b: BrewSnapshot['kasuya']) =>
   !a || !b ? !a && !b : a.balance === b.balance && a.strength === b.strength && a.roast === b.roast;
 /**
  * The source snapshot with the lever moved to the value the entry reached, through the supported transforms; null when unsupported.
- * scale: the factor its pour targets follow under a ratio re-plan (the source's own steps are kept and compared through it).
+ * A ratio change re-plans the captured recipe: its masses, pour targets and cup are the replan's exact descendants.
  */
-function transformed(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | null): { snap: BrewSnapshot; scale: number | null } | null {
-  const t = moved(s, e, lever);
-  if (!t || lever !== 'ratio') return t && { snap: t, scale: null };
-  return { snap: { ...t, recipe: { ...t.recipe, steps: s.recipe.steps } }, scale: t.recipe.water / s.recipe.water };
-}
-function moved(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | null): BrewSnapshot | null {
+function transformed(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | null): BrewSnapshot | null {
   const r = s.recipe;
   switch (lever) {
     case 'temp': {
@@ -159,10 +152,10 @@ function moved(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | null): Br
 function definition(a: JournalEntry, b: JournalEntry, lever: CompareLever | null): Evidence {
   const sa = a.brewSnapshot, sb = b.brewSnapshot;
   if (!sa || !sb) return 'unknown';
-  const x = transformed(sa, sb, lever);
-  if (!x) return 'unknown';
-  const t = x.snap, m = t.method, n = sb.method;
-  const same = sameRecipe(t.recipe, sb.recipe, x.scale) && near(t.ratio, sb.ratio) && nums(t.cup, sb.cup, 1) === 'equal' && near(t.retention, sb.retention)
+  const t = transformed(sa, sb, lever);
+  if (!t) return 'unknown';
+  const m = t.method, n = sb.method;
+  const same = sameRecipe(t.recipe, sb.recipe) && near(t.ratio, sb.ratio) && nums(t.cup, sb.cup, 1) === 'equal' && near(t.retention, sb.retention)
     && m.id === n.id && near(m.absorption, n.absorption) && m.yieldBased === n.yieldBased && sameKasuya(t.kasuya, sb.kasuya);
   return same ? 'equal' : 'different';
 }
