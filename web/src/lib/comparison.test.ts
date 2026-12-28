@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { makeValidator } from './jsonschema';
 import { nextChange, suggestionOutcome, previousEntry, diffEntries, type Change } from './insight';
-import { applyChange, type SnapshotChange } from './snapshot';
+import { applyEntryChange, type SnapshotChange } from './snapshot';
 import type { JournalEntry } from './journal';
 
 const shared = new URL('../../../shared/', import.meta.url);
@@ -44,8 +44,8 @@ describe('recorded comparison contract', () => {
     if ('previous' in expected) expect(previousEntry(v.history, entry)?.id ?? null).toBe(expected.previous);
     if ('repeat' in expected) {
       const before = structuredClone(source);
-      // BUG-008's implementer must route this through the journal action with its actual grind baseline.
-      const r = applyChange(source.brewSnapshot!, shown as SnapshotChange, v.lang);
+      // The journal action (BUG-008): its baseline is the source entry's recorded actual grind.
+      const r = applyEntryChange(source as JournalEntry & { brewSnapshot: NonNullable<JournalEntry['brewSnapshot']> }, shown as SnapshotChange, v.lang);
       expect({ applied: r.applied, settingText: r.snapshot.grinder?.settingText ?? null }).toEqual(expected.repeat);
       expect(source).toEqual(before);
     }

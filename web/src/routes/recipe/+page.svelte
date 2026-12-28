@@ -24,9 +24,9 @@
   import ShareSheet from '#lib/ShareSheet.svelte';
   import { brewDoc, recipeDoc, type ShareDoc } from '#lib/share.ts';
   import { cardRecommendation, repeatTemps, type Suggestion } from '#lib/insight.ts';
-  import { recommendationText } from '#lib/insight-copy.ts';
+  import { changeUnavailableText, recommendationText } from '#lib/insight-copy.ts';
   import { bestFor, repeatGrind, journalRestore, journalSnapshot, type JournalEntry } from '#lib/journal.ts';
-  import { applyChange, shiftSteep, captureSnapshot, directPlan, replanSnapshot, takeRepeat, takeRepeatWater, validSnapshot } from '#lib/snapshot.ts';
+  import { applyChange, applyEntryChange, shiftSteep, captureSnapshot, directPlan, replanSnapshot, takeRepeat, takeRepeatWater, validSnapshot } from '#lib/snapshot.ts';
 
   const id = page.url.searchParams.get('id');
   const original: Recipe | undefined = recipes.find((r) => r.id === id) ?? mine.list.find((r) => r.id === id) ?? community.list.find((r) => r.id === id);
@@ -42,7 +42,8 @@
   const rec = repeated && page.url.searchParams.has('change')
     ? cardRecommendation(repeated, journal.list, exact?.recipe ?? original ?? null, { bean: beans.list.find(b => b.id === repeated.beanId) ?? null }) : null;
   const change = rec && rec.kind !== 'none' && rec.kind !== 'keep' && rec.kind !== 'revert' ? { kind: rec.kind, delta: rec.delta, reason: rec.reason } : null;
-  const applied = exact ? applyChange(exact, change, settings.lang) : null;
+  // Journal Repeat: a grind change starts from the entry's recorded actual grind (BUG-008); session-completion Repeat from its start setting.
+  const applied = exact ? (repeated?.brewSnapshot ? applyEntryChange({ ...repeated, brewSnapshot: exact }, change, settings.lang) : applyChange(exact, change, settings.lang)) : null;
   const snap = applied?.snapshot ?? null; // the preview: a deep copy, the stored snapshot never changes
   // A legacy entry (no snapshot) rebuilds from today's recipe, disclosed below.
   const rebuilt = !!repeated && !snap;
@@ -322,7 +323,8 @@
       {#if !yieldBased}<button aria-pressed={mode === 'beverage'} onclick={() => switchMode('beverage')}>{tr(L, 'beverage')}</button>{/if}
     </div>
   </fieldset>
-  {#if repeatGrindActive && repeated && change?.kind === 'grind' && (!applied || applied.applied)}<p role="status">{recommendationText(rec!, L, U).title}</p>{/if}
+  {#if repeatGrindActive && repeated && change?.kind === 'grind' && (!applied || applied.applied)}<p role="status">{recommendationText(rec!, L, U).title}</p>
+  {:else if repeated && change && applied && !applied.applied}<p role="status">{changeUnavailableText(applied, L)}</p>{/if}
   <p class="parameters t-caption">{valid ? fmtMass(res.water, U) : '—'} {tr(L, yieldBased ? 'yieldAmount' : 'waterAmount')} · {fmtTemp(base.tempC, U)} · {fmtTime(base.timeSec)}</p>
   </div>
 

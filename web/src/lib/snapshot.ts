@@ -184,6 +184,24 @@ export function applyChange(s: BrewSnapshot, change: SnapshotChange | null, lang
   return { snapshot: copySnapshot({ ...s, engine: ENGINE, recipe: plan.recipe, ratio, cup: plan.res.beverage }), applied: true };
 }
 
+export type Unavailable = 'noGrind' | 'grinder' | 'range';
+/**
+ * Journal "Brew again with this change" (BUG-008): a grind change starts from the recorded actual JournalEntry.grind, parsed on
+ * the entry's own grinder, never from the start text alone. The start snapshot is cloned; the entry and its snapshot never change.
+ * Missing or unparseable actual grind, other recorded equipment or a clamped target: not applied, with the reason.
+ */
+export function applyEntryChange(e: JournalEntry & { brewSnapshot: BrewSnapshot }, change: SnapshotChange | null, lang: keyof Text = 'en'): { snapshot: BrewSnapshot; applied: boolean; unavailable?: Unavailable } {
+  if (change?.kind !== 'grind' || !change.delta) return applyChange(e.brewSnapshot, change, lang);
+  const out = copySnapshot(e.brewSnapshot), g = out.grinder;
+  if (!g || !g.id || g.id !== e.grinderId) return { snapshot: out, applied: false, unavailable: 'grinder' };
+  const from = grindStep(e.grind, e.grinderId);
+  if (from == null || !Number.isInteger(from) || from < 0) return { snapshot: out, applied: false, unavailable: 'noGrind' };
+  const next = repeatGrind(e, change.delta, lang);
+  if (next == null || grindStep(next, g.id) === from) return { snapshot: out, applied: false, unavailable: 'range' };
+  out.grinder = { ...g, settingText: next };
+  return { snapshot: out, applied: true };
+}
+
 /** What Repeat offers: exact (a snapshot), a disclosed reconstruction from today's recipe, or nothing. */
 export function repeatMode(e: JournalEntry, recipeExists: boolean): 'exact' | 'reconstruct' | 'unavailable' {
   return e.brewSnapshot ? 'exact' : recipeExists ? 'reconstruct' : 'unavailable';

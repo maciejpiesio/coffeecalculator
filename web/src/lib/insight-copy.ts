@@ -241,3 +241,14 @@ export const actionLabel = (a: RecommendationAction, r: Recommendation, lang: La
   brewWith: r.kind === 'revert' ? ['Wróć do tego parzenia', 'Brew that again'] : ['Powtórz z tą zmianą', 'Brew again with this change'],
   repeat: ['Powtórz bez zmian', 'Repeat unchanged'], edit: ['Zmień ręcznie', 'Edit manually'], explain: ['Dlaczego?', 'Explain'], dismiss: ['Odrzuć', 'Dismiss']
 } as Record<RecommendationAction, [string, string]>)[a][lang === 'pl' ? 0 : 1];
+
+/** "Brew again with this change" could not apply the change (BUG-008): say why, never show the unchanged recipe as applied. */
+export function changeUnavailableText(r: { unavailable?: 'noGrind' | 'grinder' | 'range' }, lang: Lang): string {
+  const pl = lang === 'pl';
+  switch (r.unavailable) {
+    case 'noGrind': return pl ? 'Zmiana mielenia niedostępna: wpis nie ma rozpoznanego ustawienia młynka. Ustawienia są takie jak w zapisanym parzeniu.' : 'Grind change unavailable: the entry has no recognised grinder setting. The settings are those of the recorded brew.';
+    case 'grinder': return pl ? 'Zmiana mielenia niedostępna: zapisany młynek nie pasuje do tego parzenia. Ustawienia są takie jak w zapisanym parzeniu.' : 'Grind change unavailable: the recorded grinder does not match this brew. The settings are those of the recorded brew.';
+    case 'range': return pl ? 'Zmiana niedostępna: wyszłaby poza zakres młynka. Ustawienia są takie jak w zapisanym parzeniu.' : 'Change unavailable: it would leave the grinder range. The settings are those of the recorded brew.';
+    default: return pl ? 'Zmiana niedostępna. Ustawienia są takie jak w zapisanym parzeniu.' : 'Change unavailable. The settings are those of the recorded brew.';
+  }
+}
