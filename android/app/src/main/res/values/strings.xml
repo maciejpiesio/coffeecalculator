@@ -89,6 +89,10 @@
     <string name="choose_gear">Choose your gear</string>
     <string name="resume_brew">Back to brewing</string>
     <string name="favorites">Favourites</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
+    <string name="favorites_show">Show favourites</string>
+    <string name="favorites_hide">Hide favourites</string>
     <string name="add_favorite">Add to favourites</string>
     <string name="remove_favorite">Remove from favourites</string>
     <string name="own_recipes">Custom</string>
