@@ -5,6 +5,7 @@ import { calibrationOf, label, parseSetting, readingUm, umAt, type GrinderInstan
 import { bestFor, sortJournal, TASTES, TASTE_DETAILS, type JournalEntry } from './journal';
 import { activeEvents, beanLedger, currentBag, type BagEvent, type Bean } from './beans';
 import type { Param } from './insight';
+import { controls, grinderScope } from './comparison';
 
 export type Range = { from: string | null; to: string | null };
 export type PeriodKind = '7d' | '30d' | '90d' | 'year' | 'all' | 'custom';
@@ -239,7 +240,8 @@ export function trends(entries: JournalEntry[], beans: readonly Bean[], range: R
   const events = es.flatMap(e => {
     const prev = previousOf(e);
     const params: Param[] = prev ? differences(grinders, prev, e).filter(p => p !== 'recipe' && p !== 'bean') : [];
-    return prev && params.length ? [{ entryId: e.id, previousId: prev.id, params }] : [];
+    // Chronology without a bean id stays descriptive and is labelled; it is never a learning trial.
+    return prev && params.length ? [{ entryId: e.id, previousId: prev.id, params, ...(e.beanId ? {} : { beanScope: 'unidentified' as const }) }] : [];
   });
   const beanBuckets = new Map<string, { t: number; n: number }>();
   for (const e of es) { const s = bucketStart(localDate(e.brewedAt, tz), gran), b = beanBuckets.get(s) ?? { t: 0, n: 0 }; beanBuckets.set(s, { t: b.t + tenths(e.dose), n: b.n + 1 }); }
@@ -264,7 +266,7 @@ export function trends(entries: JournalEntry[], beans: readonly Bean[], range: R
       { id: 'methods' as const, n: es.length, shown: es.length >= 5 && methods.length >= 2, bars: methods },
       { id: 'taste' as const, n: tagged.length, shown: tagged.length >= 5, bars: tasteBars },
       { id: 'water' as const, n: es.filter(e => e.waterSnapshot).length, shown: enough.length >= 2, groups: water.groups,
-        confounders: enough.length >= 2 ? confounders(grinders, enough.flatMap(g => g.entries), ['water']) : [] }
+        confounders: enough.length >= 2 ? confounders(grinders, enough.flatMap(g => g.entries), ['water']) : [], basis: WATER_BASIS }
     ]
   };
 }
@@ -390,11 +392,20 @@ function outcomes(a: JournalEntry, b: JournalEntry): Outcome[] {
   ];
   return rows.filter(r => JSON.stringify(r.a) !== JSON.stringify(r.b));
 }
+/** Water groups are approximate recorded GH/KH bins, never exact composition or learning equality. */
+export const WATER_BASIS = 'similarRecordedGhKh' as const;
+export type UnknownInput = 'recipeDefinition' | 'bean' | 'grinder' | 'water';
+/** The controls a pair cannot show as equal or different (a short diff never implies a controlled trial); hardware scope apart. */
+function disclosure(a: JournalEntry, b: JournalEntry) {
+  const u = controls(a, b).unknown, map: [UnknownInput, string][] = [['recipeDefinition', 'recipeDefinition'], ['bean', 'bean'], ['grinder', 'grinder'], ['water', 'waterPlan']];
+  return { unknownInputs: map.filter(([, c]) => u.includes(c as never)).map(([k]) => k), grinderScope: grinderScope(a, b) };
+}
 export function comparePair(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry) {
   const [older, newer] = byTime(a, b) <= 0 ? [a, b] : [b, a], changed = differences(grinders, older, newer);
-  return { older: older.id, newer: newer.id, changed, confounded: changed.length >= 2, outcomes: outcomes(older, newer) };
+  return { older: older.id, newer: newer.id, changed, confounded: changed.length >= 2, outcomes: outcomes(older, newer), ...disclosure(older, newer) };
 }
-export type LastVsBest = { last: string; best: string | null; reason: 'noBean' | 'noRated' | 'same' | null; changed?: Param[]; confounded?: boolean; outcomes?: Outcome[] };
+export type LastVsBest = { last: string; best: string | null; reason: 'noBean' | 'noRated' | 'same' | null; changed?: Param[]; confounded?: boolean; outcomes?: Outcome[];
+  unknownInputs?: UnknownInput[]; grinderScope?: ReturnType<typeof grinderScope> };
 export function lastVsBest(grinders: readonly Grinder[], entries: JournalEntry[], entryId?: string | null): LastVsBest | null {
   const last = entryId ? entries.find(e => e.id === entryId) : sortJournal(entries)[0];
   if (!last) return null;
@@ -403,7 +414,7 @@ export function lastVsBest(grinders: readonly Grinder[], entries: JournalEntry[]
   if (!best) return { last: last.id, best: null, reason: 'noRated' };
   if (best.id === last.id) return { last: last.id, best: best.id, reason: 'same' };
   const changed = differences(grinders, best, last);
-  return { last: last.id, best: best.id, reason: null, changed, confounded: changed.length >= 2, outcomes: outcomes(best, last) };
+  return { last: last.id, best: best.id, reason: null, changed, confounded: changed.length >= 2, outcomes: outcomes(best, last), ...disclosure(best, last) };
 }
 export type CompareMode = 'beanAcrossRecipes' | 'recipeAcrossWater' | 'methodAcrossGrind';
 export type CompareGroup = { key: string; n: number; rated: number; avgRating: number | null; enough: boolean; newest: string; name?: Text | string };
@@ -426,7 +437,7 @@ export function groupCompare(grinders: readonly Grinder[], entries: JournalEntry
   else gs.sort((a, b) => Number(a.key) - Number(b.key));
   const groups: CompareGroup[] = gs.map(g => ({ key: g.key, n: g.entries.length, rated: ratedOf(g.entries).length, avgRating: avg(g.entries), enough: enough(g), newest: g.newest.id, ...(name ? { name: name(g) } : {}) }));
   const shown = groups.length >= 2;
-  return { shown, groups, confounders: shown ? confounders(grinders, pool, skip) : [] };
+  return { shown, groups, confounders: shown ? confounders(grinders, pool, skip) : [], ...(mode === 'recipeAcrossWater' ? { basis: WATER_BASIS } : {}) };
 }
 
 // ---- STATS-005 CSV ----
