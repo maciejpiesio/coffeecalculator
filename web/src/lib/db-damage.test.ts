@@ -15,7 +15,7 @@ it('normalizes recognized stored content, counts invalid values and wrappers, an
     for (const section of Object.keys(readers) as (keyof typeof readers)[]) {
       const field = fields[section], value = vector.file[section][0];
       const live = (id: string, payload: any) => ({ id, rev: 1, ...(section === 'water' ? {} : { deleted: false }), [field]: payload });
-      const records = [live(value.id, extra(value)), live('bad-value', {}), live('mismatched-id', value),
+      const records = [live(value.id!, extra(value)), live('bad-value', {}), live('mismatched-id', value),
         { ...live('bad-revision', { ...value, id: 'bad-revision' }), rev: '1' },
         { id: 'missing-payload', rev: 1, deleted: false }];
       if (section !== 'water') records.push({ id: 'deleted', rev: 2, deleted: true, [field]: null } as any);
