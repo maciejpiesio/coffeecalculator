@@ -68,8 +68,8 @@ fun diffEntries(a: JournalEntry, b: JournalEntry): List<EntryDiff> {
         fun text(s: String?) = s?.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive) ?: JsonNull
         return linkedMapOf(
             "bean" to text(e.beanId ?: e.bean), "grinder" to text(e.grinderId), "grind" to text(e.grind),
-            "dose" to JsonPrimitive(Math.round(e.dose * 10) / 10.0),
-            "water" to JsonPrimitive(Math.round(e.water)),
+            "dose" to JsonPrimitive(quantize(e.dose, 0.1) / 10),
+            "water" to JsonPrimitive(quantize(e.water, 1.0).toLong()),
             // Exact stored ratio: 1-decimal display formatting never hides a difference.
             "ratio" to JsonPrimitive(e.ratio),
             "tempC" to (e.tempC?.let(::JsonPrimitive) ?: JsonNull),

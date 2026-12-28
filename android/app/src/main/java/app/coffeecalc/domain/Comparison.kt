@@ -155,7 +155,7 @@ private fun Collect.snapshots(a: BrewSnapshot, b: BrewSnapshot, scale: Double?) 
     put("dose", sameQ(x.dose, y.dose, 0.1))
     put("ratio", near(a.ratio, b.ratio))
     put("waterGrams", sameQ(x.water, y.water, 1.0))
-    put("cup", a.cup == b.cup && sameQ(x.targetYield, y.targetYield, 1.0))
+    put("cup", a.cup == b.cup)
     put("tempC", sameQ(x.tempC, y.tempC, 1.0))
     put("steps", x.steps.size == y.steps.size && x.steps.zip(y.steps).all { (s, t) ->
         val to = if (scale == null) sameQ(s.to, t.to, 1.0) else if (s.to == null || t.to == null) s.to == t.to else Math.abs(t.to - s.to * scale) <= 1 + TOL
@@ -196,6 +196,7 @@ fun controls(a: JournalEntry, b: JournalEntry, lever: String?, grinders: List<Gr
         put("dose", sameQ(a.dose, b.dose, 0.1))
         put("waterGrams", sameQ(a.water, b.water, 1.0))
         put("ratio", near(a.ratio, b.ratio))
+        if ((sa == null || sb == null) && a.cup != null && b.cup != null && lever != "bypass" && lever != "ice") put("cup", sameQ(a.cup, b.cup, 1.0))
     }
     if (lever != "temp" && a.tempC != null && b.tempC != null) put("tempC", sameQ(a.tempC, b.tempC, 1.0))
     if (lever != "steep" && a.timeSec != null && b.timeSec != null) put("timeSec", a.timeSec == b.timeSec)
@@ -226,9 +227,11 @@ fun interventionApplied(entry: JournalEntry, source: JournalEntry, shown: NextCh
     if (ev.different.isNotEmpty()) return "mixed"
     if (ev.unknown.isNotEmpty() || !shown.delta.isFinite() || shown.delta == 0.0) return "unknown"
     val d = leverMove(shown.kind, source, entry, grinders) ?: return "unknown"
+    // Temperature: the target is the stored-precision value of source + delta (95.6 reaches 96 from 94 + 2).
+    val target = if (shown.kind == "temp") quantize(source.tempC!! + shown.delta, 1.0) - quantize(source.tempC, 1.0) else shown.delta
     return when {
         Math.abs(d) <= TOL || Math.signum(d) != Math.signum(shown.delta) -> "ignored"
-        Math.abs(d - shown.delta) <= TOL -> "applied"
+        Math.abs(d - target) <= TOL -> "applied"
         else -> "partial"
     }
 }
