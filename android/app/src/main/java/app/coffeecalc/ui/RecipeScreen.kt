@@ -435,8 +435,9 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             SumRow(stringResource(R.string.time), fmtTime(base.timeSec))
             }
             if (availableBeans.isNotEmpty()) {
-                Label(stringResource(R.string.bean_label))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // 24 dp above like other sections, 8 dp to the chips; chips wrap with an 8 dp gap both ways.
+                Label(stringResource(R.string.bean_label), Modifier.padding(top = 24.dp, bottom = 8.dp))
+                FlowRow(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = selectedBean == null, enabled = !active, onClick = { selectedBeanId = null },
                         label = { Text(stringResource(R.string.bean_none)) }, modifier = Modifier.heightIn(min = Swiss.hit))
                     availableBeans.forEach { bean ->
@@ -465,7 +466,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                 val none = stringResource(R.string.water_none)
                 val waters = listOf<String?>(null) + state.catalog.water.recipes.map { it.id } + app.coffeecalc.domain.activeProfiles(state.waterProfiles).map { it.id }
                 val waterName = { w: String? -> w?.let { i -> state.catalog.water.recipes.firstOrNull { it.id == i }?.name ?: state.waterProfiles.firstOrNull { it.id == i }?.name } ?: none }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.water_brew), Modifier.weight(1f), style = Swiss.summaryKey)
                     Box(Modifier.weight(2f)) {
                         Dropdown(null, waters, brewWaterId?.takeIf { it in waters }, waterName, { brewWaterId = it; state.updateBrewWater(it); fb(FeedbackEvent.SELECT) })
