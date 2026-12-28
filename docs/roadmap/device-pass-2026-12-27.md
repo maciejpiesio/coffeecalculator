@@ -17,7 +17,9 @@ Phone: OnePlus 12 (CPH2581), Android 16, ColorOS. Build: 1.19.1 release (`github
 | UV-12 | 200 % text, Brew home | **fail**: bottom bar labels broke mid-word (Parzen/ie, Dzienn/ik, Ustawi/enia). Fixed in 1.19.2 (one line, auto-size) |
 | UV-12 | 200 % text, recipe screen | **fail**: unverified note squeezed beside its badge, mid-word break. Fixed in 1.19.2 (FlowRow, note wraps below) |
 | UV-12 | 200 % text, brew screen | pass: clock whole, middle scrolls, buttons whole |
+| UV-03 | Package photo added to a saved coffee on 1.19.3 (owner, 2026-12-28) | pass |
+| UV-08 | Journal CSV export opened on the phone (owner, 2026-12-28): columns, ISO dates and Polish text correct in a second spreadsheet app. Google Sheets for Android reads a local CSV as Windows-1252 and ignores the BOM (shows `ï»¿id`, `klikÃ³w`); the file is valid UTF-8 with BOM as Excel needs, no change | pass |
 
-Not done in this pass: UV-02 onboarding (would reset the owner's setup), UV-03 photo picker (needs a saved coffee), UV-08 CSV in a spreadsheet (needs a computer), TalkBack, UV-09 FIX-007 rows not listed above, UV-10 Wear, UV-11 web.
+Not done in this pass: UV-02 onboarding (would reset the owner's setup), TalkBack, UV-09 FIX-007 rows not listed above, UV-10 Wear, UV-11 web.
 
 1.19.2 rows to recheck on the phone after release: warm share link, widget recipe while running, notification open-session, nav labels and the unverified row at 100 % and 200 %.
