@@ -3,7 +3,7 @@
 import type { Grinder, Lang, Text } from './data';
 import { calibrationOf, label, parseSetting, readingUm, umAt, type GrinderInstance } from './grinder';
 import { bestFor, sortJournal, TASTES, TASTE_DETAILS, type JournalEntry } from './journal';
-import { activeEvents, beanLedger, currentBag, type BagEvent, type Bean } from './beans';
+import { activeEvents, beanLedgers, currentBag, type BagEvent, type Bean } from './beans';
 import type { Param } from './insight';
 import { controls, grinderScope } from './comparison';
 
@@ -140,25 +140,50 @@ function byBest<K extends string | null>(gs: Group<K>[]) {
   return gs.filter(g => ratedOf(g.entries).length >= 3).sort((a, b) => (avg(b.entries)! - avg(a.entries)!) || ratedOf(b.entries).length - ratedOf(a.entries).length
     || b.newest.brewedAt - a.newest.brewedAt || keyCmp(a.key, b.key));
 }
+function beanNames(beans: readonly Bean[], es: JournalEntry[]): Map<string, string> {
+  const latest = new Map<string, JournalEntry>();
+  for (const e of es) {
+    if (e.beanId == null || !e.bean) continue;
+    const prev = latest.get(e.beanId);
+    if (!prev || e.brewedAt > prev.brewedAt || e.brewedAt === prev.brewedAt && e.id < prev.id) latest.set(e.beanId, e);
+  }
+  const names = new Map([...latest].map(([id, e]) => [id, e.bean!]));
+  for (const b of [...beans].reverse()) names.set(b.id, b.name);
+  return names;
+}
+
 export function beanName(beans: readonly Bean[], beanId: string, es: JournalEntry[]): string | null {
-  return beans.find(b => b.id === beanId)?.name ?? sortJournal(es.filter(e => e.beanId === beanId && e.bean)).at(0)?.bean ?? null;
+  return beanNames(beans, es).get(beanId) ?? null;
 }
 
 // ---- cost (an estimate) ----
+function entryCosts(beans: readonly Bean[]) {
+  const byId = new Map<string, Bean>();
+  for (const b of beans) if (!byId.has(b.id)) byId.set(b.id, b);
+  const bags = new Map<string, BagEvent[]>();
+  return (e: JournalEntry): { amount: number; currency: string | null } | null => {
+    const bean = e.beanId ? byId.get(e.beanId) : null;
+    if (!bean) return null;
+    let list = bags.get(bean.id);
+    if (!list) { list = activeEvents(bean).filter((x): x is BagEvent => x.kind === 'bag'); bags.set(bean.id, list); }
+    let lo = 0, hi = list.length;
+    while (lo < hi) { const mid = (lo + hi) >>> 1; if (list[mid].at <= e.brewedAt) lo = mid + 1; else hi = mid; }
+    const bag = list[lo - 1];
+    const price = bag ? bag.price : bean.price, currency = bag ? bag.currency : bean.currency, grams = bag ? bag.grams : bean.stock?.grams;
+    if (price == null || !grams) return null;
+    return { amount: e.dose * price / grams, currency: currency ?? null };
+  };
+}
 export function entryCost(e: JournalEntry, beans: readonly Bean[]): { amount: number; currency: string | null } | null {
-  const bean = e.beanId ? beans.find(b => b.id === e.beanId) : null;
-  if (!bean) return null;
-  const bag = activeEvents(bean).filter((x): x is BagEvent => x.kind === 'bag' && x.at <= e.brewedAt).at(-1);
-  const price = bag ? bag.price : bean.price, currency = bag ? bag.currency : bean.currency, grams = bag ? bag.grams : bean.stock?.grams;
-  if (price == null || !grams) return null;
-  return { amount: e.dose * price / grams, currency: currency ?? null };
+  return entryCosts(beans)(e);
 }
 export type Spend = { currency: string | null; amount: number; brews: number; perBrew: number };
 function spendOf(es: JournalEntry[], beans: readonly Bean[]): { spend: Spend[]; unpriced: number } {
   const m = new Map<string | null, { amount: number; brews: number }>();
+  const costOf = entryCosts(beans);
   let unpriced = 0;
   for (const e of chrono(es)) {
-    const c = entryCost(e, beans);
+    const c = costOf(e);
     if (!c) { unpriced++; continue; }
     const s = m.get(c.currency) ?? { amount: 0, brews: 0 };
     m.set(c.currency, { amount: s.amount + c.amount, brews: s.brews + 1 });
@@ -170,12 +195,13 @@ function spendOf(es: JournalEntry[], beans: readonly Bean[]): { spend: Spend[]; 
 // ---- STATS-001 overview ----
 export type MethodShare = { method: string; brews: number; share: number };
 const methodShares = (es: JournalEntry[]): MethodShare[] => byCount(groupBy(es, e => e.method)).map(g => ({ method: g.key, brews: g.entries.length, share: g.entries.length / es.length }));
-const bestBeanOf = (es: JournalEntry[], beans: readonly Bean[]) => {
+const bestBeanOf = (es: JournalEntry[], names: Map<string, string>) => {
   const g = byBest(groupBy(es, e => e.beanId || undefined))[0];
-  return g ? { beanId: g.key, name: beanName(beans, g.key, es), avgRating: avg(g.entries)!, rated: ratedOf(g.entries).length, brews: g.entries.length } : null;
+  return g ? { beanId: g.key, name: names.get(g.key) ?? null, avgRating: avg(g.entries)!, rated: ratedOf(g.entries).length, brews: g.entries.length } : null;
 };
 export function overview(entries: JournalEntry[], beans: readonly Bean[], range: Range, tz: string) {
   const es = entries.filter(e => inRange(e, range, tz)), rated = ratedOf(es);
+  const names = beanNames(beans, es);
   const grinder = byCount(groupBy(es, e => grinderKey(e) ?? undefined))[0];
   const bean = byCount(groupBy(es, e => e.beanId || undefined))[0];
   return {
@@ -184,8 +210,8 @@ export function overview(entries: JournalEntry[], beans: readonly Bean[], range:
     ...spendOf(es, beans),
     methods: methodShares(es).slice(0, 3),
     grinder: grinder ? { key: grinder.key, grinderId: grinder.newest.grinderId ?? null, instanceId: grinder.newest.grinderInstanceId ?? null, name: grinder.newest.grinderName ?? null, brews: grinder.entries.length } : null,
-    bean: bean ? { beanId: bean.key, name: beanName(beans, bean.key, es), brews: bean.entries.length } : null,
-    bestBean: bestBeanOf(es, beans),
+    bean: bean ? { beanId: bean.key, name: names.get(bean.key) ?? null, brews: bean.entries.length } : null,
+    bestBean: bestBeanOf(es, names),
     recipes: byBest(groupBy(es, e => e.recipeId)).slice(0, 3).map(g => ({ recipeId: g.key, name: g.newest.recipeName, avgRating: avg(g.entries)!, rated: ratedOf(g.entries).length, brews: g.entries.length }))
   };
 }
@@ -236,6 +262,7 @@ function previousIndex(entries: JournalEntry[]) {
 }
 export function trends(entries: JournalEntry[], beans: readonly Bean[], range: Range, tz: string, now: number, grinders: readonly Grinder[]) {
   const es = chrono(entries.filter(e => inRange(e, range, tz)));
+  const names = beanNames(beans, es);
   const gran = granularity(range, es, now, tz) ?? 'day', previousOf = previousIndex(entries);
   const events = es.flatMap(e => {
     const prev = previousOf(e);
@@ -245,7 +272,7 @@ export function trends(entries: JournalEntry[], beans: readonly Bean[], range: R
   });
   const beanBuckets = new Map<string, { t: number; n: number }>();
   for (const e of es) { const s = bucketStart(localDate(e.brewedAt, tz), gran), b = beanBuckets.get(s) ?? { t: 0, n: 0 }; beanBuckets.set(s, { t: b.t + tenths(e.dose), n: b.n + 1 }); }
-  const beanRows = groupBy(es, e => e.beanId || null).map(g => ({ beanId: g.key, name: g.key ? beanName(beans, g.key, es) : null, grams: g.entries.reduce((s, e) => s + tenths(e.dose), 0) / 10, n: g.entries.length }))
+  const beanRows = groupBy(es, e => e.beanId || null).map(g => ({ beanId: g.key, name: g.key ? names.get(g.key) ?? null : null, grams: g.entries.reduce((s, e) => s + tenths(e.dose), 0) / 10, n: g.entries.length }))
     .sort((a, b) => b.grams - a.grams || keyCmp(a.beanId, b.beanId));
   const methods = methodShares(es);
   const tagged = es.filter(e => tags(e).length);
@@ -294,6 +321,7 @@ const settingText = (grinders: readonly Grinder[], e: JournalEntry) => {
 };
 export function insights(entries: JournalEntry[], beans: readonly Bean[], range: Range, tz: string, grinders: readonly Grinder[]): Insight[] {
   const es = chrono(entries.filter(e => inRange(e, range, tz))), out: Insight[] = [];
+  const names = beanNames(beans, es);
   const same = (a: JournalEntry, b: JournalEntry) => differences(grinders, a, b).length === 0;
   const run = (list: JournalEntry[]): RunStat => ({ avgRating: avg(list) ?? 0, rated: ratedOf(list).length, entries: list.map(e => e.id) });
   for (const g of groupBy(es, e => (e.beanId ? `${e.recipeId}\u0000${e.beanId}` : undefined))) {
@@ -308,7 +336,7 @@ export function insights(entries: JournalEntry[], beans: readonly Bean[], range:
     const diff = after.avgRating - before.avgRating;
     if (Math.abs(diff) < 0.5 - EPS) continue;
     const n = before.rated + after.rated, last = c.at(-1)!;
-    out.push({ kind: 'grindChange', recipeId: last.recipeId, recipeName: last.recipeName, beanId: last.beanId!, beanName: beanName(beans, last.beanId!, es),
+    out.push({ kind: 'grindChange', recipeId: last.recipeId, recipeName: last.recipeName, beanId: last.beanId!, beanName: names.get(last.beanId!) ?? null,
       grinderId: c[k].grinderId ?? null, from: settingText(grinders, c[k - 1]), to: settingText(grinders, c[k]), direction: diff > 0 ? 'higher' : 'lower', before, after, n, small: n < 10 });
   }
   for (const g of groupBy(es, e => (e.beanId && e.waterSnapshot ? e.beanId : undefined))) {
@@ -320,7 +348,7 @@ export function insights(entries: JournalEntry[], beans: readonly Bean[], range:
     if (hi.avgRating! - lo.avgRating! < 0.5 - EPS) continue;
     const side = (x: WaterGroup): WaterSide => ({ name: x.name, gh: x.gh, kh: x.kh, avgRating: x.avgRating!, rated: x.rated });
     const n = hi.rated + lo.rated;
-    out.push({ kind: 'waterBean', beanId: g.key, beanName: beanName(beans, g.key, es), better: side(hi), other: side(lo), hardness: hi.gh < lo.gh ? 'softer' : hi.gh > lo.gh ? 'harder' : null,
+    out.push({ kind: 'waterBean', beanId: g.key, beanName: names.get(g.key) ?? null, better: side(hi), other: side(lo), hardness: hi.gh < lo.gh ? 'softer' : hi.gh > lo.gh ? 'harder' : null,
       confounders: confounders(grinders, idx.flatMap(i => w.raw[i].entries), ['water']), n, small: n < 10 });
   }
   for (const g of groupBy(es, e => (grinderKey(e) && stepOf(grinders, e) != null ? `${e.method}|${grinderKey(e)}` : undefined))) {
@@ -468,8 +496,9 @@ export function journalCsv(entries: JournalEntry[], tz: string): string {
 }
 export const HISTORY_COLUMNS = ['id', 'date', 'time', 'weekday', 'method', 'recipe_id', 'bean_id', 'dose_g', 'water_g', 'ratio', 'temp_c', 'plan_sec', 'actual_sec', 'delta_sec', 'grinder_id', 'grind_step', 'water_gh', 'water_kh', 'rating', 'cost_estimate', 'currency'];
 export function historyCsv(entries: JournalEntry[], beans: readonly Bean[], grinders: readonly Grinder[], tz: string): string {
+  const costOf = entryCosts(beans);
   return csv(HISTORY_COLUMNS, chrono(entries).map(e => {
-    const d = localDate(e.brewedAt, tz), cost = entryCost(e, beans);
+    const d = localDate(e.brewedAt, tz), cost = costOf(e);
     return [e.id, d, localTime(e.brewedAt, tz), weekday(d), e.method, e.recipeId, e.beanId, n(e.dose, 1), n(e.water, 0), n(e.ratio, 2), n(e.tempC, 1), n(e.timeSec, 0), n(e.actualSec, 0),
       n(e.actualSec != null && e.timeSec != null ? e.actualSec - e.timeSec : null, 0), e.grinderId, n(stepOf(grinders, e), 0),
       n(e.waterSnapshot?.result.gh, 1), n(e.waterSnapshot?.result.kh, 1), n(e.rating, 0), n(cost?.amount, 2), cost?.currency];
@@ -477,20 +506,23 @@ export function historyCsv(entries: JournalEntry[], beans: readonly Bean[], grin
 }
 export const BEAN_COLUMNS = ['id', 'name', 'roaster', 'roast', 'origin', 'region', 'producer', 'variety', 'process', 'flavor_notes', 'roasted_on', 'opened_on', 'purchased_on', 'price', 'currency', 'tracked', 'initial_g', 'remaining_g', 'negative', 'brews', 'finished', 'archived'];
 export function beansCsv(beans: readonly Bean[], entries: JournalEntry[]): string {
+  const ledgers = beanLedgers(entries, beans), counts = new Map<string, number>();
+  for (const e of entries) if (e.beanId != null) counts.set(e.beanId, (counts.get(e.beanId) ?? 0) + 1);
   return csv(BEAN_COLUMNS, [...beans].sort((a, b) => keyCmp(a.id, b.id)).map(b => {
-    const bag = currentBag(b), ledger = beanLedger(b, entries);
+    const bag = currentBag(b), ledger = ledgers.get(b.id)!;
     return [b.id, b.name, b.roaster, b.roast, b.origin, b.region, b.producer, b.variety, b.process, b.flavorNotes?.length ? b.flavorNotes.join('; ') : null,
       bag.roastedOn, bag.openedOn, bag.purchasedOn, n(bag.price, 2), bag.currency, ledger.tracked, n(b.stock?.grams, 1), n(ledger.remaining, 1), ledger.tracked ? ledger.negative : null,
-      entries.filter(e => e.beanId === b.id).length, !!b.finished, !!b.archived];
+      counts.get(b.id) ?? 0, !!b.finished, !!b.archived];
   }));
 }
 export const GRINDER_COLUMNS = ['entry_id', 'date', 'method', 'recipe_id', 'bean_id', 'roast', 'grinder_id', 'grinder_name', 'grinder_instance_id', 'calibration_rev', 'grind', 'step', 'um_estimate', 'dose_g', 'rating', 'actual_sec'];
 export function grinderCsv(entries: JournalEntry[], beans: readonly Bean[], grinders: readonly Grinder[], instances: readonly GrinderInstance[], tz: string): string {
+  const byId = new Map([...beans].reverse().map(b => [b.id, b]));
   return csv(GRINDER_COLUMNS, chrono(entries.filter(e => (e.grinderId || e.grinderInstanceId) && e.grind?.trim())).map(e => {
     const g = model(grinders, e.grinderId), step = stepOf(grinders, e);
     const inst = e.grinderInstanceId ? instances.find(x => x.id === e.grinderInstanceId) : null, cal = inst ? calibrationOf(inst, e.calibrationRev ?? 1) : null;
     const um = g && step != null ? (cal ? readingUm(g, cal, step)?.um ?? null : umAt(g, step)) : null;
-    return [e.id, localDate(e.brewedAt, tz), e.method, e.recipeId, e.beanId, beans.find(b => b.id === e.beanId)?.roast, e.grinderId, e.grinderName, e.grinderInstanceId, n(e.calibrationRev, 0),
+    return [e.id, localDate(e.brewedAt, tz), e.method, e.recipeId, e.beanId, byId.get(e.beanId ?? '')?.roast, e.grinderId, e.grinderName, e.grinderInstanceId, n(e.calibrationRev, 0),
       e.grind, n(step, 0), n(um, 0), n(e.dose, 1), n(e.rating, 0), n(e.actualSec, 0)];
   }));
 }

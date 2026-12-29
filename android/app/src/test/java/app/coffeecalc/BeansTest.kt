@@ -13,6 +13,19 @@ class BeansTest {
     private val entry get() = journalSnapshot(catalog.brew.recipes.first(), 200.0, 16.666666666666668, "manual", 123)
         .copy(beanId = bean.id, bean = bean.name, taste = listOf("balanced"), rating = 4)
 
+    @Test fun batchLedgersKeepGlobalFirstEntryAndRefreshAfterEdits() {
+        val a = bean.copy(id = "a", stock = BeanStock(0, 100.0, emptyList()))
+        val b = a.copy(id = "b")
+        val beans = listOf(a, b, Bean("c", "Untracked"))
+        val entries = mutableListOf(entry.copy(id = "same", beanId = "a", dose = 10.0),
+            entry.copy(id = "same", beanId = "b", dose = 50.0), entry.copy(id = "b-only", beanId = "b", dose = 20.0))
+        val batch = beanLedgers(entries, beans)
+        for (bean in beans) assertEquals(beanLedger(bean, entries), batch[bean.id])
+        assertEquals(80.0, batch.getValue("b").remaining!!, 0.0)
+        entries[0] = entries[0].copy(dose = 30.0)
+        assertEquals(70.0, beanLedgers(entries, beans).getValue("a").remaining!!, 0.0)
+    }
+
     @Test fun bestForVectors() {
         val vectors = json.parseToJsonElement(File("../../shared/test-vectors/journal-compare.json").readText()).jsonObject
         for (raw in vectors.getValue("best").jsonArray) {
@@ -150,6 +163,7 @@ class BeansTest {
             val name = c.getValue("name").jsonPrimitive.content
             val bean = requireNotNull(readBean(c.getValue("bean"))) { name }
             assertLedger(name, c.getValue("expected").jsonObject, beanLedger(bean, entries(c["entries"])))
+            assertEquals(beanLedger(bean, entries(c["entries"])), beanLedgers(entries(c["entries"]), listOf(bean))[bean.id])
         }
         for (raw in v.getValue("remainingAfter").jsonArray) {
             val c = raw.jsonObject

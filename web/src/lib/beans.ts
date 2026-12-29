@@ -97,6 +97,16 @@ export function beanLedger(bean: Bean, entries: JournalEntry[]): Ledger {
   const remaining = grams(total - used);
   return { tracked: true, remaining, negative: remaining < 0, used: grams(used), counted: counted.map(e => e.id), skipped: skipped.map(e => e.id), undone: [...undone].sort() };
 }
+/** Group after deduplication: the first occurrence of an entry id wins even across beans. */
+export function beanLedgers(entries: JournalEntry[], beans: readonly Bean[]): Map<string, Ledger> {
+  const groups = new Map<string, JournalEntry[]>();
+  for (const e of firstById(entries)) {
+    if (e.beanId == null) continue;
+    const group = groups.get(e.beanId);
+    if (group) group.push(e); else groups.set(e.beanId, [e]);
+  }
+  return new Map(beans.map(b => [b.id, beanLedger(b, groups.get(b.id) ?? [])]));
+}
 /** The ledger as it will be once draft is saved (the journal form's warning before Save). */
 export function remainingAfter(bean: Bean, entries: JournalEntry[], draft: JournalEntry): Ledger {
   return beanLedger(bean, [draft, ...entries.filter(e => e.id !== draft.id)]);

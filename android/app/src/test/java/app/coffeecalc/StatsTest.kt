@@ -15,6 +15,18 @@ class StatsTest {
     private val beans = fixture.getValue("beans").jsonArray.map { requireNotNull(readBean(it)) { it.toString() } }
     private val grinders = fixture.getValue("grinders").jsonArray.map { json.decodeFromJsonElement<Grinder>(it) }
 
+    @Test fun indexedCostsKeepBagOrderUndosAndMissingPrices() {
+        val bean = Bean("bags", "Bags", price = 10.0, currency = "PLN", stock = BeanStock(0, 100.0, listOf(
+            BagEvent("z", 20, 200.0), BagEvent("a", 20, 100.0, price = 30.0, currency = "EUR"),
+            BagEvent("cancelled", 30, 100.0, price = 99.0), UndoEvent("undo", 40, "cancelled"))))
+        val es = listOf(10L, 20L, 30L).mapIndexed { i, at -> entries.first().copy(id = "cost-$i", brewedAt = at, beanId = bean.id, dose = 10.0) }
+        assertEquals(listOf(Cost(1.0, "PLN"), null, null), es.map { entryCost(it, listOf(bean)) })
+        val rows = historyCsv(es, listOf(bean), grinders, tz).split("\r\n").drop(1).dropLast(1).map { it.split(',').takeLast(2) }
+        assertEquals(listOf(listOf("1", "PLN"), listOf("", ""), listOf("", "")), rows)
+        assertEquals("new", beanName("missing", emptyList(), listOf(es[0].copy(beanId = "missing", bean = "old"), es[1].copy(beanId = "missing", bean = "new"))))
+        assertEquals("Bags", beanName(bean.id, listOf(bean), es))
+    }
+
     /** null and absent mean the same; numbers within 1e-9 (the spec's tolerance). */
     private fun same(path: String, expected: JsonElement?, actual: JsonElement?) {
         val e = expected ?: JsonNull

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { beans } from '#lib/swiss.svelte.ts';
-  import { beanLedger, type Bean } from '#lib/beans.ts';
+  import { beanLedgers, type Bean } from '#lib/beans.ts';
   import { journal } from '#lib/swiss.svelte.ts';
   import { settings } from '#lib/settings.svelte.ts';
   import { gramsText, tr } from '#lib/i18n.ts';
@@ -13,6 +13,7 @@
   let draft = $state<Bean | null>(null);
   let selected = $state<string | null>(null);
   let showArchived = $state(false);
+  const ledgers = $derived(beanLedgers(journal.list, beans.list));
   const active = $derived(beans.list.filter(b => !b.archived));
   const archived = $derived(beans.list.filter(b => b.archived));
   const open = $derived(beans.list.find(b => b.id === selected) ?? null);
@@ -21,7 +22,7 @@
 </script>
 
 {#snippet row(b: Bean)}
-  {@const ledger = beanLedger(b, journal.list)}
+  {@const ledger = ledgers.get(b.id)!}
   <li>
     <button class="bean-row" onclick={() => { selected = b.id; draft = null; }} aria-label={[b.name, b.roaster, ledger.tracked ? `${tr(L, 'beanRemaining')} ${gramsText(L, ledger.remaining!)}` : null, ledger.negative ? tr(L, 'beanCheckStock') : null, b.finished ? tr(L, 'beanFinished') : null].filter(Boolean).join(', ')}>
       {#if b.image}<BeanImage id={b.image.id} alt="" size={48} />{/if}

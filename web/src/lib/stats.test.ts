@@ -12,7 +12,7 @@ import { validBean, type Bean } from './beans';
 import type { Grinder } from './data';
 import { methods } from './data';
 import {
-  beansCsv, comparePair, csvName, csvNum, csvText, granularity, grinderCsv, groupCompare, historyCsv, inRange, insights, insightText, journalCsv,
+  beanName, entryCost, beansCsv, comparePair, csvName, csvNum, csvText, granularity, grinderCsv, groupCompare, historyCsv, inRange, insights, insightText, journalCsv,
   lastVsBest, overview, PARAM_NAMES, period, trends, yearSummary, type CompareMode, type Range
 } from './stats';
 
@@ -120,4 +120,19 @@ describe('stats-export', () => {
 
 describe('stats-year', () => {
   it.each(yearV.cases)('$name', (c: any) => close(yearSummary(entries, beans, c.year, tz, c.now), c.expected));
+});
+
+it('indexed costs retain bag ordering, undos and missing prices in batch CSV', () => {
+  const b: Bean = { id: 'bags', name: 'Bags', price: 10, currency: 'PLN', stock: { since: 0, grams: 100, events: [
+    { kind: 'bag', id: 'z', at: 20, grams: 200 },
+    { kind: 'bag', id: 'a', at: 20, grams: 100, price: 30, currency: 'EUR' },
+    { kind: 'bag', id: 'cancelled', at: 30, grams: 100, price: 99 },
+    { kind: 'undo', id: 'undo', at: 40, target: 'cancelled' }
+  ] } };
+  const es = [10, 20, 30].map((brewedAt, i) => ({ ...entries[0], id: `cost-${i}`, brewedAt, beanId: b.id, dose: 10 }));
+  expect(es.map(e => entryCost(e, [b]))).toEqual([{ amount: 1, currency: 'PLN' }, null, null]);
+  const rows = historyCsv(es, [b], grinders, tz).split('\r\n').slice(1, -1).map(row => row.split(',').slice(-2));
+  expect(rows).toEqual([['1', 'PLN'], ['', ''], ['', '']]);
+  expect(beanName([], 'missing', [{ ...es[0], beanId: 'missing', bean: 'old' }, { ...es[1], beanId: 'missing', bean: 'new' }])).toBe('new');
+  expect(beanName([b], b.id, es)).toBe('Bags');
 });

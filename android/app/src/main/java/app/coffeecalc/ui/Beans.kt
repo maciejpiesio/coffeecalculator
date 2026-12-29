@@ -64,16 +64,17 @@ fun BeansSection(state: AppState, onOpen: (String) -> Unit) {
     val fb = rememberFeedback()
     var adding by rememberSaveable { mutableStateOf(false) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    val ledgers = beanLedgers(state.journal.toList(), state.beans.toList())
     val active = state.beans.filter { it.archived != true }
     val archived = state.beans.filter { it.archived == true }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Label(stringResource(R.string.beans), Modifier.padding(top = 16.dp))
         if (state.beans.isEmpty() && !adding) Text(stringResource(R.string.beans_empty), style = Swiss.body)
-        Column { active.forEach { BeanRow(state, it, onOpen) } }
+        Column { active.forEach { BeanRow(state, it, ledgers.getValue(it.id), onOpen) } }
         if (archived.isNotEmpty()) TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { showArchived = !showArchived }) {
             Text(stringResource(R.string.bean_archived_count, archived.size))
         }
-        if (showArchived) Column { archived.forEach { BeanRow(state, it, onOpen) } }
+        if (showArchived) Column { archived.forEach { BeanRow(state, it, ledgers.getValue(it.id), onOpen) } }
         if (adding) {
             val id = rememberSaveable { "bean-${UUID.randomUUID()}" }
             BeanForm(state, Bean(id, ""), { if (state.saveBean(it)) { adding = false; fb(FeedbackEvent.SAVE); true } else false }, { adding = false })
@@ -83,9 +84,8 @@ fun BeansSection(state: AppState, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun BeanRow(state: AppState, bean: Bean, onOpen: (String) -> Unit) {
+private fun BeanRow(state: AppState, bean: Bean, ledger: Ledger, onOpen: (String) -> Unit) {
     val c = LocalSwiss.current
-    val ledger = beanLedger(bean, state.journal.toList())
     val line = listOfNotNull(bean.roaster?.takeIf { it.isNotBlank() },
         if (bean.finished == true) stringResource(R.string.bean_finished) else null,
         ledger.remaining?.let { stringResource(R.string.bean_left, stockMass(it, state.units)) }).joinToString("  ")
