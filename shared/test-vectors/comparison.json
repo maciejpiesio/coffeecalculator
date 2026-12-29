@@ -9651,6 +9651,24 @@
           "reason": "strong"
         }
       }
+    },
+    {
+      "id": "review-missing-tempC-source-entry",
+      "name": "Captured temperatures certify trials without optional summaries",
+      "input": {
+        "source": {
+          "tempC": null
+        },
+        "entry": {
+          "tempC": null
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "applied",
+          "result": "worsened"
+        }
+      }
     }
   ]
 }

@@ -209,7 +209,8 @@ fun controls(a: JournalEntry, b: JournalEntry, lever: String?, grinders: List<Gr
 fun leverMove(kind: String, source: JournalEntry, entry: JournalEntry, grinders: List<Grinder>): Double? = when (kind) {
     "grind" -> source.grinderId?.takeIf { it == entry.grinderId }?.let { m ->
         recordedStep(entry.grind, m, grinders)?.let { x -> recordedStep(source.grind, m, grinders)?.let { y -> (x - y).toDouble() } } }
-    "temp" -> if (entry.tempC != null && source.tempC != null) quantize(entry.tempC, 1.0) - quantize(source.tempC, 1.0) else null
+    "temp" -> (entry.tempC ?: entry.brewSnapshot?.recipe?.tempC)?.let { x ->
+        (source.tempC ?: source.brewSnapshot?.recipe?.tempC)?.let { y -> quantize(x, 1.0) - quantize(y, 1.0) } }
     "ratio" -> entry.ratio - source.ratio
     "steep" -> if (entry.timeSec != null && source.timeSec != null) (entry.timeSec - source.timeSec).toDouble() else null
     "bypass" -> entry.brewSnapshot?.recipe?.let { a -> source.brewSnapshot?.recipe?.let { b -> quantize(a.bypass ?: 0.0, 1.0) - quantize(b.bypass ?: 0.0, 1.0) } }
@@ -227,7 +228,7 @@ fun interventionApplied(entry: JournalEntry, source: JournalEntry, shown: NextCh
     if (ev.unknown.isNotEmpty() || !shown.delta.isFinite() || shown.delta == 0.0) return "unknown"
     val d = leverMove(shown.kind, source, entry, grinders) ?: return "unknown"
     // Temperature: the target is the stored-precision value of source + delta (95.6 reaches 96 from 94 + 2).
-    val target = if (shown.kind == "temp") quantize(source.tempC!! + shown.delta, 1.0) - quantize(source.tempC, 1.0) else shown.delta
+    val target = if (shown.kind == "temp") (source.tempC ?: source.brewSnapshot!!.recipe.tempC).let { quantize(it + shown.delta, 1.0) - quantize(it, 1.0) } else shown.delta
     return when {
         Math.abs(d) <= TOL || Math.signum(d) != Math.signum(shown.delta) -> "ignored"
         Math.abs(d - target) <= TOL -> "applied"
