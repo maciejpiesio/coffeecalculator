@@ -61,7 +61,7 @@ fun equipment(a: JournalEntry, b: JournalEntry): Equipment {
     val model = same(grinderModel(a), grinderModel(b))
     val instance = same(a.grinderInstanceId, b.grinderInstanceId)
     val revision = same(a.calibrationRev, b.calibrationRev)
-    val burrs = a.grinderBurrs != null && b.grinderBurrs != null && a.grinderBurrs != b.grinderBurrs
+    val burrs = !a.grinderBurrs.isNullOrBlank() && !b.grinderBurrs.isNullOrBlank() && a.grinderBurrs != b.grinderBurrs
     return Equipment(model, instance, revision, burrs, a.grinderInstanceId == null && b.grinderInstanceId == null)
 }
 

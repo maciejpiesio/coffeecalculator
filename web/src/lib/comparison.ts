@@ -64,7 +64,7 @@ function grinder(a: JournalEntry, b: JournalEntry, out: Controls) {
   add(out, 'grinderInstance', ids(a.grinderInstanceId, b.grinderInstanceId));
   add(out, 'calibrationRev', nums(a.calibrationRev, b.calibrationRev, 1));
   // Missing old burr text is disclosed, not a mismatch: the instance + revision carry the calibration.
-  if (known(a.grinderBurrs) && known(b.grinderBurrs) && a.grinderBurrs !== b.grinderBurrs) add(out, 'grinderBurrs', 'different');
+  if (known(a.grinderBurrs?.trim()) && known(b.grinderBurrs?.trim()) && a.grinderBurrs !== b.grinderBurrs) add(out, 'grinderBurrs', 'different');
 }
 function add(out: Controls, c: Control, ev: Evidence) {
   if (ev === 'different' && !out.different.includes(c)) out.different.push(c);

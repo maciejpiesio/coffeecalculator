@@ -10119,6 +10119,36 @@
           "result": "worsened"
         }
       }
+    },
+    {
+      "id": "review-blank-burrs",
+      "name": "An empty burr description is missing context, not a hardware change",
+      "input": {
+        "source": {
+          "grinderBurrs": ""
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "applied",
+          "result": "worsened"
+        }
+      }
+    },
+    {
+      "id": "review-whitespace-burrs",
+      "name": "Whitespace-only burr text is also no description",
+      "input": {
+        "source": {
+          "grinderBurrs": "  "
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "applied",
+          "result": "worsened"
+        }
+      }
     }
   ]
 }
