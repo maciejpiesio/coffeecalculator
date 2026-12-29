@@ -721,4 +721,9 @@
     <string name="water_blend_weighing">Ilości zaokrąglone do 0,1 g poniżej 1 l, inaczej do 1 g. Wynik z tych mas; tolerancja celu: ±1 ppm GH i KH.</string>
     <string name="water_potability">Używaj wody zdatnej do picia; Dial nie ocenia jej bezpieczeństwa, a minerały nie uzdatniają przemysłowej wody demineralizowanej.</string>
     <string name="water_mass_model">Model przyjmuje 1 kg ≈ 1 l; 1 g koncentratu 1000 ppm na 1 l gotowej wody dodaje 1 ppm. Objętości i dawki soli wprost są przybliżone; działki wagi nie gwarantują dokładności.</string>
+
+    <!-- Recorded comparison: unavailable grind change (BUG-008). -->
+    <string name="change_unavailable_no_grind">Zmiana mielenia niedostępna: wpis nie ma rozpoznanego ustawienia młynka. Ustawienia są takie jak w zapisanym parzeniu.</string>
+    <string name="change_unavailable_grinder">Zmiana mielenia niedostępna: zapisany młynek nie pasuje do tego parzenia. Ustawienia są takie jak w zapisanym parzeniu.</string>
+    <string name="change_unavailable_range">Zmiana niedostępna: wyszłaby poza zakres młynka. Ustawienia są takie jak w zapisanym parzeniu.</string>
 </resources>

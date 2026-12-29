@@ -169,9 +169,9 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val l = lang()
     // A ratio change plans again through the edit path below, so an invalid result keeps Start and Save disabled.
     val ratioChange = snap != null && change?.kind == "ratio"
-    val (start, applied) = remember(snap, change, l) {
-        if (snap == null) null to false else if (ratioChange) snap to true
-        else journalEntry?.repeatStart(change, state.catalog.grind.grinders, l) ?: snap.repeat(change, state.catalog.grind.grinders, l)
+    val (start, applied, unavailable) = remember(snap, change, l) {
+        if (snap == null) Triple(null, false, null) else if (ratioChange) Triple(snap, true, null)
+        else journalEntry?.repeatStart(change, state.catalog.grind.grinders, l) ?: snap.repeat(change, state.catalog.grind.grinders, l).let { Triple(it.first, it.second, null) }
     }
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
     // A brew on one of the user's grinders restores that grinder (while it is in use); the snapshot itself records its model.
@@ -519,6 +519,13 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             }
             if (change?.kind == "grind" && !beanPicked) Text(
                 nextChangeText(journalEntry, change, journalEntry.entryGrinder(state.catalog.grind.grinders), u, l), style = Swiss.body)
+            if (!beanPicked && !grinderChanged) unavailable?.let { reason ->
+                Text(stringResource(when (reason) {
+                    "noGrind" -> R.string.change_unavailable_no_grind
+                    "grinder" -> R.string.change_unavailable_grinder
+                    else -> R.string.change_unavailable_range
+                }), style = Swiss.body)
+            }
             val was = snap?.grinder?.settingText ?: journalEntry?.grind
             GrindPanel(state, selectedGrinder, base, selectedBeanId, repeatGrind,
                 repeatGrind?.takeIf { change?.kind == "grind" && it != was }?.let { if (l == "pl") "było $was" else "was $was" },

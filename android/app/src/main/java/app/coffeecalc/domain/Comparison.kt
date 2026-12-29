@@ -80,13 +80,25 @@ private fun sameSource(a: BaseWater?, b: BaseWater?) = if (a == null || b == nul
 private fun sameBlend(a: WaterBlend?, b: WaterBlend?) = if (a == null || b == null) a == b else
     sameSource(a.with, b.with) && near(a.fractionBase, b.fractionBase)
 
-/** Salt additions per litre, zero amounts dropped: concentrate solution as ppm (g/L × strength / 1000), direct dry salt g/L. */
-private fun additions(c: WaterComposition): Map<String, Double>? {
-    val salts = c.salts ?: return emptyMap<String, Double>().takeIf { c.gramsPerLitre == null }
-    val g = c.gramsPerLitre ?: return null
-    // Concentrates present: solution g/L (a built-in records no method); absent: direct dry salt g/L.
-    val (h, b) = c.concentrates?.let { g.hardness * it.hardness / 1000 to g.buffer * it.buffer / 1000 } ?: (g.hardness to g.buffer)
-    return buildMap { if (h != 0.0) put(salts.hardness, h); if (b != 0.0) put(salts.buffer, b) }
+// Chemical constants from shared/data/water.json; the comparison test checks every salt against WaterLab.spl.
+private val comparisonWater = WaterLab(mapOf("CaCO3" to 100.087, "MgSO4_7H2O" to 246.47,
+    "CaCl2_2H2O" to 147.01, "NaHCO3" to 84.007, "KHCO3" to 100.115))
+
+/** Recorded additions per litre, normalized to ppm as CaCO3, just like web spl. */
+private fun additions(s: WaterSnapshot): Map<String, Double>? {
+    val c = s.composition ?: return null
+    val g = c.gramsPerLitre ?: return emptyMap<String, Double>().takeIf { s.method == "blend" }
+    val salts = c.salts ?: return null
+    val amounts = mutableMapOf<String, Double>()
+    for ((id, grams, strength) in listOf(Triple(salts.hardness, g.hardness, c.concentrates?.hardness),
+        Triple(salts.buffer, g.buffer, c.concentrates?.buffer))) {
+        if (SALTS.none { it.id == id }) return null
+        val ppm = if (s.method == "direct") grams * 1000 / comparisonWater.spl(id)
+            else strength?.let { grams * it / 1000 } ?: return null
+        if (!ppm.isFinite()) return null
+        if (ppm > TOL) amounts[id] = (amounts[id] ?: 0.0) + ppm
+    }
+    return amounts
 }
 
 /**
@@ -101,10 +113,8 @@ fun sameWater(a: WaterSnapshot?, b: WaterSnapshot?): Boolean? {
     val cb = b.composition
     if (ca != null && cb != null) {
         if (!visible || !sameSource(ca.base, cb.base) || !near(ca.baseGramsPerLitre, cb.baseGramsPerLitre)) return false
-        // shortcut: direct dry salt vs concentrate solution needs the molar masses; such a pair stays unknown, never assumed equal.
-        if ((ca.concentrates == null) != (cb.concentrates == null) && (ca.salts != null || cb.salts != null)) return null
-        val xa = additions(ca) ?: return null
-        val xb = additions(cb) ?: return null
+        val xa = additions(a) ?: return null
+        val xb = additions(b) ?: return null
         return xa.keys == xb.keys && xa.all { (k, v) -> near(v, xb.getValue(k)) }
     }
     if (!visible) return false

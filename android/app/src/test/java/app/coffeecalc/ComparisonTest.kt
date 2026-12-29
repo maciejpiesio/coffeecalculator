@@ -37,6 +37,37 @@ class ComparisonTest {
         }
     }
 
+    @Test fun directAndConcentrateAdditionsCompareInPpm() {
+        val water = entry(vectors.getValue("base").jsonObject.getValue("source")).waterSnapshot!!
+        val lab = WaterLab(json.decodeFromString<WaterFile>(File("../../shared/data/water.json").readText()).molarMass)
+        for (h in listOf("MgSO4_7H2O", "CaCl2_2H2O")) for (b in listOf("NaHCO3", "KHCO3")) {
+            val c = water.composition!!.copy(salts = WaterSalts(h, b))
+            val direct = water.copy(method = "direct", composition = c.copy(concentrates = null,
+                gramsPerLitre = WaterConcentrates(60 * lab.spl(h) / 1000, 20 * lab.spl(b) / 1000)))
+            assertEquals(true, sameWater(water.copy(composition = c), direct))
+            assertEquals(false, sameWater(water.copy(composition = c), direct.copy(composition = direct.composition!!.copy(
+                gramsPerLitre = direct.composition.gramsPerLitre!!.copy(hardness = 0.0)))))
+        }
+    }
+
+    @Test fun unavailableGrindChangeExplainsWhy() {
+        val source = entry(vectors.getValue("base").jsonObject.getValue("source"))
+        val change = NextChange("grind", -3.0, "sour")
+        for ((e, reason) in listOf(
+            source.copy(grind = null) to "noGrind",
+            source.copy(grind = "fine") to "noGrind",
+            source.copy(grinderId = "k6") to "grinder",
+            source.copy(brewSnapshot = source.brewSnapshot!!.copy(grinder = null)) to "grinder",
+            source.copy(grind = "0 clicks") to "range"
+        )) {
+            val result = e.repeatStart(change, grinders, "en")!!
+            assertFalse(result.second)
+            assertEquals(e.brewSnapshot, result.first)
+            assertEquals(reason, result.third)
+        }
+        assertNull(source.repeatStart(change, grinders, "en")!!.third)
+    }
+
     @Test fun overlaysAndAllInputsIncludingPending() {
         val a = json.parseToJsonElement("""{"nested":{"a":1,"b":2},"values":[1,2]}""")
         val patch = json.parseToJsonElement("""{"nested":{"a":null},"values":[3]}""")

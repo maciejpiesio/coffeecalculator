@@ -715,4 +715,9 @@
     <string name="water_blend_weighing">Amounts rounded to 0.1 g below 1 L, otherwise 1 g. Result uses these masses; target tolerance: ±1 ppm GH and KH.</string>
     <string name="water_potability">Use drinking-quality water; Dial does not assess potability, and minerals do not make industrial demineralised water safe.</string>
     <string name="water_mass_model">The model assumes 1 kg ≈ 1 L; 1 g of 1000 ppm concentrate per 1 L of finished water adds 1 ppm. Volumes and direct salt doses are approximate; scale resolution does not guarantee accuracy.</string>
+
+    <!-- Recorded comparison: unavailable grind change (BUG-008). -->
+    <string name="change_unavailable_no_grind">Grind change unavailable: the entry has no recognised grinder setting. The settings are those of the recorded brew.</string>
+    <string name="change_unavailable_grinder">Grind change unavailable: the recorded grinder does not match this brew. The settings are those of the recorded brew.</string>
+    <string name="change_unavailable_range">Change unavailable: it would leave the grinder range. The settings are those of the recorded brew.</string>
 </resources>
