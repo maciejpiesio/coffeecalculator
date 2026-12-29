@@ -50,9 +50,15 @@ class Equipment(val model: Boolean?, val instance: Boolean?, val revision: Boole
     val different get() = model == false || instance == false || revision == false || burrsConflict
 }
 
+private fun grinderModel(e: JournalEntry): String? {
+    val id = e.grinderId?.takeIf { it.isNotEmpty() }
+    val start = e.brewSnapshot?.grinder?.id?.takeIf { it.isNotEmpty() }
+    return if (id != null && start != null && id != start) null else id
+}
+
 fun equipment(a: JournalEntry, b: JournalEntry): Equipment {
     fun <T> same(x: T?, y: T?): Boolean? = if (x == null || y == null) null else x == y
-    val model = same(a.grinderId?.takeIf { it.isNotEmpty() }, b.grinderId?.takeIf { it.isNotEmpty() })
+    val model = same(grinderModel(a), grinderModel(b))
     val instance = same(a.grinderInstanceId, b.grinderInstanceId)
     val revision = same(a.calibrationRev, b.calibrationRev)
     val burrs = a.grinderBurrs != null && b.grinderBurrs != null && a.grinderBurrs != b.grinderBurrs

@@ -10055,6 +10055,70 @@
           "rating": 4
         }
       }
+    },
+    {
+      "id": "review-missing-grind-model-start-conflict",
+      "name": "Conflicting recorded grinder models leave equipment unknown",
+      "input": {
+        "shown": {
+          "delta": -1,
+          "kind": "grind"
+        },
+        "source": {
+          "brewSnapshot": {
+            "grinder": {
+              "id": "k6"
+            }
+          }
+        },
+        "entry": {
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "grind": "19 clicks",
+          "tempC": 94
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "unknown",
+          "result": "worsened"
+        }
+      }
     }
   ]
 }

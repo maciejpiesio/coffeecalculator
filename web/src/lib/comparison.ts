@@ -52,9 +52,15 @@ function settings(a: string | null | undefined, b: string | null | undefined, mo
   return x === y ? 'equal' : 'different';
 }
 
+/** Conflicting recorded model ids cannot establish equipment compatibility. */
+function grinderModel(e: JournalEntry): string | null {
+  const id = known(e.grinderId), start = known(e.brewSnapshot?.grinder?.id);
+  return id && start && id !== start ? null : id;
+}
+
 /** Grinder model, physical instance, calibration revision and burrs, as separate evidence. */
 function grinder(a: JournalEntry, b: JournalEntry, out: Controls) {
-  add(out, 'grinder', ids(a.grinderId, b.grinderId));
+  add(out, 'grinder', ids(grinderModel(a), grinderModel(b)));
   add(out, 'grinderInstance', ids(a.grinderInstanceId, b.grinderInstanceId));
   add(out, 'calibrationRev', nums(a.calibrationRev, b.calibrationRev, 1));
   // Missing old burr text is disclosed, not a mismatch: the instance + revision carry the calibration.
@@ -202,7 +208,7 @@ export function grinderScope(a: JournalEntry, b: JournalEntry): 'instance' | 'le
 }
 /** H9: same model, and either the same instance + calibration revision with no known burr conflict, or model-only on both sides. */
 export function sameGrinder(a: JournalEntry, b: JournalEntry): boolean {
-  if (ids(a.grinderId, b.grinderId) !== 'equal') return false;
+  if (ids(grinderModel(a), grinderModel(b)) !== 'equal') return false;
   const scope = grinderScope(a, b);
   if (scope === 'legacyModel') return true;
   if (scope === 'mixed') return false;
