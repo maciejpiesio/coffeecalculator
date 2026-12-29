@@ -80,7 +80,7 @@ const sameSource = (a: Parameters<typeof sourceKey>[0], b: Parameters<typeof sou
 };
 const sameHardness = (a: { gh: number; kh: number }, b: { gh: number; kh: number }) => near(a.gh, b.gh) && near(a.kh, b.kh);
 const sameBlend = (a: WaterSnapshot['blend'], b: WaterSnapshot['blend']) =>
-  !a || !b ? !a && !b : sameSource(a.with, b.with) && (a.fractionBase ?? null) === (b.fractionBase ?? null);
+  !a || !b ? !a && !b : sameSource(a.with, b.with) && optNum(a.fractionBase, b.fractionBase, null);
 /** The recorded payload outside the composition: base (without its name), target, result and blend. */
 const samePayload = (a: WaterSnapshot, b: WaterSnapshot) =>
   sameSource(a.base, b.base) && sameHardness(a.target, b.target) && sameHardness(a.result, b.result) && sameBlend(a.blend, b.blend);

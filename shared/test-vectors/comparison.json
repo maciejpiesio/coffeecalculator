@@ -10149,6 +10149,76 @@
           "result": "worsened"
         }
       }
+    },
+    {
+      "id": "review-water-blend-epsilon",
+      "name": "Blend fractions use the water arithmetic tolerance",
+      "input": {
+        "source": {
+          "waterSnapshot": {
+            "method": "blend",
+            "composition": {
+              "baseGramsPerLitre": 500.0,
+              "salts": null,
+              "gramsPerLitre": null,
+              "concentrates": null,
+              "base": {
+                "gh": 120,
+                "kh": 40,
+                "kind": "bottled"
+              }
+            },
+            "blend": {
+              "with": {
+                "kind": "distilled",
+                "gh": 0,
+                "kh": 0
+              },
+              "fractionBase": 0.5
+            },
+            "base": {
+              "gh": 120,
+              "kh": 40,
+              "kind": "bottled"
+            }
+          }
+        },
+        "entry": {
+          "waterSnapshot": {
+            "method": "blend",
+            "composition": {
+              "baseGramsPerLitre": 500.00000000010004,
+              "salts": null,
+              "gramsPerLitre": null,
+              "concentrates": null,
+              "base": {
+                "gh": 120,
+                "kh": 40,
+                "kind": "bottled"
+              }
+            },
+            "blend": {
+              "with": {
+                "kind": "distilled",
+                "gh": 0,
+                "kh": 0
+              },
+              "fractionBase": 0.5000000000001
+            },
+            "base": {
+              "gh": 120,
+              "kh": 40,
+              "kind": "bottled"
+            }
+          }
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "applied",
+          "result": "worsened"
+        }
+      }
     }
   ]
 }
