@@ -15,6 +15,8 @@
 
 <section class="section rule" aria-label={title}>
   <h2>{title}</h2>
+  {#if result.basis === 'similarRecordedGhKh'}<p class="t-caption muted">{tr(L, 'cmpWaterBasis')}</p>{/if}
+  {#if mode === 'methodAcrossGrind'}<p class="t-caption muted">{tr(L, arg[1].includes('#') ? 'cmpInstanceScope' : 'cmpLegacyModel')}</p>{/if}
   {#each result.groups as g (g.key)}
     <div class="kv"><span>{label(g)}</span><span>{g.enough && g.avgRating != null ? `${rating1(L, g.avgRating)} · ${brewsN(g.n)}` : `${brewsN(g.n)} · ${tr(L, 'stGroupFew')}`}</span></div>
   {/each}

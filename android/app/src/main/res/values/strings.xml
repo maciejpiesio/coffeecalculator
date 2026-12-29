@@ -742,4 +742,22 @@
     <string name="scaling_oxo">OXO: the limit is chamber water, excluding dilution water; times may need adjusting.</string>
     <string name="scaling_moka">Moka: boiler capacity and the level below the valve take priority over ratio; times may need adjusting.</string>
     <string name="scaling_times">Experimental scaling; times may need adjusting.</string>
+    <!-- Recorded comparison disclosures (review 1). -->
+    <string name="cmp_unknown">Unknown inputs</string>
+    <string name="cmp_recipe_plan">Recipe plan</string>
+    <string name="cmp_grinder_unit">Grinder unit</string>
+    <string name="cmp_calibration">Calibration</string>
+    <string name="cmp_burrs">Burrs</string>
+    <string name="cmp_planned_time">Planned time</string>
+    <string name="cmp_start_grind">Start grind</string>
+    <string name="cmp_water_plan">Water preparation</string>
+    <string name="cmp_recorded">Recorded</string>
+    <string name="cmp_different">Different</string>
+    <string name="cmp_legacy_model">Grinder model only (legacy)</string>
+    <string name="cmp_instance_scope">Recorded grinder unit</string>
+    <string name="cmp_mixed_scope">Mixed grinder scope</string>
+    <string name="cmp_unidentified">Unidentified coffee</string>
+    <string name="cmp_bean_profile">Same coffee profile; bag unknown</string>
+    <string name="cmp_different_beans">Different coffee profiles</string>
+    <string name="cmp_water_basis">Similar recorded GH/KH</string>
 </resources>

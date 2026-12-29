@@ -5,7 +5,7 @@ import { calibrationOf, label, parseSetting, readingUm, umAt, type GrinderInstan
 import { bestFor, sortJournal, TASTES, TASTE_DETAILS, type JournalEntry } from './journal';
 import { activeEvents, beanLedgers, currentBag, type BagEvent, type Bean } from './beans';
 import type { Param } from './insight';
-import { controls, grinderScope } from './comparison';
+import { comparisonDetails, controls, grinderScope } from './comparison';
 
 export type Range = { from: string | null; to: string | null };
 export type PeriodKind = '7d' | '30d' | '90d' | 'year' | 'all' | 'custom';
@@ -432,11 +432,18 @@ function disclosure(a: JournalEntry, b: JournalEntry) {
   const u = controls(a, b).unknown, map: [UnknownInput, string][] = [['recipeDefinition', 'recipeDefinition'], ['bean', 'bean'], ['grinder', 'grinder'], ['water', 'waterPlan']];
   return { unknownInputs: map.filter(([, c]) => u.includes(c as never)).map(([k]) => k), grinderScope: grinderScope(a, b) };
 }
+/** Pair comparisons use recorded controls; approximate statistics bins never decide this diff. */
+function pairDifferences(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry): string[] {
+  const c = controls(a, b), changed = new Set<string>(differences(grinders, a, b).filter(p => !['tempC', 'ratio', 'dose', 'water'].includes(p)));
+  for (const p of ['grind', 'tempC', 'ratio', 'dose'] as const) if (c.different.includes(p)) changed.add(p);
+  if (c.different.includes('waterPlan')) changed.add('water');
+  return [...PARAMS.filter(p => changed.has(p)), ...comparisonDetails(a, b).map(r => r.field).filter(p => !['recipe', 'waterPlan', 'grindStart'].includes(p) && !(p === 'timeSec' && changed.has('recipe')))];
+}
 export function comparePair(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry) {
-  const [older, newer] = byTime(a, b) <= 0 ? [a, b] : [b, a], changed = differences(grinders, older, newer);
+  const [older, newer] = byTime(a, b) <= 0 ? [a, b] : [b, a], changed = pairDifferences(grinders, older, newer);
   return { older: older.id, newer: newer.id, changed, confounded: changed.length >= 2, outcomes: outcomes(older, newer), ...disclosure(older, newer) };
 }
-export type LastVsBest = { last: string; best: string | null; reason: 'noBean' | 'noRated' | 'same' | null; changed?: Param[]; confounded?: boolean; outcomes?: Outcome[];
+export type LastVsBest = { last: string; best: string | null; reason: 'noBean' | 'noRated' | 'same' | null; changed?: string[]; confounded?: boolean; outcomes?: Outcome[];
   unknownInputs?: UnknownInput[]; grinderScope?: ReturnType<typeof grinderScope> };
 export function lastVsBest(grinders: readonly Grinder[], entries: JournalEntry[], entryId?: string | null): LastVsBest | null {
   const last = entryId ? entries.find(e => e.id === entryId) : sortJournal(entries)[0];
@@ -445,7 +452,7 @@ export function lastVsBest(grinders: readonly Grinder[], entries: JournalEntry[]
   const best = bestFor(entries, last.recipeId, last.beanId);
   if (!best) return { last: last.id, best: null, reason: 'noRated' };
   if (best.id === last.id) return { last: last.id, best: best.id, reason: 'same' };
-  const changed = differences(grinders, best, last);
+  const changed = pairDifferences(grinders, best, last);
   return { last: last.id, best: best.id, reason: null, changed, confounded: changed.length >= 2, outcomes: outcomes(best, last), ...disclosure(best, last) };
 }
 export type CompareMode = 'beanAcrossRecipes' | 'recipeAcrossWater' | 'methodAcrossGrind';

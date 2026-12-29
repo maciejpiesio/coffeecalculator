@@ -1,32 +1,41 @@
 <script lang="ts">
   import type { JournalEntry } from '#lib/journal.ts';
-  import { comparedFields, diffEntries } from '#lib/insight.ts';
+  import { diffEntries, type DiffField } from '#lib/insight.ts';
+  import type { WaterField } from '#lib/waterProfiles.ts';
   import { diffValue, fieldLabel } from '#lib/insight-copy.ts';
   import { settings } from '#lib/settings.svelte.ts';
-  import { tr } from '#lib/i18n.ts';
+  import { tr, type Key } from '#lib/i18n.ts';
   import { grinders } from '#lib/data.ts';
   import { comparePair } from '#lib/stats.ts';
   let { a, b, manual = false }: { a: JournalEntry; b: JournalEntry; manual?: boolean } = $props();
   // STATS-004: parameters first (changed ones carry the accent rule), outcome rows last under "Outcome".
   const OUTCOME = ['actualSec', 'rating', 'taste'];
-  const PARAM: Record<string, string> = { bean: 'bean', grinder: 'grinder', grind: 'grind', dose: 'dose', ratio: 'ratio', tempC: 'tempC', waterProfile: 'water', waterGh: 'water', waterKh: 'water' };
+  const PARAM: Record<string, string> = { waterProfile: 'water', waterGh: 'water', waterKh: 'water', waterPlan: 'water', grindStart: 'grind' };
+  const DETAIL: Record<string, Key> = { recipe: 'recipe', recipeDefinition: 'cmpRecipePlan', grinderInstance: 'cmpGrinderUnit', calibrationRev: 'cmpCalibration', grinderBurrs: 'cmpBurrs', grindStart: 'cmpStartGrind', timeSec: 'cmpPlannedTime', waterPlan: 'cmpWaterPlan' };
+  const UNKNOWN: Record<string, Key> = { recipeDefinition: 'cmpRecipePlan', bean: 'coffee', grinder: 'grinder', water: 'water' };
   const all = $derived(diffEntries(a, b));
   const changes = $derived(manual ? [...all.filter(c => !OUTCOME.includes(c.field)), ...all.filter(c => OUTCOME.includes(c.field))] : all);
-  const pair = $derived(manual ? comparePair(grinders, a, b) : null);
+  const pair = $derived(comparePair(grinders, a, b));
   const firstOutcome = $derived(manual ? changes.findIndex(c => OUTCOME.includes(c.field)) : -1);
   const L = $derived(settings.lang), U = $derived(settings.units);
+  const label = (field: string) => DETAIL[field] ? tr(L, DETAIL[field]) : fieldLabel(field as DiffField | WaterField, L);
+  const value = (field: string, v: unknown, e: JournalEntry) => field === 'recipeDefinition' || field === 'waterPlan'
+    ? tr(L, v === 'recorded' ? 'cmpRecorded' : 'cmpDifferent')
+    : field === 'timeSec' ? diffValue('actualSec', v, e, L, U)
+    : diffValue(field as DiffField | WaterField, v, e, L, U);
 </script>
 {#if manual}
   <div class="headings"><span>{a.recipeName[L]} · {new Date(a.brewedAt).toLocaleString(L)}</span><span>{b.recipeName[L]} · {new Date(b.brewedAt).toLocaleString(L)}</span></div>
 {/if}
-{#if pair?.confounded}<p class="confounded" role="note">{tr(L, 'stConfounded')}</p>{/if}
+{#if pair.confounded}<p class="confounded" role="note">{tr(L, 'stConfounded')}</p>{/if}
+{#if pair.unknownInputs.length}<p role="note">{tr(L, 'cmpUnknown')}: {pair.unknownInputs.map(k => tr(L, UNKNOWN[k])).join(', ')}</p>{/if}
+<p class="t-caption">{tr(L, pair.grinderScope === 'legacyModel' ? 'cmpLegacyModel' : pair.grinderScope === 'instance' ? 'cmpInstanceScope' : 'cmpMixedScope')} · {tr(L, !a.beanId || !b.beanId ? 'cmpUnidentified' : a.beanId === b.beanId ? 'cmpBeanProfile' : 'cmpDifferentBeans')}</p>
 {#each changes as change, i}
   {#if i === firstOutcome}<p class="t-label outcome">{tr(L, 'stOutcome')}</p>{/if}
-  <p class:changed={!!pair && pair.changed.includes(PARAM[change.field] as never)}><strong>{fieldLabel(change.field, L)}</strong></p>
-  {#if manual}<div class="values"><span>{diffValue(change.field, change.a, a, L, U)}</span><span>{diffValue(change.field, change.b, b, L, U)}</span></div>
-  {:else}<p>{diffValue(change.field, change.a, a, L, U)} → {diffValue(change.field, change.b, b, L, U)}</p>{/if}
+  <p class:changed={pair.changed.includes(PARAM[change.field] ?? change.field)}><strong>{label(change.field)}</strong></p>
+  {#if manual}<div class="values"><span>{value(change.field, change.a, a)}</span><span>{value(change.field, change.b, b)}</span></div>
+  {:else}<p>{value(change.field, change.a, a)} → {value(change.field, change.b, b)}</p>{/if}
 {:else}<p>{tr(L, 'noChanges')}</p>{/each}
-{#if manual}<p>{comparedFields(a, b) - changes.length} {tr(L, 'unchanged')}</p>{/if}
 <style>
   .confounded { border-top: 2px solid var(--accent); padding-top: 8px; font-weight: 700; }
   .changed { border-top: 2px solid var(--accent); padding-top: 4px; }

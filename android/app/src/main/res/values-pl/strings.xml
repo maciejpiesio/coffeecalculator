@@ -748,4 +748,22 @@
     <string name="scaling_oxo">OXO: limit dotyczy wody w komorze, bez wody do rozcieńczenia; czasy mogą wymagać korekty.</string>
     <string name="scaling_moka">Kawiarka: pojemność bojlera i poziom poniżej zaworu są ważniejsze niż proporcja; czasy mogą wymagać korekty.</string>
     <string name="scaling_times">Skalowanie eksperymentalne; czasy mogą wymagać korekty.</string>
+    <!-- Recorded comparison disclosures (review 1). -->
+    <string name="cmp_unknown">Nieznane dane</string>
+    <string name="cmp_recipe_plan">Plan przepisu</string>
+    <string name="cmp_grinder_unit">Egzemplarz młynka</string>
+    <string name="cmp_calibration">Kalibracja</string>
+    <string name="cmp_burrs">Żarna</string>
+    <string name="cmp_planned_time">Planowany czas</string>
+    <string name="cmp_start_grind">Mielenie na starcie</string>
+    <string name="cmp_water_plan">Przygotowanie wody</string>
+    <string name="cmp_recorded">Zapisane</string>
+    <string name="cmp_different">Inne</string>
+    <string name="cmp_legacy_model">Tylko model młynka (starszy zapis)</string>
+    <string name="cmp_instance_scope">Zapisany egzemplarz młynka</string>
+    <string name="cmp_mixed_scope">Różny zakres danych młynka</string>
+    <string name="cmp_unidentified">Niezidentyfikowana kawa</string>
+    <string name="cmp_bean_profile">Ten sam profil kawy; partia nieznana</string>
+    <string name="cmp_different_beans">Różne profile kawy</string>
+    <string name="cmp_water_basis">Zbliżone zapisane GH/KH</string>
 </resources>

@@ -72,7 +72,7 @@ fun diffEntries(a: JournalEntry, b: JournalEntry): List<EntryDiff> {
             "water" to JsonPrimitive(quantize(e.water, 1.0).toLong()),
             // Exact stored ratio: 1-decimal display formatting never hides a difference.
             "ratio" to JsonPrimitive(e.ratio),
-            "tempC" to (e.tempC?.let(::JsonPrimitive) ?: JsonNull),
+            "tempC" to ((e.tempC ?: e.brewSnapshot?.recipe?.tempC)?.let(::JsonPrimitive) ?: JsonNull),
             "actualSec" to (e.actualSec?.let(::JsonPrimitive) ?: JsonNull),
             "rating" to (e.rating?.let(::JsonPrimitive) ?: JsonNull),
             "taste" to JsonArray(e.taste.orEmpty().distinct().sorted().map(::JsonPrimitive)),
@@ -81,7 +81,7 @@ fun diffEntries(a: JournalEntry, b: JournalEntry): List<EntryDiff> {
     val av = values(a)
     val bv = values(b)
     return av.mapNotNull { (field, value) -> if (value == bv.getValue(field)) null else EntryDiff(field, value, bv.getValue(field)) } +
-        waterDiff(a.waterSnapshot, b.waterSnapshot)
+        waterDiff(a.waterSnapshot, b.waterSnapshot) + comparisonDetails(a, b)
 }
 
 @Serializable

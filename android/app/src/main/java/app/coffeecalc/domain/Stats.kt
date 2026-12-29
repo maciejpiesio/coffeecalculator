@@ -510,16 +510,21 @@ private fun intEl(x: Int?): JsonElement = x?.let { JsonPrimitive(it) } ?: JsonNu
 
 fun comparePair(a: JournalEntry, b: JournalEntry, grinders: List<Grinder>): PairCompare {
     val (o, n) = if (older.compare(a, b) <= 0) a to b else b to a
-    val changed = differences(o, n, grinders)
+    val c = controls(o, n, null, grinders)
+    val changed = differences(o, n, grinders).filter { it !in listOf("tempC", "ratio", "dose", "water") }.toMutableSet()
+    for (p in listOf("grind", "tempC", "ratio", "dose")) if (p in c.different) changed += p
+    if ("water" in c.different) changed += "water"
+    val pairChanges = PARAMS.filter { it in changed } + comparisonDetails(o, n).map { it.field }
+        .filter { it !in listOf("recipe", "waterPlan", "grindStart") && !(it == "timeSec" && "recipe" in changed) }
     val outcomes = buildList {
         if (o.actualSec != n.actualSec) add(Outcome("actualSec", intEl(o.actualSec), intEl(n.actualSec)))
         if (o.rating != n.rating) add(Outcome("rating", intEl(o.rating), intEl(n.rating)))
         if (tags(o) != tags(n)) add(Outcome("taste", JsonArray(tags(o).map(::JsonPrimitive)), JsonArray(tags(n).map(::JsonPrimitive))))
     }
-    val u = controls(o, n, null, grinders).unknown
+    val u = c.unknown
     val unknown = listOf("recipeDefinition" to "recipeDefinition", "bean" to "bean", "grinder" to "grinderModel", "water" to "water")
         .filter { it.second in u }.map { it.first }
-    return PairCompare(o.id, n.id, changed, changed.size >= 2, outcomes, unknown, grinderScope(o, n))
+    return PairCompare(o.id, n.id, pairChanges, pairChanges.size >= 2, outcomes, unknown, grinderScope(o, n))
 }
 
 @Serializable data class LastVsBest(val last: String, val best: String?, val reason: String?, val changed: List<String>? = null,

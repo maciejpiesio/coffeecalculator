@@ -291,6 +291,7 @@ private fun TrendsSection(state: AppState, tr: Trends, entries: List<JournalEntr
             val (a, b) = bounds(s)
             val lo = maxOf(0.0, a - 1); val hi = (b + 1).let { h -> model?.let(::maxStep)?.let { minOf(h, it.toDouble()) } ?: h }
             SeriesView("${methodName(state, method, l)} · ${(newest?.grinderName ?: model?.name ?: key).showName()}", s, g, lo, hi, { num(it, 1) }, few(s, false))
+            Text(stringResource(if ('#' in key) R.string.cmp_instance_scope else R.string.cmp_legacy_model), style = Swiss.caption, color = c.secondary)
             var across by rememberSaveable(s.key) { mutableStateOf(false) }
             TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { across = !across }) { Text(stringResource(R.string.stats_across_settings)) }
             if (across) GroupCompareView(state, groupCompare(entries, "methodAcrossGrind", listOf(method, key), grinders), l) { it }
@@ -310,6 +311,7 @@ private fun TrendsSection(state: AppState, tr: Trends, entries: List<JournalEntr
 
         ChartTitle(stringResource(R.string.stats_c_changes))
         Text(stringResource(R.string.stats_changes_count, tr.changes.n), style = Swiss.body, color = c.secondary)
+        if (tr.changes.events.any { it.beanScope == "unidentified" }) Text(stringResource(R.string.cmp_unidentified), style = Swiss.caption, color = c.secondary)
         if (tr.changes.shown) {
             val rows = tr.changes.bars.map { Triple(PARAM_NAMES.getValue(it.param).of(l), it.n.toDouble(), "${it.n}") }
             BarList(rows)
@@ -338,6 +340,7 @@ private fun TrendsSection(state: AppState, tr: Trends, entries: List<JournalEntr
 
         if (state.waterEnabled && tr.water.groups.isNotEmpty()) {
             ChartTitle(stringResource(R.string.stats_c_water))
+            Text(stringResource(R.string.cmp_water_basis), style = Swiss.caption, color = c.secondary)
             for (w in tr.water.groups) Kv("${w.name ?: w.key} (${w.key})",
                 if (w.enough && w.avgRating != null) ratedText(w.avgRating, w.rated, l) else stringResource(R.string.stats_group_few, w.rated))
             if (tr.water.shown && tr.water.confounders.isNotEmpty())
@@ -403,6 +406,7 @@ private fun YearSection(state: AppState, y: YearSummary, l: String) {
 internal fun GroupCompareView(state: AppState, r: GroupCompare, l: String, name: (String) -> String) {
     val c = LocalSwiss.current
     if (!r.shown) { Text(stringResource(R.string.stats_group_one), style = Swiss.body, color = c.secondary); return }
+    if (r.basis == "similarRecordedGhKh") Text(stringResource(R.string.cmp_water_basis), style = Swiss.caption, color = c.secondary)
     for (g in r.groups) {
         val label = when (val n = g.name) {
             is kotlinx.serialization.json.JsonObject -> json.decodeFromJsonElement(Txt.serializer(), n).of(l)
@@ -419,10 +423,8 @@ internal fun GroupCompareView(state: AppState, r: GroupCompare, l: String, name:
 /** A pair: the confounded warning above the table, the outcome rows (labelled Outcome) last. */
 @Composable
 internal fun PairCompareView(state: AppState, a: JournalEntry, b: JournalEntry) {
-    val c = LocalSwiss.current
     val l = lang()
     val p = comparePair(a, b, state.catalog.grind.grinders)
-    if (p.confounded) Text(stringResource(R.string.stats_confounded), Modifier.padding(vertical = 8.dp), style = Swiss.body, color = c.accent)
     val (first, second) = if (p.older == a.id) a to b else b to a
     JournalComparison(state, first, second, manual = true, skip = OUTCOME_FIELDS)
     if (p.outcomes.isNotEmpty()) {

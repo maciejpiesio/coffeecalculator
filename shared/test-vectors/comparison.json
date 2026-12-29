@@ -10220,6 +10220,467 @@
           "result": "worsened"
         }
       }
+    },
+    {
+      "id": "review-instance-only",
+      "name": "Human comparisons disclose grinderInstance",
+      "input": {
+        "entry": {
+          "grind": "19 clicks",
+          "tempC": 94,
+          "grinderInstanceId": "grinder-b",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            },
+            "recipe": {
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "tempC": 94
+            }
+          }
+        },
+        "shown": {
+          "kind": "grind",
+          "delta": -1
+        }
+      },
+      "expected": {
+        "diff": [
+          {
+            "field": "grind",
+            "a": "20 clicks",
+            "b": "19 clicks"
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          },
+          {
+            "field": "grinderInstance",
+            "a": "grinder-a",
+            "b": "grinder-b"
+          }
+        ],
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "grind",
+            "grinderInstance"
+          ],
+          "confounded": true,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        }
+      }
+    },
+    {
+      "id": "review-revision-only",
+      "name": "Human comparisons disclose calibrationRev",
+      "input": {
+        "shown": {
+          "delta": -1,
+          "kind": "grind"
+        },
+        "entry": {
+          "calibrationRev": 2,
+          "brewSnapshot": {
+            "recipe": {
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "tempC": 94
+            },
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "tempC": 94,
+          "grind": "19 clicks"
+        }
+      },
+      "expected": {
+        "diff": [
+          {
+            "field": "grind",
+            "a": "20 clicks",
+            "b": "19 clicks"
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          },
+          {
+            "field": "calibrationRev",
+            "a": 1,
+            "b": 2
+          }
+        ],
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "grind",
+            "calibrationRev"
+          ],
+          "confounded": true,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        }
+      }
+    },
+    {
+      "id": "review-same-hardness-salts",
+      "name": "Human comparisons disclose waterPlan",
+      "input": {
+        "shown": {
+          "delta": -1,
+          "kind": "grind"
+        },
+        "entry": {
+          "grind": "19 clicks",
+          "waterSnapshot": {
+            "composition": {
+              "salts": {
+                "hardness": "CaCl2_2H2O",
+                "buffer": "KHCO3"
+              }
+            }
+          },
+          "tempC": 94,
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            },
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "diff": [
+          {
+            "field": "grind",
+            "a": "20 clicks",
+            "b": "19 clicks"
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          },
+          {
+            "field": "waterPlan",
+            "a": "recorded",
+            "b": "different"
+          }
+        ],
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "grind",
+            "water"
+          ],
+          "confounded": true,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        }
+      }
+    },
+    {
+      "id": "review-step-valve-only",
+      "name": "Human comparisons disclose recipeDefinition",
+      "input": {
+        "entry": {
+          "grind": "19 clicks",
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "open",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "tempC": 94
+            },
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          }
+        },
+        "shown": {
+          "delta": -1,
+          "kind": "grind"
+        }
+      },
+      "expected": {
+        "diff": [
+          {
+            "field": "grind",
+            "a": "20 clicks",
+            "b": "19 clicks"
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          },
+          {
+            "field": "recipeDefinition",
+            "a": "recorded",
+            "b": "different"
+          }
+        ],
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "grind",
+            "recipeDefinition"
+          ],
+          "confounded": true,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        }
+      }
+    },
+    {
+      "id": "review-pair-captured-temperature",
+      "name": "Human pair compares a captured temperature when its summary is absent",
+      "input": {
+        "source": {
+          "brewSnapshot": null
+        },
+        "entry": {
+          "tempC": null
+        }
+      },
+      "expected": {
+        "diff": [
+          {
+            "field": "tempC",
+            "a": 94,
+            "b": 96
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          }
+        ],
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "tempC"
+          ],
+          "confounded": false,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [
+            "recipeDefinition"
+          ],
+          "grinderScope": "instance"
+        }
+      }
+    },
+    {
+      "id": "review-start-setting",
+      "name": "Human comparisons disclose a changed start grind separately from unchanged actual grind",
+      "input": {
+        "entry": {
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          }
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "mixed",
+          "result": "worsened"
+        },
+        "diff": [
+          {
+            "field": "tempC",
+            "a": 94,
+            "b": 96
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          },
+          {
+            "field": "grindStart",
+            "a": "20 clicks",
+            "b": "19 clicks"
+          }
+        ],
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "grind",
+            "tempC"
+          ],
+          "confounded": true,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        }
+      }
     }
   ]
 }

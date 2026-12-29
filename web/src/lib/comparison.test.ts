@@ -4,6 +4,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { makeValidator } from './jsonschema';
 import { nextChange, suggestionOutcome, previousEntry, diffEntries, type Change } from './insight';
 import { applyEntryChange, type SnapshotChange } from './snapshot';
+import { comparePair } from './stats';
+import { grinders } from './data';
 import type { JournalEntry } from './journal';
 
 const shared = new URL('../../../shared/', import.meta.url);
@@ -26,7 +28,7 @@ it('all comparison inputs match the schemas, including pending cases', () => {
   const ids = new Set<string>();
   for (const c of vectors.cases) {
     expect(ids.has(c.id), c.id).toBe(false); ids.add(c.id);
-    expect(Object.keys(c.expected).every(k => ['outcome', 'change', 'diff', 'previous', 'repeat'].includes(k)), c.id).toBe(true);
+    expect(Object.keys(c.expected).every(k => ['outcome', 'change', 'diff', 'previous', 'repeat', 'pair'].includes(k)), c.id).toBe(true);
     expect(Object.keys(c.expected).length, c.id).toBeGreaterThan(0);
     const v = input(c);
     for (const e of [v.source, v.entry, ...v.history]) expect(validate(schemas['journal.schema.json'], e, 'journal.schema.json'), c.id).toEqual([]);
@@ -40,6 +42,7 @@ describe('recorded comparison contract', () => {
     const source = v.source as JournalEntry, entry = v.entry as JournalEntry, shown = v.shown as Change;
     if ('outcome' in expected) expect(suggestionOutcome(entry, source, shown)).toEqual(expected.outcome);
     if ('change' in expected) expect(nextChange(entry, v.history, v.recipe ?? null)).toEqual(expected.change);
+    if ('pair' in expected) expect(comparePair(grinders, source, entry)).toEqual(expected.pair);
     if ('diff' in expected) expect(diffEntries(source, entry)).toEqual(expected.diff);
     if ('previous' in expected) expect(previousEntry(v.history, entry)?.id ?? null).toBe(expected.previous);
     if ('repeat' in expected) {

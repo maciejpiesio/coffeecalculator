@@ -6,7 +6,7 @@ import { parseSetting } from './grinder';
 import type { JournalEntry } from './journal';
 import { replanSnapshot, shiftSteep, type BrewSnapshot } from './snapshot';
 import { spl, type SaltId } from './water';
-import type { WaterSnapshot } from './waterProfiles';
+import { waterDiff, type WaterSnapshot } from './waterProfiles';
 
 export type Evidence = 'equal' | 'different' | 'unknown';
 /** A lever whose shown change is masked, with its verified descendants. */
@@ -199,6 +199,32 @@ export function controls(a: JournalEntry, b: JournalEntry, lever: CompareLever |
   add(out, 'waterPlan', waterEvidence(a.waterSnapshot, b.waterSnapshot));
   out.unknown = out.unknown.filter(c => !out.different.includes(c));
   return out;
+}
+
+/** Extra recorded controls the short human table cannot express through its scalar rows. */
+export type DetailField = 'recipe' | 'recipeDefinition' | 'grinderInstance' | 'calibrationRev' | 'grinderBurrs' | 'grindStart' | 'timeSec' | 'waterPlan';
+export type ComparisonDetail = { field: DetailField; a: unknown; b: unknown };
+export function comparisonDetails(a: JournalEntry, b: JournalEntry): ComparisonDetail[] {
+  const c = controls(a, b), rows: ComparisonDetail[] = [];
+  if (c.different.includes('recipe')) rows.push({ field: 'recipe', a: a.recipeId, b: b.recipeId });
+  // Explain displayed scalar changes through the same transforms as learning; any residual plan edit stays visible.
+  let s = a.brewSnapshot, t = b.brewSnapshot;
+  if (s && t && !c.different.includes('recipe')) {
+    for (const lever of ['ratio', 'temp', 'steep', 'bypass', 'ice'] as const) {
+      const changed = lever === 'ratio' ? !near(s.ratio, t.ratio) : lever === 'temp' ? s.recipe.tempC !== t.recipe.tempC
+        : lever === 'steep' ? s.recipe.timeSec !== t.recipe.timeSec : (s.recipe[lever] ?? 0) !== (t.recipe[lever] ?? 0);
+      if (changed) { const next = transformed(s, t, lever); if (!next) break; s = next; }
+    }
+    if (definition({ ...a, brewSnapshot: s }, b, null) === 'different') rows.push({ field: 'recipeDefinition', a: 'recorded', b: 'different' });
+  }
+  for (const [field, key] of [['grinderInstance', 'grinderInstanceId'], ['calibrationRev', 'calibrationRev'], ['grinderBurrs', 'grinderBurrs']] as const)
+    if (c.different.includes(field)) rows.push({ field, a: a[key] ?? null, b: b[key] ?? null });
+  const x = a.brewSnapshot?.grinder?.settingText, y = b.brewSnapshot?.grinder?.settingText;
+  if ((a.grind || null) === (b.grind || null) && x && y && x !== y) rows.push({ field: 'grindStart', a: x, b: y });
+  if (c.different.includes('timeSec')) rows.push({ field: 'timeSec', a: a.timeSec ?? a.brewSnapshot?.recipe.timeSec, b: b.timeSec ?? b.brewSnapshot?.recipe.timeSec });
+  if (c.different.includes('waterPlan') && !waterDiff(a.waterSnapshot, b.waterSnapshot).length)
+    rows.push({ field: 'waterPlan', a: 'recorded', b: 'different' });
+  return rows;
 }
 
 /** Hardware scope of a pair: the same physical tuple is "instance", model-only on both sides "legacyModel", else "mixed". */

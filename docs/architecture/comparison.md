@@ -98,6 +98,8 @@ Require recipe identity and comparable captured material definition. Same id alo
 
 `previousEntry`/`previousIndex` are **descriptive chronology** within recipeId and bean state. Missing-id chronology may remain, labelled unidentified coffee; it is not a learning predecessor. A learning predecessor must additionally satisfy known bean/water/recipe/equipment controls. Use explicit mode/evidence at callers so a chronological id cannot accidentally teach H8/L1. Strictly earlier timestamps only; newest earlier time, then id lexicographically ascending. The same bean profile across bags is still only profile scope.
 
+Human pair tables disclose physical grinder unit, calibration, known burr changes, residual recipe-plan edits and equal-hardness preparation changes alongside the scalar rows. A changed start grind is shown separately when the recorded actual grind is unchanged; native-setting evidence, not the display text, decides whether it counts as a grind change. Pair confounding uses these recorded controls, never approximate statistics bins. A recipe-plan row summarizes edits left after the displayed ratio, temperature, steep and dilution transforms; planned time remains explicit within the same recipe. Missing inputs have their own line; tables do not count missing or omitted controls as unchanged. Grinder model-only legacy scope, unidentified coffee/profile scope and approximate GH/KH groups have short localized captions.
+
 ## Intervention outcome and learning
 
 Keep `suggestionOutcome` enums: application `applied | partial | ignored | mixed | unknown`; result `improved | unchanged | worsened | unknown`. Evaluate raw rating result independently: both rated gives their ordering, either missing gives unknown. Association is not attribution.

@@ -1,5 +1,7 @@
 package app.coffeecalc.domain
 
+import kotlinx.serialization.json.*
+
 // Recorded brew comparison (docs/architecture/comparison.md, shared/test-vectors/comparison.json). Every value comes from the two
 // entries as recorded; nothing is filled from today's recipe, water profile, bean or grinder.
 
@@ -203,13 +205,52 @@ fun controls(a: JournalEntry, b: JournalEntry, lever: String?, grinders: List<Gr
         put("ratio", near(a.ratio, b.ratio))
         if ((sa == null || sb == null) && a.cup != null && b.cup != null && lever != "bypass" && lever != "ice") put("cup", sameQ(a.cup, b.cup, 1.0))
     }
-    if (lever != "temp" && a.tempC != null && b.tempC != null) put("tempC", sameQ(a.tempC, b.tempC, 1.0))
+    val ta = a.tempC ?: sa?.recipe?.tempC
+    val tb = b.tempC ?: sb?.recipe?.tempC
+    if (lever != "temp" && ta != null && tb != null) put("tempC", sameQ(ta, tb, 1.0))
     if (lever != "steep" && a.timeSec != null && b.timeSec != null) put("timeSec", a.timeSec == b.timeSec)
     if (sa == null || sb == null) unknown("recipeDefinition")
     else moved(sa, sb, lever)?.let { snapshots(it, sb) } ?: unknown("recipeDefinition")
 }.done()
 
 // ---- intervention outcome ----
+
+/** Additional recorded controls for the human comparison, using the same transforms as learning. */
+fun comparisonDetails(a: JournalEntry, b: JournalEntry): List<EntryDiff> = buildList {
+    fun text(s: String?) = s?.let { JsonPrimitive(it) } ?: JsonNull
+    fun row(field: String, x: String?, y: String?) { add(EntryDiff(field, text(x), text(y))) }
+    val sa = a.brewSnapshot
+    val sb = b.brewSnapshot
+    if (a.recipeId != b.recipeId || (sa?.recipe?.id ?: a.recipeId) != (sb?.recipe?.id ?: b.recipeId))
+        row("recipe", a.recipeId, b.recipeId)
+    else if (sa != null && sb != null) {
+        var s: BrewSnapshot = sa
+        for (lever in listOf("ratio", "temp", "steep", "bypass", "ice")) {
+            val changed = when (lever) {
+                "ratio" -> !near(s.ratio, sb.ratio)
+                "temp" -> s.recipe.tempC != sb.recipe.tempC
+                "steep" -> s.recipe.timeSec != sb.recipe.timeSec
+                "bypass" -> (s.recipe.bypass ?: 0.0) != (sb.recipe.bypass ?: 0.0)
+                else -> (s.recipe.ice ?: 0.0) != (sb.recipe.ice ?: 0.0)
+            }
+            if (changed) s = moved(s, sb, lever) ?: break
+        }
+        if (Collect().apply { snapshots(s, sb) }.done().different.isNotEmpty()) row("recipeDefinition", "recorded", "different")
+    }
+    val eq = equipment(a, b)
+    if (eq.instance == false) row("grinderInstance", a.grinderInstanceId, b.grinderInstanceId)
+    if (eq.revision == false) add(EntryDiff("calibrationRev", a.calibrationRev?.let { JsonPrimitive(it) } ?: JsonNull,
+        b.calibrationRev?.let { JsonPrimitive(it) } ?: JsonNull))
+    if (eq.burrsConflict) row("grinderBurrs", a.grinderBurrs, b.grinderBurrs)
+    val x = sa?.grinder?.settingText?.takeIf { it.isNotEmpty() }
+    val y = sb?.grinder?.settingText?.takeIf { it.isNotEmpty() }
+    if (a.grind.orEmpty() == b.grind.orEmpty() && x != null && y != null && x != y) row("grindStart", x, y)
+    val ta = a.timeSec ?: sa?.recipe?.timeSec
+    val tb = b.timeSec ?: sb?.recipe?.timeSec
+    if (ta != null && tb != null && ta != tb) add(EntryDiff("timeSec", JsonPrimitive(ta), JsonPrimitive(tb)))
+    if (sameWater(a.waterSnapshot, b.waterSnapshot) == false && waterDiff(a.waterSnapshot, b.waterSnapshot).isEmpty())
+        row("waterPlan", "recorded", "different")
+}
 
 /** The recorded movement of [kind] from [source] to [entry] at its registry precision; null when it cannot be measured. */
 fun leverMove(kind: String, source: JournalEntry, entry: JournalEntry, grinders: List<Grinder>): Double? = when (kind) {

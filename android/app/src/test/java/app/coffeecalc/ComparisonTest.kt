@@ -79,7 +79,7 @@ class ComparisonTest {
             val name = c.getValue("id").jsonPrimitive.content
             val v = input(c)
             val expected = c.getValue("expected").jsonObject
-            assertTrue(name, expected.isNotEmpty() && expected.keys.all { it in setOf("outcome", "change", "diff", "previous", "repeat") })
+            assertTrue(name, expected.isNotEmpty() && expected.keys.all { it in setOf("outcome", "change", "diff", "previous", "repeat", "pair") })
             for (raw in listOf(v.getValue("source"), v.getValue("entry")) + v.getValue("history").jsonArray) {
                 assertTrue("$name: valid fixture", validEntry(entry(raw)))
             }
@@ -108,6 +108,7 @@ class ComparisonTest {
                 val recipe = v["recipe"]?.takeUnless { r -> r == JsonNull }?.let { r -> json.decodeFromJsonElement<Recipe>(r) }
                 same(name, it, json.encodeToJsonElement(nextChange(current, history, recipe, grinders)))
             }
+            expected["pair"]?.let { same(name, it, json.encodeToJsonElement(comparePair(source, current, grinders))) }
             expected["diff"]?.let { same(name, it, json.encodeToJsonElement(diffEntries(source, current))) }
             expected["previous"]?.let { same(name, it, previousEntry(history, current)?.id?.let(::JsonPrimitive) ?: JsonNull) }
             expected["repeat"]?.let {

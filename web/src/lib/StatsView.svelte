@@ -78,6 +78,7 @@
       </StatsFigure>
       {#if id === 'grind'}
         {@const arg = s.key.split('|') as [string, string]}
+        <p class="t-caption muted">{tr(L, arg[1].includes('#') ? 'cmpInstanceScope' : 'cmpLegacyModel')}</p>
         <button onclick={() => (across = across === s.key ? null : s.key)} aria-expanded={across === s.key}>{tr(L, 'stAcrossGrind')}</button>
         {#if across === s.key}<GroupCompare mode="methodAcrossGrind" {arg} title={`${tr(L, 'stAcrossGrind')} · ${method(arg[0])}`} />{/if}
       {/if}
@@ -141,6 +142,7 @@
       {@render numeric('temp')}
 
       {#each [chart('changes')] as ch}
+      {#if ch.events.some(e => e.beanScope === 'unidentified')}<p class="t-caption muted">{tr(L, 'cmpUnidentified')}</p>{/if}
       {#if ch.shown}
         <StatsFigure title={tr(L, 'stChartChanges')} caption={String(ch.n)} head={[tr(L, 'stColItem'), tr(L, 'stColCount')]} rows={ch.bars.map(b => [PARAM_NAMES[b.param][L], String(b.n)])}>
           {@render bars(ch.bars.map(b => ({ label: PARAM_NAMES[b.param][L], value: b.n, text: String(b.n) })))}
@@ -177,7 +179,7 @@
       {#each [chart('water')] as wt}
       {#if settings.water && wt.groups.length}
         {#if wt.shown}
-          <StatsFigure title={tr(L, 'stChartWater')} caption={wt.confounders.length ? trf(L, 'stWaterIndicative', { list: wt.confounders.map(p => PARAM_NAMES[p][L]).join(', ') }) : ''}
+          <StatsFigure title={tr(L, 'stChartWater')} caption={tr(L, 'cmpWaterBasis') + (wt.confounders.length ? ' · ' + trf(L, 'stWaterIndicative', { list: wt.confounders.map(p => PARAM_NAMES[p][L]).join(', ') }) : '')}
             head={[tr(L, 'stColItem'), 'n', tr(L, 'stColMean')]} rows={wt.groups.map(g => [`${g.name} (${g.key})`, String(g.rated), g.avgRating != null ? rating1(L, g.avgRating) : '—'])}>
             {@render bars(wt.groups.filter(g => g.enough).map(g => ({ label: `${g.name} (${g.key})`, value: g.avgRating!, text: `${rating1(L, g.avgRating!)} · ${ratingsN(g.rated)}` })))}
           </StatsFigure>

@@ -598,6 +598,25 @@ const dict = {
   scalingOxo: { pl: "OXO: limit dotyczy wody w komorze, bez wody do rozcieńczenia; czasy mogą wymagać korekty.", en: "OXO: the limit is chamber water, excluding dilution water; times may need adjusting." },
   scalingMoka: { pl: "Kawiarka: pojemność bojlera i poziom poniżej zaworu są ważniejsze niż proporcja; czasy mogą wymagać korekty.", en: "Moka: boiler capacity and the level below the valve take priority over ratio; times may need adjusting." },
   scalingTimes: { pl: "Skalowanie eksperymentalne; czasy mogą wymagać korekty.", en: "Experimental scaling; times may need adjusting." },
+  // Recorded comparison disclosures (review 1).
+  cmpUnknown: { pl: "Nieznane dane", en: "Unknown inputs" },
+  cmpRecipePlan: { pl: "Plan przepisu", en: "Recipe plan" },
+  cmpGrinderUnit: { pl: "Egzemplarz młynka", en: "Grinder unit" },
+  cmpCalibration: { pl: "Kalibracja", en: "Calibration" },
+  cmpBurrs: { pl: "Żarna", en: "Burrs" },
+  cmpPlannedTime: { pl: "Planowany czas", en: "Planned time" },
+  cmpStartGrind: { pl: "Mielenie na starcie", en: "Start grind" },
+  cmpWaterPlan: { pl: "Przygotowanie wody", en: "Water preparation" },
+  cmpRecorded: { pl: "Zapisane", en: "Recorded" },
+  cmpDifferent: { pl: "Inne", en: "Different" },
+  cmpLegacyModel: { pl: "Tylko model młynka (starszy zapis)", en: "Grinder model only (legacy)" },
+  cmpInstanceScope: { pl: "Zapisany egzemplarz młynka", en: "Recorded grinder unit" },
+  cmpMixedScope: { pl: "Różny zakres danych młynka", en: "Mixed grinder scope" },
+  cmpUnidentified: { pl: "Niezidentyfikowana kawa", en: "Unidentified coffee" },
+  cmpBeanProfile: { pl: "Ten sam profil kawy; partia nieznana", en: "Same coffee profile; bag unknown" },
+  cmpDifferentBeans: { pl: "Różne profile kawy", en: "Different coffee profiles" },
+  cmpWaterBasis: { pl: "Zbliżone zapisane GH/KH", en: "Similar recorded GH/KH" },
+
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;

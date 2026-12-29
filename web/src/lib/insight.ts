@@ -4,7 +4,7 @@ import { grindStep, sortJournal, type JournalEntry } from './journal';
 import { lastPourAt, replanSnapshot } from './snapshot';
 import { grindLabel } from './brew';
 import { waterDiff, WATER_FIELDS, type WaterField } from './waterProfiles';
-import { controls, quantize, sameGrinder, settingStep } from './comparison';
+import { comparisonDetails, controls, quantize, sameGrinder, settingStep } from './comparison';
 // Moved to snapshot.ts so snapshot.ts never imports insight.ts (no cycle); re-exported for callers.
 export { repeatTemps } from './snapshot';
 
@@ -533,6 +533,7 @@ export function diffEntries(a: JournalEntry, b: JournalEntry) {
     if (field === 'bean') return e.beanId || e.bean || null;
     if (field === 'grinder') return e.grinderId || null;
     if (field === 'taste') return e.taste?.length ? [...e.taste].sort() : null;
+    if (field === 'tempC') return e.tempC ?? e.brewSnapshot?.recipe.tempC ?? null;
     const v = e[field];
     if (v == null || v === '') return null;
     // Stored precision (half-up 0.1 g / 1 g); the ratio stays exact, its 1-decimal text never decides equality.
@@ -544,7 +545,7 @@ export function diffEntries(a: JournalEntry, b: JournalEntry) {
     const av = value(a, field), bv = value(b, field);
     return JSON.stringify(av) === JSON.stringify(bv) ? [] : [{ field, a: av, b: bv }];
   });
-  return [...rows, ...waterDiff(a.waterSnapshot, b.waterSnapshot)];
+  return [...rows, ...waterDiff(a.waterSnapshot, b.waterSnapshot), ...comparisonDetails(a, b)];
 }
 /** The fields a comparison looks at: the water rows only when either entry recorded a water. */
 export const comparedFields = (a: JournalEntry, b: JournalEntry) => (a.waterSnapshot || b.waterSnapshot ? DIFF_FIELDS.length + WATER_FIELDS.length : DIFF_FIELDS.length);
