@@ -9398,6 +9398,259 @@
           "result": "worsened"
         }
       }
+    },
+    {
+      "id": "review-l1-exact-ratio",
+      "name": "L1 uses the exact unrounded ratio target",
+      "input": {
+        "source": {
+          "water": 255,
+          "ratio": 17.0,
+          "cup": 225,
+          "rating": 2,
+          "taste": [
+            "weak"
+          ],
+          "brewSnapshot": {
+            "recipe": {
+              "water": 255,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 64,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 255,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 255,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 17.0,
+            "cup": 225
+          }
+        },
+        "entry": {
+          "water": 241,
+          "ratio": 16.04,
+          "cup": 211,
+          "tempC": 94,
+          "taste": [
+            "strong"
+          ],
+          "brewSnapshot": {
+            "recipe": {
+              "water": 241,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 241,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 241,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16.04,
+            "cup": 211
+          }
+        },
+        "history": [
+          {
+            "id": "journal-source",
+            "brewedAt": 1000,
+            "origin": "session",
+            "recipeId": "comparison-v60",
+            "recipeName": {
+              "pl": "Comparison V60",
+              "en": "Comparison V60"
+            },
+            "method": "v60",
+            "dose": 15,
+            "water": 255,
+            "ratio": 17.0,
+            "cup": 225,
+            "tempC": 94,
+            "timeSec": 180,
+            "actualSec": 180,
+            "beanId": "bean-a",
+            "bean": "Kenya",
+            "grinderId": "c40",
+            "grinderName": "C40",
+            "grinderInstanceId": "grinder-a",
+            "calibrationRev": 1,
+            "grinderBurrs": "Stock steel",
+            "grind": "20 clicks",
+            "rating": 2,
+            "taste": [
+              "weak"
+            ],
+            "brewSnapshot": {
+              "version": 1,
+              "engine": 1,
+              "recipe": {
+                "id": "comparison-v60",
+                "name": {
+                  "pl": "Comparison V60",
+                  "en": "Comparison V60"
+                },
+                "method": "v60",
+                "dose": 15,
+                "water": 255,
+                "tempC": 94,
+                "grindUm": [
+                  500,
+                  700
+                ],
+                "timeSec": 180,
+                "steps": [
+                  {
+                    "at": 0,
+                    "to": 64,
+                    "tempC": 94,
+                    "valve": "closed",
+                    "durationSec": 15,
+                    "text": {
+                      "pl": "Bloom",
+                      "en": "Bloom"
+                    }
+                  },
+                  {
+                    "at": 30,
+                    "to": 255,
+                    "text": {
+                      "pl": "Pour",
+                      "en": "Pour"
+                    }
+                  },
+                  {
+                    "at": 180,
+                    "to": 255,
+                    "text": {
+                      "pl": "Finish",
+                      "en": "Finish"
+                    }
+                  }
+                ],
+                "source": {
+                  "author": "Dial",
+                  "title": "Synthetic contract fixture",
+                  "url": "https://example.com/comparison"
+                },
+                "verified": false
+              },
+              "ratio": 17.0,
+              "input": {
+                "mode": "dose",
+                "value": 15
+              },
+              "method": {
+                "id": "v60",
+                "absorption": 2,
+                "yieldBased": false
+              },
+              "cup": 225,
+              "retention": 2,
+              "grinder": {
+                "id": "c40",
+                "name": "C40",
+                "settingText": "20 clicks"
+              },
+              "bean": {
+                "id": "bean-a",
+                "name": "Kenya"
+              }
+            },
+            "waterSnapshot": {
+              "version": 1,
+              "profileId": "water-a",
+              "builtin": false,
+              "revision": 1,
+              "name": "Water A",
+              "method": "concentrate",
+              "base": {
+                "kind": "distilled",
+                "gh": 0,
+                "kh": 0
+              },
+              "target": {
+                "gh": 60,
+                "kh": 20
+              },
+              "result": {
+                "gh": 60,
+                "kh": 20
+              },
+              "composition": {
+                "base": {
+                  "kind": "distilled",
+                  "gh": 0,
+                  "kh": 0
+                },
+                "baseGramsPerLitre": 920,
+                "salts": {
+                  "hardness": "MgSO4_7H2O",
+                  "buffer": "NaHCO3"
+                },
+                "concentrates": {
+                  "hardness": 1000,
+                  "buffer": 1000
+                },
+                "gramsPerLitre": {
+                  "hardness": 60,
+                  "buffer": 20
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "change": {
+          "kind": "ratio",
+          "delta": 1,
+          "reason": "strong"
+        }
+      }
     }
   ]
 }

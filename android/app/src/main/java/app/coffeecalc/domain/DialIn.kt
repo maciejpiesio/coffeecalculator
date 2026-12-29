@@ -382,14 +382,14 @@ private class Engine(val entry: JournalEntry, val history: List<JournalEntry>, v
     fun value(kind: String, e: JournalEntry): Double? = when (kind) {
         "grind" -> grinder?.let { g -> grindStep(e.grind, g)?.toDouble() }
         "temp" -> e.tempC
-        "ratio" -> Math.round(e.ratio * 10) / 10.0
+        "ratio" -> e.ratio
         "steep" -> e.timeSec?.toDouble()
         "bypass" -> e.brewSnapshot?.recipe?.let { it.bypass ?: 0.0 }
         "ice" -> e.brewSnapshot?.recipe?.let { it.ice ?: 0.0 }
         else -> null
     }
 
-    fun target(c: Cand): Double? = value(c.kind, entry)?.let { if (c.kind == "ratio") Math.round((entry.ratio + c.delta) * 10) / 10.0 else it + c.delta }
+    fun target(c: Cand): Double? = value(c.kind, entry)?.let { it + c.delta }
 
     /** L1: the earlier comparable, rated brew of this coffee at the target that rated lower or swapped the extraction defect. */
     fun blocker(c: Cand): Pair<JournalEntry, String>? {
