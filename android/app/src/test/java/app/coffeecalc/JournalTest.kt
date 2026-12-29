@@ -17,6 +17,21 @@ class JournalTest {
 
     private val catalog get() = Catalog(File("../../shared/data/methods.json").readText(), File("../../shared/data/grinders.json").readText(), File("../../shared/data/water.json").readText())
 
+    @Test fun unsupportedTimestampDoesNotDiscardOtherRecords() {
+        val dir = Files.createTempDirectory("journal-time-bound").toFile()
+        try {
+            val bad = sample.copy(id = "journal-future", brewedAt = 253402300800000L)
+            val raw = json.encodeToString(listOf(sample, bad))
+            val merged = mergeJournal(emptyList(), json.parseToJsonElement(raw).jsonArray)
+            assertEquals(1, merged.rejected)
+            assertEquals(listOf(sample), merged.entries)
+            val file = File(dir, "journal.json").apply { writeText(raw) }
+            assertEquals(listOf(sample) to true, JournalStore(file).load())
+            assertEquals(raw, dir.listFiles()!!.single { it.name.startsWith("journal.json.damaged.") }.readText())
+            assertEquals(listOf(sample) to false, JournalStore(file).load())
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun queuedWritesStayOrderedAndContinueAfterFailure() = runBlocking {
         val dir = Files.createTempDirectory("journal-queue").toFile()
         val release = CountDownLatch(1)

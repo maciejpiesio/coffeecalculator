@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
-import { DB, DB_VERSION, addRecipe, deleteRecipe, deleteJournal, getSession, importRecipeFile, importJournal, journalRevision, listJournal, listRecipes, migrate, openDb, saveJournal } from './db';
+import { tx, DB, DB_VERSION, addRecipe, deleteRecipe, deleteJournal, getSession, importRecipeFile, importJournal, journalRevision, listJournal, listRecipes, migrate, openDb, saveJournal } from './db';
 import { grinders, recipes } from './data';
 import { begin } from './session';
 import { journalSnapshot, normalizeEntry } from './journal';
@@ -171,4 +171,19 @@ it('journal data and its revision roll back together and report only committed c
   expect(await journalRevision(db)).toBe(0);
   await saveJournal(db, entry(), {}, changed);
   expect(changed).toHaveBeenCalledWith({ rev: 1, id: entry().id, entry: expect.objectContaining({ id: entry().id }) });
+});
+
+
+it('rejects unsupported timestamps on import and read without deleting stored records', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const db = await open(), good = entry(), bad = { ...good, id: 'journal-future', brewedAt: 253402300800000 };
+  const merged = await importJournal(db, [good, bad]);
+  expect(merged).toMatchObject({ added: 1, rejected: 1 });
+  await tx(db, ['journal'], 'readwrite', async t => { t.objectStore('journal').put({ id: bad.id, rev: 1, deleted: false, entry: bad }); });
+  const invalid = vi.fn();
+  expect(await listJournal(db, invalid)).toEqual([normalizeEntry(good)]);
+  expect(invalid).toHaveBeenLastCalledWith(1);
+  expect(await tx(db, ['journal'], 'readonly', t => new Promise(resolve => {
+    const request = t.objectStore('journal').count(); request.onsuccess = () => resolve(request.result);
+  }))).toBe(2);
 });

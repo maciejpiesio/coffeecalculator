@@ -44,7 +44,7 @@ const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFi
 const id = (v: unknown) => typeof v === 'string' && v.length > 0;
 export function validEntry(e: any): e is JournalEntry {
   return !!e && typeof e === 'object' && !Array.isArray(e) && Object.keys(e).every(k => keys.includes(k)) &&
-    id(e.id) && Number.isInteger(e.brewedAt) && e.brewedAt >= 0 && ['session', 'manual'].includes(e.origin) &&
+    id(e.id) && Number.isInteger(e.brewedAt) && e.brewedAt >= 0 && e.brewedAt <= 253402300799999 && ['session', 'manual'].includes(e.origin) &&
     id(e.recipeId) && id(e.method) && !!e.recipeName && typeof e.recipeName === 'object' && !Array.isArray(e.recipeName) &&
     Object.keys(e.recipeName).every(k => k === 'pl' || k === 'en') && ['pl', 'en'].every(k => typeof e.recipeName[k] === 'string') &&
     [e.dose, e.water, e.ratio].every(n => finite(n) && n > 0) &&

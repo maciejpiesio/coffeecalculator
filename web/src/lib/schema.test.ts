@@ -51,6 +51,17 @@ describe('schema subset', () => {
     expect(check('recipe.schema.json', {...recipes[0], scalingPolicy: 'future'}).length).toBeGreaterThan(0);
     expect(check('recipe.schema.json', {...recipes[0], verification: 'future'}).length).toBeGreaterThan(0);
   });
+  it('enforces inclusive numeric maximum, including zero and journal timestamp bounds', () => {
+    for (const maximum of [0, 253402300799999]) {
+      const schema = { type: 'number', maximum };
+      expect(validate(schema, maximum, 'bound')).toEqual([]);
+      expect(validate(schema, maximum - 1, 'bound')).toEqual([]);
+      expect(validate(schema, maximum + 1, 'bound')).toEqual([`$: above ${maximum}`]);
+    }
+    const entry = journalSnapshot(recipes[0], 16, 200, 'manual', 253402300799999);
+    expect(check('journal.schema.json', entry)).toEqual([]);
+    expect(check('journal.schema.json', { ...entry, brewedAt: entry.brewedAt + 1 })).toEqual(['$.brewedAt: above 253402300799999']);
+  });
   it('the validator catches what the schemas promise', () => {
     const r = recipes[0];
     expect(check('recipe.schema.json', { ...r, extra: 1 })).toEqual(['$.extra: unknown field']);

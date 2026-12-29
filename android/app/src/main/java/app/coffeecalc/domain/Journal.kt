@@ -49,7 +49,7 @@ data class JournalEntry(
 @Serializable
 data class JournalSuggestion(val kind: String, val delta: Double, val reason: String, val from: String)
 
-fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt >= 0 &&
+fun validEntry(e: JournalEntry): Boolean = e.id.isNotEmpty() && e.brewedAt in 0..253402300799999L &&
     e.origin in listOf("session", "manual") && e.recipeId.isNotEmpty() && e.method.isNotEmpty() &&
     listOf(e.dose, e.water, e.ratio).all { it.isFinite() && it > 0 } &&
     (e.cup == null || e.cup.isFinite() && e.cup >= 0) &&

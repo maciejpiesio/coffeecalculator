@@ -31,7 +31,7 @@ Structures that come with later features (full backup) get their final schema in
 
 The validator in `schema.test.ts` implements only these keywords and fails on any other, so no schema relies on a rule nothing checks:
 
-`$schema`, `$id`, `$comment`, `$defs`, `$ref`, `title`, `description`, `type` (one or a list), `properties`, `required`, `additionalProperties` (only `false`), `items`, `enum`, `const`, `anyOf`, `minimum`, `exclusiveMinimum`, `minItems`, `maxItems`, `minLength`, `pattern`.
+`$schema`, `$id`, `$comment`, `$defs`, `$ref`, `title`, `description`, `type` (one or a list), `properties`, `required`, `additionalProperties` (only `false`), `items`, `enum`, `const`, `anyOf`, `minimum`, `maximum`, `exclusiveMinimum`, `minItems`, `maxItems`, `minLength`, `pattern`.
 
 `$ref` is a file name in this folder, a JSON pointer (such as `#/$defs/...` or `#/properties/...`), or both. `integer` is a number with no fraction. Rules no schema can state stay in the validators, which check them on import, save and start:
 
@@ -103,3 +103,5 @@ Both clients read the set and check the following:
 - Every accepted configuration survives a JSON round trip and reopens to the same cup, the same step times and a last pour equal to the water.
 
 `nonFinite` keeps the edge cases the run found as fixed regressions. Regenerate the set with `UPDATE_VECTORS=1 npx vitest run src/lib/properties.test.ts` in `web/`, and only after an intended change of the brew math together with an `ENGINE` bump.
+
+Journal revision 11 bounds `brewedAt` to integer epoch milliseconds `0..253402300799999` (UTC years 1970–9999). Custom statistics dates use years 1970–9999 as well. Readers reject and count an unsupported entry while preserving valid records in the same file/store; Android retains its damaged-file backup. History still uses the current device time zone. `FILE_VERSION` and `ENGINE` stay unchanged.
