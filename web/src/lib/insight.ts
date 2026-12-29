@@ -319,6 +319,7 @@ export function recommend(entry: JournalEntry, history: JournalEntry[] = [], rec
     if (c.lever === 'grind' && at != null) {
       // Same model and physical tuple (or model-only on both sides), and every other recorded control comparable.
       const top = earlier.filter(e => (e.rating ?? 0) > (entry.rating ?? 0) && step(e, entry.grinderId) != null && h9Comparable(e, entry))
+        .filter(e => { const d = step(e, entry.grinderId)! - at; return d !== 0 && sign(d) === sign(c.delta) && !check('grind', d); })
         .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
       const delta = top ? step(top, entry.grinderId)! - at : 0;
       if (delta && sign(delta) === sign(c.delta)) {

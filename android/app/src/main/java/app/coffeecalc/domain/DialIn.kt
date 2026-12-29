@@ -445,6 +445,7 @@ private class Engine(val entry: JournalEntry, val history: List<JournalEntry>, v
         val own = entry.rating ?: 0
         val top = earlier.filter { (it.rating ?: 0) > own && learningComparable(it, entry, "grind", grinders, legacyGrinder = true) }
             .mapNotNull { e -> grindStep(e.grind, g)?.let { e to it } }
+            .filter { (_, target) -> val d = target - s; d != 0 && (d > 0) == (delta > 0) && check(Cand("grind", d.toDouble(), "best")) == null }
             .sortedWith(compareByDescending<Pair<JournalEntry, Int>> { it.first.rating }.thenByDescending { it.first.brewedAt }.thenBy { it.first.id })
             .firstOrNull() ?: return null
         val diff = top.second - s

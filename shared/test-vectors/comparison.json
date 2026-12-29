@@ -9695,6 +9695,366 @@
           "settingText": null
         }
       }
+    },
+    {
+      "id": "review-h9-filter-before-rank",
+      "name": "H9 ranks only legal candidates in the heuristic direction",
+      "input": {
+        "history": [
+          {
+            "id": "journal-wrong-side",
+            "brewedAt": 1000,
+            "origin": "session",
+            "recipeId": "comparison-v60",
+            "recipeName": {
+              "pl": "Comparison V60",
+              "en": "Comparison V60"
+            },
+            "method": "v60",
+            "dose": 15,
+            "water": 240,
+            "ratio": 16,
+            "cup": 210,
+            "tempC": 94,
+            "timeSec": 180,
+            "actualSec": 180,
+            "beanId": "bean-a",
+            "bean": "Kenya",
+            "grinderId": "c40",
+            "grinderName": "C40",
+            "grinderInstanceId": "grinder-a",
+            "calibrationRev": 1,
+            "grinderBurrs": "Stock steel",
+            "grind": "25 clicks",
+            "rating": 5,
+            "taste": [
+              "sour"
+            ],
+            "brewSnapshot": {
+              "version": 1,
+              "engine": 1,
+              "recipe": {
+                "id": "comparison-v60",
+                "name": {
+                  "pl": "Comparison V60",
+                  "en": "Comparison V60"
+                },
+                "method": "v60",
+                "dose": 15,
+                "water": 240,
+                "tempC": 94,
+                "grindUm": [
+                  500,
+                  700
+                ],
+                "timeSec": 180,
+                "steps": [
+                  {
+                    "at": 0,
+                    "to": 60,
+                    "tempC": 94,
+                    "valve": "closed",
+                    "durationSec": 15,
+                    "text": {
+                      "pl": "Bloom",
+                      "en": "Bloom"
+                    }
+                  },
+                  {
+                    "at": 30,
+                    "to": 240,
+                    "text": {
+                      "pl": "Pour",
+                      "en": "Pour"
+                    }
+                  },
+                  {
+                    "at": 180,
+                    "to": 240,
+                    "text": {
+                      "pl": "Finish",
+                      "en": "Finish"
+                    }
+                  }
+                ],
+                "source": {
+                  "author": "Dial",
+                  "title": "Synthetic contract fixture",
+                  "url": "https://example.com/comparison"
+                },
+                "verified": false
+              },
+              "ratio": 16,
+              "input": {
+                "mode": "dose",
+                "value": 15
+              },
+              "method": {
+                "id": "v60",
+                "absorption": 2,
+                "yieldBased": false
+              },
+              "cup": 210,
+              "retention": 2,
+              "grinder": {
+                "id": "c40",
+                "name": "C40",
+                "settingText": "25 clicks"
+              },
+              "bean": {
+                "id": "bean-a",
+                "name": "Kenya"
+              }
+            },
+            "waterSnapshot": {
+              "version": 1,
+              "profileId": "water-a",
+              "builtin": false,
+              "revision": 1,
+              "name": "Water A",
+              "method": "concentrate",
+              "base": {
+                "kind": "distilled",
+                "gh": 0,
+                "kh": 0
+              },
+              "target": {
+                "gh": 60,
+                "kh": 20
+              },
+              "result": {
+                "gh": 60,
+                "kh": 20
+              },
+              "composition": {
+                "base": {
+                  "kind": "distilled",
+                  "gh": 0,
+                  "kh": 0
+                },
+                "baseGramsPerLitre": 920,
+                "salts": {
+                  "hardness": "MgSO4_7H2O",
+                  "buffer": "NaHCO3"
+                },
+                "concentrates": {
+                  "hardness": 1000,
+                  "buffer": 1000
+                },
+                "gramsPerLitre": {
+                  "hardness": 60,
+                  "buffer": 20
+                }
+              }
+            }
+          },
+          {
+            "id": "journal-source",
+            "brewedAt": 1000,
+            "origin": "session",
+            "recipeId": "comparison-v60",
+            "recipeName": {
+              "pl": "Comparison V60",
+              "en": "Comparison V60"
+            },
+            "method": "v60",
+            "dose": 15,
+            "water": 240,
+            "ratio": 16,
+            "cup": 210,
+            "tempC": 94,
+            "timeSec": 180,
+            "actualSec": 180,
+            "beanId": "bean-a",
+            "bean": "Kenya",
+            "grinderId": "c40",
+            "grinderName": "C40",
+            "grinderInstanceId": "grinder-a",
+            "calibrationRev": 1,
+            "grinderBurrs": "Stock steel",
+            "grind": "16 clicks",
+            "rating": 4,
+            "taste": [
+              "sour"
+            ],
+            "brewSnapshot": {
+              "version": 1,
+              "engine": 1,
+              "recipe": {
+                "id": "comparison-v60",
+                "name": {
+                  "pl": "Comparison V60",
+                  "en": "Comparison V60"
+                },
+                "method": "v60",
+                "dose": 15,
+                "water": 240,
+                "tempC": 94,
+                "grindUm": [
+                  500,
+                  700
+                ],
+                "timeSec": 180,
+                "steps": [
+                  {
+                    "at": 0,
+                    "to": 60,
+                    "tempC": 94,
+                    "valve": "closed",
+                    "durationSec": 15,
+                    "text": {
+                      "pl": "Bloom",
+                      "en": "Bloom"
+                    }
+                  },
+                  {
+                    "at": 30,
+                    "to": 240,
+                    "text": {
+                      "pl": "Pour",
+                      "en": "Pour"
+                    }
+                  },
+                  {
+                    "at": 180,
+                    "to": 240,
+                    "text": {
+                      "pl": "Finish",
+                      "en": "Finish"
+                    }
+                  }
+                ],
+                "source": {
+                  "author": "Dial",
+                  "title": "Synthetic contract fixture",
+                  "url": "https://example.com/comparison"
+                },
+                "verified": false
+              },
+              "ratio": 16,
+              "input": {
+                "mode": "dose",
+                "value": 15
+              },
+              "method": {
+                "id": "v60",
+                "absorption": 2,
+                "yieldBased": false
+              },
+              "cup": 210,
+              "retention": 2,
+              "grinder": {
+                "id": "c40",
+                "name": "C40",
+                "settingText": "16 clicks"
+              },
+              "bean": {
+                "id": "bean-a",
+                "name": "Kenya"
+              }
+            },
+            "waterSnapshot": {
+              "version": 1,
+              "profileId": "water-a",
+              "builtin": false,
+              "revision": 1,
+              "name": "Water A",
+              "method": "concentrate",
+              "base": {
+                "kind": "distilled",
+                "gh": 0,
+                "kh": 0
+              },
+              "target": {
+                "gh": 60,
+                "kh": 20
+              },
+              "result": {
+                "gh": 60,
+                "kh": 20
+              },
+              "composition": {
+                "base": {
+                  "kind": "distilled",
+                  "gh": 0,
+                  "kh": 0
+                },
+                "baseGramsPerLitre": 920,
+                "salts": {
+                  "hardness": "MgSO4_7H2O",
+                  "buffer": "NaHCO3"
+                },
+                "concentrates": {
+                  "hardness": 1000,
+                  "buffer": 1000
+                },
+                "gramsPerLitre": {
+                  "hardness": 60,
+                  "buffer": 20
+                }
+              }
+            }
+          }
+        ],
+        "entry": {
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          },
+          "tempC": 94
+        },
+        "source": {
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "16 clicks"
+            }
+          },
+          "grind": "16 clicks",
+          "rating": 5
+        },
+        "shown": {
+          "kind": "grind",
+          "delta": -1
+        }
+      },
+      "expected": {
+        "change": {
+          "kind": "grind",
+          "delta": -4,
+          "reason": "best",
+          "rating": 4
+        }
+      }
     }
   ]
 }
