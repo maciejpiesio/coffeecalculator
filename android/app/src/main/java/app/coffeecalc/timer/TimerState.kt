@@ -19,6 +19,12 @@ import app.coffeecalc.feedback.Sensory
 import app.coffeecalc.wear.WearSync
 import java.util.UUID
 
+/** Callback-gap policy: elapsed time catches up, historical alerts stay silent. */
+internal fun Session.liveTick(now: Long, previous: Long): Pair<Session, Signal?> {
+    val (next, signal) = tick(now)
+    return next to signal.takeIf { now - previous in 0 until 2500 }
+}
+
 /**
  * The one brew session of the process. Compose, the notification and the brew signals all read
  * position and signals from here, computed from SystemClock.elapsedRealtime (never from tick counts).
@@ -37,6 +43,7 @@ object TimerState {
     /** Clock for the UI; updated by the visible screen only. */
     var now by mutableLongStateOf(SystemClock.elapsedRealtime())
 
+    private var lastTick = 0L
     private var app: Context? = null
     private var store: (Session?) -> Unit = {}
     val attached get() = app != null
@@ -48,6 +55,7 @@ object TimerState {
         if (restored != null) {
             val now = clock()
             session = restored.settle(now)
+            lastTick = now
             this.recovered = recovered
             if (session != restored) store(session)
         }
@@ -56,6 +64,7 @@ object TimerState {
     fun clock() = SystemClock.elapsedRealtime()
 
     private fun set(s: Session?) {
+        if (s?.status == Status.RUNNING && (session?.status != Status.RUNNING || s.id != session?.id)) lastTick = clock()
         session = s
         now = clock()
         store(s) // recovery parameters on every state change, never per frame
@@ -108,7 +117,9 @@ object TimerState {
     /** Called by the service and by the visible screen. At most one signal per boundary, no backlog. */
     fun tick(): Session? {
         val s = session ?: return null
-        val (n, sig) = s.tick(clock())
+        val at = clock()
+        val (n, sig) = s.liveTick(at, lastTick)
+        lastTick = at
         if (n !== s) set(n)
         sig?.let { signal(it, Origin.TIMER) }
         now = clock()

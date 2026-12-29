@@ -14,7 +14,7 @@ import { copySnapshot, normalizeSnapshot, validSnapshot, type BrewSnapshot } fro
 import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, storageDamage, useRecipeDb } from './settings.svelte';
 import { claimClock, getSession, migrate, openDb, releaseClock, updateSession, type SessionRec } from './db';
 import { applyCommand, command, type Kind } from './commands';
-import { begin, next as nextStep, tick, validSession, type Session, type Signal } from './session';
+import { activeMs, begin, next as nextStep, tick, validSession, type Session, type Signal } from './session';
 import { feedback } from './sensory';
 
 const KEY = 'cc.swiss.v1';
@@ -103,9 +103,23 @@ let db: IDBDatabase | null = null;
 let channel: BroadcastChannel | null = null;
 const notify = (kind: 'session' | 'recipes' | 'journal' | 'beans' | 'favorites' | 'water' | 'grinders') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
 
+// A live tab measures deltas monotonically; only wall anchors cross storage/tab boundaries.
+let live: { s: Session; wall: number; mono: number } | null = null;
+const sameClock = (s: Session | null) => !!s && !!live && s.id === live.s.id && s.status === live.s.status && s.anchor === live.s.anchor && s.active === live.s.active;
+function sessionNow(s: Session | null = brew.s): number {
+  return s?.status === 'running' && sameClock(s) ? live!.wall + performance.now() - live!.mono : Date.now();
+}
+async function correctClock(): Promise<void> {
+  const s = brew.s, now = sessionNow(s), wall = Date.now();
+  if (s?.status !== 'running' || Math.abs(wall - now) <= 2000) return;
+  await apply(cur => cur && sameClock(cur) ? { ...cur, active: activeMs(cur, sessionNow(cur)), anchor: Date.now() } : undefined);
+  if (reconcileAt !== null) reconcileAt = sessionNow();
+}
+
 function show(rec: SessionRec) {
   if (rec.rev < brew.rev) return; // an older read finished late
-  brew.s = rec.s; brew.rev = rec.rev; brew.now = Date.now();
+  if (!sameClock(rec.s)) live = rec.s ? { s: rec.s, wall: Date.now(), mono: performance.now() } : null;
+  brew.s = rec.s; brew.rev = rec.rev; brew.now = sessionNow();
   syncTicker(); void syncLock();
 }
 async function refreshSession() {
@@ -128,10 +142,11 @@ async function apply(fn: (cur: Session | null, rev: number) => Session | null | 
   } catch { storageStatus.failed = true; return false; }
 }
 /** A command for the session, revision and step this tab shows (commands.ts). */
-function send(kind: Kind): Promise<boolean> {
-  if (!brew.s) return Promise.resolve(false);
-  const c = command(kind, brew.s, brew.rev, Date.now());
-  return apply((cur, rev) => applyCommand({ rev, s: cur }, c, Date.now()));
+async function send(kind: Kind): Promise<boolean> {
+  if (!brew.s) return false;
+  const c = command(kind, brew.s, brew.rev, sessionNow());
+  await correctClock();
+  return apply((cur, rev) => applyCommand({ rev, s: cur }, c, sessionNow(cur)));
 }
 
 /** A boundary's identity for the signal: session id + target index, or done. */
@@ -188,7 +203,7 @@ export function resumeBrew() { return send('resume').then(changed => { if (chang
 /** Next step; on the last one it moves to the planned end (overtime). Always false: no confirmation any more (kept for callers). */
 export function nextBrew(): boolean {
   if (!brew.s) return false;
-  const signal = nextStep(brew.s, Date.now()).signal;
+  const signal = nextStep(brew.s, sessionNow()).signal;
   void send('next').then(changed => { if (changed) feedback(signal === 'end' ? 'finish' : 'step', 'user', true, boundary(brew.s)); });
   return false;
 }
@@ -209,10 +224,10 @@ let owner = false;
 let claimedAt = 0;
 async function claim(steal: boolean) {
   if (!db) { owner = true; return; } // temporary mode: this tab only
-  claimedAt = Date.now();
+  claimedAt = performance.now();
   const was = owner;
   try { owner = await claimClock(db, tabId, Date.now(), steal); } catch { owner = false; }
-  if (owner && !was) reconcileAt = claimedAt; // became the owner (restore or takeover): what passed before is history
+  if (owner && !was) reconcileAt = sessionNow(); // became the owner (restore or takeover): what passed before is history
 }
 /** Tests and diagnostics: whether this tab runs the clock. */
 export const ownsClock = () => owner;
@@ -226,27 +241,34 @@ let busy = false;
 let reconcileAt: number | null = null;
 function syncTicker() {
   const run = brew.s?.status === 'running';
-  if (run && !timer) { lastStep = Date.now(); reconcileAt ??= lastStep; timer = setInterval(step, 250); }
+  if (run && !timer) { lastStep = performance.now(); reconcileAt ??= sessionNow(); timer = setInterval(step, 250); }
   if (!run && timer) { clearInterval(timer); timer = null; }
 }
 function step() {
-  const now = Date.now();
-  const awake = now - lastStep < 2500; // false after sleep or a throttled background tab
-  lastStep = now;
+  const now = sessionNow(), mono = performance.now();
+  const awake = mono - lastStep < 2500; // false after sleep or a throttled background tab
+  lastStep = mono;
   brew.now = now;
-  if (now - claimedAt >= 1000) void claim(false); // renew, or take an expired lease
+  if (mono - claimedAt >= 1000) void claim(false); // renew, or take an expired lease
   const s = brew.s;
   if (!s || s.status !== 'running' || !owner || busy) return;
+  if (Math.abs(Date.now() - now) > 2000) {
+    busy = true;
+    void correctClock().then(() => { if (!awake) reconcileAt = sessionNow(); }).finally(() => { busy = false; });
+    return;
+  }
   if (reconcileAt !== null) {
     const at = Math.min(reconcileAt, now);
-    if (tick(s, at).s === s) { reconcileAt = null; return step(); }
-    busy = true;
-    void apply(cur => {
-      if (!cur || cur.id !== s.id || cur.status !== 'running') return undefined;
-      const r = tick(cur, at);
-      return r.s === cur ? undefined : r.s; // history: no signal
-    }).then(() => { reconcileAt = null; }).finally(() => { busy = false; });
-    return;
+    if (tick(s, at).s === s) reconcileAt = null;
+    else {
+      busy = true;
+      void apply(cur => {
+        if (!cur || cur.id !== s.id || cur.status !== 'running') return undefined;
+        const r = tick(cur, at);
+        return r.s === cur ? undefined : r.s; // history: no signal
+      }).then(() => { reconcileAt = null; }).finally(() => { busy = false; });
+      return;
+    }
   }
   if (tick(s, now).s === s) return;
   busy = true;
@@ -254,7 +276,7 @@ function step() {
   let key = '';
   void apply(cur => {
     if (!cur || cur.id !== s.id) return undefined;
-    const r = tick(cur, Date.now());
+    const r = tick(cur, sessionNow(cur));
     signal = r.signal; key = boundary(r.s);
     return r.s === cur ? undefined : r.s;
   }).then(changed => { if (changed && signal && awake) feedback(signal === 'end' ? 'finish' : 'step', 'timer', true, key); }).finally(() => { busy = false; });

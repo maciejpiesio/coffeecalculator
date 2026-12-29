@@ -320,7 +320,7 @@ describe('A05 two tabs', () => {
   const run = async (ms: number) => { for (let t = 0; t < ms; t += 250) { vi.advanceTimersByTime(250); await settle(8); } };
   const setup = (idb: unknown = new IDBFactory()) => {
     mem.clear(); signals = 0; patterns = [];
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.useFakeTimers({ toFake: ['Date', 'performance', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(1_000_000);
     vi.stubGlobal('indexedDB', idb);
     vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });

@@ -108,6 +108,22 @@ class SessionTest {
         assertEquals("restored just before a boundary: not muted", Signal.STEP, before.tick(60_000).second)
     }
 
+    @Test fun longClockAndRecoveryVectors() {
+        for (c in v.getValue("clocks").jsonArray.map { it.jsonObject })
+            assertEquals(c.getValue("text").jsonPrimitive.content, fmtClock(c.getValue("ms").jsonPrimitive.long))
+        for (c in v.getValue("recovery").jsonArray.map { it.jsonObject }) {
+            val name = c.getValue("name").jsonPrimitive.content
+            val now = c.getValue("now").jsonPrimitive.long
+            val original = Session.begin(catalog.brew.recipes.first(), 0, name).copy(active = c.getValue("active").jsonPrimitive.long)
+            val stored = app.coffeecalc.domain.StoredSession(original, c.getValue("savedBoot").jsonPrimitive.int)
+            val (restored, recovered) = app.coffeecalc.domain.restoreSession(stored, c.getValue("boot").jsonPrimitive.int, now)
+            assertEquals(name, c.getValue("expectedStatus").jsonPrimitive.content.uppercase(), restored.status.name)
+            assertEquals(name, c.getValue("recovered").jsonPrimitive.content.toBoolean(), recovered)
+            assertEquals(name, c.getValue("expectedActive").jsonPrimitive.long, restored.activeMs(now))
+            assertEquals(name, c.getValue("actualSec").jsonPrimitive.int, restored.finish(now).journalSnapshot(200.0, 0).actualSec)
+        }
+    }
+
     @Test fun frames() {
         for (g in v.getValue("frames").jsonArray.map { it.jsonObject }) {
             val r = g.getValue("recipe").jsonObject

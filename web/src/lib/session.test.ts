@@ -190,3 +190,6 @@ describe('gear order', () => {
   });
   it.each(G.move)('move $id', c => expect(moveGear(c.ids, c.move, c.by as -1 | 1)).toEqual(c.expect));
 });
+
+
+it.each(V.clocks)('formats $ms milliseconds without wrapping at 24 hours', c => expect(fmtClock(c.ms)).toBe(c.text));

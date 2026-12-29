@@ -223,7 +223,7 @@ export function claimClock(db: IDBDatabase, tab: string, now: number, steal: boo
   return tx(db, ['kv'], 'readwrite', async (t) => {
     const kv = t.objectStore('kv');
     const cur = (await req(kv.get('clock'))) as Lease | undefined;
-    if (!steal && cur && cur.tab !== tab && cur.until > now) return false;
+    if (!steal && cur && cur.tab !== tab && cur.until > now && cur.until - now <= LEASE_MS) return false;
     await req(kv.put({ tab, until: now + LEASE_MS } satisfies Lease, 'clock'));
     return true;
   });

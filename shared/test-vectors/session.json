@@ -846,6 +846,75 @@
           }
         ]
       ]
+    },
+    {
+      "id": "full 12 hour cold brew with measured finish",
+      "recipe": {
+        "timeSec": 43200,
+        "steps": [
+          {
+            "at": 0,
+            "to": 1000
+          },
+          {
+            "at": 21600
+          },
+          {
+            "at": 43200
+          }
+        ]
+      },
+      "events": [
+        [
+          "start",
+          0
+        ],
+        [
+          "tick",
+          21599999,
+          {
+            "active": 21599999,
+            "status": "running",
+            "signal": null
+          }
+        ],
+        [
+          "tick",
+          21600000,
+          {
+            "active": 21600000,
+            "signal": "step",
+            "signaled": 2
+          }
+        ],
+        [
+          "tick",
+          43199999,
+          {
+            "active": 43199999,
+            "status": "running",
+            "signal": null
+          }
+        ],
+        [
+          "tick",
+          43200000,
+          {
+            "active": 43200000,
+            "status": "running",
+            "signal": "end"
+          }
+        ],
+        [
+          "finish",
+          43210000,
+          {
+            "active": 43210000,
+            "status": "done",
+            "actualSec": 43210
+          }
+        ]
+      ]
     }
   ],
   "titles": [
@@ -946,6 +1015,54 @@
           "delta": null
         }
       ]
+    }
+  ],
+  "clocks": [
+    {
+      "ms": 86400000,
+      "text": "24:00:00"
+    },
+    {
+      "ms": 90061000,
+      "text": "25:01:01"
+    }
+  ],
+  "recovery": [
+    {
+      "name": "same boot process death",
+      "savedBoot": 7,
+      "boot": 7,
+      "now": 65000,
+      "active": 1000,
+      "status": "running",
+      "expectedStatus": "running",
+      "recovered": false,
+      "expectedActive": 66000,
+      "actualSec": 66
+    },
+    {
+      "name": "reboot preserves saved accumulator",
+      "savedBoot": 7,
+      "boot": 8,
+      "now": 500,
+      "active": 1000,
+      "status": "running",
+      "expectedStatus": "paused",
+      "recovered": true,
+      "expectedActive": 1000,
+      "actualSec": 1
+    },
+    {
+      "name": "same boot inconsistent anchor",
+      "savedBoot": 7,
+      "boot": 7,
+      "now": -1,
+      "active": 1000,
+      "status": "running",
+      "expectedStatus": "paused",
+      "recovered": true,
+      "expectedActive": 1000,
+      "actualSec": 1
     }
   ]
 }
