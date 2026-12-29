@@ -73,6 +73,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -381,6 +382,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onPreview: (String) ->
     var sharing by remember { mutableStateOf<app.coffeecalc.domain.Recipe?>(null) }
     sharing?.let { r -> ShareSheet(state, ShareSource { app.coffeecalc.domain.recipeDoc(r, null) }) { sharing = null } }
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val c = LocalSwiss.current
     val l = lang()
     var message by remember { mutableStateOf("") }
@@ -436,7 +438,7 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onPreview: (String) ->
             app.coffeecalc.domain.readRoasterFile(raw, state.catalog.brew.methods)?.let { read ->
                 return@work withContext(Dispatchers.Main) {
                     if (read.doc != null) { onPreview(app.coffeecalc.domain.shareLink(read.doc).url); "" }
-                    else { fb(FeedbackEvent.REJECT); ctx.getString(when (read.outcome) { "newer" -> R.string.share_err_newer; "too-large" -> R.string.share_err_too_large; else -> R.string.share_err_invalid }, read.version ?: 0) }
+                    else { fb(FeedbackEvent.REJECT); resources.getString(when (read.outcome) { "newer" -> R.string.share_err_newer; "too-large" -> R.string.share_err_too_large; else -> R.string.share_err_invalid }, read.version ?: 0) }
                 }
             }
             // Merge against the latest state: an edit made while the file was read must survive.
@@ -451,13 +453,13 @@ fun MineScreen(state: AppState, onOpen: (String) -> Unit, onPreview: (String) ->
                 check(state.importData(merged, grinders.remapJournal(journal.entries, state.journal.map { it.id }.toSet()), beans.beans, beans.imageData, water.profiles, grinders.instances))
                 if (merged.size > before || journal.added > 0 || beans.added > 0 || beans.eventsAdded > 0 || water.added + water.replaced > 0 || grindersChanged > 0) fb(FeedbackEvent.SAVE)
                 // Image loss is never silent: beans kept without their picture are counted.
-                (listOfNotNull(ctx.getString(R.string.journal_imported, journal.added, journal.rejected), ctx.getString(R.string.beans_imported, beans.added, beans.rejected),
-                    beans.eventsAdded.takeIf { it > 0 }?.let { ctx.getString(R.string.beans_events_added, it) },
-                    beans.imagesMissing.takeIf { it > 0 }?.let { ctx.getString(R.string.beans_images_missing, it) },
-                    (water.added + water.replaced + water.rejected).takeIf { it > 0 }?.let { ctx.getString(R.string.water_imported, water.added + water.replaced, water.rejected) },
-                    (grindersChanged + grinders.rejected).takeIf { it > 0 }?.let { ctx.getString(R.string.grinders_imported, grindersChanged, grinders.rejected) }) +
+                (listOfNotNull(resources.getString(R.string.journal_imported, journal.added, journal.rejected), resources.getString(R.string.beans_imported, beans.added, beans.rejected),
+                    beans.eventsAdded.takeIf { it > 0 }?.let { resources.getString(R.string.beans_events_added, it) },
+                    beans.imagesMissing.takeIf { it > 0 }?.let { resources.getString(R.string.beans_images_missing, it) },
+                    (water.added + water.replaced + water.rejected).takeIf { it > 0 }?.let { resources.getString(R.string.water_imported, water.added + water.replaced, water.rejected) },
+                    (grindersChanged + grinders.rejected).takeIf { it > 0 }?.let { resources.getString(R.string.grinders_imported, grindersChanged, grinders.rejected) }) +
                     // Conflicting imported calibrations are retained under new revisions; the summary identifies the conflict.
-                    grinders.conflicts.map { k -> ctx.getString(R.string.import_grinder_conflict, grinders.instances.firstOrNull { it.id == k.id }?.name ?: k.id, k.rev) }).joinToString(" · ")
+                    grinders.conflicts.map { k -> resources.getString(R.string.import_grinder_conflict, grinders.instances.firstOrNull { it.id == k.id }?.name ?: k.id, k.rev) }).joinToString(" · ")
             }
         }
     }
