@@ -287,7 +287,7 @@ export async function initStorage() {
   }
   if (!db && !storageStatus.reload) storageStatus.temporary = true;
   channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dial');
-  channel?.addEventListener('message', e => { if (e.data === 'water') void refreshWater(); if (e.data === 'grinders') void refreshGrinders(); if (e.data === 'beans') void refreshBeans(); if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
+  channel?.addEventListener('message', e => { if (e.data === 'water') void refreshWater(); if (e.data === 'grinders') void refreshGrinders(); if (e.data === 'beans') void refreshBeans(); if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(undefined, true); });
   useRecipeDb(db, () => notify('recipes'));
   if (db) { await refreshFavorites(); await refreshMine(); await refreshSession(); await refreshJournal(); await refreshBeans(); await refreshWater(); await refreshGrinders(); }
   else {
@@ -327,7 +327,7 @@ let journalList = $state.raw<JournalEntry[]>([]);
 export const journal = { get list() { return journalList; }, set list(entries: JournalEntry[]) { journalList = entries; } };
 let journalRev = -1;
 let journalRefresh = Promise.resolve();
-function refreshJournal(change?: JournalChange): Promise<void> {
+function refreshJournal(change?: JournalChange, force = false): Promise<void> {
   // Serialize broadcasts and own commits so an older read cannot overwrite a newer update.
   journalRefresh = journalRefresh.then(async () => {
     if (!db) return;
@@ -338,7 +338,8 @@ function refreshJournal(change?: JournalChange): Promise<void> {
         return;
       }
       const rev = await journalRevision(db);
-      if (rev === journalRev) return;
+      // Older app versions broadcast writes without bumping the store revision.
+      if (!force && rev === journalRev) return;
       journal.list = await listJournal(db, count => storageDamage('journal', count));
       // A write between these reads is detected by the next refresh, never skipped.
       journalRev = rev;

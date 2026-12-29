@@ -93,3 +93,24 @@ it('a stale own write catches intervening remote entries and import revisions wi
   window.dispatchEvent(new Event('focus'));
   await vi.waitFor(() => expect(a.journal.list).toHaveLength(3));
 });
+
+it('journal broadcasts refresh writes from an older tab that does not bump the store revision', async () => {
+  const { a, b } = await boot();
+  const saved = { ...entry('legacy'), note: 'Written by the previous app version' };
+  const rev = await journalRevision(remote!);
+  await new Promise<void>((resolve, reject) => {
+    const tx = remote!.transaction('journal', 'readwrite');
+    tx.objectStore('journal').put({ id: saved.id, rev: 1, deleted: false, entry: saved });
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+  expect(await journalRevision(remote!)).toBe(rev);
+  const legacy = new BroadcastChannel('dial');
+  try {
+    legacy.postMessage('journal');
+    await vi.waitFor(() => {
+      expect(a.journal.list).toEqual([saved]);
+      expect(b.journal.list).toEqual([saved]);
+    });
+  } finally { legacy.close(); }
+});
