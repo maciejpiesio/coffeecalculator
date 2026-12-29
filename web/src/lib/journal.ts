@@ -114,7 +114,7 @@ export function journalRestore(entry: JournalEntry) {
 export function bestFor(entries: JournalEntry[], recipeId: string, beanId: string | null): JournalEntry | null {
   if (!beanId) return null; // entries without a bean are not one coffee (FIX-004)
   return entries.filter(e => e.recipeId === recipeId && e.beanId === beanId && e.rating != null)
-    .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt)[0] ?? null;
+    .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0] ?? null;
 }
 
 /** The grinder step a free-text grind names for that grinder ("20 klików" on a C40, "4.2" on an Ode), else null. */

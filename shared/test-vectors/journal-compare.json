@@ -552,6 +552,120 @@
    ],
    "entry": "journal-c",
    "expected": "journal-n"
+  },
+  {
+   "name": "simultaneous brews have no predecessor: journal-a,journal-b",
+   "entries": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "beanId": "bean-k",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 4,
+     "taste": [
+      "sour"
+     ]
+    },
+    {
+     "id": "journal-b",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "beanId": "bean-k",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 4,
+     "taste": [
+      "sour"
+     ]
+    }
+   ],
+   "entry": "journal-b",
+   "expected": null
+  },
+  {
+   "name": "simultaneous brews have no predecessor: journal-b,journal-a",
+   "entries": [
+    {
+     "id": "journal-b",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "beanId": "bean-k",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 4,
+     "taste": [
+      "sour"
+     ]
+    },
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "beanId": "bean-k",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 4,
+     "taste": [
+      "sour"
+     ]
+    }
+   ],
+   "entry": "journal-b",
+   "expected": null
   }
  ],
  "best": [
@@ -781,6 +895,122 @@
    "recipeId": "v60-hoffmann-1cup",
    "beanId": null,
    "expected": null
+  },
+  {
+   "name": "equal rating and timestamp: journal-a,journal-b",
+   "entries": [
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "beanId": "bean-k",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 4,
+     "taste": [
+      "sour"
+     ]
+    },
+    {
+     "id": "journal-b",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "beanId": "bean-k",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 4,
+     "taste": [
+      "sour"
+     ]
+    }
+   ],
+   "recipeId": "v60-hoffmann-1cup",
+   "beanId": "bean-k",
+   "expected": "journal-a"
+  },
+  {
+   "name": "equal rating and timestamp: journal-b,journal-a",
+   "entries": [
+    {
+     "id": "journal-b",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "beanId": "bean-k",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 4,
+     "taste": [
+      "sour"
+     ]
+    },
+    {
+     "id": "journal-a",
+     "brewedAt": 1000,
+     "origin": "session",
+     "recipeId": "v60-hoffmann-1cup",
+     "recipeName": {
+      "pl": "V60",
+      "en": "V60"
+     },
+     "method": "v60",
+     "dose": 15,
+     "water": 250,
+     "ratio": 16.666666666666668,
+     "tempC": 96,
+     "timeSec": 180,
+     "actualSec": 180,
+     "bean": "Kenia",
+     "beanId": "bean-k",
+     "grinderId": "c40",
+     "grind": "22 klików",
+     "rating": 4,
+     "taste": [
+      "sour"
+     ]
+    }
+   ],
+   "recipeId": "v60-hoffmann-1cup",
+   "beanId": "bean-k",
+   "expected": "journal-a"
   }
  ]
 }

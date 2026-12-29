@@ -274,7 +274,7 @@ fun beanStats(bean: Bean, entries: List<JournalEntry>, today: java.time.LocalDat
 /** Entries without a bean are not one coffee: no best for them. */
 fun bestFor(entries: List<JournalEntry>, recipeId: String, beanId: String?): JournalEntry? = if (beanId == null) null else
     entries.filter { it.recipeId == recipeId && it.beanId == beanId && it.rating != null }
-        .maxWithOrNull(compareBy<JournalEntry> { it.rating }.thenBy { it.brewedAt })
+        .maxWithOrNull(compareBy<JournalEntry> { it.rating }.thenBy { it.brewedAt }.thenByDescending { it.id })
 
 /** Picker choices: neither finished nor archived. */
 fun unfinishedBeans(beans: List<Bean>) = beans.filter { it.finished != true && it.archived != true }
