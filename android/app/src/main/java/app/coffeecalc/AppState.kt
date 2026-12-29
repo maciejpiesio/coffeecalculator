@@ -55,6 +55,32 @@ import app.coffeecalc.domain.SwissPrefs
 import app.coffeecalc.domain.restoreSession
 import app.coffeecalc.timer.TimerState
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+
+/** FIFO for journal I/O, including import barriers; failures do not stop later writes. */
+internal class JournalIoQueue {
+    private val work = Channel<() -> Unit>(Channel.UNLIMITED)
+    init {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            for (operation in work) operation()
+        }
+    }
+    fun <T> submit(operation: () -> T): CompletableDeferred<T> {
+        val result = CompletableDeferred<T>()
+        check(work.trySend {
+            try { result.complete(operation()) }
+            catch (failure: Throwable) { result.completeExceptionally(failure) }
+        }.isSuccess)
+        return result
+    }
+}
+
 enum class Hardness { PPM, DH, GPG }
 /** Appearance mode; LIGHT/DARK are applied with UiModeManager.setApplicationNightMode, so the splash and system bars follow too. */
 enum class ThemeMode(val night: Int) { SYSTEM(android.app.UiModeManager.MODE_NIGHT_AUTO), LIGHT(android.app.UiModeManager.MODE_NIGHT_NO), DARK(android.app.UiModeManager.MODE_NIGHT_YES) }
@@ -174,6 +200,8 @@ class AppState(private val context: Context) {
         if (!blocked && runCatching { prefs.edit().putBoolean("whatsnew", v).commit() }.getOrDefault(false)) whatsNewEnabled = v else storageError = true
     }
     fun markWhatsNewSeen() { if (saveSetting("whatsnew.seen", version)) seenVersion = version }
+    private val journalIo = JournalIoQueue()
+    private val journalScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val journalStore = JournalStore(java.io.File(context.filesDir, "journal.json"))
     private val beanStore = BeanStore(java.io.File(context.filesDir, "beans.json"))
     private val importStore = ImportStore(java.io.File(context.filesDir, "import.json"))
@@ -189,7 +217,7 @@ class AppState(private val context: Context) {
         check(prefs.edit().putString("mine", json.encodeToString(data.recipes)).commit())
     }
     init {
-        try { importStore.recover(::applyImport) }
+        try { if (importStore.pending) runBlocking { journalIo.submit { importStore.recover(::applyImport) }.await() } }
         catch (_: Exception) { storageError = true; blocked = true }
     }
     val mine = mutableStateListOf<Recipe>().apply {
@@ -203,21 +231,34 @@ class AppState(private val context: Context) {
         }
     }
 
-    private var journalBlocked = importStore.pending
+    private var journalBlocked = true
     private var journalRecords = emptyList<app.coffeecalc.domain.JournalRecord>()
-    val journal = mutableStateListOf<JournalEntry>().apply {
-        try {
+    val journal = mutableStateListOf<JournalEntry>()
+    init {
+        val loaded = journalIo.submit {
             val (records, damaged) = journalStore.loadRecords()
-            journalRecords = records
-            addAll(sortJournal(records.mapNotNull { it.entry }))
-            if (damaged) storageError = true
-        } catch (_: Exception) { storageError = true; journalBlocked = true }
+            Triple(records, sortJournal(records.mapNotNull { it.entry }), damaged)
+        }
+        journalScope.launch {
+            try {
+                val (records, entries, damaged) = loaded.await()
+                journalRecords = records
+                journal.addAll(entries)
+                journalBlocked = importStore.pending
+                if (damaged) storageError = true
+            } catch (_: Exception) { storageError = true }
+        }
     }
-    fun replaceJournal(entries: List<JournalEntry>): Boolean {
-        val records = runCatching { app.coffeecalc.domain.journalRecords(journalRecords, entries) }.getOrElse { return false }
-        val ok = !journalBlocked && runCatching { journalStore.writeRecords(records) }.isSuccess
-        if (ok) { journalRecords = records; journal.clear(); journal.addAll(sortJournal(records.mapNotNull { it.entry })) } else storageError = true
-        return ok
+    private fun replaceJournal(entries: List<JournalEntry>): Boolean {
+        if (journalBlocked) { storageError = true; return false }
+        val records = app.coffeecalc.domain.journalRecordsForValidatedEntries(journalRecords, entries)
+        val written = journalIo.submit { journalStore.writeValidatedRecords(records) }
+        journalRecords = records
+        journal.clear(); journal.addAll(sortJournal(records.mapNotNull { it.entry }))
+        journalScope.launch {
+            try { written.await() } catch (_: Exception) { storageError = true }
+        }
+        return true
     }
     fun saveJournal(entry: JournalEntry): Boolean {
         if (journalRecords.any { it.id == entry.id && it.entry == null }) return false
@@ -399,7 +440,10 @@ class AppState(private val context: Context) {
         val records = beanRecords.map { r -> merged[r.id]?.takeIf { r.bean != null && it != r.bean }?.let { BeanRecord(r.id, r.revision + 1, it) } ?: r } +
             importedBeans.filter { bean -> beanRecords.none { it.id == bean.id } }.map { BeanRecord(it.id, 1, it) }
         val ok = runCatching {
-            importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans, beforeWater, beforeGrinders, journalRecords), ImportedData(recipes, afterJournal.mapNotNull { it.entry }, records, water, grinderList, afterJournal), ::applyImport)
+            val before = ImportedData(mine.toList(), beforeJournal, beforeBeans, beforeWater, beforeGrinders, journalRecords)
+            val after = ImportedData(recipes, afterJournal.mapNotNull { it.entry }, records, water, grinderList, afterJournal)
+            // Wait behind queued saves so an older snapshot cannot overwrite the imported journal.
+            runBlocking { journalIo.submit { importStore.commit(before, after, ::applyImport) }.await() }
         }.isSuccess
         if (!ok) {
             if (importStore.pending) { blocked = true; journalBlocked = true; beansBlocked = true; waterBlocked = true; grindersBlocked = true }

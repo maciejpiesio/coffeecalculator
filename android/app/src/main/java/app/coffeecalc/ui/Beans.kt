@@ -64,7 +64,9 @@ fun BeansSection(state: AppState, onOpen: (String) -> Unit) {
     val fb = rememberFeedback()
     var adding by rememberSaveable { mutableStateOf(false) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
-    val ledgers = beanLedgers(state.journal.toList(), state.beans.toList())
+    val journal = state.journal.toList()
+    val beans = state.beans.toList()
+    val ledgers = remember(journal, beans) { beanLedgers(journal, beans) }
     val active = state.beans.filter { it.archived != true }
     val archived = state.beans.filter { it.archived == true }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

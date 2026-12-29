@@ -31,9 +31,10 @@ fun BeanScreen(state: AppState, id: String, list: LazyListState, onBack: () -> U
     val l = lang()
     val fb = rememberFeedback()
     val journal = state.journal.toList()
-    val ledger = beanLedger(bean, journal)
-    val stats = beanStats(bean, journal, remember { LocalDate.now() })
-    val brews = journal.filter { it.beanId == id }
+    val ledger = remember(bean, journal) { beanLedger(bean, journal) }
+    val today = remember { LocalDate.now() }
+    val stats = remember(bean, journal, today) { beanStats(bean, journal, today) }
+    val brews = remember(bean, journal) { journal.filter { it.beanId == id } }
     val bag = currentBag(bean)
     var editing by rememberSaveable(id) { mutableStateOf(false) }
     var action by rememberSaveable(id) { mutableStateOf<StockAction?>(null) }
@@ -139,7 +140,7 @@ fun BeanScreen(state: AppState, id: String, list: LazyListState, onBack: () -> U
                 }
                 if (comparing && brews.size >= 2) JournalComparison(state, brews[1], brews[0], manual = true)
                 var across by rememberSaveable(id) { mutableStateOf(false) }
-                val acrossRecipes = groupCompare(journal, "beanAcrossRecipes", listOf(id), state.catalog.grind.grinders)
+                val acrossRecipes = remember(bean, journal) { groupCompare(journal, "beanAcrossRecipes", listOf(id), state.catalog.grind.grinders) }
                 if (acrossRecipes.shown) {
                     TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { across = !across }) { Text(stringResource(R.string.stats_across_recipes)) }
                     if (across) GroupCompareView(state, acrossRecipes, l) { it }

@@ -166,11 +166,17 @@ data class JournalRecord(val id: String, val revision: Long, val entry: JournalE
 /** Local deletions never travel in the portable export, but survive imports and stale forms on this device. */
 fun journalRecords(existing: List<JournalRecord>, entries: List<JournalEntry>): List<JournalRecord> {
     require(entries.all(::validEntry) && entries.distinctBy { it.id }.size == entries.size)
+    return journalRecordsForValidatedEntries(existing, entries)
+}
+
+/** AppState edits an already validated in-memory journal; only upsert's changed entry needs validation. */
+internal fun journalRecordsForValidatedEntries(existing: List<JournalRecord>, entries: List<JournalEntry>): List<JournalRecord> {
     val incoming = entries.associateBy { it.id }
+    val known = existing.map { it.id }.toSet()
     return existing.map { r ->
         val next = incoming[r.id]
         if (r.entry == null || r.entry == next) r else JournalRecord(r.id, r.revision + 1, next)
-    } + entries.filter { e -> existing.none { it.id == e.id } }.map { JournalRecord(it.id, 1, it) }
+    } + entries.filter { it.id !in known }.map { JournalRecord(it.id, 1, it) }
 }
 
 /**
@@ -189,6 +195,11 @@ class JournalStore(private val file: File) {
     fun writeRecords(records: List<JournalRecord>) {
         require(records.distinctBy { it.id }.size == records.size)
         require(records.all { it.id.isNotEmpty() && it.revision > 0 && (it.entry == null || it.entry.id == it.id && validEntry(it.entry)) })
+        writeValidatedRecords(records)
+    }
+
+    /** Internal persistence path for records derived from the validated in-memory list. */
+    internal fun writeValidatedRecords(records: List<JournalRecord>) {
         val tombstones = records.filter { it.entry == null }.map { Deletion(it.id, it.revision) }
         // Deletions first: a crash between the two writes finishes the delete instead of letting an old import revive it.
         if (tombstones.isNotEmpty() || deleted.exists()) atomicWrite(deleted, json.encodeToString(tombstones))

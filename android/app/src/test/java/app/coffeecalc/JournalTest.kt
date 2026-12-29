@@ -4,6 +4,9 @@ import app.coffeecalc.domain.*
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.io.File
 import java.nio.file.Files
 
@@ -13,6 +16,66 @@ class JournalTest {
     private val sample get() = entries(vectors.getValue("sort").jsonObject.getValue("input")).first()
 
     private val catalog get() = Catalog(File("../../shared/data/methods.json").readText(), File("../../shared/data/grinders.json").readText(), File("../../shared/data/water.json").readText())
+
+    @Test fun queuedWritesStayOrderedAndContinueAfterFailure() = runBlocking {
+        val dir = Files.createTempDirectory("journal-queue").toFile()
+        val release = CountDownLatch(1)
+        try {
+            val file = File(dir, "journal.json")
+            val store = JournalStore(file)
+            store.write(listOf(sample))
+            val queue = JournalIoQueue()
+            val started = CountDownLatch(1)
+            val order = mutableListOf<Int>()
+            val first = queue.submit {
+                started.countDown()
+                check(release.await(10, TimeUnit.SECONDS))
+                order.add(1)
+                store.writeValidatedRecords(listOf(JournalRecord(sample.id, 2, sample.copy(note = "first"))))
+            }
+            assertTrue(started.await(10, TimeUnit.SECONDS))
+            val failed = queue.submit {
+                order.add(2)
+                val previous = file.readText()
+                val temp = File(dir, "journal.json.tmp")
+                check(temp.mkdir())
+                File(temp, "blocked").writeText("occupied")
+                try {
+                    assertTrue(runCatching { store.writeValidatedRecords(listOf(JournalRecord(sample.id, 3, sample.copy(note = "failed")))) }.isFailure)
+                    assertEquals(previous, file.readText())
+                    error("write failed")
+                } finally { temp.deleteRecursively() }
+            }
+            val last = queue.submit {
+                order.add(3)
+                assertEquals("first", store.load().first.single().note)
+                store.writeValidatedRecords(listOf(JournalRecord(sample.id, 4, sample.copy(note = "last"))))
+            }
+            release.countDown()
+            first.await()
+            assertTrue(runCatching { failed.await() }.isFailure)
+            last.await()
+            assertEquals(listOf(1, 2, 3), order)
+            assertEquals("last", store.load().first.single().note)
+        } finally { release.countDown(); dir.deleteRecursively() }
+    }
+
+    @Test fun trustedWritesMatchCheckedWritesAndImportsStillRejectInvalidEntries() {
+        val dir = Files.createTempDirectory("journal-validation").toFile()
+        try {
+            val checked = JournalStore(File(dir, "checked.json"))
+            val trusted = JournalStore(File(dir, "trusted.json"))
+            val entries = listOf(sample, sample.copy(id = "other"))
+            val records = journalRecords(emptyList(), entries)
+            checked.writeRecords(records)
+            trusted.writeValidatedRecords(journalRecordsForValidatedEntries(emptyList(), entries))
+            assertEquals(checked.load(), trusted.load())
+            val invalid = sample.copy(dose = -1.0)
+            assertTrue(runCatching { journalRecords(records, listOf(invalid)) }.isFailure)
+            assertTrue(runCatching { checked.writeRecords(listOf(JournalRecord(invalid.id, 2, invalid))) }.isFailure)
+            assertEquals(entries.sortedBy { it.id }, checked.load().first.sortedBy { it.id })
+        } finally { dir.deleteRecursively() }
+    }
 
     @Test fun deletionSurvivesOldImportStaleSaveAndRestart() {
         val dir = Files.createTempDirectory("journal-delete").toFile()
