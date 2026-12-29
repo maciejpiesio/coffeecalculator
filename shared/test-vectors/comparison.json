@@ -9371,6 +9371,33 @@
           "result": "worsened"
         }
       }
+    },
+    {
+      "id": "water-direct-concentrate-equal-additions",
+      "name": "Direct and concentrate water normalize the same salt additions to ppm CaCO3",
+      "bugs": [],
+      "qa": [],
+      "why": "Preparation method does not change equal recorded per-litre additions; base share and payload stay equal.",
+      "input": {
+        "entry": {
+          "waterSnapshot": {
+            "method": "direct",
+            "composition": {
+              "concentrates": null,
+              "gramsPerLitre": {
+                "hardness": 0.1477534544945897,
+                "buffer": 0.03357359097585101
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "applied",
+          "result": "worsened"
+        }
+      }
     }
   ]
 }
