@@ -21,8 +21,12 @@ type Parts = { y: string; m: string; d: string; h: string; min: string; s: strin
 const partsSeen = new Map<string, Parts>();
 function parts(at: number, tz: string): Parts {
   const key = `${tz}|${at}`, seen = partsSeen.get(key);
-  if (seen) return seen;
-  if (partsSeen.size >= 50_000) partsSeen.clear();
+  if (seen) {
+    partsSeen.delete(key);
+    partsSeen.set(key, seen);
+    return seen;
+  }
+  if (partsSeen.size >= 50_000) partsSeen.delete(partsSeen.keys().next().value!);
   const p = formatParts(at, tz);
   partsSeen.set(key, p);
   return p;

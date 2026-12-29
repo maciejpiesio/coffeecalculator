@@ -19,9 +19,9 @@
   const now = Date.now(), today = localDate(now, tz);
   let draft = $state({ from: addDays(today, -29), to: today }), custom = $state({ from: addDays(today, -29), to: today });
   const draftCheck = $derived(period('custom', now, tz, draft));
-  $effect(() => { if (!('error' in draftCheck)) custom = { from: draft.from, to: draft.to }; }); // the picker keeps its last valid range
+  $effect(() => { if (!('error' in draftCheck) && (custom.from !== draft.from || custom.to !== draft.to)) custom = { from: draft.from, to: draft.to }; }); // the picker keeps its last valid range
   const range = $derived(period(settings.statsPeriod, now, tz, custom) as Range);
-  const list = $derived(journal.list), beanList = $derived(beans.list);
+  const list = $derived(journal.list), beanList = $derived($state.snapshot(beans.list));
   const o = $derived(overview(list, beanList, range, tz));
   const t = $derived(trends(list, beanList, range, tz, now, grinders));
   const found = $derived(insights(list, beanList, range, tz, grinders));

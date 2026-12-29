@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import fixture from '../../../shared/test-vectors/stats-fixture.json';
 import periodV from '../../../shared/test-vectors/stats-period.json';
 import overviewV from '../../../shared/test-vectors/stats-overview.json';
@@ -13,7 +13,7 @@ import type { Grinder } from './data';
 import { methods } from './data';
 import {
   beanName, entryCost, beansCsv, comparePair, csvName, csvNum, csvText, granularity, grinderCsv, groupCompare, historyCsv, inRange, insights, insightText, journalCsv,
-  lastVsBest, overview, PARAM_NAMES, period, trends, yearSummary, type CompareMode, type Range
+  lastVsBest, localDate, overview, PARAM_NAMES, period, trends, yearSummary, type CompareMode, type Range
 } from './stats';
 
 const entries = fixture.entries as unknown as JournalEntry[], beans = fixture.beans as unknown as Bean[], grinders = fixture.grinders as unknown as Grinder[];
@@ -135,4 +135,20 @@ it('indexed costs retain bag ordering, undos and missing prices in batch CSV', (
   expect(rows).toEqual([['1', 'PLN'], ['', ''], ['', '']]);
   expect(beanName([], 'missing', [{ ...es[0], beanId: 'missing', bean: 'old' }, { ...es[1], beanId: 'missing', bean: 'new' }])).toBe('new');
   expect(beanName([b], b.id, es)).toBe('Bags');
+});
+
+it('evicts the least recently used date parts without clearing hot entries at capacity', () => {
+  const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
+  try {
+    const start = Date.UTC(1800, 0, 1), tz = 'Pacific/Honolulu';
+    const hot = localDate(start, tz);
+    for (let i = 1; i < 50_000; i++) localDate(start + i * 1000, tz);
+    expect(localDate(start, tz)).toBe(hot); // promote the oldest entry
+    localDate(start + 50_000 * 1000, tz);
+    spy.mockClear();
+    expect(localDate(start, tz)).toBe(hot);
+    expect(spy).not.toHaveBeenCalled();
+    localDate(start + 1000, tz); // the second entry was evicted
+    expect(spy).toHaveBeenCalledTimes(1);
+  } finally { spy.mockRestore(); }
 });

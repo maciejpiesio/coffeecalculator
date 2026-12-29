@@ -8,7 +8,7 @@ import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
 import { withEvent, type RecEvent, type Recommendation, type Suggestion } from './insight';
 import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
-import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, listJournal, saveJournal, saveRecommendation, deleteJournal, importRecipeFile } from './db';
+import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, type JournalChange, journalRevision, listJournal, saveJournal, saveRecommendation, deleteJournal, importRecipeFile } from './db';
 import { validRecipe } from './recipes';
 import { copySnapshot, normalizeSnapshot, validSnapshot, type BrewSnapshot } from './snapshot';
 import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, storageDamage, useRecipeDb } from './settings.svelte';
@@ -323,10 +323,28 @@ export function closeTab() {
 }
 
 // Journal shares the dial connection and notifications with recipes and the session.
-export const journal = $state({ list: [] as JournalEntry[] });
-async function refreshJournal() {
-  if (!db) return;
-  try { journal.list = await listJournal(db, count => storageDamage('journal', count)); } catch { storageStatus.failed = true; }
+let journalList = $state.raw<JournalEntry[]>([]);
+export const journal = { get list() { return journalList; }, set list(entries: JournalEntry[]) { journalList = entries; } };
+let journalRev = -1;
+let journalRefresh = Promise.resolve();
+function refreshJournal(change?: JournalChange): Promise<void> {
+  // Serialize broadcasts and own commits so an older read cannot overwrite a newer update.
+  journalRefresh = journalRefresh.then(async () => {
+    if (!db) return;
+    try {
+      if (change && change.rev === journalRev + 1) {
+        journal.list = sortJournal([...journal.list.filter(e => e.id !== change.id), ...(change.entry ? [change.entry] : [])]);
+        journalRev = change.rev;
+        return;
+      }
+      const rev = await journalRevision(db);
+      if (rev === journalRev) return;
+      journal.list = await listJournal(db, count => storageDamage('journal', count));
+      // A write between these reads is detected by the next refresh, never skipped.
+      journalRev = rev;
+    } catch { storageStatus.failed = true; }
+  });
+  return journalRefresh;
 }
 export async function saveJournalEntry(entry: JournalEntry, notes: JournalNotes): Promise<boolean> {
   if (storageStatus.reload) return false;
@@ -339,8 +357,9 @@ export async function saveJournalEntry(entry: JournalEntry, notes: JournalNotes)
   }
   const before = journal.list;
   try {
-    const ok = await saveJournal(db, entry, notes);
-    if (ok) { await refreshJournal(); notify('journal'); feedback('save'); deduction(entry.id, before); }
+    let change: JournalChange | undefined;
+    const ok = await saveJournal(db, entry, notes, value => change = value);
+    if (ok) { await refreshJournal(change); notify('journal'); feedback('save'); deduction(entry.id, before); }
     return ok;
   } catch { storageStatus.failed = true; return false; }
 }
@@ -354,15 +373,20 @@ export async function recommendationEvent(fresh: Recommendation, status: RecEven
     return false;
   }
   try {
-    const ok = await saveRecommendation(db, fresh, event);
-    if (ok) { await refreshJournal(); notify('journal'); }
+    let change: JournalChange | undefined;
+    const ok = await saveRecommendation(db, fresh, event, value => change = value);
+    if (ok) { await refreshJournal(change); notify('journal'); }
     return ok;
   } catch { storageStatus.failed = true; return false; }
 }
 export async function removeJournalEntry(id: string): Promise<boolean> {
   if (storageStatus.reload) return false;
   if (!db) { journal.list = journal.list.filter(e => e.id !== id); return false; }
-  try { await deleteJournal(db, id); await refreshJournal(); notify('journal'); return true; }
+  try {
+    let change: JournalChange | undefined;
+    await deleteJournal(db, id, value => change = value);
+    await refreshJournal(change); notify('journal'); return true;
+  }
   catch { storageStatus.failed = true; return false; }
 }
 export async function importRecipeEntries(recipes: Recipe[], imported: unknown[], importedBeans: unknown[] = [], images: FileImages = null, importedWater: unknown[] = [], importedGrinders: unknown[] = []): Promise<ImportResult | null> {

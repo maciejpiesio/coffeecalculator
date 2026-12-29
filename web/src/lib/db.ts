@@ -237,13 +237,22 @@ export function releaseClock(db: IDBDatabase, tab: string): Promise<void> {
   });
 }
 
+export type JournalChange = { rev: number; id: string; entry: JournalEntry | null };
+export async function journalRevision(db: IDBDatabase): Promise<number> {
+  return (await tx(db, ['kv'], 'readonly', t => req(t.objectStore('kv').get('journalRevision')))) ?? 0;
+}
+async function bumpJournal(t: IDBTransaction): Promise<number> {
+  const kv = t.objectStore('kv'), rev = ((await req(kv.get('journalRevision'))) ?? 0) + 1;
+  await req(kv.put(rev, 'journalRevision'));
+  return rev;
+}
 export type JournalRec = { id: string; rev: number; deleted: boolean; entry: JournalEntry | null };
 export async function listJournal(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<JournalEntry[]> {
   return sortJournal(await readRecords(db, 'journal', 'entry', 'journal.schema.json', validEntry, onInvalid));
 }
 /** Only annotations can change; a stale form never changes the snapshot or revives a deleted entry. */
-export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: JournalNotes): Promise<boolean> {
-  return tx(db, ['journal'], 'readwrite', async t => {
+export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: JournalNotes, onChange?: (change: JournalChange) => void): Promise<boolean> {
+  return tx(db, ['journal', 'kv'], 'readwrite', async t => {
     const store = t.objectStore('journal');
     const cur = await req(store.get(entry.id)) as JournalRec | undefined;
     if (cur?.deleted) return false;
@@ -252,43 +261,45 @@ export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: Journal
       taste: 'taste' in notes ? notes.taste : snapshot.taste, tasteDetail: 'tasteDetail' in notes ? notes.tasteDetail : snapshot.tasteDetail };
     if (!validEntry(next)) return false;
     await req(store.put({ id: entry.id, rev: (cur?.rev ?? 0) + 1, deleted: false, entry: next } satisfies JournalRec));
-    return true;
-  });
+    return { rev: await bumpJournal(t), id: next.id, entry: next };
+  }).then(change => { if (change) onChange?.(change); return !!change; });
 }
 /**
  * Accept or dismiss a recommendation (ENGINE-001): the event goes on the stored record while its inputs still hold,
  * else on the fresh one; the entry's brew values never change.
  */
-export function saveRecommendation(db: IDBDatabase, fresh: Recommendation, event: RecEvent): Promise<boolean> {
-  return tx(db, ['journal'], 'readwrite', async t => {
+export function saveRecommendation(db: IDBDatabase, fresh: Recommendation, event: RecEvent, onChange?: (change: JournalChange) => void): Promise<boolean> {
+  return tx(db, ['journal', 'kv'], 'readwrite', async t => {
     const store = t.objectStore('journal');
     const cur = await req(store.get(fresh.from)) as JournalRec | undefined;
     if (!cur?.entry || cur.deleted) return false;
     const next = { ...cur.entry, recommendation: withEvent(cur.entry, fresh, event) };
     if (!validEntry(next)) return false;
     await req(store.put({ id: cur.id, rev: cur.rev + 1, deleted: false, entry: next } satisfies JournalRec));
-    return true;
-  });
+    return { rev: await bumpJournal(t), id: next.id, entry: next };
+  }).then(change => { if (change) onChange?.(change); return !!change; });
 }
-export function deleteJournal(db: IDBDatabase, id: string): Promise<void> {
-  return tx(db, ['journal'], 'readwrite', async t => {
+export function deleteJournal(db: IDBDatabase, id: string, onChange?: (change: JournalChange) => void): Promise<void> {
+  return tx(db, ['journal', 'kv'], 'readwrite', async t => {
     const store = t.objectStore('journal');
     const cur = await req(store.get(id)) as JournalRec | undefined;
     await req(store.put({ id, rev: (cur?.rev ?? 0) + 1, deleted: true, entry: null } satisfies JournalRec));
-  });
+    return { rev: await bumpJournal(t), id, entry: null };
+  }).then(change => { onChange?.(change); });
 }
 export function importJournal(db: IDBDatabase, imported: unknown[]): Promise<{ added: number; rejected: number }> {
-  return tx(db, ['journal'], 'readwrite', t => importJournalIn(t.objectStore('journal'), imported));
+  return tx(db, ['journal', 'kv'], 'readwrite', t => importJournalIn(t.objectStore('journal'), imported));
 }
 async function importJournalIn(store: IDBObjectStore, imported: unknown[]): Promise<{ added: number; rejected: number }> {
-  const all = await req(store.getAll()) as JournalRec[];
+  const ids = new Set(await req(store.getAllKeys()));
   const result = mergeJournal([], imported);
   let added = 0;
   for (const entry of result.entries) {
-    if (all.some(r => r.id === entry.id)) continue;
+    if (ids.has(entry.id)) continue;
     await req(store.put({ id: entry.id, rev: 1, deleted: false, entry } satisfies JournalRec));
     added++;
   }
+  if (added) await bumpJournal(store.transaction);
   return { added, rejected: result.rejected };
 }
 export type ImportResult = { added: number; rejected: number; beansAdded?: number; beansRejected?: number; eventsAdded?: number; imagesMissing?: number;
@@ -296,7 +307,7 @@ export type ImportResult = { added: number; rejected: number; beansAdded?: numbe
   grindersAdded?: number; grindersRejected?: number; grinderConflicts?: { id: string; name: string; rev: number }[] };
 /** All file sections commit together; a failed write leaves every section unchanged. */
 export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[], beans: unknown[] = [], images: FileImages = null, water: unknown[] = [], grinders: unknown[] = []): Promise<ImportResult> {
-  return tx(db, ['recipes', 'journal', 'beans', 'images', 'water', 'grinders'], 'readwrite', async t => {
+  return tx(db, ['recipes', 'journal', 'beans', 'images', 'water', 'grinders', 'kv'], 'readwrite', async t => {
     const store = t.objectStore('recipes');
     for (const r of recipes) {
       const w = await addRecipeIn(store, r);

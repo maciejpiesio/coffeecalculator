@@ -217,6 +217,71 @@ test('favourites synchronize across tabs', async ({ page, context }) => {
   await expect(other.getByRole('button', { name: 'Usuń z ulubionych', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('journal saves, edits and deletes synchronize across tabs', async ({ page, context }) => {
+  await onboard(page);
+  const other = await context.newPage();
+  await other.goto('/journal');
+  await expect(other.locator('button.entry')).toHaveCount(0);
+  await recipe(page);
+  await page.getByRole('button', { name: 'Dodaj do dziennika', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Notatka', exact: true }).fill('Across tabs');
+  await page.getByRole('button', { name: 'Zapisz w dzienniku', exact: true }).click();
+  await expect(other.locator('button.entry')).toHaveCount(1);
+  await expect(other.locator('button.entry')).toContainText('Across tabs');
+  await other.locator('button.entry').click();
+  await other.getByRole('textbox', { name: 'Notatka', exact: true }).fill('Edited remotely');
+  await other.getByRole('button', { name: 'Zapisz w dzienniku', exact: true }).click();
+  await page.goto('/journal');
+  await expect(page.locator('button.entry')).toContainText('Edited remotely');
+  await other.locator('button.entry').click();
+  await other.getByRole('button', { name: 'Usuń', exact: true }).click();
+  await other.getByRole('button', { name: 'Usuń', exact: true }).click();
+  await expect(page.locator('button.entry')).toHaveCount(0);
+});
+
+test('journal show more retains access to every entry and comparisons across pages', async ({ page }) => {
+  await onboard(page);
+  await recipe(page);
+  await page.getByRole('button', { name: 'Dodaj do dziennika', exact: true }).click();
+  await page.getByRole('button', { name: 'Zapisz w dzienniku', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Zapisano w dzienniku.' })).toBeVisible();
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => { const r = indexedDB.open('dial'); r.onsuccess = () => resolve(r.result); });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['journal', 'kv'], 'readwrite'), store = tx.objectStore('journal');
+      const read = store.getAll();
+      read.onsuccess = () => {
+        const base = read.result[0];
+        store.clear();
+        for (let i = 0; i < 121; i++) {
+          const id = `page-${i}`;
+          store.put({ ...base, id, entry: { ...base.entry, id, brewedAt: base.entry.brewedAt - i, note: `Row ${i}` } });
+        }
+        const kv = tx.objectStore('kv'), rev = kv.get('journalRevision');
+        rev.onsuccess = () => kv.put(rev.result + 1, 'journalRevision');
+      };
+      tx.oncomplete = () => resolve(); tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.goto('/journal');
+  await expect(page.locator('button.entry')).toHaveCount(50);
+  await page.getByRole('button', { name: 'Porównaj', exact: true }).click();
+  await page.locator('button.entry').first().click();
+  await page.getByRole('button', { name: 'Pokaż więcej', exact: true }).click();
+  await expect(page.locator('button.entry')).toHaveCount(100);
+  await expect(page.locator('button.entry').first()).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Pokaż więcej', exact: true }).click();
+  await expect(page.locator('button.entry')).toHaveCount(121);
+  await expect(page.getByRole('button', { name: 'Pokaż więcej', exact: true })).toHaveCount(0);
+  await page.locator('button.entry').last().click();
+  await expect(page.locator('button.entry')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Wstecz', exact: true }).click();
+  await expect(page.locator('button.entry')).toHaveCount(121);
+  await page.locator('button.entry').last().click();
+  await expect(page.getByRole('textbox', { name: 'Notatka', exact: true })).toHaveValue('Row 120');
+});
+
 test('installed PWA reloads offline', async ({ page, context }) => {
   await onboard(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });

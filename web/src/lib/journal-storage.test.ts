@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
-import { DB, DB_VERSION, addRecipe, deleteRecipe, deleteJournal, getSession, importRecipeFile, importJournal, listJournal, listRecipes, migrate, openDb, saveJournal } from './db';
+import { DB, DB_VERSION, addRecipe, deleteRecipe, deleteJournal, getSession, importRecipeFile, importJournal, journalRevision, listJournal, listRecipes, migrate, openDb, saveJournal } from './db';
 import { grinders, recipes } from './data';
 import { begin } from './session';
 import { journalSnapshot, normalizeEntry } from './journal';
@@ -155,4 +155,20 @@ it('persists taste toggles and rejects unknown or duplicate tags', async () => {
   expect(await saveJournal(db, e, { taste: ['invalid'] as never })).toBe(false);
   expect(await saveJournal(db, e, { taste: [] })).toBe(true);
   expect((await listJournal(db))[0].taste).toEqual([]);
+});
+
+it('journal data and its revision roll back together and report only committed changes', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const db = await open(), changed = vi.fn(), put = IDBObjectStore.prototype.put;
+  const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+    if (this.name === 'kv' && args[1] === 'journalRevision') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    return put.apply(this, args);
+  });
+  try { await expect(saveJournal(db, entry(), {}, changed)).rejects.toThrow('Quota exceeded'); }
+  finally { spy.mockRestore(); }
+  expect(changed).not.toHaveBeenCalled();
+  expect(await listJournal(db)).toEqual([]);
+  expect(await journalRevision(db)).toBe(0);
+  await saveJournal(db, entry(), {}, changed);
+  expect(changed).toHaveBeenCalledWith({ rev: 1, id: entry().id, entry: expect.objectContaining({ id: entry().id }) });
 });

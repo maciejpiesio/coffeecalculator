@@ -38,3 +38,11 @@ for (const lang of ['en', 'pl'] as const) it(`offers comparison for two entries 
   journal.list = [journalSnapshot(recipes[0], 16, 220, 'manual', 1), journalSnapshot(recipes[0], 16, 220, 'manual', 2)];
   expect(render(JournalList).body).toContain(lang === 'en' ? 'Compare' : 'Porównaj');
 });
+
+it('bounds the initial journal DOM at 10,000 entries and offers the remaining entries', () => {
+  settings.lang = 'en';
+  journal.list = Array.from({ length: 10_000 }, (_, i) => journalSnapshot(recipes[0], 16, 220, 'manual', i, `journal-${i}`));
+  const body = render(JournalList).body;
+  expect(body.match(/class="entry(?:\s|")/g)).toHaveLength(50);
+  expect(body).toContain('Show more');
+});

@@ -20,7 +20,9 @@
   let comparing = $state(false), picked = $state<string[]>([]);
   const pair = $derived(sortJournal(journal.list.filter(e => picked.includes(e.id))).reverse());
   const entry = $derived(journal.list.find(e => e.id === selected));
-  const date = (at: number) => new Date(at).toLocaleString(L === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
+  const dates = { pl: new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeStyle: 'short' }), en: new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeStyle: 'short' }) };
+  const date = (at: number) => dates[L].format(at);
+  let shown = $state(50);
   let view = $state<'best' | 'water' | null>(null);
   const best = $derived(entry && view === 'best' ? lastVsBest(grinders, journal.list, entry.id) : null);
   const bestEntry = $derived(best?.best ? journal.list.find(e => e.id === best.best) ?? null : null);
@@ -66,7 +68,7 @@
     <button onclick={() => { comparing = !comparing; picked = []; }}>{tr(L, comparing ? 'cancel' : 'compare')}</button>
     {#if comparing}<p role="status">{tr(L, 'chooseTwo')} ({picked.length}/2)</p>{/if}
   {/if}
-  {#each journal.list as e (e.id)}
+  {#each journal.list.slice(0, shown) as e (e.id)}
     <button class="entry" aria-label={[date(e.brewedAt), e.recipeName[L], e.rating != null ? `${e.rating}/5` : null, e.grind ? `${tr(L, 'grind')} ${e.grind}` : null].filter(Boolean).join(', ')} aria-pressed={comparing ? picked.includes(e.id) : undefined} onclick={() => { if (comparing) picked = picked.includes(e.id) ? picked.filter(id => id !== e.id) : [...picked, e.id]; else { selected = e.id; deleting = false; } }}>
       <span class="entry-copy">
         <span class="t-caption muted">{date(e.brewedAt)}</span>
@@ -82,6 +84,7 @@
       </span>
     </button>
   {:else}<p class="empty">{tr(L, 'noJournal')}</p>{/each}
+  {#if shown < journal.list.length}<button onclick={() => shown += 50}>{L === 'pl' ? 'Pokaż więcej' : 'Show more'}</button>{/if}
 {/if}
 
 <style>
