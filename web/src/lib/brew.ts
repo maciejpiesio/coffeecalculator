@@ -6,7 +6,7 @@ import { label, stepFor } from './grinder';
  * shown result, and regenerate shared/test-vectors/properties.json. Separate from file versions (recipe-file version) and
  * schema revisions (shared/schema).
  */
-export const ENGINE = 1;
+export const ENGINE = 2;
 
 export type Mode = 'dose' | 'water' | 'beverage';
 export type BrewResult = { dose: number; water: number; beverage: number };
@@ -115,12 +115,13 @@ export const ratioShown = (base: Recipe, restored: number | null) => restored ??
 
 export function kasuya(base: Recipe, balance: number, strength: number, tempC: number): Recipe {
   if (base.id !== 'v60-kasuya-46') return base;
+  if (strength === 4) strength = 3; // Legacy saved option; the source has at most three final pours.
   const count = 2 + strength;
   const steps = Array.from({ length: count }, (_, i) => ({
-    at: i * 45,
+    at: i === 4 ? 165 : i * 45,
     to: r0(base.water * (i === 0 ? balance / 300 : 0.4 + (i - 1) * 0.6 / strength)),
     text: { pl: 'Nalewanie ' + (i + 1), en: 'Pour ' + (i + 1) }
   }));
-  const timeSec = (count - 1) * 45 + 30;
+  const timeSec = 210;
   return { ...base, tempC, timeSec, steps: [...steps, { at: timeSec, text: { pl: 'Zdejmij dripper', en: 'Remove dripper' } }] };
 }

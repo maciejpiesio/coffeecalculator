@@ -196,11 +196,11 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     // Any dial, ratio or bean edit of a snapshot preview: plan again from the captured recipe. Switching the shown field is not an edit.
     var edited by rememberSaveable(id) { mutableStateOf(ratioChange) }
     var balance by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.balance ?: 60) }
-    var strength by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.strength ?: 3) }
+    var strength by rememberSaveable(id) { mutableIntStateOf((last?.kasuya?.strength ?: 3).coerceAtMost(3)) }
     var roast by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.roast ?: 93) }
     val kasuyaNow = if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null
     // Kasuya options of a snapshot are kept for the controls; its timeline is regenerated only when they are changed.
-    val kasuyaEdited = start?.kasuya != null && kasuyaNow != start.kasuya
+    val kasuyaEdited = start?.kasuya != null && kasuyaNow != start.kasuya.copy(strength = start.kasuya.strength.coerceAtMost(3))
     val base = when {
         start != null -> if (kasuyaEdited) kasuya(start.recipe, balance, strength, roast) else start.recipe
         else -> kasuya(original, balance, strength, roast).let { cfg -> journalEntry?.let { cfg.forJournalRepeat(it, change) } ?: cfg }
@@ -376,7 +376,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     Label(if (l == "pl") "Smak (pierwsze 40%)" else "Taste (first 40%)", color = c.secondary)
                     Choice(listOf(70 to (if (l == "pl") "Kwaskowa" else "Bright"), 60 to (if (l == "pl") "Balans" else "Balanced"), 50 to (if (l == "pl") "Słodka" else "Sweet")), balance, { if (it != balance) { balance = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                     Label(if (l == "pl") "Moc (ostatnie 60%)" else "Strength (last 60%)", color = c.secondary)
-                    Choice(listOf(2 to (if (l == "pl") "Lekka" else "Light"), 3 to (if (l == "pl") "Średnia" else "Medium"), 4 to (if (l == "pl") "Mocna" else "Strong")), strength, { if (it != strength) { strength = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
+                    Choice(listOf(1 to stringResource(R.string.kasuya_light), 2 to stringResource(R.string.kasuya_medium), 3 to stringResource(R.string.kasuya_strong)), strength, { if (it != strength) { strength = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                     Label(if (l == "pl") "Palenie" else "Roast", color = c.secondary)
                     Choice(listOf(93 to (if (l == "pl") "Jasne" else "Light roast"), 88 to (if (l == "pl") "Średnie" else "Medium roast"), 83 to (if (l == "pl") "Ciemne" else "Dark roast")), roast, { if (it != roast) { roast = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                 }

@@ -191,7 +191,7 @@ describe('files the apps write match their schema', () => {
   });
   it('favourites and last configuration', () => {
     expect(check('config.schema.json', { v: 1, favorites: ['a'], last: { recipeId: 'v60-hoffmann-ultimate', mode: 'dose', value: 15, ratio: null, kasuya: null } })).toEqual([]);
-    expect(check('config.schema.json', { v: 1, favorites: [], last: { recipeId: 'v60-kasuya-46', mode: 'beverage', value: 250, ratio: 16.25, kasuya: { balance: 60, strength: 3, roast: 88 } } })).toEqual([]);
+    for (const strength of [1, 2, 3, 4]) expect(check('config.schema.json', { v: 1, favorites: [], last: { recipeId: 'v60-kasuya-46', mode: 'beverage', value: 250, ratio: 16.25, kasuya: { balance: 60, strength, roast: 88 } } })).toEqual([]);
     expect(check('config.schema.json', { v: 1, favorites: [], last: { recipeId: 'x', mode: 'cup', value: 1 } })).toEqual(['$.last: matches no anyOf branch']);
   });
   it('Wear messages', () => {

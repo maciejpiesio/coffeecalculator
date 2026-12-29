@@ -571,6 +571,10 @@ const dict = {
   blendWeighing: { pl: "Ilości zaokrąglone do 0,1 g poniżej 1 l, inaczej do 1 g. Wynik z tych mas; tolerancja celu: ±1 ppm GH i KH.", en: "Amounts rounded to 0.1 g below 1 L, otherwise 1 g. Result uses these masses; target tolerance: ±1 ppm GH and KH." },
   waterPotability: { pl: "Używaj wody zdatnej do picia; Dial nie ocenia jej bezpieczeństwa, a minerały nie uzdatniają przemysłowej wody demineralizowanej.", en: "Use drinking-quality water; Dial does not assess potability, and minerals do not make industrial demineralised water safe." },
   waterMassModel: { pl: "Model przyjmuje 1 kg ≈ 1 l; 1 g koncentratu 1000 ppm na 1 l gotowej wody dodaje 1 ppm. Objętości i dawki soli wprost są przybliżone; działki wagi nie gwarantują dokładności.", en: "The model assumes 1 kg ≈ 1 L; 1 g of 1000 ppm concentrate per 1 L of finished water adds 1 ppm. Volumes and direct salt doses are approximate; scale resolution does not guarantee accuracy." },
+  // Kasuya 4:6 strength (D-23).
+  kasuyaLight: { pl: 'Lekka', en: 'Light' },
+  kasuyaMedium: { pl: 'Średnia', en: 'Medium' },
+  kasuyaStrong: { pl: 'Mocna', en: 'Strong' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;

@@ -42,7 +42,7 @@ export function validSnapshot(s: any): s is BrewSnapshot {
   if (!obj(m) || !only(m, ['id', 'absorption', 'yieldBased']) || typeof m.id !== 'string' || !m.id || !finite(m.absorption) || m.absorption < 0 || typeof m.yieldBased !== 'boolean') return false;
   if (!finite(s.ratio) || s.ratio <= 0 || !finite(s.retention) || s.retention < 0 || !Number.isInteger(s.cup) || s.cup <= 0) return false;
   const k = s.kasuya;
-  if (k != null && !(obj(k) && only(k, ['balance', 'strength', 'roast']) && [50, 60, 70].includes(k.balance) && [2, 3, 4].includes(k.strength) && [83, 88, 93].includes(k.roast))) return false;
+  if (k != null && !(obj(k) && only(k, ['balance', 'strength', 'roast']) && [50, 60, 70].includes(k.balance) && [1, 2, 3, 4].includes(k.strength) && [83, 88, 93].includes(k.roast))) return false;
   const g = s.grinder;
   if (g != null && !(obj(g) && only(g, ['id', 'name', 'settingText']) && optId(g.id) && optStr(g.name) && optStr(g.settingText))) return false;
   const b = s.bean;

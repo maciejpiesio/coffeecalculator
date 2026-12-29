@@ -7,6 +7,13 @@ import { methods, recipes, grinders, waterRecipes } from './data';
 import { grinderErrors } from './grinder';
 
 describe('brew vectors', () => {
+  it.each(brewV.kasuya)('4:6 $balance/$strength/$roast', c => {
+    const r = kasuya(recipes.find(r => r.id === 'v60-kasuya-46')!, c.balance, c.strength, c.roast);
+    expect(r.steps.filter(s => s.to != null).map(s => s.to)).toEqual(c.expect.targets);
+    expect(r.steps.map(s => s.at)).toEqual(c.expect.at);
+    expect(r.timeSec).toBe(c.expect.timeSec);
+    expect(r.tempC).toBe(c.roast);
+  });
   it.each(brewV.calc)('calc $mode $value', (c) => {
     expect(calc(c.mode as 'dose', c.value, c.ratio, c.absorption)).toEqual(c.expect);
   });

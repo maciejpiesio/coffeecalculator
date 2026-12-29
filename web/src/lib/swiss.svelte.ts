@@ -28,7 +28,7 @@ const pos = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0
 export function validLast(v: any): v is Last {
   return !!v && typeof v.recipeId === 'string' && ['dose', 'water', 'beverage'].includes(v.mode) && pos(v.value) &&
     (v.ratio === null || pos(v.ratio)) &&
-    (v.kasuya === null || !!v.kasuya && [50, 60, 70].includes(v.kasuya.balance) && [2, 3, 4].includes(v.kasuya.strength) && [83, 88, 93].includes(v.kasuya.roast));
+    (v.kasuya === null || !!v.kasuya && [50, 60, 70].includes(v.kasuya.balance) && [1, 2, 3, 4].includes(v.kasuya.strength) && [83, 88, 93].includes(v.kasuya.roast));
 }
 function read<T>(key: string, fallback: T, valid: (v: any) => T | null): T {
   let raw: string | null = null;

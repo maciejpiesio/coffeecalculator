@@ -52,7 +52,7 @@ function generate(): Case[] {
     if (kind === 'edge') c.ratio = ret + pickOf([-0.01, 0, 0.001, 0.01, 0.05, 0.5]);
     if (kind === 'text') c.ratioText = (rand() < 0.5 ? String(typed).replace('.', ',') : String(typed)) + (rand() < 0.2 ? ' ' : '');
     if (kind === 'bad') c.ratioText = pickOf(['', 'abc', '1,2,3', '-', '.', '16..2']);
-    if (r.id === 'v60-kasuya-46' && rand() < 0.7) c.kasuya = [pickOf([50, 60, 70]), pickOf([2, 3, 4]), pickOf([83, 88, 93])];
+    if (r.id === 'v60-kasuya-46' && rand() < 0.7) c.kasuya = [pickOf([50, 60, 70]), pickOf([1, 2, 3]), pickOf([83, 88, 93])];
     cases.push(c);
   }
   return cases;

@@ -82,6 +82,8 @@ Bean revision 2, the recipe-file `images` object (revision 4), the recipe-file `
 
 Share links (1.18.0) have their own numbers: envelope `1` in the fragment (`#1z.` / `#1j.`), share document `v` 1 and roaster `version` 1. A reader refuses a newer one by name and changes nothing. Readers drop unknown fields before the schema check, so a new optional field or a new kind does not bump them. `FILE_VERSION`, `ENGINE` and every other schema are unchanged. Decode cases in `shared/test-vectors/share-link.json` are frozen: links already sent must keep opening.
 
+Kasuya config and brew-snapshot revision 2 accept strengths 1–3 and legacy 4. Controls and a new plan map 4 to 3; unchanged snapshot replay keeps the recorded recipe and options. `FILE_VERSION` and snapshot version stay 1. The source timing/strength correction bumps `ENGINE` to 2 on both clients.
+
 ## Property vectors
 
 `shared/test-vectors/properties.json` holds 1200 configurations drawn with mulberry32 from seed 20261221. They cycle through every catalog recipe and cover:

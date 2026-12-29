@@ -10,8 +10,8 @@
     { "id": "B06", "recipe": "aeropress-wac-2019", "mode": "dose", "value": 30, "expect": { "water": 100, "targetYield": 60, "bypass": 120, "beverage": 180 } },
     { "id": "B07 160 ml", "recipe": "oxo-hot-concentrate", "mode": "water", "value": 160, "expect": { "capacityWarning": false } },
     { "id": "B07 161 ml warns, never blocks", "recipe": "oxo-hot-concentrate", "mode": "water", "value": 161, "expect": { "capacityWarning": true } },
-    { "id": "B08", "recipe": "v60-kasuya-46", "kasuya": [50, 2, 93], "mode": "water", "value": 300, "expect": { "targets": [50, 120, 210, 300], "timeSec": 165 } },
-    { "id": "B08 stronger", "recipe": "v60-kasuya-46", "kasuya": [50, 4, 93], "mode": "water", "value": 300, "expect": { "targets": [50, 120, 165, 210, 255, 300], "timeSec": 255 } }
+    { "id": "B08", "recipe": "v60-kasuya-46", "kasuya": [50, 2, 93], "mode": "water", "value": 300, "expect": { "targets": [50, 120, 210, 300], "timeSec": 210 } },
+    { "id": "B08 stronger", "recipe": "v60-kasuya-46", "kasuya": [50, 4, 93], "mode": "water", "value": 300, "expect": { "targets": [50, 120, 180, 240, 300], "timeSec": 210 } }
   ],
   "parse": [["15,5", 15.5], ["15.5", 15.5], [" 20 ", 20], ["", null], ["abc", null], ["1e", null], ["0", 0], ["-3", -3]],
   "invalid": [0, -1, "NaN", "Infinity"]

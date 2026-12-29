@@ -33,6 +33,18 @@ class VectorsTest {
     private val water = WaterCalc(catalog.water.molarMass)
     private fun JsonObject.d(k: String) = getValue(k).jsonPrimitive.double
 
+    @Test fun kasuyaSourceVectors() {
+        val base = catalog.brew.recipes.first { it.id == "v60-kasuya-46" }
+        for (c in vectors("test-vectors/brew.json").getValue("kasuya").jsonArray.map { it.jsonObject }) {
+            val r = kasuya(base, c.d("balance").toInt(), c.d("strength").toInt(), c.d("roast").toInt())
+            val e = c.getValue("expect").jsonObject
+            assertEquals(e.getValue("targets").jsonArray.map { it.jsonPrimitive.double }, r.steps.mapNotNull { it.to })
+            assertEquals(e.getValue("at").jsonArray.map { it.jsonPrimitive.double.toInt() }, r.steps.map { it.at })
+            assertEquals(e.d("timeSec").toInt(), r.timeSec)
+            assertEquals(c.d("roast"), r.tempC!!, 0.0)
+        }
+    }
+
     @Test fun brewCalc() {
         for (c in vectors("test-vectors/brew.json").getValue("calc").jsonArray.map { it.jsonObject }) {
             val mode = Mode.valueOf(c.getValue("mode").jsonPrimitive.content.uppercase())

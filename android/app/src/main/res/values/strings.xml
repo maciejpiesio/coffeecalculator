@@ -720,4 +720,8 @@
     <string name="change_unavailable_no_grind">Grind change unavailable: the entry has no recognised grinder setting. The settings are those of the recorded brew.</string>
     <string name="change_unavailable_grinder">Grind change unavailable: the recorded grinder does not match this brew. The settings are those of the recorded brew.</string>
     <string name="change_unavailable_range">Change unavailable: it would leave the grinder range. The settings are those of the recorded brew.</string>
+    <!-- Kasuya 4:6 strength (D-23). -->
+    <string name="kasuya_light">Light</string>
+    <string name="kasuya_medium">Medium</string>
+    <string name="kasuya_strong">Strong</string>
 </resources>

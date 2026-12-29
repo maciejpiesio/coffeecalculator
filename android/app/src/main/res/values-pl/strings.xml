@@ -726,4 +726,8 @@
     <string name="change_unavailable_no_grind">Zmiana mielenia niedostępna: wpis nie ma rozpoznanego ustawienia młynka. Ustawienia są takie jak w zapisanym parzeniu.</string>
     <string name="change_unavailable_grinder">Zmiana mielenia niedostępna: zapisany młynek nie pasuje do tego parzenia. Ustawienia są takie jak w zapisanym parzeniu.</string>
     <string name="change_unavailable_range">Zmiana niedostępna: wyszłaby poza zakres młynka. Ustawienia są takie jak w zapisanym parzeniu.</string>
+    <!-- Kasuya 4:6 strength (D-23). -->
+    <string name="kasuya_light">Lekka</string>
+    <string name="kasuya_medium">Średnia</string>
+    <string name="kasuya_strong">Mocna</string>
 </resources>

@@ -6,7 +6,7 @@ package app.coffeecalc.domain
  * Version of the brew math (calc, brewCup, scaleTo, planBrew). Bump it, here and in brew.ts, when the same input gives another
  * shown result, and regenerate shared/test-vectors/properties.json. Separate from file versions and schema revisions.
  */
-const val ENGINE = 1
+const val ENGINE = 2
 
 enum class Mode { DOSE, WATER, BEVERAGE }
 
@@ -114,12 +114,13 @@ fun ratioShown(base: Recipe, restored: Double?) = restored ?: (Math.round(base.r
 
 fun kasuya(base: Recipe, balance: Int, strength: Int, temp: Int): Recipe {
     if (base.id != "v60-kasuya-46") return base
-    val count = 2 + strength
+    val finalPours = if (strength == 4) 3 else strength // Legacy saved option; at most three final pours.
+    val count = 2 + finalPours
     val pours = List(count) { i ->
-        val fraction = if (i == 0) balance / 300.0 else 0.4 + (i - 1) * 0.6 / strength
-        Step(i * 45, r0(base.water * fraction), Txt("Nalewanie ${i+1}", "Pour ${i+1}"))
+        val fraction = if (i == 0) balance / 300.0 else 0.4 + (i - 1) * 0.6 / finalPours
+        Step(if (i == 4) 165 else i * 45, r0(base.water * fraction), Txt("Nalewanie ${i+1}", "Pour ${i+1}"))
     }
-    val time = (count - 1) * 45 + 30
+    val time = 210
     return base.copy(tempC = temp.toDouble(), timeSec = time,
         steps = pours + Step(time, text = Txt("Zdejmij dripper", "Remove dripper")))
 }

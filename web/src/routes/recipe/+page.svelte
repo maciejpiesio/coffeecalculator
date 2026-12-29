@@ -49,7 +49,7 @@
   const rebuilt = !!repeated && !snap;
   const restore = snap ? null : repeated ? journalRestore(repeated) : page.url.searchParams.has('last') && swiss.last?.recipeId === id ? $state.snapshot(swiss.last) : null;
   const k0 = snap ? snap.kasuya : restore?.kasuya;
-  let balance = $state(k0?.balance ?? 60), strength = $state(k0?.strength ?? 3), roast = $state(k0?.roast ?? 93);
+  let balance = $state(k0?.balance ?? 60), strength = $state(Math.min(k0?.strength ?? 3, 3)), roast = $state(k0?.roast ?? 93);
   const base = $derived.by(() => {
     if (snap) return snap.recipe;
     if (!original) return undefined;
@@ -313,7 +313,7 @@
       <p class="label">{L === 'pl' ? 'Smak (pierwsze 40%)' : 'Taste (first 40%)'}</p>
       <div class="seg"><button disabled={!!snap} aria-pressed={balance === 70} onclick={() => pick(balance, 70, x => (balance = x))}>{L === 'pl' ? 'Kwaskowa' : 'Bright'}</button><button disabled={!!snap} aria-pressed={balance === 60} onclick={() => pick(balance, 60, x => (balance = x))}>{L === 'pl' ? 'Balans' : 'Balanced'}</button><button disabled={!!snap} aria-pressed={balance === 50} onclick={() => pick(balance, 50, x => (balance = x))}>{L === 'pl' ? 'Słodka' : 'Sweet'}</button></div>
       <p class="label">{L === 'pl' ? 'Moc (ostatnie 60%)' : 'Strength (last 60%)'}</p>
-      <div class="seg"><button disabled={!!snap} aria-pressed={strength === 2} onclick={() => pick(strength, 2, x => (strength = x))}>{L === 'pl' ? 'Lekka' : 'Light'}</button><button disabled={!!snap} aria-pressed={strength === 3} onclick={() => pick(strength, 3, x => (strength = x))}>{L === 'pl' ? 'Średnia' : 'Medium'}</button><button disabled={!!snap} aria-pressed={strength === 4} onclick={() => pick(strength, 4, x => (strength = x))}>{L === 'pl' ? 'Mocna' : 'Strong'}</button></div>
+      <div class="seg">{#each [1, 2, 3] as pours}<button disabled={!!snap} aria-pressed={strength === pours} onclick={() => pick(strength, pours, x => (strength = x))}>{tr(L, pours === 1 ? 'kasuyaLight' : pours === 2 ? 'kasuyaMedium' : 'kasuyaStrong')}</button>{/each}</div>
       <p class="label">{L === 'pl' ? 'Palenie' : 'Roast'}</p>
       <div class="seg"><button disabled={!!snap} aria-pressed={roast === 93} onclick={() => pick(roast, 93, x => (roast = x))}>{L === 'pl' ? 'Jasne' : 'Light roast'}</button><button disabled={!!snap} aria-pressed={roast === 88} onclick={() => pick(roast, 88, x => (roast = x))}>{L === 'pl' ? 'Średnie' : 'Medium roast'}</button><button disabled={!!snap} aria-pressed={roast === 83} onclick={() => pick(roast, 83, x => (roast = x))}>{L === 'pl' ? 'Ciemne' : 'Dark roast'}</button></div>
     {/if}

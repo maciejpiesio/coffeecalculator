@@ -331,6 +331,17 @@ describe('A05 two tabs', () => {
   afterEach(() => { tabs.splice(0).forEach((t) => t.closeTab()); vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules(); });
   const recipe = byId('v60-hoffmann-ultimate'); // first boundary at 45 s
   const last = { recipeId: recipe.id, mode: 'dose' as const, value: recipe.dose, ratio: null, kasuya: null };
+
+  it('restores Last with strength 1 and accepts legacy strength 4', async () => {
+    setup();
+    for (const strength of [1, 4]) {
+      const saved = { ...last, recipeId: 'v60-kasuya-46', kasuya: { balance: 60, strength, roast: 93 } };
+      mem.set('cc.swiss.last.v1', JSON.stringify(saved));
+      const a = await tab();
+      expect(a.swiss.last).toEqual(saved);
+      a.closeTab();
+    }
+  });
   const ids = (t: { mine: { list: Recipe[] } }) => t.mine.list.map((r) => r.id).sort();
 
   it('keeps both tabs favourites through concurrent stars, starts and reloads', async () => {

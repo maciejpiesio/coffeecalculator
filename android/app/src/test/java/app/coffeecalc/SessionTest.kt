@@ -252,6 +252,16 @@ class SessionTest {
         assertEquals(20.0, g, 1e-9)
     }
 
+    @Test fun kasuyaLastRoundTrip() {
+        for (strength in listOf(1, 4)) {
+            val last = app.coffeecalc.domain.Last("v60-kasuya-46", "dose", 20.0, null, app.coffeecalc.domain.Kasuya(60, strength, 93))
+            val json = app.coffeecalc.domain.json
+            val back = json.decodeFromString<app.coffeecalc.domain.Last>(json.encodeToString(last))
+            assertTrue(back.valid())
+            assertEquals(last, back)
+        }
+    }
+
     @Test fun restoreAfterRebootPausesAndAsks() {
         val s = Session.begin(catalog.brew.recipes[0], 1_000, "x")
         val same = app.coffeecalc.domain.restoreSession(app.coffeecalc.domain.StoredSession(s, 5), 5, 60_000)
