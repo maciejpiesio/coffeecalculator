@@ -46,7 +46,7 @@ class TimerService : Service() {
         if (s?.status != Status.RUNNING) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY }
         handler.removeCallbacksAndMessages(null)
         handler.post(tick)
-        return START_NOT_STICKY
+        return restartMode(s.status)
     }
 
     private val tick = object : Runnable {
@@ -63,6 +63,9 @@ class TimerService : Service() {
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
 
     companion object {
+        // A killed running service restores through AppState and TimerState.attach, without replaying signals.
+        internal fun restartMode(status: Status?) = if (status == Status.RUNNING) START_STICKY else START_NOT_STICKY
+
         private const val CHANNEL_PAUSED = TimerChannels.PAUSED // low importance: a paused brew never pops up
         private const val ID = 1
         private const val ACTION_PAUSE = "pause"

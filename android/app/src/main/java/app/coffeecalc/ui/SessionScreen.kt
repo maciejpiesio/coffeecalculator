@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -364,7 +365,7 @@ private fun StepRow(at: String, target: String?, increment: String?, texts: List
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             // The current step carries the one red rule on the left.
             Box(Modifier.width(4.dp).fillMaxHeight().background(if (bold) c.accent else c.bg))
-            Text(at, Modifier.width(64.dp).padding(start = 12.dp, top = 12.dp), style = Swiss.meta, color = if (bold) c.ink else c.secondary, maxLines = 1, softWrap = false)
+            Text(at, Modifier.widthIn(min = 64.dp).padding(start = 12.dp, top = 12.dp), style = Swiss.meta, color = if (bold) c.ink else c.secondary, maxLines = 1, softWrap = false)
             Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
                 target?.let { Text(it, style = if (bold) Swiss.nextTarget.copy(fontWeight = FontWeight.Bold) else Swiss.row.copy(fontWeight = FontWeight.SemiBold), color = ink) }
                 increment?.let { Text(it, style = Swiss.meta, color = c.secondary) }
