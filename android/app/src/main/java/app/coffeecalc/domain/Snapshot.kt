@@ -130,7 +130,7 @@ fun JournalEntry.repeatStart(change: NextChange?, grinders: List<Grinder>, l: St
         ?: return Triple(start, false, "grinder")
     val from = grindStep(grind, g)?.takeIf { it >= 0 } ?: return Triple(start, false, "noGrind")
     val next = shiftGrind(grind, g, change, l)
-    if (grindStep(next, g) == from) return Triple(start, false, "range")
+    if (!change.delta.isFinite() || grindStep(next, g)?.toDouble() != from + change.delta) return Triple(start, false, "range")
     return Triple(start.copy(grinder = start.grinder!!.copy(settingText = next)), true, null)
 }
 

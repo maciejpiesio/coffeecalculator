@@ -197,7 +197,7 @@ export function applyEntryChange(e: JournalEntry & { brewSnapshot: BrewSnapshot 
   const from = grindStep(e.grind, e.grinderId);
   if (from == null || !Number.isInteger(from) || from < 0) return { snapshot: out, applied: false, unavailable: 'noGrind' };
   const next = repeatGrind(e, change.delta, lang);
-  if (next == null || grindStep(next, g.id) === from) return { snapshot: out, applied: false, unavailable: 'range' };
+  if (next == null || !Number.isFinite(change.delta) || grindStep(next, g.id) !== from + change.delta) return { snapshot: out, applied: false, unavailable: 'range' };
   out.grinder = { ...g, settingText: next };
   return { snapshot: out, applied: true };
 }

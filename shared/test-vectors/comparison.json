@@ -9669,6 +9669,32 @@
           "result": "worsened"
         }
       }
+    },
+    {
+      "id": "review-repeat-clamped",
+      "name": "A partially clamped grind target remains unavailable",
+      "input": {
+        "source": {
+          "grinderId": "k6",
+          "grind": "2 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "id": "k6",
+              "settingText": null
+            }
+          }
+        },
+        "shown": {
+          "kind": "grind",
+          "delta": -3
+        }
+      },
+      "expected": {
+        "repeat": {
+          "applied": false,
+          "settingText": null
+        }
+      }
     }
   ]
 }
