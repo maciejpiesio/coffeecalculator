@@ -294,7 +294,7 @@ fun readWaterProfile(raw: JsonElement): WaterProfile? = runCatching {
 }.getOrNull()
 
 private val WATER_STRICT = setOf("app.coffeecalc.domain.WaterProfile", "app.coffeecalc.domain.BaseWater", "app.coffeecalc.domain.WaterHardness",
-    "app.coffeecalc.domain.WaterSalts", "app.coffeecalc.domain.WaterConcentrates", "app.coffeecalc.domain.WaterBlend", "app.coffeecalc.domain.WaterSnapshot")
+    "app.coffeecalc.domain.WaterSalts", "app.coffeecalc.domain.WaterConcentrates", "app.coffeecalc.domain.WaterBlend", "app.coffeecalc.domain.WaterSnapshot", "app.coffeecalc.domain.WaterComposition")
 
 private fun sourceOk(s: BaseWater) = s.kind in BASE_KINDS && s.gh >= 0 && s.kh >= 0 && (s.tds == null || s.tds >= 0) && (s.basis == null || s.basis in BASES)
 private fun hardOk(h: WaterHardness) = h.gh >= 0 && h.kh >= 0
@@ -360,9 +360,30 @@ fun readWaterSnapshot(raw: JsonElement): WaterSnapshot? = runCatching {
     json.decodeFromJsonElement<WaterSnapshot>(clean).takeIf { validWaterSnapshot(it) }
 }.getOrNull()
 
-fun validWaterSnapshot(s: WaterSnapshot) = s.version == 1 && s.profileId.isNotEmpty() && s.revision >= 0 && sourceOk(s.base) &&
+fun validWaterSnapshot(s: WaterSnapshot) = s.version == 1 && s.profileId.isNotEmpty() && s.revision >= 0 && snapshotSourceOk(s.base) &&
     hardOk(s.target) && hardOk(s.result) && listOf(s.base.gh, s.base.kh, s.target.gh, s.target.kh, s.result.gh, s.result.kh).all { it.isFinite() } &&
-    (s.method == null || s.method in WATER_METHODS) && (s.blend == null || sourceOk(s.blend.with) && (s.blend.fractionBase == null || s.blend.fractionBase >= 0))
+    (s.method == null || s.method in WATER_METHODS) && (s.blend == null || snapshotSourceOk(s.blend.with) &&
+        (s.blend.fractionBase == null || s.blend.fractionBase.isFinite() && s.blend.fractionBase >= 0)) && compositionOk(s)
+
+private fun snapshotSourceOk(s: BaseWater) = sourceOk(s) && listOfNotNull(s.gh, s.kh, s.tds).all { it.isFinite() }
+
+/** A supplied preparation must fit one litre; absent composition remains legacy evidence. */
+private fun compositionOk(s: WaterSnapshot): Boolean {
+    val c = s.composition ?: return true
+    if (!snapshotSourceOk(c.base) || !c.baseGramsPerLitre.isFinite() || c.baseGramsPerLitre < 0) return false
+    val salts = c.salts
+    if (salts != null && (salts.hardness !in saltsFor("hardness") || salts.buffer !in saltsFor("buffer"))) return false
+    val conc = c.concentrates
+    if (conc != null && listOf(conc.hardness, conc.buffer).any { !it.isFinite() || it <= 0 }) return false
+    val g = c.gramsPerLitre
+    if (g != null && listOf(g.hardness, g.buffer).any { !it.isFinite() || it < 0 }) return false
+    if (s.method == "blend") {
+        val f = s.blend?.fractionBase ?: return false
+        return f <= 1 && salts == null && conc == null && g == null && abs(c.baseGramsPerLitre - 1000 * f) <= 1e-9
+    }
+    return salts != null && g != null && (if (s.method == "direct") conc == null else conc != null) &&
+        c.baseGramsPerLitre + g.hardness + g.buffer <= 1000 + 1e-9
+}
 
 private fun r1(x: Double) = Math.round(x * 10) / 10.0
 

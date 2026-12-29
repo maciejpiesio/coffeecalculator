@@ -1339,14 +1339,15 @@
       "qa": [
         "gh-kh-vs-composition"
       ],
-      "why": "Equal ids/hardness, known different concentrate amounts",
+      "why": "Equal ids/hardness, known different concentrate amounts; the extra gram of concentrate replaces one gram of base so the preparation remains physically valid.",
       "input": {
         "entry": {
           "waterSnapshot": {
             "composition": {
               "gramsPerLitre": {
                 "hardness": 61
-              }
+              },
+              "baseGramsPerLitre": 919
             }
           }
         }

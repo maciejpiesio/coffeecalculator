@@ -122,6 +122,14 @@ describe('water-brew', () => {
     expect(Object.keys(s!).sort()).toEqual(Object.keys(c.expected).sort());
   });
   const entries = brew.entries as unknown as JournalEntry[];
+  for (const c of brew.snapshotValidation) it(`read composition: ${c.name}`, () => {
+    const e = { ...entries[0], id: 'journal-composition', waterSnapshot: c.snapshot };
+    expect(validEntry(e)).toBe(c.valid);
+    expect(validEntry(normalizeEntry(e))).toBe(c.valid);
+    const r = mergeJournal([entries[0]], [e]);
+    expect({ added: r.added, rejected: r.rejected }).toEqual({ added: c.valid ? 1 : 0, rejected: c.valid ? 0 : 1 });
+    expect(r.entries).toContainEqual(entries[0]);
+  });
   it('every vector entry is a valid journal entry', () => { for (const e of entries) expect(validEntry(e), e.id).toBe(true); });
   it('a malformed snapshot invalidates the entry', () => {
     expect(validEntry({ ...entries[0], waterSnapshot: { ...entries[0].waterSnapshot, version: 2 } })).toBe(false);

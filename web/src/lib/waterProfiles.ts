@@ -42,7 +42,19 @@ export function waterProfileErrors(p: unknown): { layer: 'schema' | 'semantic' |
   return { layer: errors.length ? 'semantic' : null, errors };
 }
 export const validWaterProfile = (p: unknown): p is WaterProfile => waterProfileErrors(p).layer === null;
-export const validWaterSnapshot = (s: unknown): s is WaterSnapshot => schemaOk(s, 'snapshot');
+export function validWaterSnapshot(s: unknown): s is WaterSnapshot {
+  if (!schemaOk(s, 'snapshot')) return false;
+  const w = s as WaterSnapshot, c = w.composition;
+  if (!c) return true;
+  const g = c.gramsPerLitre;
+  if (w.method === 'blend') {
+    const f = w.blend?.fractionBase;
+    return f != null && f <= 1 && c.salts == null && c.concentrates == null && g == null
+      && Math.abs(c.baseGramsPerLitre - 1000 * f) <= 1e-9;
+  }
+  return c.salts != null && g != null && (w.method === 'direct' ? c.concentrates == null : c.concentrates != null)
+    && c.baseGramsPerLitre + g.hardness + g.buffer <= 1000 + 1e-9;
+}
 const defs = profileSchema.$defs as any;
 const keep = (o: unknown, keys: string[]): unknown => (o && typeof o === 'object' && !Array.isArray(o)
   ? Object.fromEntries(Object.entries(o).filter(([k, v]) => keys.includes(k) && v != null)) : o);

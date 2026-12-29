@@ -231,6 +231,21 @@ class WaterLabTest {
             c["equivalentProfile"]?.let { assertEquals(c.s("name"), true, sameWater(s, lab.snapshot(profile(it)))) }
             assertTrue(c.s("name"), validWaterSnapshot(s))
         }
+        for (c in v.a("snapshotValidation")) {
+            val expected = c.getValue("valid").jsonPrimitive.boolean
+            val raw = c.getValue("snapshot")
+            assertEquals(c.s("name"), expected, readWaterSnapshot(raw) != null)
+            if (strictTypes(WaterSnapshot.serializer().descriptor, raw, emptySet())) runCatching { json.decodeFromJsonElement<WaterSnapshot>(raw) }.getOrNull()?.let {
+                assertEquals(c.s("name"), expected, validWaterSnapshot(it))
+            }
+            val kept = json.decodeFromJsonElement<JournalEntry>(v.getValue("entries").jsonArray[0])
+            val incoming = JsonObject(v.getValue("entries").jsonArray[0].jsonObject + mapOf("id" to JsonPrimitive("journal-composition"), "waterSnapshot" to raw))
+            assertEquals(c.s("name"), expected, readJournalEntry(incoming) != null)
+            val result = mergeJournal(listOf(kept), listOf(incoming))
+            assertEquals(c.s("name"), if (expected) 1 else 0, result.added)
+            assertEquals(c.s("name"), if (expected) 0 else 1, result.rejected)
+            assertTrue(c.s("name"), kept in result.entries)
+        }
         fun snap(x: JsonElement?) = x?.takeUnless { it is JsonNull }?.let { requireNotNull(readWaterSnapshot(it)) }
         for (c in v.a("diff")) {
             val rows = waterDiff(snap(c["a"]), snap(c["b"]))
