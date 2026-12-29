@@ -15,6 +15,29 @@ class StatsTest {
     private val beans = fixture.getValue("beans").jsonArray.map { requireNotNull(readBean(it)) { it.toString() } }
     private val grinders = fixture.getValue("grinders").jsonArray.map { json.decodeFromJsonElement<Grinder>(it) }
 
+    @Test fun civilCalendarBoundariesAndOffsets() {
+        val v = vectors("time-calendar")
+        for (raw in v.getValue("instants").jsonArray) {
+            val c = raw.jsonObject
+            val at = c.getValue("at").jsonPrimitive.long
+            val tz = c.getValue("tz").jsonPrimitive.content
+            assertEquals(c.getValue("date").jsonPrimitive.content, localDate(at, tz).toString())
+            assertEquals(c.getValue("iso").jsonPrimitive.content, java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.of(tz)).format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx")))
+        }
+        for (raw in v.getValue("days").jsonArray) {
+            val c = raw.jsonObject
+            val date = c.getValue("date").jsonPrimitive.content
+            val tz = c.getValue("tz").jsonPrimitive.content
+            assertEquals(c.getValue("inside").jsonArray.map { it.jsonPrimitive.boolean },
+                c.getValue("at").jsonArray.map { inRange(localDate(it.jsonPrimitive.long, tz), StatsRange(date, date)) })
+        }
+        for (raw in v.getValue("periods").jsonArray) {
+            val c = raw.jsonObject
+            assertEquals(StatsRange(c.getValue("from").jsonPrimitive.content, c.getValue("to").jsonPrimitive.content),
+                period(c.getValue("kind").jsonPrimitive.content, c.getValue("now").jsonPrimitive.long, c.getValue("tz").jsonPrimitive.content).range)
+        }
+    }
+
     @Test fun indexedCostsKeepBagOrderUndosAndMissingPrices() {
         val bean = Bean("bags", "Bags", price = 10.0, currency = "PLN", stock = BeanStock(0, 100.0, listOf(
             BagEvent("z", 20, 200.0), BagEvent("a", 20, 100.0, price = 30.0, currency = "EUR"),

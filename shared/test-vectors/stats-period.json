@@ -390,6 +390,132 @@
     ],
     "granularity": "month"
    }
+  },
+  {
+   "name": "supported custom date 0000-01-01",
+   "kind": "custom",
+   "now": 1798761600000,
+   "tz": "UTC",
+   "custom": {
+    "from": "0000-01-01",
+    "to": "0000-01-01"
+   },
+   "expected": {
+    "error": "date"
+   }
+  },
+  {
+   "name": "supported custom date 0001-01-01",
+   "kind": "custom",
+   "now": 1798761600000,
+   "tz": "UTC",
+   "custom": {
+    "from": "0001-01-01",
+    "to": "0001-01-01"
+   },
+   "expected": {
+    "error": "date"
+   }
+  },
+  {
+   "name": "supported custom date 0099-01-01",
+   "kind": "custom",
+   "now": 1798761600000,
+   "tz": "UTC",
+   "custom": {
+    "from": "0099-01-01",
+    "to": "0099-01-01"
+   },
+   "expected": {
+    "error": "date"
+   }
+  },
+  {
+   "name": "supported custom date 1969-12-31",
+   "kind": "custom",
+   "now": 1798761600000,
+   "tz": "UTC",
+   "custom": {
+    "from": "1969-12-31",
+    "to": "1969-12-31"
+   },
+   "expected": {
+    "error": "date"
+   }
+  },
+  {
+   "name": "supported custom date 1970-01-01",
+   "kind": "custom",
+   "now": 1798761600000,
+   "tz": "UTC",
+   "custom": {
+    "from": "1970-01-01",
+    "to": "1970-01-01"
+   },
+   "expected": {
+    "from": "1970-01-01",
+    "to": "1970-01-01",
+    "entries": [],
+    "granularity": null
+   }
+  },
+  {
+   "name": "supported custom date 9999-12-31",
+   "kind": "custom",
+   "now": 1798761600000,
+   "tz": "UTC",
+   "custom": {
+    "from": "9999-12-31",
+    "to": "9999-12-31"
+   },
+   "expected": {
+    "from": "9999-12-31",
+    "to": "9999-12-31",
+    "entries": [],
+    "granularity": null
+   }
+  },
+  {
+   "name": "supported custom date 10000-01-01",
+   "kind": "custom",
+   "now": 1798761600000,
+   "tz": "UTC",
+   "custom": {
+    "from": "10000-01-01",
+    "to": "10000-01-01"
+   },
+   "expected": {
+    "error": "date"
+   }
+  },
+  {
+   "name": "supported custom date 2000-02-29",
+   "kind": "custom",
+   "now": 1798761600000,
+   "tz": "UTC",
+   "custom": {
+    "from": "2000-02-29",
+    "to": "2000-02-29"
+   },
+   "expected": {
+    "from": "2000-02-29",
+    "to": "2000-02-29",
+    "entries": [],
+    "granularity": null
+   }
+  },
+  {
+   "name": "supported custom date 2100-02-29",
+   "kind": "custom",
+   "now": 1798761600000,
+   "tz": "UTC",
+   "custom": {
+    "from": "2100-02-29",
+    "to": "2100-02-29"
+   },
+   "expected": {
+    "error": "date"
+   }
   }
  ]
 }

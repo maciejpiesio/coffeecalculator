@@ -31,7 +31,7 @@ data class Period(val range: StatsRange?, val error: String? = null)
 fun localDate(at: Long, tz: String): LocalDate = Instant.ofEpochMilli(at).atZone(ZoneId.of(tz)).toLocalDate()
 
 private val ISO_DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
-private fun realDate(s: String?): LocalDate? = s?.takeIf { ISO_DAY.matches(it) }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+private fun realDate(s: String?): LocalDate? = s?.takeIf { ISO_DAY.matches(it) }?.let { runCatching { LocalDate.parse(it).takeIf { d -> d.year in 1970..9999 } }.getOrNull() }
 
 /** Calendar days in [tz], never now − N × 24 h, so a DST day is still one day. */
 fun period(kind: String, now: Long, tz: String, custom: StatsRange? = null): Period {

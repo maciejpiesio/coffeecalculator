@@ -152,3 +152,15 @@ it('evicts the least recently used date parts without clearing hot entries at ca
     expect(spy).toHaveBeenCalledTimes(1);
   } finally { spy.mockRestore(); }
 });
+
+
+it('shared civil calendar boundaries, offsets and leap/rollover periods', async () => {
+  const { default: v } = await import('../../../shared/test-vectors/time-calendar.json');
+  const { localIso } = await import('./stats');
+  for (const c of v.instants) {
+    expect(localDate(c.at, c.tz)).toBe(c.date);
+    expect(localIso(c.at, c.tz)).toBe(c.iso);
+  }
+  for (const c of v.days) expect(c.at.map(brewedAt => inRange({ brewedAt }, { from: c.date, to: c.date }, c.tz))).toEqual(c.inside);
+  for (const c of v.periods) expect(period(c.kind as any, c.now, c.tz)).toEqual({ from: c.from, to: c.to });
+});

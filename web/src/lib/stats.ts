@@ -50,7 +50,7 @@ const dayNum = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.sl
 const fromDayNum = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10);
 export const addDays = (d: string, n: number) => fromDayNum(dayNum(d) + n);
 /** A real calendar date in YYYY-MM-DD. */
-export const realDate = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && fromDayNum(dayNum(d)) === d;
+export const realDate = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && +d.slice(0, 4) >= 1970 && fromDayNum(dayNum(d)) === d;
 /** 1 = Monday … 7 = Sunday. */
 export const weekday = (d: string) => ((new Date(dayNum(d) * 86_400_000).getUTCDay() + 6) % 7) + 1;
 
