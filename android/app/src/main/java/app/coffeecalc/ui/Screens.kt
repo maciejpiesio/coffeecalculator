@@ -93,6 +93,7 @@ import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.Method
 import app.coffeecalc.domain.Recipe
+import app.coffeecalc.domain.verificationOf
 import app.coffeecalc.domain.Status
 import app.coffeecalc.domain.fmtClock
 import app.coffeecalc.domain.fmtMass
@@ -178,8 +179,8 @@ fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: 
                 if (line.isNotEmpty()) Text(line, style = Swiss.caption.copy(fontFeatureSettings = "tnum"), color = c.secondary)
                 // A method's recipe list only: at most two lines of the catalog description.
                 if (summary) state.descriptions.of(r.id, l)?.let { Text(it, Modifier.padding(top = 2.dp), style = Swiss.caption, color = c.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                if (r.id.startsWith("community-") || !r.verified || outside) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (r.id.startsWith("community-")) Badge(stringResource(R.string.community_badge)) else if (!r.verified) Badge(stringResource(R.string.unverified))
+                FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    RecipeBadge(r)
                     if (outside) Badge(stringResource(R.string.outside_gear))
                 }
             }
@@ -757,3 +758,21 @@ private fun listLine(r: Recipe, state: AppState, l: String): String {
     }
 }
 
+
+@Composable
+fun RecipeBadge(r: Recipe) {
+    val state = verificationOf(r)
+    val color = if (state == "unverified") LocalSwiss.current.accent else LocalSwiss.current.secondary
+    val label = when (state) {
+        "primary" -> R.string.recipe_primary
+        "verified-core" -> R.string.recipe_core
+        "secondary" -> R.string.recipe_secondary
+        "adapted" -> R.string.recipe_adapted
+        "generic" -> R.string.recipe_generic
+        "experimental" -> R.string.recipe_experimental
+        "community" -> R.string.community_badge
+        else -> R.string.recipe_unverified
+    }
+    Text(stringResource(label).uppercase(), Modifier.border(1.dp, color).padding(horizontal = 6.dp, vertical = 2.dp),
+        style = Swiss.label.copy(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp)), color = color)
+}

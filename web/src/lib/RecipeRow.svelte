@@ -1,13 +1,13 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import type { Recipe } from './data';
-  import { methodById, description, grinders } from './data';
+  import { methodById, description, grinders, verificationOf } from './data';
   import { pickGrinder } from './gear';
   import { grindLabel } from './brew';
   import { listParts, type ListPart } from './listline';
   import { fmtMass } from './units';
   import { settings } from './settings.svelte';
-  import { tr } from './i18n';
+  import { tr, verificationText } from './i18n';
   import { fmt, fmtTime } from './units';
   import { isFavorite, toggleFavorite } from './swiss.svelte';
   import Icon from './Icon.svelte';
@@ -37,10 +37,10 @@
     {#if r.source.author}<span class="t-caption muted">{r.source.author}</span>{/if}
     {#if parts.length}<span class="t-caption muted nums">{#each parts as p, i (p.field)}{#if i}{' · '}{/if}<span class="np">{show(p)}</span>{/each}</span>{/if}
     {#if desc}<span class="t-caption muted sum">{desc}</span>{/if}
-    {#if r.id.startsWith('community-') || !r.verified || outside}<span class="badges">
-      {#if r.id.startsWith('community-')}<span class="badge">{tr(L, 'communityBadge')}</span>{:else if !r.verified}<span class="badge">{tr(L, 'unverified')}</span>{/if}
+    <span class="badges">
+      <span class="badge" class:neutral={verificationOf(r) !== 'unverified'}>{verificationText(r, L)}</span>
       {#if outside}<span class="badge">{tr(L, 'outsideGear')}</span>{/if}
-    </span>{/if}
+    </span>
   </a>
   <button class="icon-btn star" class:on={fav} aria-pressed={fav} aria-label={tr(L, fav ? 'removeFavorite' : 'addFavorite') + ': ' + r.name[L]} onclick={() => toggleFavorite(r.id)}>
     <Icon name="star" filled={fav} />
@@ -49,6 +49,7 @@
 
 <style>
   .main { flex: 1; display: grid; gap: 2px; padding: 12px 0; min-width: 0; }
+  .badge.neutral { color: var(--muted); border-color: currentColor; }
   .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
   .star { flex: none; margin-right: -12px; }
   .nums { font-feature-settings: 'tnum' 1; }

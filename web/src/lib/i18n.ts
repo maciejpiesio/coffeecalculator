@@ -1,4 +1,4 @@
-import type { Lang } from './data';
+import { verificationOf, type Lang, type Recipe } from './data';
 
 const dict = {
   taste: { pl: 'Smak', en: 'Taste' },
@@ -580,6 +580,24 @@ const dict = {
   stFewMetrics: { pl: 'Za mało danych dla: {list}', en: 'Not enough data for: {list}' },
   stSpendAmount: { pl: '≈ {amount} {cur} (szacunek)', en: '≈ {amount} {cur} (estimate)' },
   stPriceSample: { pl: '{n} z {total} parzeń z ceną', en: '{n} of {total} brews priced' },
+  // Recipe verification and scaling (RECIPE-004/005).
+  recipePrimary: { pl: "Oryginał zweryfikowany", en: "Original verified" },
+  recipeCore: { pl: "Zweryfikowana baza · korekty Dial", en: "Verified core · Dial adjustments" },
+  recipeSecondary: { pl: "Źródło wtórne", en: "Secondary source" },
+  recipeAdapted: { pl: "Adaptacja Dial", en: "Dial adaptation" },
+  recipeGeneric: { pl: "Punkt startowy Dial", en: "Dial starting point" },
+  recipeExperimental: { pl: "Eksperymentalny", en: "Experimental" },
+  recipeUnverified: { pl: "Źródło niepotwierdzone", en: "Unconfirmed source" },
+  recipeCoreEstimates: { pl: "Dial: temperatura, mielenie i wskazówki czasowe są szacowane tam, gdzie źródło nie podaje liczb.", en: "Dial: temperature, grind and timer cues are estimates where the source gives no numbers." },
+  recipeCorePours: { pl: "Dial: temperatura i podział wody na dolewania.", en: "Dial: temperature and the split into pours." },
+  recipeCoreDose: { pl: "Dial: dawka i woda przeskalowane z porcji autora.", en: "Dial: coffee and water scaled from the creator’s dose." },
+  recipeCoreBypass: { pl: "Dial: ilość wody do rozcieńczenia.", en: "Dial: the dilution amount." },
+  scalingRange: { pl: "Poza zakresem dawki przepisu; czasy mogą wymagać korekty.", en: "Outside the recipe’s dose range; times may need adjusting." },
+  scalingFixed: { pl: "Przepis dla stałej dawki; po skalowaniu czasy mogą wymagać korekty.", en: "This recipe uses a fixed dose; scaled times may need adjusting." },
+  scalingEquipment: { pl: "Pojemność zaparzacza ogranicza porcję; czasy mogą wymagać korekty.", en: "Brewer capacity limits the batch; times may need adjusting." },
+  scalingOxo: { pl: "OXO: limit dotyczy wody w komorze, bez wody do rozcieńczenia; czasy mogą wymagać korekty.", en: "OXO: the limit is chamber water, excluding dilution water; times may need adjusting." },
+  scalingMoka: { pl: "Kawiarka: pojemność bojlera i poziom poniżej zaworu są ważniejsze niż proporcja; czasy mogą wymagać korekty.", en: "Moka: boiler capacity and the level below the valve take priority over ratio; times may need adjusting." },
+  scalingTimes: { pl: "Skalowanie eksperymentalne; czasy mogą wymagać korekty.", en: "Experimental scaling; times may need adjusting." },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;
@@ -602,3 +620,10 @@ export function recipesN(lang: Lang, n: number) {
   const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
   return `${n} ${n === 1 ? 'przepis' : few ? 'przepisy' : 'przepisów'}`;
 }
+
+export const verificationText = (r: Recipe, lang: Lang) => tr(lang, ({
+  primary: 'recipePrimary', 'verified-core': 'recipeCore', secondary: 'recipeSecondary', adapted: 'recipeAdapted',
+  generic: 'recipeGeneric', experimental: 'recipeExperimental', unverified: 'recipeUnverified', community: 'communityBadge'
+} as const)[verificationOf(r)]);
+export const verificationNote = (r: Recipe, lang: Lang) => tr(lang, r.id === 'iced-hoffmann' ? 'recipeCorePours'
+  : r.id === 'v60-hedrick-121' ? 'recipeCoreDose' : r.id === 'oxo-soupacano' ? 'recipeCoreBypass' : 'recipeCoreEstimates');

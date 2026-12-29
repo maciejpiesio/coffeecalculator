@@ -156,7 +156,7 @@ describe('A04 recipes survive the community suggest link', () => {
   // Only id and trust may differ: the issue gives the id, a submission never verifies itself, and submittedBy is added.
   // Key order is not data: sort keys so only values are compared.
   const sorted = (v: any): any => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
-  const norm = (r: Recipe) => { const { id, verified, verification, submittedBy, ...rest } = sorted(JSON.parse(JSON.stringify(r))); void id; void verified; void verification; void submittedBy; return rest; };
+  const norm = (r: Recipe) => { const { id, verified, verification, scalingPolicy, submittedBy, ...rest } = sorted(JSON.parse(JSON.stringify(r))); void id; void verified; void verification; void scalingPolicy; void submittedBy; return rest; };
   const lossy = () => recipes.filter((r) => JSON.stringify(norm(viaIssue(r).recipe)) !== JSON.stringify(norm(r)));
 
   it('control: plain JSON export/import keeps every catalog recipe', () => {

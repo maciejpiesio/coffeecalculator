@@ -18,7 +18,8 @@ fun Recipe.validShape(): Boolean = id.isNotBlank() &&
     dose.isFinite() && dose > 0 && water.isFinite() && water > 0 && (ice == null || ice.isFinite() && ice >= 0) &&
     listOfNotNull(bypass, targetYield, minDose, maxDose, maxWater).all { it.isFinite() && it >= 0 } &&
     (targetYield == null || targetYield > 0 && targetYield <= water) &&
-    (verification == null || verification in listOf("generic", "primary", "secondary", "adapted", "unverified")) &&
+    (verification == null || verification in RECIPE_VERIFICATIONS) &&
+    (scalingPolicy == null || scalingPolicy in listOf("fully-scalable", "range", "equipment-limited", "fixed-dose", "yield-based", "concentrate-dilution", "cold-brew", "experimental")) &&
     steps.all { (it.tempC == null || it.tempC.isFinite()) && (it.valve == null || it.valve in listOf("open", "closed")) &&
         (it.durationSec == null || it.durationSec > 0) } &&
     tempC.isFinite() && grindUm.size == 2 && grindUm.all { it > 0 } && grindUm[0] <= grindUm[1] && timeSec > 0 && steps.isNotEmpty() &&
@@ -74,7 +75,7 @@ fun importRecipes(raw: String, existing: List<Recipe>, methods: List<Method>, ca
  * Valid only when the extract left after retention, rounded and before bypass and ice, is above 0 g, and the scaled copy passes the same
  * check it meets when read back, so an accepted configuration is never refused later. Mirrors planBrew in web/src/lib/recipes.ts.
  */
-data class BrewPlan(val res: BrewResult, val ok: Boolean, val recipe: Recipe)
+data class BrewPlan(val res: BrewResult, val ok: Boolean, val recipe: Recipe, val scalingContext: String? = null)
 
 fun planBrew(base: Recipe, mode: Mode, value: Double, ratio: Double, absorption: Double, methods: List<Method>): BrewPlan =
     planWith(base, mode, value, ratio, retention(base, absorption)) { it.valid(methods) }
@@ -86,7 +87,7 @@ fun planWith(base: Recipe, mode: Mode, value: Double, ratio: Double, ret: Double
     val extract = Math.round(res.water - res.dose * ret)
     if (!validBrew(value, ratio, ret) || !(res.dose > 0 && res.water > 0 && extract > 0)) return BrewPlan(res, false, base)
     val recipe = scaleTo(base, res, ret)
-    return BrewPlan(res, check(recipe), recipe)
+    return BrewPlan(res, check(recipe), recipe, scalingContext(base, res.dose, res.water))
 }
 
 /** Called after recipe validation, before either store is changed. */

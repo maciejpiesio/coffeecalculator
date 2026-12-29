@@ -724,4 +724,22 @@
     <string name="kasuya_light">Light</string>
     <string name="kasuya_medium">Medium</string>
     <string name="kasuya_strong">Strong</string>
+    <!-- Recipe verification and scaling (RECIPE-004/005). -->
+    <string name="recipe_primary">Original verified</string>
+    <string name="recipe_core">Verified core · Dial adjustments</string>
+    <string name="recipe_secondary">Secondary source</string>
+    <string name="recipe_adapted">Dial adaptation</string>
+    <string name="recipe_generic">Dial starting point</string>
+    <string name="recipe_experimental">Experimental</string>
+    <string name="recipe_unverified">Unconfirmed source</string>
+    <string name="recipe_core_estimates">Dial: temperature, grind and timer cues are estimates where the source gives no numbers.</string>
+    <string name="recipe_core_pours">Dial: temperature and the split into pours.</string>
+    <string name="recipe_core_dose">Dial: coffee and water scaled from the creator’s dose.</string>
+    <string name="recipe_core_bypass">Dial: the dilution amount.</string>
+    <string name="scaling_range">Outside the recipe’s dose range; times may need adjusting.</string>
+    <string name="scaling_fixed">This recipe uses a fixed dose; scaled times may need adjusting.</string>
+    <string name="scaling_equipment">Brewer capacity limits the batch; times may need adjusting.</string>
+    <string name="scaling_oxo">OXO: the limit is chamber water, excluding dilution water; times may need adjusting.</string>
+    <string name="scaling_moka">Moka: boiler capacity and the level below the valve take priority over ratio; times may need adjusting.</string>
+    <string name="scaling_times">Experimental scaling; times may need adjusting.</string>
 </resources>

@@ -1,5 +1,5 @@
-import { methods, recipes as catalog, type Recipe } from './data';
-import { brewCup, retention, scaleTo, validBrew, type BrewResult, type Mode } from './brew';
+import { methods, recipes as catalog, VERIFICATIONS, type Recipe } from './data';
+import { brewCup, retention, scaleTo, validBrew, scalingContext, type ScalingContext, type BrewResult, type Mode } from './brew';
 import { sortJournal, type JournalEntry } from './journal';
 import type { Bean, FileImages } from './beans';
 import type { WaterProfile } from './waterProfiles';
@@ -15,7 +15,8 @@ export function validRecipeShape(r: any): r is Recipe {
   return !!r && typeof r.id === 'string' && r.id.length > 0 && typeof r.method === 'string' && r.method.length > 0 &&
     typeof r.verified === 'boolean' && (r.inverted == null || typeof r.inverted === 'boolean') && text(r.name) && finite(r.dose) && r.dose > 0 && finite(r.water) && r.water > 0 &&
     [r.bypass, r.targetYield, r.minDose, r.maxDose, r.maxWater].every(v => v == null || finite(v) && v >= 0) &&
-    (r.verification == null || ['generic','primary','secondary','adapted','unverified'].includes(r.verification)) &&
+    (r.verification == null || VERIFICATIONS.some(v => v === r.verification)) &&
+    (r.scalingPolicy == null || recipeSchema.properties.scalingPolicy.enum.includes(r.scalingPolicy)) &&
     (r.submittedBy == null || typeof r.submittedBy === 'string') &&
     (r.targetYield == null || r.targetYield > 0 && r.targetYield <= r.water) &&
     (r.ice == null || finite(r.ice) && r.ice >= 0) && finite(r.tempC) &&
@@ -52,6 +53,7 @@ const textOf = (t: any) => pick(t, ['pl', 'en']);
 export function normalizeRecipe(r: any): unknown {
   const o = pick(r, RECIPE_KEYS);
   if (!o || typeof o !== 'object' || Array.isArray(o)) return o;
+  if (typeof o.verification === 'string' && !VERIFICATIONS.some(v => v === o.verification)) o.verification = 'unverified';
   if ('name' in o) o.name = textOf(o.name);
   if ('source' in o) o.source = pick(o.source, SOURCE_KEYS);
   if (Array.isArray(o.steps)) o.steps = o.steps.map((s: any) => { const x = pick(s, STEP_KEYS); if (x && 'text' in x) x.text = textOf(x.text); return x; });
@@ -63,7 +65,7 @@ export function importRecipes(raw: string, existing: Recipe[]): Recipe[] {
   const list = file.recipes.map(normalizeRecipe);
   if (!list.every(validRecipe)) throw new FileError('invalid');
   const result = [...existing];
-  const content = (r: Recipe) => JSON.stringify([r.method, r.verified, r.inverted ?? null, r.submittedBy ?? null, r.name.pl, r.name.en, r.dose, r.water, r.ice ?? null, r.bypass, r.targetYield, r.maxWater, r.minDose, r.maxDose, r.verification, r.tempC, r.grindUm, r.timeSec, r.steps.map(s => [s.at, s.to ?? null, s.text.pl, s.text.en, s.tempC, s.valve, s.durationSec]), r.source.author, r.source.title, r.source.url]);
+  const content = (r: Recipe) => JSON.stringify([r.method, r.verified, r.inverted ?? null, r.submittedBy ?? null, r.name.pl, r.name.en, r.dose, r.water, r.ice ?? null, r.bypass, r.targetYield, r.maxWater, r.minDose, r.maxDose, r.verification, r.scalingPolicy ?? null, r.tempC, r.grindUm, r.timeSec, r.steps.map(s => [s.at, s.to ?? null, s.text.pl, s.text.en, s.tempC, s.valve, s.durationSec]), r.source.author, r.source.title, r.source.url]);
   for (const recipe of list as Recipe[]) {
     if (result.some(r => content(r) === content(recipe))) continue;
     // A catalog id would be shadowed by the built-in recipe on open, so it counts as a conflict too.
@@ -77,14 +79,14 @@ export function importRecipes(raw: string, existing: Recipe[]): Recipe[] {
  * Valid only when the extract left after retention, rounded and before bypass and ice, is above 0 g, and the scaled copy passes the same
  * check it meets when read back, so an accepted configuration is never refused later.
  */
-export function planBrew(base: Recipe, mode: Mode, value: number, ratio: number, absorption: number): { res: BrewResult; ok: boolean; recipe: Recipe } {
+export function planBrew(base: Recipe, mode: Mode, value: number, ratio: number, absorption: number): { res: BrewResult; ok: boolean; recipe: Recipe; scalingContext?: ScalingContext | null } {
   const res = brewCup(base, mode, value, ratio, absorption);
   const ret = retention(base, absorption);
   // The extract, rounded as the saved copy stores it, before bypass and ice: 0 g is no brew (V60 15 g at 1:2.01).
   const extract = Math.round(res.water - res.dose * ret);
   if (!validBrew(value, ratio, ret) || !(res.dose > 0 && res.water > 0 && extract > 0)) return { res, ok: false, recipe: base };
   const recipe = scaleTo(base, res);
-  return { res, ok: validRecipe(recipe), recipe };
+  return { res, ok: validRecipe(recipe), recipe, scalingContext: scalingContext(base, res.dose, res.water) };
 }
 
 /** Validate file sections before any store is changed. Invalid journal entries and beans are skipped individually. */

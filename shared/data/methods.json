@@ -237,6 +237,7 @@
       ],
       "timeSec": 210,
       "verification": "primary",
+      "scalingPolicy": "fully-scalable",
       "maxWater": 600,
       "steps": [
         {
@@ -301,6 +302,7 @@
       ],
       "timeSec": 180,
       "verification": "primary",
+      "scalingPolicy": "fully-scalable",
       "maxWater": 600,
       "steps": [
         {
@@ -379,6 +381,7 @@
       ],
       "timeSec": 210,
       "verification": "primary",
+      "scalingPolicy": "fully-scalable",
       "maxWater": 600,
       "steps": [
         {
@@ -452,6 +455,7 @@
       ],
       "timeSec": 180,
       "verification": "adapted",
+      "scalingPolicy": "fully-scalable",
       "maxWater": 600,
       "steps": [
         {
@@ -508,6 +512,7 @@
       ],
       "timeSec": 210,
       "verification": "generic",
+      "scalingPolicy": "range",
       "steps": [
         {
           "at": 0,
@@ -572,6 +577,7 @@
       ],
       "timeSec": 270,
       "verification": "adapted",
+      "scalingPolicy": "fully-scalable",
       "steps": [
         {
           "at": 0,
@@ -628,6 +634,7 @@
       ],
       "timeSec": 180,
       "verification": "generic",
+      "scalingPolicy": "range",
       "steps": [
         {
           "at": 0,
@@ -684,6 +691,7 @@
       ],
       "timeSec": 165,
       "verification": "generic",
+      "scalingPolicy": "range",
       "steps": [
         {
           "at": 0,
@@ -732,6 +740,7 @@
       ],
       "timeSec": 150,
       "verification": "secondary",
+      "scalingPolicy": "fully-scalable",
       "steps": [
         {
           "at": 0,
@@ -780,6 +789,7 @@
       ],
       "timeSec": 240,
       "verification": "generic",
+      "scalingPolicy": "range",
       "steps": [
         {
           "at": 0,
@@ -828,6 +838,7 @@
       ],
       "timeSec": 180,
       "verification": "primary",
+      "scalingPolicy": "equipment-limited",
       "maxWater": 260,
       "steps": [
         {
@@ -883,6 +894,7 @@
       ],
       "timeSec": 90,
       "verification": "primary",
+      "scalingPolicy": "fully-scalable",
       "maxWater": 260,
       "steps": [
         {
@@ -931,6 +943,7 @@
       ],
       "timeSec": 600,
       "verification": "primary",
+      "scalingPolicy": "fully-scalable",
       "steps": [
         {
           "at": 0,
@@ -985,6 +998,7 @@
       ],
       "timeSec": 210,
       "verification": "generic",
+      "scalingPolicy": "range",
       "steps": [
         {
           "at": 0,
@@ -1032,6 +1046,7 @@
       ],
       "timeSec": 180,
       "verification": "primary",
+      "scalingPolicy": "equipment-limited",
       "maxWater": 300,
       "steps": [
         {
@@ -1103,6 +1118,7 @@
       ],
       "timeSec": 150,
       "verification": "generic",
+      "scalingPolicy": "equipment-limited",
       "steps": [
         {
           "at": 0,
@@ -1150,6 +1166,7 @@
       ],
       "timeSec": 300,
       "verification": "generic",
+      "scalingPolicy": "equipment-limited",
       "steps": [
         {
           "at": 0,
@@ -1198,6 +1215,7 @@
       ],
       "timeSec": 40,
       "verification": "primary",
+      "scalingPolicy": "fixed-dose",
       "maxWater": 160,
       "steps": [
         {
@@ -1282,7 +1300,8 @@
         "title": "New Favorite Aeropress Recipe: Zuppa Lunga (and Oxo Recipe)",
         "url": "https://www.youtube.com/watch?v=xrKsjy7nh8Y"
       },
-      "verification": "primary"
+      "verification": "primary",
+      "scalingPolicy": "equipment-limited"
     },
     {
       "id": "oxo-soup-hoffmann",
@@ -1301,6 +1320,7 @@
       ],
       "timeSec": 90,
       "verification": "secondary",
+      "scalingPolicy": "fixed-dose",
       "maxWater": 160,
       "steps": [
         {
@@ -1349,6 +1369,7 @@
       ],
       "timeSec": 170,
       "verification": "secondary",
+      "scalingPolicy": "concentrate-dilution",
       "maxWater": 160,
       "steps": [
         {
@@ -1397,6 +1418,7 @@
       ],
       "timeSec": 330,
       "verification": "secondary",
+      "scalingPolicy": "concentrate-dilution",
       "maxWater": 160,
       "steps": [
         {
@@ -1445,6 +1467,7 @@
       ],
       "timeSec": 28,
       "verification": "generic",
+      "scalingPolicy": "yield-based",
       "steps": [
         {
           "at": 0,
@@ -1485,6 +1508,7 @@
       ],
       "timeSec": 25,
       "verification": "generic",
+      "scalingPolicy": "yield-based",
       "steps": [
         {
           "at": 0,
@@ -1525,6 +1549,7 @@
       ],
       "timeSec": 35,
       "verification": "generic",
+      "scalingPolicy": "yield-based",
       "steps": [
         {
           "at": 0,
@@ -1565,6 +1590,7 @@
       ],
       "timeSec": 15,
       "verification": "adapted",
+      "scalingPolicy": "yield-based",
       "steps": [
         {
           "at": 0,
@@ -1605,6 +1631,7 @@
       ],
       "timeSec": 30,
       "verification": "secondary",
+      "scalingPolicy": "yield-based",
       "steps": [
         {
           "at": 0,
@@ -1645,6 +1672,7 @@
       ],
       "timeSec": 300,
       "verification": "adapted",
+      "scalingPolicy": "equipment-limited",
       "minDose": 16,
       "maxDose": 16,
       "maxWater": 150,
@@ -1695,6 +1723,7 @@
       ],
       "timeSec": 57600,
       "verification": "generic",
+      "scalingPolicy": "concentrate-dilution",
       "bypass": 550,
       "steps": [
         {
@@ -1736,6 +1765,7 @@
       ],
       "timeSec": 57600,
       "verification": "generic",
+      "scalingPolicy": "cold-brew",
       "steps": [
         {
           "at": 0,
@@ -1776,7 +1806,8 @@
         650
       ],
       "timeSec": 180,
-      "verification": "adapted",
+      "verification": "verified-core",
+      "scalingPolicy": "fully-scalable",
       "steps": [
         {
           "at": 0,
@@ -1833,6 +1864,7 @@
       ],
       "timeSec": 165,
       "verification": "adapted",
+      "scalingPolicy": "range",
       "maxDose": 30,
       "maxWater": 600,
       "steps": [
@@ -1882,7 +1914,8 @@
         800
       ],
       "timeSec": 230,
-      "verification": "adapted",
+      "verification": "verified-core",
+      "scalingPolicy": "fully-scalable",
       "maxWater": 600,
       "steps": [
         {
@@ -1932,6 +1965,7 @@
       ],
       "timeSec": 180,
       "verification": "primary",
+      "scalingPolicy": "range",
       "minDose": 15,
       "maxDose": 25,
       "maxWater": 600,
@@ -1999,6 +2033,7 @@
       ],
       "timeSec": 140,
       "verification": "primary",
+      "scalingPolicy": "fixed-dose",
       "maxWater": 600,
       "steps": [
         {
@@ -2064,7 +2099,8 @@
         800
       ],
       "timeSec": 180,
-      "verification": "adapted",
+      "verification": "verified-core",
+      "scalingPolicy": "fully-scalable",
       "steps": [
         {
           "at": 0,
@@ -2129,6 +2165,7 @@
       ],
       "timeSec": 130,
       "verification": "primary",
+      "scalingPolicy": "concentrate-dilution",
       "bypass": 80,
       "maxWater": 260,
       "steps": [
@@ -2199,6 +2236,7 @@
       ],
       "timeSec": 70,
       "verification": "adapted",
+      "scalingPolicy": "equipment-limited",
       "maxWater": 260,
       "steps": [
         {
@@ -2247,6 +2285,7 @@
       ],
       "timeSec": 610,
       "verification": "primary",
+      "scalingPolicy": "equipment-limited",
       "maxWater": 260,
       "steps": [
         {
@@ -2303,6 +2342,7 @@
       ],
       "timeSec": 60,
       "verification": "primary",
+      "scalingPolicy": "concentrate-dilution",
       "bypass": 120,
       "targetYield": 60,
       "maxWater": 260,
@@ -2367,6 +2407,7 @@
       ],
       "timeSec": 40,
       "verification": "primary",
+      "scalingPolicy": "range",
       "maxWater": 260,
       "steps": [
         {
@@ -2414,7 +2455,8 @@
         800
       ],
       "timeSec": 180,
-      "verification": "adapted",
+      "verification": "verified-core",
+      "scalingPolicy": "range",
       "maxWater": 400,
       "steps": [
         {
@@ -2473,7 +2515,8 @@
         700
       ],
       "timeSec": 195,
-      "verification": "adapted",
+      "verification": "verified-core",
+      "scalingPolicy": "equipment-limited",
       "steps": [
         {
           "at": 0,
@@ -2529,6 +2572,7 @@
       ],
       "timeSec": 180,
       "verification": "generic",
+      "scalingPolicy": "equipment-limited",
       "maxWater": 300,
       "steps": [
         {
@@ -2578,7 +2622,8 @@
         500
       ],
       "timeSec": 40,
-      "verification": "adapted",
+      "verification": "verified-core",
+      "scalingPolicy": "concentrate-dilution",
       "maxWater": 160,
       "bypass": 125,
       "steps": [
@@ -2635,6 +2680,7 @@
       ],
       "timeSec": 90,
       "verification": "secondary",
+      "scalingPolicy": "range",
       "maxWater": 600,
       "steps": [
         {
@@ -2676,6 +2722,7 @@
       ],
       "timeSec": 240,
       "verification": "unverified",
+      "scalingPolicy": "fully-scalable",
       "maxWater": 600,
       "steps": [
         {
@@ -2733,6 +2780,7 @@
       ],
       "timeSec": 210,
       "verification": "primary",
+      "scalingPolicy": "fully-scalable",
       "maxWater": 600,
       "steps": [
         {
@@ -2805,7 +2853,8 @@
         800
       ],
       "timeSec": 210,
-      "verification": "adapted",
+      "verification": "verified-core",
+      "scalingPolicy": "fully-scalable",
       "maxWater": 600,
       "steps": [
         {
@@ -2863,6 +2912,7 @@
       ],
       "timeSec": 50,
       "verification": "adapted",
+      "scalingPolicy": "concentrate-dilution",
       "maxWater": 260,
       "steps": [
         {
@@ -2918,7 +2968,8 @@
         450
       ],
       "timeSec": 120,
-      "verification": "adapted",
+      "verification": "verified-core",
+      "scalingPolicy": "concentrate-dilution",
       "maxWater": 260,
       "steps": [
         {
@@ -2976,6 +3027,7 @@
       ],
       "timeSec": 95,
       "verification": "primary",
+      "scalingPolicy": "concentrate-dilution",
       "targetYield": 90,
       "bypass": 180,
       "maxWater": 260,
@@ -3040,6 +3092,7 @@
       ],
       "timeSec": 240,
       "verification": "primary",
+      "scalingPolicy": "range",
       "steps": [
         {
           "at": 0,
@@ -3098,6 +3151,7 @@
       ],
       "timeSec": 155,
       "verification": "unverified",
+      "scalingPolicy": "fully-scalable",
       "steps": [
         {
           "at": 0,
@@ -3147,6 +3201,7 @@
       ],
       "timeSec": 390,
       "verification": "primary",
+      "scalingPolicy": "fully-scalable",
       "steps": [
         {
           "at": 0,
@@ -3201,6 +3256,7 @@
       ],
       "timeSec": 65,
       "verification": "adapted",
+      "scalingPolicy": "yield-based",
       "steps": [
         {
           "at": 0,
@@ -3254,7 +3310,8 @@
         600
       ],
       "timeSec": 65,
-      "verification": "generic",
+      "verification": "experimental",
+      "scalingPolicy": "experimental",
       "steps": [
         {
           "at": 0,

@@ -3,13 +3,13 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { recipes, methodById, description, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
-  import { ENGINE, retention, brewCup, kasuya, ratioOf, grindSetting, grindLabel, exceedsCapacity, capacityLimit, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
+  import { verificationOf, recipes, methodById, description, grinders, grindDescriptors, type Recipe, type Step } from '#lib/data.ts';
+  import { scalingContext, ENGINE, retention, brewCup, kasuya, ratioOf, grindSetting, grindLabel, exceedsCapacity, capacityLimit, ratioShown, ratioInUse, ratioToKeep, showField, setField, fieldValue, type Entry, type Mode } from '#lib/brew.ts';
   import { planBrew } from '#lib/recipes.ts';
   import { settings, mine, addMine, storageStatus } from '#lib/settings.svelte.ts';
   import { ownedGrinders, pickGrinder } from '#lib/gear.ts';
   import { feedback } from '#lib/sensory.ts';
-  import { tr, trf } from '#lib/i18n.ts';
+  import { verificationText, verificationNote, tr, trf } from '#lib/i18n.ts';
   import { fmt, fmtMass, fmtTemp, fmtTime, toGrams, fromGrams } from '#lib/units.ts';
   import { community } from '#lib/community.svelte.ts';
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
@@ -101,7 +101,7 @@
   const res = $derived(plan?.res ?? { dose: 0, water: 0, beverage: 0 });
   const valid = $derived(!badText && !!plan?.ok);
   const overCapacity = $derived(valid && !!base && exceedsCapacity(base, res.water));
-  const outOfRange = $derived(valid && base && (res.dose < (base.minDose ?? 0) || res.dose > (base.maxDose ?? Infinity)));
+  const scalingNote = $derived(valid && base ? scalingContext(base, res.dose, res.water) : null);
   // Capacity and dose range only warn; only invalid input blocks start and save.
   const canStart = $derived(valid);
   const scaled = $derived(valid ? plan!.recipe : base);
@@ -111,11 +111,6 @@
   const defaultG = $derived(base ? (mode === 'dose' ? base.dose : mode === 'water' ? base.water : snap ? snap.cup : brewCup(base, 'dose', base.dose, ratioOf(base), absorption).beverage) : 1);
   const fieldLabel = (m: Mode) => tr(L, m === 'dose' ? 'coffee' : m === 'water' ? (yieldBased ? 'yield' : 'waterIn') : 'beverage');
 
-  const VERIFICATION: Record<string, { pl: string; en: string }> = {
-    primary: { pl: 'źródło pierwotne', en: 'primary source' }, secondary: { pl: 'źródło wtórne', en: 'secondary source' },
-    adapted: { pl: 'adaptacja', en: 'adaptation' }, generic: { pl: 'Punkt startowy Dial', en: 'Dial starting point' },
-    unverified: { pl: 'niesprawdzone', en: 'unverified' }
-  };
   const owned = $derived(ownedGrinders(settings.grinders, myGrinders.list));
   // Brew again on the physical grinder the entry recorded, while it is still mine; else its model.
   const repeatedOn = repeated?.grinderInstanceId && myGrinders.list.some(x => x.id === repeated.grinderInstanceId && !x.archived) ? repeated.grinderInstanceId : null;
@@ -306,7 +301,7 @@
   </div>{/if}
   {#if rebuilt}<p class="t-caption muted note" role="status">{tr(L, 'rebuiltNote')}</p>{/if}
   {#if sharedOpen}<p class="t-caption muted note"><span class="badge">{tr(L, 'sharedBadge')}</span></p>
-  {:else if !base.verified}<p class="t-caption muted note"><span class="badge">{tr(L, 'unverified')}</span> {tr(L, 'unverifiedLong')}</p>{/if}
+  {:else}<p class="t-caption muted note"><span class="badge" class:neutral={verificationOf(base) !== 'unverified'}>{verificationText(base, L)}</span>{#if verificationOf(base) === 'unverified'} {tr(L, 'unverifiedLong')}{/if}</p>{/if}
 
   <fieldset disabled={!!active} class="controls">
     {#if base.id === 'v60-kasuya-46'}
@@ -350,7 +345,7 @@
   <div bind:offsetHeight={sumH}>
   {#if !valid}<p role="alert" class="err">{tr(L, 'invalid')}</p>
   {:else}
-    {#if outOfRange}<p role="status" class="warn">{tr(L, 'outOfRange')}</p>{/if}
+    {#if scalingNote}<p role="status" class="t-caption muted">{tr(L, scalingNote)}</p>{/if}
   {/if}
 
   <section class="summary">
@@ -422,7 +417,8 @@
 
   <section class="section foot rule">
     <h2>{tr(L, 'source')}</h2>
-    <p>{#if base.verification}<span class="badge">{VERIFICATION[base.verification]?.[L] ?? base.verification}</span> {/if}{base.source.author}{base.source.author ? ' — ' : ''}{#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
+    {#if verificationOf(base) === 'verified-core'}<p class="t-caption muted">{verificationNote(base, L)}</p>{/if}
+    <p><span class="badge" class:neutral={verificationOf(base) !== 'unverified'}>{verificationText(base, L)}</span> {base.source.author}{base.source.author ? ' — ' : ''}{#if base.source.url}<a href={base.source.url} target="_blank" rel="noopener">{base.source.title} ↗</a>{:else}{base.source.title}{/if}</p>
     {#if settings.journal}
     <button disabled={!canStart} onclick={addJournal}>{tr(L, 'addJournal')}</button>
     {#if journalDraft}
@@ -472,7 +468,7 @@
   .more { border: 0; padding: 0; min-height: var(--hit); color: var(--fg); margin-left: 0; }
   /* Inline flow: the text wraps under the badge at large text instead of running off the screen. */
   .note { margin-top: 8px; }
-  .note .badge { white-space: nowrap; }
+  .badge.neutral { color: var(--muted); border-color: currentColor; }
   .parameters { margin: 12px 0 0; font-variant-numeric: tabular-nums; }
   .controls { display: grid; gap: 8px; margin-top: 16px; }
   .controls .label { margin-top: 8px; color: var(--muted); }

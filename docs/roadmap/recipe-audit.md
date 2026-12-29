@@ -16,7 +16,7 @@
 3. Rule for `verified: true`:
    - Dose, water, temperature and pour targets come from the source that was read.
    - Grind µm and the timer positions of visual cues may be Dial estimates. They are listed under `unconfirmed`.
-   - If Dial chose the temperature, the recipe stays `adapted` with `verified: false`, as Flash Brew, Rao 2020, Hoffmann Clever and the AeroPress espresso do.
+   - `verification: verified-core` identifies a source-checked core with documented Dial adjustments (for example temperature, a scaled default dose or dilution); `verified` stays false. Substantial reinterpretations stay `adapted`; Sprover is `experimental`. Grind and timer estimates are documented under `unconfirmed`.
 
 ## Fields (one object per recipe, in catalog order)
 
@@ -24,7 +24,7 @@
 |---|---|
 | `id` | catalog recipe id |
 | `auditedAt`, `auditor` | date and role (agent run that audited and applied it) |
-| `verification`, `verified`, `source` | copies of the catalog values. The test requires them to be equal |
+| `verification`, `verified`, `source`, `scalingPolicy` | copies of the catalog values. The test requires them to be equal |
 | `primarySource` | `{author, title, url, type, accessed, evidence}`. `evidence` lists timestamps and short quotes, or starts with `NOT ACCESSED` |
 | `additionalSources` | other sources read, in the same shape. Aggregators and distributors go here or in `primarySource` with a matching `type` |
 | `evidenceFiles` | run folder that holds the transcripts and pages |
@@ -33,7 +33,7 @@
 | `adaptations` | `{field, dial, source, reason}` for each deliberate difference |
 | `discrepancies` | differences found during the audit (some were fixed, see `changes`) |
 | `equipmentLimits`, `scalingPolicy` | RECIPE-005 input: `fully-scalable`, `range`, `fixed-dose`, `equipment-limited`, `concentrate-dilution`, `yield-based`, `cold-brew`, `experimental` |
-| `decision`, `proposedVerification` | the audit's verdict and its proposed state. A proposal may name a state the schema does not have yet, such as verified-core or experimental (RECIPE-004) |
+| `decision`, `proposedVerification` | the audit’s verdict and proposed state; the RECIPE-004 decisions are applied in `verification` |
 | `changes` | `{path, to, evidence, status}`. `status` is `applied…`, `not applied: <reason>` or `no change…` |
 | `textIssues` | `{lang, path, issue, status}` for PL/EN copy (RECIPE-006) |
 | `recheck` | the c-recdata re-fetch that confirmed a page the audit read through a fetch agent |
@@ -43,7 +43,7 @@ Quotes are cut to about 20 words and every value to about 60 words. The register
 ## What the test enforces
 
 - One entry per catalog recipe, in catalog order, and no orphans.
-- `verification`, `verified` and `source` are equal to the data.
+- `verification`, `verified`, `scalingPolicy` and `source` are equal to the data.
 - `verified: true` only with `primary` and a `primarySource` that has a URL and evidence not marked `NOT ACCESSED`.
 - Every catalog `source.url` is empty, a YouTube search URL, or listed in the entry's `primarySource` or `additionalSources`.
 - Generic recipes use the author `Dial · Ogólny / generic`.
@@ -56,5 +56,5 @@ When a recipe's source or verification changes, update both files in the same co
 - Kasuya 4:6 strength splits: the source gives 1, 2 or 3 last pours, `kasuya()` offers 2, 3 or 4. Timing to 3:30 is a code change on both sides.
 - Different AeroPress grind: the source states 1200 micron particle size and about 800 µm burr travel, while Dial's convention is burr travel. The data keeps 1100–1300.
 - `maxDose` for SOUP and AeroPress Zuppa, and `minDose` for 2 and Through: no source figure.
-- New verification states (verified-core, experimental): RECIPE-004.
+- RECIPE-004/005 applied: neutral verification badges (unconfirmed source keeps the accent), per-recipe scaling policies and advisory context on both clients. Unknown verification values read as `unverified`; community keeps its marker. Times never scale; capacity and range context never block Start or Save.
 - The OXO manual, Rao's own allongé text, the Origami PDF and Melitta: not read.

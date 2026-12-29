@@ -65,6 +65,19 @@ export const capacityLimit = (r: Recipe): number | null =>
 /** Planned extraction water (not bypass, ice or cup) above capacityLimit only warns. Never blocks Start or Save. */
 export const exceedsCapacity = (r: Recipe, water: number) => { const l = capacityLimit(r); return l != null && water > l; };
 
+/** Context never changes amounts, times or whether a brew is valid. Mirrors Brew.kt. */
+export type ScalingContext = 'scalingRange' | 'scalingFixed' | 'scalingEquipment' | 'scalingOxo' | 'scalingMoka' | 'scalingTimes';
+export function scalingContext(r: Recipe, dose: number, water: number): ScalingContext | null {
+  if (![dose, water].every(Number.isFinite) || dose <= 0 || water <= 0) return null;
+  if (r.method === 'oxo') return 'scalingOxo';
+  if (r.method === 'moka') return 'scalingMoka';
+  if (dose < (r.minDose ?? 0) || dose > (r.maxDose ?? Infinity)) return 'scalingRange';
+  if (r.scalingPolicy === 'fixed-dose') return 'scalingFixed';
+  if (r.scalingPolicy === 'equipment-limited') return 'scalingEquipment';
+  if (r.scalingPolicy === 'experimental' && (dose !== r.dose || water !== r.water)) return 'scalingTimes';
+  return null;
+}
+
 /** A typed decimal with a comma or a dot; empty or malformed text is null (never 0). */
 export function parseDecimal(text: string): number | null {
   const s = text.trim().replace(',', '.');

@@ -730,4 +730,22 @@
     <string name="kasuya_light">Lekka</string>
     <string name="kasuya_medium">Średnia</string>
     <string name="kasuya_strong">Mocna</string>
+    <!-- Recipe verification and scaling (RECIPE-004/005). -->
+    <string name="recipe_primary">Oryginał zweryfikowany</string>
+    <string name="recipe_core">Zweryfikowana baza · korekty Dial</string>
+    <string name="recipe_secondary">Źródło wtórne</string>
+    <string name="recipe_adapted">Adaptacja Dial</string>
+    <string name="recipe_generic">Punkt startowy Dial</string>
+    <string name="recipe_experimental">Eksperymentalny</string>
+    <string name="recipe_unverified">Źródło niepotwierdzone</string>
+    <string name="recipe_core_estimates">Dial: temperatura, mielenie i wskazówki czasowe są szacowane tam, gdzie źródło nie podaje liczb.</string>
+    <string name="recipe_core_pours">Dial: temperatura i podział wody na dolewania.</string>
+    <string name="recipe_core_dose">Dial: dawka i woda przeskalowane z porcji autora.</string>
+    <string name="recipe_core_bypass">Dial: ilość wody do rozcieńczenia.</string>
+    <string name="scaling_range">Poza zakresem dawki przepisu; czasy mogą wymagać korekty.</string>
+    <string name="scaling_fixed">Przepis dla stałej dawki; po skalowaniu czasy mogą wymagać korekty.</string>
+    <string name="scaling_equipment">Pojemność zaparzacza ogranicza porcję; czasy mogą wymagać korekty.</string>
+    <string name="scaling_oxo">OXO: limit dotyczy wody w komorze, bez wody do rozcieńczenia; czasy mogą wymagać korekty.</string>
+    <string name="scaling_moka">Kawiarka: pojemność bojlera i poziom poniżej zaworu są ważniejsze niż proporcja; czasy mogą wymagać korekty.</string>
+    <string name="scaling_times">Skalowanie eksperymentalne; czasy mogą wymagać korekty.</string>
 </resources>

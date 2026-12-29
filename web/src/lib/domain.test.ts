@@ -50,8 +50,8 @@ describe('data integrity', () => {
     const base = recipes.find(r => r.id === 'v60-kasuya-46')!;
     expect(base.tempC).toBe(kasuya(base, 60, 3, 93).tempC);
   });
-  it('gives every non-generic recipe a source URL', () => {
-    for (const recipe of recipes.filter(r => r.verification !== 'generic')) {
+  it('gives every sourced recipe a source URL', () => {
+    for (const recipe of recipes.filter(r => !['generic', 'experimental'].includes(r.verification ?? ''))) {
       expect(recipe.source.url.trim(), recipe.id).not.toBe('');
     }
   });

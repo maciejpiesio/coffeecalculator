@@ -14,6 +14,7 @@ export type Recipe = {
   dose: number;
   water: number;
   verification?: string;
+  scalingPolicy?: string | null;
   bypass?: number;
   targetYield?: number;
   minDose?: number;
@@ -64,3 +65,11 @@ export const water = waterJson;
 export const waterRecipes: WaterRecipe[] = waterJson.recipes;
 
 export const methodById = (id: string) => methods.find((m) => m.id === id);
+
+export const VERIFICATIONS = ['primary', 'verified-core', 'secondary', 'adapted', 'generic', 'experimental', 'unverified'] as const;
+/** Legacy verified flags still work; an unknown supplied state never claims verification. */
+export function verificationOf(r: Recipe): typeof VERIFICATIONS[number] | 'community' {
+  if (r.id.startsWith('community-')) return 'community';
+  if (r.verification == null) return r.verified ? 'primary' : 'unverified';
+  return VERIFICATIONS.find(v => v === r.verification) ?? 'unverified';
+}

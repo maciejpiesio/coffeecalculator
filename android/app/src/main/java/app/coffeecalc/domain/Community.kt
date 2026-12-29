@@ -44,7 +44,7 @@ internal fun JsonElement.withoutNulls(): JsonElement = when (this) {
 /** "Recipe data (JSON)": the whole recipe except id and trust (the issue sets the id; a submission never verifies itself). */
 fun recipePayload(r: Recipe): String {
     val all = json.encodeToJsonElement(Recipe.serializer(), r).withoutNulls().jsonObject
-    val recipe = JsonObject(all.filterKeys { it !in setOf("id", "verified", "verification", "submittedBy") })
+    val recipe = JsonObject(all.filterKeys { it !in setOf("id", "verified", "verification", "scalingPolicy", "submittedBy") })
     return JsonObject(mapOf("v" to JsonPrimitive(1), "recipe" to recipe)).toString()
 }
 

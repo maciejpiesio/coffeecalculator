@@ -145,6 +145,8 @@ import androidx.compose.ui.text.font.FontFamily
 import app.coffeecalc.domain.toGrams
 import app.coffeecalc.domain.capacityLimit
 import app.coffeecalc.domain.exceedsCapacity
+import app.coffeecalc.domain.scalingContext
+import app.coffeecalc.domain.verificationOf
 import app.coffeecalc.domain.planBrew
 import app.coffeecalc.domain.Entry
 import app.coffeecalc.domain.fieldValue
@@ -249,7 +251,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val res = plan.res
     val valid = !badText && plan.ok
     val overCapacity = valid && exceedsCapacity(base, res.water)
-    val outOfRange = valid && (res.dose < (base.minDose ?: 0.0) || res.dose > (base.maxDose ?: Double.MAX_VALUE))
+    val scalingNote = if (valid) scalingContext(base, res.dose, res.water) else null
     // Capacity and dose range only warn; only invalid input blocks start and save.
     val canStart = valid
     val scaled = if (valid) plan.recipe else base
@@ -364,10 +366,10 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             if (journalEntry != null && snap == null) Text(stringResource(R.string.journal_rebuilt), Modifier.padding(top = 4.dp), style = Swiss.caption, color = c.secondary)
             // The base recipe's catalog description, in full; none for own or community recipes.
             state.descriptions.of(original.id, l)?.let { Column(Modifier.onSizeChanged { s -> descPx = s.height }.padding(top = 8.dp)) { Description(it, id) } }
-            if (!base.verified) FlowRow(Modifier.padding(top = 8.dp),
+            FlowRow(Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Badge(stringResource(R.string.unverified))
-                Text(stringResource(R.string.unverified_long),
+                RecipeBadge(base)
+                if (verificationOf(base) == "unverified") Text(stringResource(R.string.unverified_long),
                     Modifier.weight(1f).widthIn(min = 160.dp * density.fontScale), style = Swiss.caption, color = c.secondary)
             }
 
@@ -405,13 +407,23 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Column(Modifier.onSizeChanged { sumPx = it.height }) {
             val msg = when {
                 !valid -> stringResource(R.string.invalid)
-                overCapacity -> stringResource(R.string.capacity, fmtMass(capacityLimit(base)!!, u)) + if (outOfRange) "\n" + stringResource(R.string.out_of_range) else ""
-                outOfRange -> stringResource(R.string.out_of_range)
+                overCapacity -> stringResource(R.string.capacity, fmtMass(capacityLimit(base)!!, u))
                 else -> null
             }
             if (msg != null) Text(msg, Modifier.padding(bottom = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 style = Swiss.caption, color = if (!valid) c.accent else c.ink)
 
+            scalingNote?.let { note ->
+                val text = when (note) {
+                    "scalingRange" -> R.string.scaling_range
+                    "scalingFixed" -> R.string.scaling_fixed
+                    "scalingEquipment" -> R.string.scaling_equipment
+                    "scalingOxo" -> R.string.scaling_oxo
+                    "scalingMoka" -> R.string.scaling_moka
+                    else -> R.string.scaling_times
+                }
+                Text(stringResource(text), Modifier.padding(bottom = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Swiss.caption, color = c.secondary)
+            }
             Rule()
             val dash = "—"
             if (mode != Mode.DOSE) SumRow(stringResource(R.string.coffee), if (valid) fmtMass(res.dose, u) else dash)
@@ -558,11 +570,13 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
             Section(stringResource(R.string.source)) {
                 if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed", color = c.accent)
-                base.verification?.let { v ->
-                    val label = mapOf("primary" to ("źródło pierwotne" to "primary source"), "secondary" to ("źródło wtórne" to "secondary source"),
-                        "adapted" to ("adaptacja" to "adaptation"), "generic" to ("Punkt startowy Dial" to "Dial starting point"), "unverified" to ("niesprawdzone" to "unverified"))[v]
-                    Badge(label?.let { if (l == "pl") it.first else it.second } ?: v)
-                }
+                RecipeBadge(base)
+                if (verificationOf(base) == "verified-core") Text(stringResource(when (base.id) {
+                    "iced-hoffmann" -> R.string.recipe_core_pours
+                    "v60-hedrick-121" -> R.string.recipe_core_dose
+                    "oxo-soupacano" -> R.string.recipe_core_bypass
+                    else -> R.string.recipe_core_estimates
+                }), Modifier.padding(top = 8.dp), style = Swiss.caption, color = c.secondary)
                 Text("${base.source.author} — ${base.source.title}", Modifier.padding(top = 8.dp), style = Swiss.body, color = c.ink)
                 if (base.source.url.startsWith("https://")) TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(base.source.url)))

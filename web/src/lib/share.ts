@@ -216,7 +216,7 @@ function readDoc(v: unknown): ShareRead {
 }
 
 // ---- Matching and import (section 5).
-const TRUST = ['id', 'verified', 'verification', 'submittedBy'];
+const TRUST = ['id', 'verified', 'verification', 'scalingPolicy', 'submittedBy'];
 /** Canonical content: no trust fields, null = absent, keys sorted, arrays in order. */
 function canon(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canon).join(',')}]`;

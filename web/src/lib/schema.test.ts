@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { kasuya } from './brew';
-import { grinders, recipes, waterRecipes } from './data';
+import { grinders, recipes, waterRecipes, VERIFICATIONS } from './data';
 import { archiveProfile, duplicateProfile, profileFromBuiltin, waterSnapshot } from './waterProfiles';
 import { journalSnapshot, validEntry } from './journal';
 import { archive, edit, journalGrinder, newInstance, recalibrate } from './grinder';
@@ -42,6 +42,14 @@ describe('schema subset', () => {
       expect(s.$id, file).toBe('https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/' + file);
       walk(s, file);
     }
+  });
+  it('verification and scaling enums accept every declared state and refuse unknown writer values', () => {
+    const props = schemas['recipe.schema.json'].properties;
+    expect(props.verification.enum.filter((v: unknown) => v != null)).toEqual([...VERIFICATIONS]);
+    for (const v of props.verification.enum) expect(check('recipe.schema.json', {...recipes[0], verification: v})).toEqual([]);
+    for (const v of props.scalingPolicy.enum) expect(check('recipe.schema.json', {...recipes[0], scalingPolicy: v})).toEqual([]);
+    expect(check('recipe.schema.json', {...recipes[0], scalingPolicy: 'future'}).length).toBeGreaterThan(0);
+    expect(check('recipe.schema.json', {...recipes[0], verification: 'future'}).length).toBeGreaterThan(0);
   });
   it('the validator catches what the schemas promise', () => {
     const r = recipes[0];

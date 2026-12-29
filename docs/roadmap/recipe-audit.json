@@ -2274,7 +2274,7 @@
       "id": "iced-hoffmann",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec2, applied by c-recdata)",
-      "verification": "adapted",
+      "verification": "verified-core",
       "verified": false,
       "source": {
         "author": "James Hoffmann",
@@ -2320,7 +2320,7 @@
       "equipmentLimits": [],
       "scalingPolicy": "fully-scalable",
       "decision": "correct",
-      "proposedVerification": "adapted (verified-core)",
+      "proposedVerification": "verified-core",
       "changes": [
         {
           "path": "recipes[30].steps[2].text",
@@ -2446,7 +2446,7 @@
       "id": "v60-hedrick-121",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec1, applied by c-recdata)",
-      "verification": "adapted",
+      "verification": "verified-core",
       "verified": false,
       "source": {
         "author": "Lance Hedrick",
@@ -2494,7 +2494,7 @@
       ],
       "scalingPolicy": "fully-scalable",
       "decision": "correct",
-      "proposedVerification": "adapted",
+      "proposedVerification": "verified-core",
       "changes": [
         {
           "path": "recipes[id=v60-hedrick-121].steps[1].text",
@@ -2700,7 +2700,7 @@
       "id": "iced-hedrick-flash",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec1, applied by c-recdata)",
-      "verification": "adapted",
+      "verification": "verified-core",
       "verified": false,
       "source": {
         "author": "Lance Hedrick",
@@ -2743,7 +2743,7 @@
       ],
       "scalingPolicy": "fully-scalable",
       "decision": "upgrade",
-      "proposedVerification": "primary",
+      "proposedVerification": "verified-core",
       "changes": [
         {
           "path": "recipes[id=iced-hedrick-flash].steps[2].text",
@@ -3182,7 +3182,7 @@
       "id": "switch-chronicler",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec2, applied by c-recdata)",
-      "verification": "adapted",
+      "verification": "verified-core",
       "verified": false,
       "source": {
         "author": "Asser Christensen",
@@ -3222,7 +3222,7 @@
       ],
       "scalingPolicy": "range",
       "decision": "upgrade",
-      "proposedVerification": "primary (verified-core: temperature and grind are Dial's)",
+      "proposedVerification": "verified-core",
       "changes": [
         {
           "path": "recipes[41].verification",
@@ -3244,7 +3244,7 @@
       "id": "clever-hoffmann",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec2, applied by c-recdata)",
-      "verification": "adapted",
+      "verification": "verified-core",
       "verified": false,
       "source": {
         "author": "James Hoffmann",
@@ -3286,7 +3286,7 @@
       ],
       "scalingPolicy": "equipment-limited",
       "decision": "upgrade",
-      "proposedVerification": "primary",
+      "proposedVerification": "verified-core",
       "changes": [
         {
           "path": "recipes[42].verified",
@@ -3395,7 +3395,7 @@
       "id": "oxo-soupacano",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec1, applied by c-recdata)",
-      "verification": "adapted",
+      "verification": "verified-core",
       "verified": false,
       "source": {
         "author": "Lance Hedrick",
@@ -3437,7 +3437,7 @@
       ],
       "scalingPolicy": "concentrate-dilution",
       "decision": "correct",
-      "proposedVerification": "adapted",
+      "proposedVerification": "verified-core",
       "changes": [
         {
           "path": "recipes[id=oxo-soupacano].name",
@@ -3754,7 +3754,7 @@
       "id": "v60-rao-updated",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec3, applied by c-recdata)",
-      "verification": "adapted",
+      "verification": "verified-core",
       "verified": false,
       "source": {
         "author": "Scott Rao",
@@ -3801,7 +3801,7 @@
       "equipmentLimits": [],
       "scalingPolicy": "fully-scalable",
       "decision": "upgrade",
-      "proposedVerification": "primary",
+      "proposedVerification": "verified-core",
       "changes": [
         {
           "path": "recipes[id=v60-rao-updated].verification / .verified",
@@ -3947,7 +3947,7 @@
       "id": "aeropress-hoffmann-espresso",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec2, applied by c-recdata)",
-      "verification": "adapted",
+      "verification": "verified-core",
       "verified": false,
       "source": {
         "author": "James Hoffmann",
@@ -4000,7 +4000,7 @@
       ],
       "scalingPolicy": "concentrate-dilution",
       "decision": "upgrade",
-      "proposedVerification": "primary",
+      "proposedVerification": "verified-core",
       "changes": [
         {
           "path": "recipes[50].source",
@@ -4483,7 +4483,7 @@
       "id": "espresso-sprover",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec4, applied by c-recdata)",
-      "verification": "generic",
+      "verification": "experimental",
       "verified": false,
       "source": {
         "author": "Dial · Ogólny / generic",
@@ -4542,7 +4542,7 @@
       ],
       "scalingPolicy": "experimental",
       "decision": "keep",
-      "proposedVerification": "generic",
+      "proposedVerification": "experimental",
       "changes": [
         {
           "path": "recipes[56].timeSec and steps[1].at",

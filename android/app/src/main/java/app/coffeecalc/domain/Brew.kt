@@ -86,6 +86,18 @@ fun capacityLimit(r: Recipe): Double? =
 /** Planned extraction water (not bypass, ice or cup) above capacityLimit only warns. Never blocks Start or Save. */
 fun exceedsCapacity(r: Recipe, water: Double) = capacityLimit(r)?.let { water > it } ?: false
 
+/** Advisory only; mirrors web scalingContext. Amounts and times are unchanged. */
+fun scalingContext(r: Recipe, dose: Double, water: Double): String? = when {
+    !dose.isFinite() || !water.isFinite() || dose <= 0 || water <= 0 -> null
+    r.method == "oxo" -> "scalingOxo"
+    r.method == "moka" -> "scalingMoka"
+    dose < (r.minDose ?: 0.0) || dose > (r.maxDose ?: Double.POSITIVE_INFINITY) -> "scalingRange"
+    r.scalingPolicy == "fixed-dose" -> "scalingFixed"
+    r.scalingPolicy == "equipment-limited" -> "scalingEquipment"
+    r.scalingPolicy == "experimental" && (dose != r.dose || water != r.water) -> "scalingTimes"
+    else -> null
+}
+
 /** A typed decimal with a comma or a dot; empty or malformed text is null (never 0). */
 fun parseDecimal(text: String): Double? = text.trim().replace(',', '.').takeIf { Regex("-?(\\d+\\.?\\d*|\\.\\d+)").matches(it) }?.toDouble()
 
