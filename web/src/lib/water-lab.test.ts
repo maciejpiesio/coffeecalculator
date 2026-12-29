@@ -11,6 +11,7 @@ import brew from '../../../shared/test-vectors/water-brew.json';
 import { water, waterRecipes } from './data';
 import { addedIons, advice, labelIons, blendFor, blendWater, concentrate, concentrateSalt, direct, fromPpm, ionsToPpm, machineCheck, measure, minConcentrateL, prepareWater, toPpm, type Plan } from './water';
 import { archiveProfile, duplicateProfile, normalizeWaterSnapshot, editProfile, mergeWaterProfiles, profileFromBuiltin, profileResult, repeatWater, sameBeanOtherWater, waterDiff, waterProfileErrors, waterSnapshot, type WaterProfile } from './waterProfiles';
+import { waterEvidence } from './comparison';
 import { diffEntries } from './insight';
 import { mergeJournal, normalizeEntry, validEntry, type JournalEntry } from './journal';
 
@@ -117,6 +118,7 @@ describe('water-brew', () => {
   for (const c of brew.snapshot as any[]) it(`snapshot: ${c.name}`, () => {
     const s = waterSnapshot(c.builtin ? waterRecipes.find(w => w.id === c.builtin)! : c.profile);
     close(s, c.expected);
+    if (c.equivalentProfile) expect(waterEvidence(s, waterSnapshot(c.equivalentProfile))).toBe('equal');
     expect(Object.keys(s!).sort()).toEqual(Object.keys(c.expected).sort());
   });
   const entries = brew.entries as unknown as JournalEntry[];

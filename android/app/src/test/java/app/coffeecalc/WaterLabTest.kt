@@ -228,6 +228,7 @@ class WaterLabTest {
             val s = c["builtin"]?.let { id -> lab.snapshot(catalog.water.recipes.first { it.id == id.jsonPrimitive.content }) } ?: lab.snapshot(profile(c.getValue("profile")))
             val e = json.decodeFromJsonElement<WaterSnapshot>(c.getValue("expected"))
             assertEquals(c.s("name"), e, s)
+            c["equivalentProfile"]?.let { assertEquals(c.s("name"), true, sameWater(s, lab.snapshot(profile(it)))) }
             assertTrue(c.s("name"), validWaterSnapshot(s))
         }
         fun snap(x: JsonElement?) = x?.takeUnless { it is JsonNull }?.let { requireNotNull(readWaterSnapshot(it)) }

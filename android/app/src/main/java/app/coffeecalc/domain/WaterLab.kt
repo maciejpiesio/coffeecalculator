@@ -208,8 +208,11 @@ class WaterLab(private val molarMass: Map<String, Double>) {
     }
 
     /** WATER-006: snapshot of a user profile at plan time. */
-    fun snapshot(p: WaterProfile) = WaterSnapshot(1, p.id, false, p.revision, p.name, p.method, p.base, p.target,
-        result(p) ?: p.target, p.blend, composition(p.base, p.target, p.method, p.liters, p.concentrates, p.salts, p.blend))
+    fun snapshot(p: WaterProfile): WaterSnapshot {
+        val c = composition(p.base, p.target, p.method, p.liters, p.concentrates, p.salts, p.blend)
+        val blend = if (p.method == "blend") p.blend?.copy(fractionBase = c?.baseGramsPerLitre?.div(1000)) else null
+        return WaterSnapshot(1, p.id, false, p.revision, p.name, p.method, p.base, p.target, result(p) ?: p.target, blend, c)
+    }
 
     /** A built-in is a 1000 ppm concentrate recipe with the default salts on distilled water. */
     fun snapshot(r: WaterRecipe) = WaterSnapshot(1, r.id, true, 0, r.name, null, DISTILLED, WaterHardness(r.gh, r.kh), WaterHardness(r.gh, r.kh),

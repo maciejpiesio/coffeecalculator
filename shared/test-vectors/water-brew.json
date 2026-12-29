@@ -247,7 +247,7 @@
       "gh": 0,
       "kh": 0
      },
-     "fractionBase": null
+     "fractionBase": 0.5
     },
     "composition": {
      "base": {
@@ -256,6 +256,116 @@
       "kh": 80
      },
      "baseGramsPerLitre": 500
+    }
+   },
+   "why": "GH160/KH80 diluted to GH80/KH40 uses half base; capture the resolved physical share, not the automatic planning choice."
+  },
+  {
+   "name": "automatic and fixed blends retain equal preparation",
+   "profile": {
+    "id": "water-c",
+    "name": "Tap + distilled",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "filtered",
+     "gh": 160,
+     "kh": 80
+    },
+    "target": {
+     "gh": 80,
+     "kh": 40
+    },
+    "method": "blend",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "blend": {
+     "with": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "fractionBase": null
+    }
+   },
+   "expected": {
+    "version": 1,
+    "profileId": "water-c",
+    "builtin": false,
+    "revision": 1,
+    "name": "Tap + distilled",
+    "method": "blend",
+    "base": {
+     "kind": "filtered",
+     "gh": 160,
+     "kh": 80
+    },
+    "target": {
+     "gh": 80,
+     "kh": 40
+    },
+    "result": {
+     "gh": 80.0,
+     "kh": 40.0
+    },
+    "blend": {
+     "with": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "fractionBase": 0.5
+    },
+    "composition": {
+     "base": {
+      "kind": "filtered",
+      "gh": 160,
+      "kh": 80
+     },
+     "baseGramsPerLitre": 500
+    }
+   },
+   "why": "GH160/KH80 diluted to GH80/KH40 uses half base; capture the resolved physical share, not the automatic planning choice.",
+   "equivalentProfile": {
+    "id": "water-c",
+    "name": "Tap + distilled",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "filtered",
+     "gh": 160,
+     "kh": 80
+    },
+    "target": {
+     "gh": 80,
+     "kh": 40
+    },
+    "method": "blend",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "blend": {
+     "with": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "fractionBase": 0.5
     }
    }
   }

@@ -166,7 +166,7 @@ export function waterSnapshot(src: WaterProfile | WaterRecipe): WaterSnapshot | 
   if (!result) return null;
   const s: WaterSnapshot = { version: 1, profileId: src.id, builtin: false, revision: src.revision, name: src.name, method: src.method,
     base: clone(src.base), target: { ...src.target }, result };
-  if (src.method === 'blend' && src.blend) s.blend = clone(src.blend);
+  if (src.method === 'blend' && src.blend) s.blend = { ...clone(src.blend), fractionBase: composition!.baseGramsPerLitre / 1000 };
   if (composition) s.composition = composition;
   return s;
 }
