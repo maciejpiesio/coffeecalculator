@@ -19,6 +19,6 @@
 <label class="kv"><span>{label} <small class="muted">{unit === 'ppm' || unit === 'mgl' ? UNIT_LABEL[unit] + ' CaCO3' : UNIT_LABEL[unit]}</small></span>
   <input {id} type="text" inputmode="decimal" value={text} oninput={e => input(e.currentTarget.value)} /></label>
 <style>
-  input { width: 7em; max-width: 50%; text-align: right; }
+  input { width: 7em; min-width: 0; flex: 0 1 7em; max-width: 50%; text-align: right; }
   small { display: block; font-size: 0.875rem; font-weight: 600; }
 </style>

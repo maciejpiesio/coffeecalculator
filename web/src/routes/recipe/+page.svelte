@@ -336,14 +336,20 @@
   {/key}
   </div>
 
+  <div class="cta" bind:offsetHeight={ctaH}>
+    {#if base.inverted}<p role="status" class="warn">{tr(L, 'invertedWarning')}</p>{/if}
+    {#if valid && overCapacity}<p role="status" class="warn cap">{tr(L, 'capacity').replace('{max}', fmtMass(capacityLimit(base)!, U))}</p>{/if}
+    <button class="primary" disabled={!active && !canStart} onclick={start}>
+      <Icon name={active ? 'arrow' : 'play'} /><span>{tr(L, active ? 'resumeBrew' : 'startBrew')}</span>
+    </button>
+  </div>
+
   {#snippet sum(k: string, v: string, pre = '')}
     <div class="sum"><span class="t-summary-key">{k}</span><span class="t-summary-value">{#if pre}<span class="pre">{pre}</span>{/if}{v}</span></div>
   {/snippet}
   <div bind:offsetHeight={sumH}>
-  {#if base.inverted}<p role="status" class="warn">{tr(L, 'invertedWarning')}</p>{/if}
   {#if !valid}<p role="alert" class="err">{tr(L, 'invalid')}</p>
   {:else}
-    {#if overCapacity}<p role="status" class="warn cap">{tr(L, 'capacity').replace('{max}', fmtMass(capacityLimit(base)!, U))}</p>{/if}
     {#if outOfRange}<p role="status" class="warn">{tr(L, 'outOfRange')}</p>{/if}
   {/if}
 
@@ -361,12 +367,8 @@
   </section>
   </div>
   <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{#if repeatedGrind}{repeatedGrind}{:else if setRange}{setRange.labels[0] === setRange.labels[1] ? setRange.labels[0] : `${setRange.labels[0]}–${setRange.labels[1]}`} {grinder?.unit[L]}{:else}{descriptor?.text[L]}{/if}
-    {#if repeatedGrind}<small>{#if repeatedGrind !== wasGrind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {wasGrind}{:else}{descriptor?.text[L]}{/if}{#if keepGrinder && !grinder} · {showName(snap?.grinder?.name) ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')}){/if}</small>
-    {:else}<small class="muted">{[setRange ? descriptor?.text[L] : null, keepGrinder && !grinder && snap?.grinder?.name ? `${showName(snap.grinder.name)} (${tr(L, 'unavailable')})` : null, grinder ? showName(instance?.name ?? grinder.name) : null].filter(Boolean).join(' · ')}</small>{/if}
-    {#if carried}<small role="status">{carried}</small>{/if}
-    {#if umShown}<small class="muted um-line">{estimateText(L, [base.grindUm[0], base.grindUm[1]], setRange?.confidence ?? null)}{#if grinder}{' · ' + sourceText(L, grinder, !!cal?.points?.length)}{/if}
-      <button type="button" class="link" aria-expanded={umWhy} onclick={() => (umWhy = !umWhy)}>{tr(L, 'grinderWhat')}</button></small>{/if}
-    {#if personal && (personal.level !== null || personal.n > 0)}<small class="muted">{rangeText(L, personal)}</small>{/if}
+    <small class="muted">{descriptor?.text[L]}</small>
+    <button type="button" class="link" aria-expanded={umWhy} aria-controls="grind-details" onclick={() => (umWhy = !umWhy)}>{tr(L, 'grinderWhat')}</button>
     <!-- In a snapshot preview one owned grinder other than the recorded one is already a substitution to offer. -->
     {#if owned.length > 1 || (snap && owned.some(g => g !== snap.grinder?.id))}
       <select class="grinder-picker" aria-label={tr(L, 'grinder')} value={grinderId ?? ''}
@@ -375,9 +377,17 @@
         {#each [...owned, ...(grinder && grinderId && !owned.includes(grinderId) ? [grinderId] : [])] as gid (gid)}<option value={gid}>{grinderName(gid, myGrinders.list)}</option>{/each}
       </select>
     {/if}
-    {#if grinder && umShown}<a class="link conv" href={resolve('/settings') + '?s=grinders&v=convert&from=' + encodeURIComponent(grinderId ?? grinder.id) + (setRange ? '&set=' + encodeURIComponent(setRange.labels[0]) : '')}>{tr(L, 'convertOpen')}</a>{/if}</span></div>
+    </span></div>
 
-  {#if umWhy && umShown}<p class="t-caption muted why">{tr(L, 'grinderWhatText')}{#if grinder?.source}{' '}<a href={grinder.source} target="_blank" rel="noopener">{tr(L, 'grinderSourceOpen')}</a>{/if}</p>{/if}
+  <div id="grind-details" class="t-caption muted why" hidden={!umWhy}>
+    {#if repeatedGrind}<small>{#if repeatedGrind !== wasGrind}{L === 'pl' ? 'Cel' : 'Target'}: {repeatedGrind} · {L === 'pl' ? 'było' : 'was'} {wasGrind}{:else}{descriptor?.text[L]}{/if}{#if keepGrinder && !grinder} · {showName(snap?.grinder?.name) ?? tr(L, 'unknownGrinder')} ({tr(L, 'unavailable')}){/if}</small>
+    {:else}<small class="muted">{[setRange ? descriptor?.text[L] : null, keepGrinder && !grinder && snap?.grinder?.name ? `${showName(snap.grinder.name)} (${tr(L, 'unavailable')})` : null, grinder ? showName(instance?.name ?? grinder.name) : null].filter(Boolean).join(' · ')}</small>{/if}
+    {#if carried}<p role="status">{carried}</p>{/if}
+    {#if umShown}<p>{estimateText(L, [base.grindUm[0], base.grindUm[1]], setRange?.confidence ?? null)}{#if grinder}{' · ' + sourceText(L, grinder, !!cal?.points?.length)}{/if}</p>
+      <p>{tr(L, 'grinderWhatText')}{#if grinder?.source}{' '}<a href={grinder.source} target="_blank" rel="noopener">{tr(L, 'grinderSourceOpen')}</a>{/if}</p>{/if}
+    {#if personal && (personal.level !== null || personal.n > 0)}<p>{rangeText(L, personal)}</p>{/if}
+    {#if grinder && umShown}<a class="link conv" href={resolve('/settings') + '?s=grinders&v=convert&from=' + encodeURIComponent(grinderId ?? grinder.id) + (setRange ? '&set=' + encodeURIComponent(setRange.labels[0]) : '')}>{tr(L, 'convertOpen')}</a>{/if}
+  </div>
   {#if beanGone}<div class="sum"><span class="t-summary-key">{tr(L, 'beanPicker')}</span><span class="t-summary-value">{snap?.bean?.name} <small class="muted">({tr(L, 'unavailable')})</small></span></div>{/if}
   {#if availableBeans.length}
     <label class="sum"><span class="t-summary-key">{tr(L, 'beanPicker')}</span>
@@ -441,11 +451,7 @@
     {/if}
   </section>
 
-  <div class="cta" bind:offsetHeight={ctaH}>
-    <button class="primary" disabled={!active && !canStart} onclick={start}>
-      <Icon name={active ? 'arrow' : 'play'} /><span>{tr(L, active ? 'resumeBrew' : 'startBrew')}</span>
-    </button>
-  </div>
+  <div aria-hidden="true" style:height="{ctaH}px"></div>
 {/if}
 
 <style>
@@ -476,20 +482,29 @@
   .summary { border-top: 2px solid var(--line); }
   /* Summary row: at least 42 px (48 when it is a field), regular key, bold tabular value. */
   .sum { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: var(--summary); padding: 8px 0; border-bottom: 1px solid var(--hair); }
-  .sum > :last-child { text-align: right; }
+  .sum > :last-child { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  .sum select { min-width: 0; max-width: 60%; flex: 0 1 auto; }
   .sum.edit { min-height: var(--hit); padding: 0; cursor: text; }
   .pre { white-space: pre; }
   .ratio { display: inline-flex; align-items: baseline; }
   .ratio input { min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; text-align: left; font: inherit; font-feature-settings: 'tnum' 1; }
-  .grind span:last-child { display: grid; justify-items: end; }
+  .grind { align-items: start; flex-wrap: wrap; }
+  .grind > span:last-child { display: grid; justify-items: end; flex: 1 1 12rem; }
   .seg.mode { border: 0; background: var(--seg-track); padding: 4px; gap: 4px; }
   .seg.mode button { min-height: var(--hit); border: 0; border-radius: 8px; color: var(--seg-inactive); font-weight: 700; }
   .seg.mode button[aria-pressed='true'] { background: var(--seg-selection); color: var(--seg-active); }
   .seg.mode button:focus-visible { outline-offset: -2px; }
   .grinder-picker { max-width: 100%; min-height: var(--hit); font-size: 0.875rem; }
+  .grind .link { font-size: 0.875rem; font-weight: 400; padding: 0; text-align: inherit; }
   .grind small { font-size: 0.875rem; font-weight: 600; }
   .grind small { text-align: end; }
   .grind small.muted { font-weight: 400; }
+  @media (max-width: 16em) {
+    .sum:has(select) { flex-wrap: wrap; }
+    .sum select { max-width: 100%; }
+    .grind > span:last-child { justify-items: start; text-align: left; }
+    .grind small { text-align: left; }
+  }
   .why { margin: 0 0 16px; }
   .conv { display: inline-flex; align-items: center; font-size: 0.875rem; }
   .link { min-height: var(--hit); padding: 0 0 0 8px; border: 0; background: none; color: inherit; text-decoration: underline; font: inherit; }
@@ -500,16 +515,17 @@
   /* Large text (a phone under 16 em wide, about 150 %+): time and mass on one line, the instruction below at full width. */
   @media (max-width: 16em) { .steps li { grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; } .steps li > :last-child { grid-column: 1 / -1; } }
   .steps .t, .steps .w { font-weight: 700; }
+  .foot .badge { margin-right: 8px; }
   .foot { display: grid; gap: 12px; justify-items: start; }
-  .save { display: flex; gap: 8px; width: 100%; }
-  .name { font-size: 1rem; font-weight: 400; }
+  .save { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+  .name { min-width: 0; flex: 1 1 10rem; font-size: 1rem; font-weight: 400; }
   .suggest { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
   .suggest .button { border: 1px solid var(--hair); border-radius: var(--radius); padding: 12px 16px; font-weight: 700; }
   .suggest .muted { font-size: 0.875rem; }
   .payload { display: grid; gap: 8px; margin-top: 8px; }
   .payload textarea { width: 100%; font: 0.8125rem/1.4 ui-monospace, monospace; border: 1px solid var(--hair); border-radius: var(--radius); padding: 8px; background: transparent; color: inherit; }
   /* Bottom action, 16 px above the safe edge; moves into the document while a keyboard is open. */
-  .cta { position: sticky; bottom: 0; padding: 16px 0 calc(16px + env(safe-area-inset-bottom)); background: var(--bg); margin-top: 24px; }
+  .cta { position: fixed; z-index: 4; left: var(--edge); right: var(--edge); max-width: var(--max); margin-left: auto; margin-right: auto; bottom: 0; padding: 16px 0 calc(16px + env(safe-area-inset-bottom)); background: var(--bg); margin-top: 24px; }
   .cta button { width: 100%; min-height: var(--primary-h); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.25rem; }
   :global(body:has(input:focus)) .cta { position: static; }
 </style>

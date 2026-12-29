@@ -198,7 +198,7 @@ const dict = {
   fontLicense: { pl: 'Inter (SIL Open Font License 1.1)', en: 'Inter (SIL Open Font License 1.1)' },
   beanSave: { pl: 'Zapisz kawę', en: 'Save bean' },
   beanEdit: { pl: 'Edytuj', en: 'Edit' },
-  beanPicker: { pl: 'Kawa', en: 'Bean' },
+  beanPicker: { pl: 'Ziarno', en: 'Bean' },
   beans: { pl: 'Kawy', en: 'Beans' },
   noBeans: { pl: 'Dodaj kawę, by zapamiętać jej najlepsze ustawienie.', en: 'Add a bean to remember its best settings.' },
   addBean: { pl: 'Dodaj kawę', en: 'Add bean' },
@@ -575,6 +575,11 @@ const dict = {
   kasuyaLight: { pl: 'Lekka', en: 'Light' },
   kasuyaMedium: { pl: 'Średnia', en: 'Medium' },
   kasuyaStrong: { pl: 'Mocna', en: 'Strong' },
+  // Web UI audit fixes (c-uxfix).
+  importBeans: { pl: 'Kawy: +{added} · pominięte: {skipped}', en: 'Beans: +{added} · skipped: {skipped}' },
+  stFewMetrics: { pl: 'Za mało danych dla: {list}', en: 'Not enough data for: {list}' },
+  stSpendAmount: { pl: '≈ {amount} {cur} (szacunek)', en: '≈ {amount} {cur} (estimate)' },
+  stPriceSample: { pl: '{n} z {total} parzeń z ceną', en: '{n} of {total} brews priced' },
 } satisfies Record<string, Record<Lang, string>>;
 
 export type Key = keyof typeof dict;

@@ -123,7 +123,7 @@ test('250 g bag, two 15 g brews, journal repeat, recommendation and comparison',
   await addBean(page);
   await recipe(page);
   await dose(page, '15');
-  await page.getByRole('combobox', { name: 'Kawa', exact: true }).selectOption({ label: 'E2E Ethiopia' });
+  await page.getByRole('combobox', { name: 'Ziarno', exact: true }).selectOption({ label: 'E2E Ethiopia' });
   const originalRatio = await page.getByRole('textbox', { name: 'Proporcja 1:', exact: true }).inputValue();
   await page.clock.install();
   await start(page);
@@ -169,7 +169,7 @@ test('water profile and physical grinder survive backup export, fresh import and
   await expect(page.locator('#g-name')).toHaveValue('E2E C40');
   await addBean(page);
   await recipe(page);
-  await page.getByRole('combobox', { name: 'Kawa', exact: true }).selectOption({ label: 'E2E Ethiopia' });
+  await page.getByRole('combobox', { name: 'Ziarno', exact: true }).selectOption({ label: 'E2E Ethiopia' });
   await page.getByRole('button', { name: 'Dodaj do dziennika', exact: true }).click();
   await page.getByRole('button', { name: 'Ocena 3/5', exact: true }).click();
   await page.getByRole('button', { name: 'zbyt kwaśny', exact: true }).click();
@@ -196,6 +196,7 @@ test('water profile and physical grinder survive backup export, fresh import and
     await (await exported).saveAs(roundtrip);
     // The backup contract treats absent optional fields and null as equivalent.
     const original = JSON.parse(await readFile(backup, 'utf8'), (_key, value) => value ?? undefined);
+    expect(original.grinders).toHaveLength(1);
     expect(JSON.parse(await readFile(roundtrip, 'utf8'))).toEqual(original);
     await imported.goto('/journal');
     await expect(imported.getByRole('button', { name: /3\/5/ })).toHaveCount(1);

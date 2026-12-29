@@ -42,7 +42,7 @@
   // Every segment of the plan as one row (same grouping as frame), then the steps at the planned end.
   type Row = { i: number; at: number; title: string; target: string | null; inc: string | null; changes: string[]; lines: string[]; meta: string };
   function row(group: Step[], i: number, at: number): Row {
-    const title = stepTitle(recipe.steps, group, i)[L];
+    const title = at === end ? tr(L, 'drawdown') : stepTitle(recipe.steps, group, i)[L];
     const t = yieldBased ? null : stepTarget(recipe.steps, group);
     const target = yieldBased ? (i === 1 ? targetText({ to: recipe.water, first: true }, L, U, true) : null) : t && targetText(t, L, U);
     const ch = stepChanges(recipe.steps, recipe.tempC, group);
@@ -98,7 +98,7 @@
   const D = $derived(Math.floor(Math.max(floor, wide ? Math.min(width * 0.32, 300, height - barH - actionsH - 120) : Math.min(width * 0.55, 260, contentW))));
   const R = $derived(D / 2 - 4);
   // Clock fits the inner ring: tabular digits ≈ 0.62 em, colons ≈ 0.32 em at 76 px.
-  const clockPx = (t: string) => { const em = [...t].reduce((a, ch) => a + (ch === ':' ? 0.32 : ch === '+' ? 0.6 : 0.62), 0); return Math.min(76, Math.floor(((D - 52) * 0.9) / em)); };
+  const clockRem = (t: string) => { const em = [...t].reduce((a, ch) => a + (ch === ':' ? 0.32 : ch === '+' ? 0.6 : 0.62), 0); return Math.min(4.75, Math.floor(((D - 52) * 0.9) / em) / (16 * textScale)); };
   const C = $derived(2 * Math.PI * (R - 3));
   const ticks = Array.from({ length: 60 }, (_, i) => i);
   const pt = (deg: number, r: number) => { const t = (deg * Math.PI) / 180; return [D / 2 + r * Math.sin(t), D / 2 - r * Math.cos(t)]; };
@@ -138,7 +138,7 @@
   }
   function finished() { endBrew(); goto(resolve('/'), { replace: true }); }
   // After "Save and finish" the entry is stored; the end screen stays for Share brew until Done.
-  let savedEntry = $state(false);
+  let savedEntry = $state(false), savingEntry = $state(false);
   let passport = $state<ReturnType<typeof journalShare> | null>(null);
   function sharePassport() {
     const e = journal.list.find(x => x.id === s?.journal?.id);
@@ -158,10 +158,11 @@
   {#if s && done}
     <div class="body">
       <p class="t-label accent">{tr(L, 'brewDone')}</p>
+      <h1 class="t-action">{recipe.name[L]}</h1>
       {#each f.done ? f.terminal : [] as x}
         {@const t = stepTarget(s.recipe.steps, [x])}
-        <p class="t-action">{t ? targetText(t, L, U, yieldBased) : x.text[L]}</p>
-        {#if t}<p class="t-body muted">{x.text[L]}</p>{/if}
+        <p class="t-body">{t ? targetText(t, L, U, yieldBased) : x.text[L]}</p>
+        {#if t}<p class="t-caption muted">{x.text[L]}</p>{/if}
         {#if details(x)}<p class="t-caption muted">{details(x)}</p>{/if}
       {/each}
       {#if s.recipe.bypass}<p class="t-action">Bypass · {fmtMass(s.recipe.bypass, U)}</p>{/if}
@@ -169,12 +170,17 @@
       <p class="t-label muted">{tr(L, 'totalTime')}</p>
       <p class="t-clock">{fmtClock(activeMs(s, brew.now))}</p>
       {#if settings.journal && journalEntry && !savedEntry}
-        {#key journalEntry.id}<JournalForm entry={journalEntry} finish onclose={finished} onsaved={() => (savedEntry = true)} />{/key}
+        {#key journalEntry.id}<JournalForm entry={journalEntry} finish formId="session-journal" externalActions bind:busy={savingEntry} onclose={finished} onsaved={() => (savedEntry = true)} />{/key}
       {/if}
       {#if savedEntry}<p class="t-caption accent" role="status">{tr(L, 'journalSaved')}</p>{/if}
     </div>
     <div class="actions">
-      <button class="outline" onclick={repeat}>{tr(L, 'repeat')}</button>
+      {#if settings.journal && journalEntry && !savedEntry}
+        <button class="primary" type="submit" form="session-journal" disabled={savingEntry}>{tr(L, 'saveAndFinish')}</button>
+        <button class="outline" disabled={savingEntry} onclick={finished}>{tr(L, 'skip')}</button>
+      {:else}
+        <button class="outline" onclick={repeat}>{tr(L, 'repeat')}</button>
+      {/if}
       {#if savedEntry}<button class="outline" onclick={sharePassport}>{tr(L, 'shareBrew')}</button>{/if}
       {#if !settings.journal || !journalEntry || savedEntry}
         <button class="primary" onclick={finished}><Icon name="check" />{tr(L, 'done')}</button>
@@ -184,7 +190,7 @@
     <div class="body live" class:wide bind:clientWidth={contentW}>
       <div class="top">
         <div class="steprow">
-          <p class="t-label">{#if pend}{tr(L, 'steps')} · {rows.length}{:else if !live}<span class="accent">{tr(L, 'drawdown')}</span>{:else}{tr(L, 'step')} {live.index} / {live.count}{/if}{#if paused}<span class="accent">{' · ' + tr(L, 'paused')}</span>{/if}</p>
+          <p class="t-label">{#if pend}{tr(L, 'steps')} · {boundaries(recipe).length}{:else if !live}<span class="accent">{tr(L, 'drawdown')}</span>{:else}{tr(L, 'step')} {live.index} / {live.count}{/if}{#if paused}<span class="accent">{' · ' + tr(L, 'paused')}</span>{/if}</p>
           {#if s}<p class="t-meta muted">{tr(L, 'total')} {fmtClock(activeMs(s, brew.now))}</p>{/if}
         </div>
         <div class="dial" style:width="{D}px" style:height="{D}px">
@@ -199,14 +205,15 @@
           </svg>
           <div class="centre" class:paused>
             {#if count != null}
-              {#key count}<span class="t-clock count" style:font-size="{Math.min(120, Math.floor((D - 52) * 0.7))}px" style:line-height="1">{count}</span>{/key}
+              {#key count}<span class="t-clock count" style:font-size="{Math.min(120, Math.floor((D - 52) * 0.7)) / 16}rem" style:line-height="1">{count}</span>{/key}
             {:else}
-              <span class="t-clock" class:accent={overtime} style:font-size="{clockPx(time)}px" style:line-height="1.1">{time}</span>
-              <!-- The caption scales with the clock (24 at 76), so large text never leaves the ring. -->
-              <span class="of" style:font-size="{Math.round((clockPx(time) * 24) / 76)}px">{caption}</span>
+              <span class="t-clock" class:accent={overtime} style:font-size="{clockRem(time)}rem" style:line-height="1.1">{time}</span>
+              <!-- The caption follows the clock; the ring grows with default text size. -->
+              <span class="of" style:font-size="{clockRem(time) * 24 / 76}rem">{caption}</span>
             {/if}
           </div>
         </div>
+        {#if !pend && stepT}<p class="t-active-target active-target">{targetText(stepT, L, U, yieldBased)}</p>{/if}
         <div class="progress">
           <div class="bar" role="progressbar" aria-label={tr(L, 'progress')} aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}>
             <div class="fill" style:width="{pct}%"></div>
@@ -225,7 +232,7 @@
             <span class="at t-meta">{fmtClock(r.at)}</span>
             <div class="what">
               <p class="t-row name">{r.title}{#if st === 'done'}<span class="sr-only"> · {tr(L, 'stepDone')}</span>{/if}</p>
-              {#if r.target}<p class="tgt" class:t-next-target={st === 'current'}>{r.target}{#if r.inc}<span class="muted inc"> · {r.inc}</span>{/if}</p>{/if}
+              {#if r.target}<p class="tgt" class:t-next-target={st === 'current'}>{r.target}{#if r.inc}{' '}<span class="muted inc">{r.inc}</span>{/if}</p>{/if}
               {#each r.changes as c}<p class="t-meta accent change">{c}</p>{/each}
               {#each r.lines as l}<p class="t-instruction instr">{l}</p>{/each}
               {#if r.meta}<p class="t-meta muted">{r.meta}</p>{/if}
@@ -302,22 +309,30 @@
   .progress-label { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; font-variant-numeric: tabular-nums; }
   .steps { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--line); flex: 1 1 0; min-height: 10rem; overflow-y: auto; position: relative; overscroll-behavior: contain; }
   @media (prefers-reduced-motion: no-preference) { .steps { scroll-behavior: smooth; } }
-  .steprow-item { display: grid; grid-template-columns: 3.5em 1fr auto; column-gap: 12px; padding: 12px 0 12px 12px; border-bottom: 1px solid var(--hair); border-left: 4px solid transparent; }
+  .steprow-item { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) auto; column-gap: 12px; padding: 12px 0 12px 12px; border-bottom: 1px solid var(--hair); border-left: 4px solid transparent; }
   .steprow-item .at { font-variant-numeric: tabular-nums; padding-top: 2px; }
   .steprow-item.done { opacity: 0.55; }
   .steprow-item.current { border-left-color: var(--accent); }
   .steprow-item.current .name, .steprow-item.current .tgt { font-weight: 800; }
   .steprow-item.upcoming .name { font-weight: 600; }
   .tgt { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .inc { font-weight: 600; font-size: 0.875rem; }
+  .active-target { text-align: center; }
+  .inc { display: block; font-weight: 600; font-size: 0.875rem; }
   .instr { color: var(--fg); margin-top: 4px; }
   .change { font-weight: 700; margin-top: 2px; }
   .tick { color: var(--fg); padding-top: 2px; }
   .extra { padding: 12px 0; }
+  @media (max-width: 16em) {
+    .steprow-item { grid-template-columns: minmax(0, 1fr) auto; }
+    .steprow-item .at { grid-column: 1 / -1; }
+    .actions { flex-wrap: wrap; }
+    .actions .primary { flex-basis: 100%; }
+  }
   .body.wide .top { grid-column: 1; }
   .body.wide .steps { grid-column: 2; min-height: 0; max-height: calc(100dvh - var(--bar) - var(--primary-h) - 64px); }
   .hr { border-top: 2px solid var(--line); margin: 12px 0 4px; }
   .actions { display: flex; gap: 16px; align-items: center; width: 100%; max-width: var(--max); margin: 16px auto 0; position: sticky; bottom: 0; background: var(--bg); padding-top: 8px; }
+  .actions::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: calc(16px + env(safe-area-inset-bottom)); background: var(--bg); }
   .actions .outline, .actions .primary { flex: 1; min-height: var(--primary-h); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.25rem; }
   .outline { border: 2px solid var(--fg); border-radius: var(--radius); }
   .actions.wide { max-width: 960px; }

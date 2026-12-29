@@ -211,7 +211,7 @@
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   .inputs { display: grid; grid-template-columns: minmax(0, 1fr); }
   .inputs .seg { margin-top: 16px; }
-  .inputs input { width: 7em; max-width: 50%; text-align: right; } /* large text: the field shrinks, the page never scrolls sideways */
+  .inputs input { width: 7em; min-width: 0; flex: 0 1 7em; max-width: 50%; text-align: right; } /* large text: the field shrinks, the page never scrolls sideways */
   .kv small { display: block; font-size: 0.875rem; font-weight: 600; }
   .out { display: grid; grid-template-columns: minmax(0, 1fr); }
   .muted { color: var(--muted); }

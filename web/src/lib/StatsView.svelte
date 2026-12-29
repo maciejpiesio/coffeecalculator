@@ -56,11 +56,7 @@
     }
     return [Math.floor(lo * 0.95), Math.ceil(hi * 1.05)];
   }
-  function fewText(id: NumId, s: Series) {
-    if (s.reason === 'flat') return trf(L, 'stFlat', { value: valueText(id, s.value!), count: id === 'rating' ? ratingsN(s.n) : brewsN(s.n) });
-    if (s.n < 5) return trf(L, 'stChartFew', { need: id === 'rating' ? ratingsN(5) : brewsN(5), now: s.n });
-    return trf(L, 'stChartSpan', { now: s.buckets.length });
-  }
+  const insufficient = $derived((['rating', 'grind', 'time', 'temp'] as const).filter(id => chart(id).series.some(s => !s.shown && s.reason !== 'flat')).map(id => tr(L, TITLE[id])));
   const gran = $derived(t.granularity as Granularity);
   const bucketRow = (id: NumId, b: Series['buckets'][number]) => [dateLabel(L, b.start, gran), String(b.n), valueText(id, b.mean, true), valueText(id, b.min), valueText(id, b.max)];
 </script>
@@ -85,8 +81,8 @@
         <button onclick={() => (across = across === s.key ? null : s.key)} aria-expanded={across === s.key}>{tr(L, 'stAcrossGrind')}</button>
         {#if across === s.key}<GroupCompare mode="methodAcrossGrind" {arg} title={`${tr(L, 'stAcrossGrind')} · ${method(arg[0])}`} />{/if}
       {/if}
-    {:else}
-      <div class="kv few"><span>{seriesTitle(id, s)}</span><span>{fewText(id, s)}</span></div>
+    {:else if s.reason === 'flat'}
+      <div class="kv few"><span>{seriesTitle(id, s)}</span><span>{trf(L, 'stFlat', { value: valueText(id, s.value!), count: id === 'rating' ? ratingsN(s.n) : brewsN(s.n) })}</span></div>
     {/if}
   {/each}
 {/snippet}
@@ -117,7 +113,7 @@
       <div class="kv"><span>{tr(L, 'stRating')}</span><span>{o.avgRating != null ? `${rating1(L, o.avgRating)} · ${ratingsN(o.rated)}` : '—'}</span></div>
       <div class="kv"><span>{tr(L, 'stCoffee')}</span><span>{grams1(L, o.coffeeGrams)}</span></div>
       {#each o.spend as x}
-        <div class="kv"><span>{tr(L, 'stSpend')}</span><span>{trf(L, 'stSpendLine', { amount: money2(L, x.amount), cur: x.currency ?? tr(L, 'stNoCurrency'), n: x.brews, total: o.brews })}<br /><span class="t-caption muted">{trf(L, 'stPerBrew', { amount: money2(L, x.perBrew), cur: x.currency ?? '' })}</span></span></div>
+        <div class="kv"><span>{tr(L, 'stSpend')}</span><span>{trf(L, 'stSpendAmount', { amount: money2(L, x.amount), cur: x.currency ?? tr(L, 'stNoCurrency') })}<br /><span class="t-caption muted">{trf(L, 'stPriceSample', { n: x.brews, total: o.brews })}</span><br /><span class="t-caption muted">{trf(L, 'stPerBrew', { amount: money2(L, x.perBrew), cur: x.currency ?? '' })}</span></span></div>
       {:else}<div class="kv"><span>{tr(L, 'stSpend')}</span><span class="muted">{trf(L, 'stNoPrice', { n: o.unpriced, total: o.brews })}</span></div>{/each}
       <div class="kv"><span>{tr(L, 'stMethods')}</span><span>{o.methods.map(m => `${method(m.method)} ${percent(m.share)}`).join(', ')}</span></div>
       <div class="kv"><span>{tr(L, 'stGrinder')}</span><span>{o.grinder ? `${showName(o.grinder.name ?? o.grinder.key)} · ${brewsN(o.grinder.brews)}` : tr(L, 'stFew')}</span></div>
@@ -138,6 +134,7 @@
 
     <section class="section rule" aria-labelledby="st-trends">
       <h2 id="st-trends">{tr(L, 'stTrends')}</h2>
+      {#if insufficient.length}<p class="t-caption muted">{trf(L, 'stFewMetrics', { list: insufficient.join(', ') })}</p>{/if}
       {@render numeric('rating')}
       {@render numeric('grind')}
       {@render numeric('time')}
@@ -196,7 +193,7 @@
   .periods { display: flex; flex-wrap: wrap; gap: 8px; }
   .periods button { min-height: var(--hit); padding: 0 12px; }
   .periods button[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
-  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 16px; margin-top: 16px; }
   .dates label { display: grid; gap: 4px; font-weight: 700; }
   .error { color: var(--accent); }
   .hero { display: grid; margin: 16px 0 8px; }

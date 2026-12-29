@@ -14,6 +14,8 @@
   import { grinders } from '#lib/data.ts';
   import { groupCompare, lastVsBest } from '#lib/stats.ts';
   const L = $derived(settings.lang), U = $derived(settings.units);
+  let detail = $state<HTMLElement>();
+  $effect(() => { if (entry && detail) detail.scrollIntoView({ block: 'start', behavior: 'instant' }); });
   let selected = $state<string | null>(null), deleting = $state(false), message = $state('');
   let comparing = $state(false), picked = $state<string[]>([]);
   const pair = $derived(sortJournal(journal.list.filter(e => picked.includes(e.id))).reverse());
@@ -36,7 +38,7 @@
   <JournalComparison a={pair[0]} b={pair[1]} manual />
 {:else if entry}
   {@const recipe = [...recipes, ...mine.list, ...community.list].find(r => r.id === entry.recipeId) ?? null}
-  <div class="detail">
+  <div class="detail" bind:this={detail}>
     <h3 class="t-action">{entry.recipeName[L]}</h3>
     <JournalDetails {entry} available={!!recipe} {recipe} />
     <div class="buttons">

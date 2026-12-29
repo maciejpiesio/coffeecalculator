@@ -76,7 +76,7 @@
     {#if entry.grindUm && (!grinder || !notationOnly(grinder))}<small class="muted"> · {estimateText(L, entry.grindUm, null)}</small>{:else if entry.grindUm && descriptor}<small class="muted"> · {descriptor}</small>{/if}</dd>
   <dt>{tr(L, 'grinder')}</dt><dd>{showName(entry.grinderName ?? grinder?.name) ?? tr(L, 'unknownGrinder')}{#if calNote}<small class="muted"> · {calNote}</small>{/if}</dd>
   <dt>{tr(L, 'temp')}</dt><dd>{entry.tempC == null ? '—' : fmtTemp(entry.tempC, U)}</dd>
-  <dt>{tr(L, entry.actualSec == null ? 'plannedTime' : 'time')}</dt><dd>{#if entry.actualSec != null}{fmtTime(entry.actualSec)}{#if entry.timeSec != null} · {tr(L, 'plannedTime').toLowerCase()} {fmtTime(entry.timeSec)}{/if}{:else}{entry.timeSec == null ? '—' : fmtTime(entry.timeSec)}{/if}</dd>
+  <dt>{tr(L, entry.actualSec == null ? 'plannedTime' : 'time')}</dt><dd>{#if entry.actualSec != null}{fmtTime(entry.actualSec)}{#if entry.timeSec != null}{' · '}{tr(L, 'plannedTime').toLowerCase()} {fmtTime(entry.timeSec)}{/if}{:else}{entry.timeSec == null ? '—' : fmtTime(entry.timeSec)}{/if}</dd>
   {#if ws}<dt>{tr(L, 'waterPick')}</dt><dd>{ws.name}{#if !ws.builtin} · r{ws.revision}{/if}<small class="muted"> · GH {hardText(ws.result.gh, settings.hardness, L)} · KH {hardText(ws.result.kh, settings.hardness, L)}</small></dd>{/if}
 </dl>
 <h4>{tr(L, 'nextTime')}</h4>
