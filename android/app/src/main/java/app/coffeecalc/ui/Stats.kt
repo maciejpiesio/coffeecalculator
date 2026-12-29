@@ -8,6 +8,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -52,8 +56,22 @@ private fun ratedText(avg: Double, n: Int, l: String) = stringResource(R.string.
 fun StatsScreen(state: AppState, list: LazyListState, onBack: () -> Unit) {
     val c = LocalSwiss.current
     val l = lang()
-    val tz = remember { ZoneId.systemDefault().id }
-    val now = remember { System.currentTimeMillis() }
+    var tz by remember { mutableStateOf(ZoneId.systemDefault().id) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val today = localDate(now, tz)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            tz = ZoneId.systemDefault().id
+            now = System.currentTimeMillis()
+            while (true) {
+                delay(30_000)
+                val zone = ZoneId.systemDefault().id
+                val at = System.currentTimeMillis()
+                if (zone != tz || localDate(at, zone) != localDate(now, tz)) { tz = zone; now = at }
+            }
+        }
+    }
     val entries = state.journal.toList()
     val beans = state.beans.toList()
     val grinders = state.catalog.grind.grinders
@@ -64,11 +82,10 @@ fun StatsScreen(state: AppState, list: LazyListState, onBack: () -> Unit) {
     // An invalid custom range keeps the last valid one and shows the error inline.
     LaunchedEffect(customTry?.range) { customTry?.range?.let { if (it != state.statsCustom) state.updateStatsCustom(it) } }
     val range = if (kind == "custom") customTry?.range ?: state.statsCustom ?: period("30d", now, tz).range!! else period(kind, now, tz).range!!
-    val ov = remember(entries, beans, range) { overview(entries, beans, range, tz) }
-    val tr = remember(entries, beans, range) { trends(entries, range, tz, now, grinders, beans) }
-    val ins = remember(entries, beans, range) { insights(entries, beans, range, tz, grinders) }
-    val today = localDate(now, tz)
-    val year = remember(entries, beans) { listOf(today.year, today.year - 1).map { yearSummary(entries, beans, it, tz, now) }.firstOrNull { it.available } }
+    val ov = remember(entries, beans, range, today, tz, now) { overview(entries, beans, range, tz) }
+    val tr = remember(entries, beans, range, today, tz, now) { trends(entries, range, tz, now, grinders, beans) }
+    val ins = remember(entries, beans, range, today, tz, now) { insights(entries, beans, range, tz, grinders) }
+    val year = remember(entries, beans, today, tz, now) { listOf(today.year, today.year - 1).map { yearSummary(entries, beans, it, tz, now) }.firstOrNull { it.available } }
 
     SubScreen(stringResource(R.string.stats), onBack, list) {
         year?.let { y -> item { YearSection(state, y, l) } }

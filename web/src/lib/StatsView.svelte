@@ -1,5 +1,6 @@
 <script lang="ts">
   // Statistics (spec docs/superpowers/specs/2026-12-30-insights.md): computed on the device from the journal, beans and grinders; nothing is stored.
+  import { onMount, untrack } from 'svelte';
   import { grinders, methodById } from '#lib/data.ts';
   import { beans, journal } from '#lib/swiss.svelte.ts';
   import { settings } from '#lib/settings.svelte.ts';
@@ -15,9 +16,32 @@
   import GroupCompare from '#lib/GroupCompare.svelte';
 
   const L = $derived(settings.lang);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const now = Date.now(), today = localDate(now, tz);
-  let draft = $state({ from: addDays(today, -29), to: today }), custom = $state({ from: addDays(today, -29), to: today });
+  let tz = $state(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  let now = $state(Date.now());
+  const today = $derived(localDate(now, tz));
+  onMount(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      now = Date.now();
+    };
+    const timer = setInterval(() => {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (zone !== tz || localDate(Date.now(), zone) !== today) refresh();
+    }, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('focus', refresh);
+    refresh();
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  });
+  const initialDates = untrack(() => ({ from: addDays(today, -29), to: today }));
+  let draft = $state({ ...initialDates }), custom = $state({ ...initialDates });
   const draftCheck = $derived(period('custom', now, tz, draft));
   $effect(() => { if (!('error' in draftCheck) && (custom.from !== draft.from || custom.to !== draft.to)) custom = { from: draft.from, to: draft.to }; }); // the picker keeps its last valid range
   const range = $derived(period(settings.statsPeriod, now, tz, custom) as Range);

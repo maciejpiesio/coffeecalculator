@@ -22,7 +22,7 @@ class StatsTest {
             val at = c.getValue("at").jsonPrimitive.long
             val tz = c.getValue("tz").jsonPrimitive.content
             assertEquals(c.getValue("date").jsonPrimitive.content, localDate(at, tz).toString())
-            assertEquals(c.getValue("iso").jsonPrimitive.content, java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.of(tz)).format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx")))
+            assertEquals(c.getValue("iso").jsonPrimitive.content, journalCsv(listOf(entries.first().copy(brewedAt = at)), tz).split("\r\n")[1].split(',')[1])
         }
         for (raw in v.getValue("days").jsonArray) {
             val c = raw.jsonObject
