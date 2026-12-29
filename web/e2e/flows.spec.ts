@@ -165,7 +165,8 @@ test('water profile and physical grinder survive backup export, fresh import and
   await page.goto('/settings?s=grinders&g=new');
   await page.getByRole('textbox', { name: 'Nazwa', exact: true }).fill('E2E C40');
   await page.getByRole('button', { name: 'Dodaj młynek', exact: true }).click();
-  await expect(page.getByRole('textbox', { name: 'Nazwa', exact: true })).toHaveValue('E2E C40');
+  // #g-name exists only on the saved grinder's form: leaving earlier can drop the unfinished save (T-132).
+  await expect(page.locator('#g-name')).toHaveValue('E2E C40');
   await addBean(page);
   await recipe(page);
   await page.getByRole('combobox', { name: 'Kawa', exact: true }).selectOption({ label: 'E2E Ethiopia' });
