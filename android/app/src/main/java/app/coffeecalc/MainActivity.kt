@@ -145,6 +145,11 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && BuildConfig.SIDELOAD) lifecycleScope.launch { WearUpdate.autoSync(applicationContext) }
     }
 
+    override fun onStop() {
+        super.onStop()
+        AppState.get(this).flushJournal()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

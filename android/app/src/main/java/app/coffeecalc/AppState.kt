@@ -62,6 +62,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** FIFO for journal I/O, including import barriers; failures do not stop later writes. */
 internal class JournalIoQueue {
@@ -79,6 +80,8 @@ internal class JournalIoQueue {
         }.isSuccess)
         return result
     }
+    /** Waits until everything queued before this call has run; false when [timeoutMs] passes first. */
+    fun flush(timeoutMs: Long): Boolean = runBlocking { withTimeoutOrNull(timeoutMs) { submit {}.await() } != null }
 }
 
 enum class Hardness { PPM, DH, GPG }
@@ -249,6 +252,8 @@ class AppState(private val context: Context) {
             } catch (_: Exception) { storageError = true }
         }
     }
+    /** Called when the activity stops: an acknowledged save reaches disk before Android may kill the cached process. */
+    fun flushJournal(timeoutMs: Long = 2000) = journalIo.flush(timeoutMs)
     private fun replaceJournal(entries: List<JournalEntry>): Boolean {
         if (journalBlocked) { storageError = true; return false }
         val records = app.coffeecalc.domain.journalRecordsForValidatedEntries(journalRecords, entries)

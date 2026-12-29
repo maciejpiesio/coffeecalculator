@@ -60,6 +60,23 @@ class JournalTest {
         } finally { release.countDown(); dir.deleteRecursively() }
     }
 
+    @Test fun flushWaitsForQueuedWrites() {
+        val dir = Files.createTempDirectory("journal-flush").toFile()
+        val release = CountDownLatch(1)
+        try {
+            val store = JournalStore(File(dir, "journal.json"))
+            store.write(listOf(sample))
+            val queue = JournalIoQueue()
+            queue.submit { check(release.await(10, TimeUnit.SECONDS)) }
+            queue.submit { store.writeValidatedRecords(listOf(JournalRecord(sample.id, 2, sample.copy(note = "queued")))) }
+            assertFalse(queue.flush(100))
+            assertEquals(sample.note, store.load().first.single().note)
+            release.countDown()
+            assertTrue(queue.flush(10_000))
+            assertEquals("queued", store.load().first.single().note)
+        } finally { release.countDown(); dir.deleteRecursively() }
+    }
+
     @Test fun trustedWritesMatchCheckedWritesAndImportsStillRejectInvalidEntries() {
         val dir = Files.createTempDirectory("journal-validation").toFile()
         try {
