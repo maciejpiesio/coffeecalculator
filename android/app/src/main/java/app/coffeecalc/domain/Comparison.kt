@@ -142,6 +142,8 @@ private fun moved(from: BrewSnapshot, to: BrewSnapshot, lever: String?): BrewSna
     "temp" -> from.copy(recipe = shiftedTemps(from.recipe, to.recipe.tempC))
     "ratio" -> from.replan(from.recipe, from.input.brewMode, from.input.value, to.ratio).takeIf { it.ok }
         ?.let { from.withPlan(it, to.ratio, from.input.brewMode, from.input.value) }
+    "dose" -> from.replan(from.recipe, Mode.DOSE, to.recipe.dose, from.ratio).takeIf { it.ok }
+        ?.let { from.withPlan(it, from.ratio, Mode.DOSE, to.recipe.dose) }
     "grind" -> from.copy(grinder = (from.grinder ?: SnapGrinder()).copy(settingText = to.grinder?.settingText))
     "steep" -> if (to.recipe.timeSec == from.recipe.timeSec) from else from.recipe.shiftSteep(to.recipe.timeSec - from.recipe.timeSec)?.let { from.copy(recipe = it) }
     "bypass", "ice" -> {
@@ -225,9 +227,10 @@ fun comparisonDetails(a: JournalEntry, b: JournalEntry): List<EntryDiff> = build
         row("recipe", a.recipeId, b.recipeId)
     else if (sa != null && sb != null) {
         var s: BrewSnapshot = sa
-        for (lever in listOf("ratio", "temp", "steep", "bypass", "ice")) {
+        for (lever in listOf("ratio", "dose", "temp", "steep", "bypass", "ice")) {
             val changed = when (lever) {
                 "ratio" -> !near(s.ratio, sb.ratio)
+                "dose" -> !sameQ(s.recipe.dose, sb.recipe.dose, 0.1)
                 "temp" -> s.recipe.tempC != sb.recipe.tempC
                 "steep" -> s.recipe.timeSec != sb.recipe.timeSec
                 "bypass" -> (s.recipe.bypass ?: 0.0) != (sb.recipe.bypass ?: 0.0)

@@ -10681,6 +10681,168 @@
           "grinderScope": "instance"
         }
       }
+    },
+    {
+      "id": "r2-dose-only",
+      "name": "A verified dose replan counts once",
+      "input": {
+        "entry": {
+          "dose": 16,
+          "water": 256,
+          "cup": 224,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 16,
+              "water": 256,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 64,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 256,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 256,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "tempC": 94
+            },
+            "input": {
+              "value": 16
+            },
+            "cup": 224
+          },
+          "tempC": 94,
+          "rating": 4
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "dose"
+          ],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "dose",
+            "a": 15,
+            "b": 16
+          },
+          {
+            "field": "water",
+            "a": 240,
+            "b": 256
+          }
+        ]
+      }
+    },
+    {
+      "id": "r2-dose-plus-instruction",
+      "name": "Dose scaling does not mask an independent timeline edit",
+      "input": {
+        "entry": {
+          "dose": 16,
+          "water": 256,
+          "cup": 224,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 16,
+              "water": 256,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 64,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 31,
+                  "to": 256,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 256,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "tempC": 94
+            },
+            "input": {
+              "value": 16
+            },
+            "cup": 224
+          },
+          "tempC": 94,
+          "rating": 4
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "dose",
+            "recipeDefinition"
+          ],
+          "confounded": true,
+          "outcomes": [],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "dose",
+            "a": 15,
+            "b": 16
+          },
+          {
+            "field": "water",
+            "a": 240,
+            "b": 256
+          },
+          {
+            "field": "recipeDefinition",
+            "a": "recorded",
+            "b": "different"
+          }
+        ]
+      }
     }
   ]
 }

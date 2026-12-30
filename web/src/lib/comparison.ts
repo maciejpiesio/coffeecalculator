@@ -136,7 +136,7 @@ const sameKasuya = (a: BrewSnapshot['kasuya'], b: BrewSnapshot['kasuya']) =>
  * The source snapshot with the lever moved to the value the entry reached, through the supported transforms; null when unsupported.
  * A ratio change re-plans the captured recipe: its masses, pour targets and cup are the replan's exact descendants.
  */
-function transformed(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | null): BrewSnapshot | null {
+function transformed(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | 'dose' | null): BrewSnapshot | null {
   const r = s.recipe;
   switch (lever) {
     case 'temp': {
@@ -146,6 +146,10 @@ function transformed(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | nul
     case 'ratio': {
       const plan = replanSnapshot(s, s.input.mode, s.input.value, e.ratio);
       return plan.ok ? { ...s, recipe: plan.recipe, ratio: e.ratio, cup: plan.res.beverage } : null;
+    }
+    case 'dose': {
+      const plan = replanSnapshot(s, 'dose', e.recipe.dose, s.ratio);
+      return plan.ok ? { ...s, recipe: plan.recipe, cup: plan.res.beverage, input: { mode: 'dose', value: e.recipe.dose } } : null;
     }
     case 'steep': return e.recipe.timeSec == null || r.timeSec == null ? null : { ...s, recipe: shiftSteep(r, e.recipe.timeSec - r.timeSec) };
     case 'bypass': case 'ice': {
@@ -210,8 +214,8 @@ export function comparisonDetails(a: JournalEntry, b: JournalEntry): ComparisonD
   // Explain displayed scalar changes through the same transforms as learning; any residual plan edit stays visible.
   let s = a.brewSnapshot, t = b.brewSnapshot;
   if (s && t && !c.different.includes('recipe')) {
-    for (const lever of ['ratio', 'temp', 'steep', 'bypass', 'ice'] as const) {
-      const changed = lever === 'ratio' ? !near(s.ratio, t.ratio) : lever === 'temp' ? s.recipe.tempC !== t.recipe.tempC
+    for (const lever of ['ratio', 'dose', 'temp', 'steep', 'bypass', 'ice'] as const) {
+      const changed = lever === 'ratio' ? !near(s.ratio, t.ratio) : lever === 'dose' ? nums(s.recipe.dose, t.recipe.dose, 0.1) === 'different' : lever === 'temp' ? s.recipe.tempC !== t.recipe.tempC
         : lever === 'steep' ? s.recipe.timeSec !== t.recipe.timeSec : (s.recipe[lever] ?? 0) !== (t.recipe[lever] ?? 0);
       if (changed) { const next = transformed(s, t, lever); if (!next) break; s = next; }
     }
