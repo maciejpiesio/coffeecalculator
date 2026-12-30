@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run check
+      # Hand-written catalogue counts and the landing page pairs must match the data.
+      - run: node ../scripts/catalog-counts.mjs --check && node ../scripts/landing-check.mjs
       - run: npm run build
         env:
           # GitHub Pages serves the site under /<repo-name>/.
@@ -88,7 +90,7 @@ jobs:
   pages:
     # Deploys only after both apps build and pass their tests.
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [web, android, android-ui]
+    needs: [web, e2e, android, android-ui]
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     concurrency: { group: pages, cancel-in-progress: false }
