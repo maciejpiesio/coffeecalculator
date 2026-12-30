@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import app.coffeecalc.AppState
+import app.coffeecalc.domain.Session
 import app.coffeecalc.timer.TimerState
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -18,6 +19,23 @@ object Paths {
     const val RESUME = "/dial/resume"
     const val APK = "/dial/apk"
 }
+
+/** A watch command's intent: the session it saw and that frame's revision. Null payload = a watch up to 1.20 (legacy). */
+data class WearCommand(val session: String, val rev: Long)
+
+/** Payload `v1\n<session>\n<rev>` (same as wear/.../Watch.kt `commandPayload`); empty or unknown = legacy, null. */
+fun parseCommand(data: ByteArray?): WearCommand? {
+    val p = data?.toString(Charsets.UTF_8)?.split('\n') ?: return null
+    if (p.size < 3 || p[0] != "v1") return null
+    return WearCommand(p[1], p[2].toLongOrNull() ?: return null)
+}
+
+/**
+ * Whether a command acts on [current]: only for the session the watch saw at the phone's last revision [rev], so a delayed or
+ * repeated command never alters another session or overrides a newer action. A legacy command applies to the current
+ * session (the phone has only one).
+ */
+fun commandApplies(c: WearCommand?, current: Session?, rev: Long) = current != null && (c == null || c.session == current.id && c.rev == rev)
 
 /**
  * The next frame revision: a persisted counter, so it only grows across process death and wall-clock changes. The first one
@@ -65,8 +83,11 @@ class PhoneWearService : WearableListenerService() {
         Handler(Looper.getMainLooper()).post {
             AppState.get(app) // attaches TimerState after process death
             when (e.path) {
-                Paths.PAUSE -> TimerState.pause()
-                Paths.RESUME -> TimerState.resume()
+                Paths.PAUSE, Paths.RESUME -> {
+                    val ok = commandApplies(parseCommand(e.data), TimerState.session, WearSync.rev(app)) &&
+                        if (e.path == Paths.PAUSE) TimerState.pause() else TimerState.resume()
+                    if (!ok) WearSync.push(app) // ignored or no change: the watch gets the current state as the reply
+                }
             }
         }
     }

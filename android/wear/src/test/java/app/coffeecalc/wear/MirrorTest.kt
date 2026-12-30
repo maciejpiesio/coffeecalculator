@@ -34,3 +34,7 @@ class MirrorTest {
         assertEquals("1/4", m.delete("a").put("a", 1, f("1/4"))!!.shown!!.frame.step) // a replaced phone starts over
     }
 }
+
+class CommandPayloadTest {
+    @Test fun payloadMatchesThePhoneFormat() = assertEquals("v1\nu1\n42", String(commandPayload("u1", 42), Charsets.UTF_8))
+}

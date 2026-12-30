@@ -56,6 +56,9 @@ data class Frame(
     }
 }
 
+/** Same format as app/.../wear/WearSync.kt `parseCommand`. */
+fun commandPayload(session: String, rev: Long) = "v1\n$session\n$rev".toByteArray(Charsets.UTF_8)
+
 object WatchState {
     var mirror by mutableStateOf(Mirror())
         private set
@@ -88,9 +91,15 @@ object WatchState {
         try { items.forEach { put(it) } } finally { items.release() }
     }
 
-    suspend fun send(ctx: Context, path: String) = runCatching {
-        Wearable.getNodeClient(ctx).connectedNodes.await().forEach { Wearable.getMessageClient(ctx).sendMessage(it.id, path, byteArrayOf()).await() }
-    }.isSuccess
+    /**
+     * Pause/Resume for the shown session, to the phone that produced it only, naming the session and the frame revision seen:
+     * the phone ignores a command for another session or an older revision and replies with its current state.
+     */
+    suspend fun send(ctx: Context, path: String): Boolean {
+        val node = mirror.shownNode ?: return false
+        val payload = commandPayload(frame?.session ?: "", rev)
+        return runCatching { Wearable.getMessageClient(ctx).sendMessage(node, path, payload).await() }.isSuccess
+    }
 
     /** Tells the phone which Dial is installed here, so it can send a newer one. */
     fun publishVersion(ctx: Context) = runCatching {
