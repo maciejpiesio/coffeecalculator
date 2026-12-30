@@ -48,8 +48,26 @@ for (const lang of ['en', 'pl'] as const) for (const c of vectors.cases.filter(c
     const body = render(JournalComparison, { props: { a: v.source, b: v.entry, manual: true } }).body;
     expect(body).toContain(lang === 'en' ? 'Several things changed at once' : 'Zmieniło się kilka rzeczy naraz');
     const field = c.expected.diff!.at(-1)!.field;
-    const labels: Record<string, string[]> = { grindStart: ['Start grind', 'Mielenie na starcie'], grinderInstance: ['Grinder unit', 'Egzemplarz młynka'], calibrationRev: ['Calibration', 'Kalibracja'], waterPlan: ['Water preparation', 'Przygotowanie wody'], recipeDefinition: ['Recipe plan', 'Plan przepisu'] };
+    const labels: Record<string, string[]> = { grindStart: ['Start grind', 'Mielenie na starcie'], grinderInstance: ['Grinder unit', 'Egzemplarz młynka'], calibrationRev: ['Calibration', 'Kalibracja'], waterPlan: ['Water preparation', 'Przygotowanie wody'], recipeDefinition: ['Recipe plan', 'Plan przepisu'], bypass: ['Bypass water', 'Woda do rozcieńczenia'], ice: ['Ice', 'Lód'] };
     expect(body).toContain(labels[field][lang === 'en' ? 0 : 1]);
     expect(body).not.toMatch(/\d+ (unchanged|bez zmian)/);
+  });
+}
+
+for (const lang of ['en', 'pl'] as const) for (const c of vectors.cases.filter(c => /^r2-(bypass|ice|grind-plus-bypass|unknown|temp-unknown)/.test(c.id))) {
+  it(`shows dilution controls and missing hardware in ${c.id} (${lang})`, () => {
+    settings.lang = lang;
+    const v = overlay(vectors.base, c.input);
+    const body = render(JournalComparison, { props: { a: v.source, b: v.entry, manual: true } }).body;
+    for (const field of c.expected.pair!.changed.filter(f => ['bypass', 'ice'].includes(f))) {
+      expect(body).toContain(`<strong>${field === 'ice' ? (lang === 'en' ? 'Ice' : 'Lód') : (lang === 'en' ? 'Bypass water' : 'Woda do rozcieńczenia')}</strong>`);
+      expect(body).toContain(' g');
+    }
+    for (const field of c.expected.pair!.unknownInputs) {
+      const label = field === 'calibrationRev' ? (lang === 'en' ? 'Calibration' : 'Kalibracja') : (lang === 'en' ? 'Grinder unit' : 'Egzemplarz młynka');
+      expect(body).toMatch(new RegExp(`(?:Unknown inputs|Nieznane dane): ${label}`));
+    }
+    expect(body.includes(lang === 'en' ? 'Several things changed at once' : 'Zmieniło się kilka rzeczy naraz')).toBe(c.expected.pair!.confounded);
+    if (c.expected.pair!.changed.length) expect(body).not.toContain(lang === 'en' ? 'No changes' : 'Bez zmian');
   });
 }

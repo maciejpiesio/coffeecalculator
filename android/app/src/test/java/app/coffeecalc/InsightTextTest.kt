@@ -57,6 +57,17 @@ class InsightTextTest {
         } finally { Locale.setDefault(old) }
     }
 
+    @Test fun comparisonShowsSeparateDilutionMasses() {
+        val v = json.parseToJsonElement(File("../../shared/test-vectors/comparison.json").readText()).jsonObject
+        val source = json.decodeFromJsonElement<JournalEntry>(v.getValue("base").jsonObject.getValue("source"))
+        val s = source.brewSnapshot!!
+        val entry = source.copy(brewSnapshot = s.copy(recipe = s.recipe.copy(bypass = 10.0, ice = 20.0)))
+        assertEquals("0 g", comparisonValue("bypass", source, emptyList(), Units.METRIC, "en"))
+        assertEquals("10 g", comparisonValue("bypass", entry, emptyList(), Units.METRIC, "en"))
+        assertEquals("20 g", comparisonValue("ice", entry, emptyList(), Units.METRIC, "en"))
+        assertEquals("—", comparisonValue("ice", entry.copy(brewSnapshot = null), emptyList(), Units.METRIC, "en"))
+    }
+
     @Test fun repeatRatioTextRoundsWithoutChangingThePlan() {
         fun read(name: String) = File("../../shared/data/$name.json").readText()
         val recipe = Catalog(read("methods"), read("grinders"), read("water")).brew.recipes.first()

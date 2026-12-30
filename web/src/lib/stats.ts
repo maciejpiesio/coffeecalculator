@@ -426,11 +426,12 @@ function outcomes(a: JournalEntry, b: JournalEntry): Outcome[] {
 }
 /** Water groups are approximate recorded GH/KH bins, never exact composition or learning equality. */
 export const WATER_BASIS = 'similarRecordedGhKh' as const;
-export type UnknownInput = 'recipeDefinition' | 'bean' | 'grinder' | 'water';
+export type UnknownInput = 'recipeDefinition' | 'bean' | 'grinder' | 'grinderInstance' | 'calibrationRev' | 'water';
 /** The controls a pair cannot show as equal or different (a short diff never implies a controlled trial); hardware scope apart. */
 function disclosure(a: JournalEntry, b: JournalEntry) {
-  const u = controls(a, b).unknown, map: [UnknownInput, string][] = [['recipeDefinition', 'recipeDefinition'], ['bean', 'bean'], ['grinder', 'grinder'], ['water', 'waterPlan']];
-  return { unknownInputs: map.filter(([, c]) => u.includes(c as never)).map(([k]) => k), grinderScope: grinderScope(a, b) };
+  const c = controls(a, b), u = c.unknown, map: [UnknownInput, string][] = [['recipeDefinition', 'recipeDefinition'], ['bean', 'bean'], ['grinder', 'grinder'], ['water', 'waterPlan']];
+  if (grinderScope(a, b) !== 'legacyModel') map.splice(3, 0, ['grinderInstance', 'grinderInstance'], ['calibrationRev', 'calibrationRev']);
+  return { unknownInputs: map.filter(([, field]) => u.includes(field as never) && !(field === 'calibrationRev' && c.different.includes('grinderInstance'))).map(([k]) => k), grinderScope: grinderScope(a, b) };
 }
 /** Pair comparisons use recorded controls; approximate statistics bins never decide this diff. */
 function pairDifferences(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry): string[] {

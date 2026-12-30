@@ -11166,6 +11166,735 @@
           }
         ]
       }
+    },
+    {
+      "id": "r2-bypass-only",
+      "name": "bypass only",
+      "input": {
+        "source": {},
+        "entry": {
+          "cup": 220,
+          "tempC": 94,
+          "rating": 4,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "bypass": 10
+            },
+            "cup": 220
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "bypass"
+          ],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "bypass",
+            "a": 0,
+            "b": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "r2-ice-only",
+      "name": "ice only",
+      "input": {
+        "source": {},
+        "entry": {
+          "cup": 230,
+          "tempC": 94,
+          "rating": 4,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "ice": 20
+            },
+            "cup": 230
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "ice"
+          ],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "ice",
+            "a": 0,
+            "b": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "r2-ice-bypass-swap",
+      "name": "ice bypass swap",
+      "input": {
+        "source": {
+          "cup": 230,
+          "brewSnapshot": {
+            "recipe": {
+              "ice": 20,
+              "bypass": 0
+            },
+            "cup": 230
+          }
+        },
+        "entry": {
+          "cup": 230,
+          "tempC": 94,
+          "rating": 4,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "ice": 0,
+              "bypass": 20
+            },
+            "cup": 230
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "bypass",
+            "ice"
+          ],
+          "confounded": true,
+          "outcomes": [],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "bypass",
+            "a": 0,
+            "b": 20
+          },
+          {
+            "field": "ice",
+            "a": 20,
+            "b": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "r2-grind-plus-bypass",
+      "name": "grind plus bypass",
+      "input": {
+        "source": {},
+        "entry": {
+          "cup": 220,
+          "tempC": 94,
+          "grind": "19 clicks",
+          "rating": 4,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "bypass": 10
+            },
+            "cup": 220,
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "grind",
+            "bypass"
+          ],
+          "confounded": true,
+          "outcomes": [],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "grind",
+            "a": "20 clicks",
+            "b": "19 clicks"
+          },
+          {
+            "field": "bypass",
+            "a": 0,
+            "b": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "r2-unknown-calibrationRev-source",
+      "name": "unknown calibrationRev source",
+      "input": {
+        "source": {
+          "calibrationRev": null
+        },
+        "entry": {
+          "tempC": 94,
+          "rating": 4,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [
+            "calibrationRev"
+          ],
+          "grinderScope": "instance"
+        },
+        "diff": []
+      }
+    },
+    {
+      "id": "r2-unknown-calibrationRev-entry",
+      "name": "unknown calibrationRev entry",
+      "input": {
+        "source": {},
+        "entry": {
+          "tempC": 94,
+          "calibrationRev": null,
+          "rating": 4,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [
+            "calibrationRev"
+          ],
+          "grinderScope": "instance"
+        },
+        "diff": []
+      }
+    },
+    {
+      "id": "r2-unknown-calibrationRev-source-entry",
+      "name": "unknown calibrationRev source entry",
+      "input": {
+        "source": {
+          "calibrationRev": null
+        },
+        "entry": {
+          "tempC": 94,
+          "calibrationRev": null,
+          "rating": 4,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [
+            "calibrationRev"
+          ],
+          "grinderScope": "instance"
+        },
+        "diff": []
+      }
+    },
+    {
+      "id": "r2-unknown-grinderInstance-source",
+      "name": "unknown grinderInstance source",
+      "input": {
+        "source": {
+          "grinderInstanceId": null
+        },
+        "entry": {
+          "tempC": 94,
+          "rating": 4,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [
+            "grinderInstance"
+          ],
+          "grinderScope": "mixed"
+        },
+        "diff": []
+      }
+    },
+    {
+      "id": "r2-unknown-grinderInstance-entry",
+      "name": "unknown grinderInstance entry",
+      "input": {
+        "source": {},
+        "entry": {
+          "tempC": 94,
+          "grinderInstanceId": null,
+          "rating": 4,
+          "brewSnapshot": {
+            "recipe": {
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [
+            "grinderInstance"
+          ],
+          "grinderScope": "mixed"
+        },
+        "diff": []
+      }
+    },
+    {
+      "id": "r2-temp-unknown-calibration",
+      "name": "temp unknown calibration",
+      "input": {
+        "source": {},
+        "entry": {
+          "calibrationRev": null,
+          "rating": 4
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "tempC"
+          ],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [
+            "calibrationRev"
+          ],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "tempC",
+            "a": 94,
+            "b": 96
+          }
+        ],
+        "outcome": {
+          "applied": "unknown",
+          "result": "unchanged"
+        }
+      }
+    },
+    {
+      "id": "r2-dose-scales-dilution",
+      "name": "Verified scaled dilution is a dose descendant",
+      "input": {
+        "entry": {
+          "dose": 16,
+          "water": 256,
+          "cup": 256,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 16,
+              "water": 256,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 64,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 256,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 256,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ],
+              "tempC": 94,
+              "bypass": 16,
+              "ice": 16
+            },
+            "input": {
+              "value": 16
+            },
+            "cup": 256
+          },
+          "tempC": 94,
+          "rating": 4
+        },
+        "source": {
+          "cup": 240,
+          "brewSnapshot": {
+            "cup": 240,
+            "recipe": {
+              "bypass": 15,
+              "ice": 15
+            }
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "dose"
+          ],
+          "confounded": false,
+          "outcomes": [],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "dose",
+            "a": 15,
+            "b": 16
+          },
+          {
+            "field": "water",
+            "a": 240,
+            "b": 256
+          }
+        ]
+      }
     }
   ]
 }

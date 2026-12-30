@@ -82,6 +82,7 @@ internal fun comparisonValue(field: String, e: JournalEntry, grinders: List<Grin
     "grind" -> e.grind?.takeIf { it.isNotEmpty() }
     "dose" -> fmtMass(Math.round(e.dose * 10) / 10.0, units)
     "water" -> fmtMass(Math.round(e.water).toDouble(), units)
+    "bypass", "ice" -> e.brewSnapshot?.recipe?.let { r -> fmtMass(Math.round((if (field == "bypass") r.bypass else r.ice) ?: 0.0).toDouble(), units) }
     "ratio" -> "1:${num(Math.round(e.ratio * 10) / 10.0, 1)}"
     "tempC" -> (e.tempC ?: e.brewSnapshot?.recipe?.tempC)?.let { fmtTemp(it, units) }
     "recipe" -> e.recipeName.of(l)
@@ -121,6 +122,8 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
             "recipeDefinition" -> R.string.cmp_recipe_plan
             "bean" -> R.string.coffee
             "grinder" -> R.string.grinder
+            "grinderInstance" -> R.string.cmp_grinder_unit
+            "calibrationRev" -> R.string.cmp_calibration
             else -> R.string.water
         }) }
         Text("${stringResource(R.string.cmp_unknown)}: ${unknown.joinToString(", ")}", style = Swiss.body)
@@ -170,5 +173,6 @@ internal fun comparisonLabel(field: String): Int = when (field) {
     "grinderInstance" -> R.string.cmp_grinder_unit; "calibrationRev" -> R.string.cmp_calibration
     "grinderBurrs" -> R.string.cmp_burrs; "timeSec" -> R.string.cmp_planned_time
     "grindStart" -> R.string.cmp_start_grind
+    "bypass" -> R.string.cmp_bypass; "ice" -> R.string.ice
     else -> R.string.journal_taste_short
 }

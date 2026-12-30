@@ -11,8 +11,8 @@
   // STATS-004: parameters first (changed ones carry the accent rule), outcome rows last under "Outcome".
   const OUTCOME = ['actualSec', 'rating', 'taste'];
   const PARAM: Record<string, string> = { waterProfile: 'water', waterGh: 'water', waterKh: 'water', waterPlan: 'water', grindStart: 'grind' };
-  const DETAIL: Record<string, Key> = { recipe: 'recipe', recipeDefinition: 'cmpRecipePlan', grinderInstance: 'cmpGrinderUnit', calibrationRev: 'cmpCalibration', grinderBurrs: 'cmpBurrs', grindStart: 'cmpStartGrind', timeSec: 'cmpPlannedTime', waterPlan: 'cmpWaterPlan' };
-  const UNKNOWN: Record<string, Key> = { recipeDefinition: 'cmpRecipePlan', bean: 'coffee', grinder: 'grinder', water: 'water' };
+  const DETAIL: Record<string, Key> = { recipe: 'recipe', recipeDefinition: 'cmpRecipePlan', grinderInstance: 'cmpGrinderUnit', calibrationRev: 'cmpCalibration', grinderBurrs: 'cmpBurrs', grindStart: 'cmpStartGrind', timeSec: 'cmpPlannedTime', waterPlan: 'cmpWaterPlan', bypass: 'cmpBypass', ice: 'ice' };
+  const UNKNOWN: Record<string, Key> = { recipeDefinition: 'cmpRecipePlan', bean: 'coffee', grinder: 'grinder', grinderInstance: 'cmpGrinderUnit', calibrationRev: 'cmpCalibration', water: 'water' };
   const all = $derived(diffEntries(a, b));
   const changes = $derived(manual ? [...all.filter(c => !OUTCOME.includes(c.field)), ...all.filter(c => OUTCOME.includes(c.field))] : all);
   const pair = $derived(comparePair(grinders, a, b));
@@ -21,6 +21,7 @@
   const label = (field: string) => DETAIL[field] ? tr(L, DETAIL[field]) : fieldLabel(field as DiffField | WaterField, L);
   const value = (field: string, v: unknown, e: JournalEntry) => field === 'recipeDefinition' || field === 'waterPlan'
     ? tr(L, v === 'recorded' ? 'cmpRecorded' : 'cmpDifferent')
+    : field === 'bypass' || field === 'ice' ? diffValue('water', v, e, L, U)
     : field === 'timeSec' ? diffValue('actualSec', v, e, L, U)
     : diffValue(field as DiffField | WaterField, v, e, L, U);
 </script>

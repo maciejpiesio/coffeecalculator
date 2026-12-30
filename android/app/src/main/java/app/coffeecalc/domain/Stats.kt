@@ -522,7 +522,8 @@ fun comparePair(a: JournalEntry, b: JournalEntry, grinders: List<Grinder>): Pair
         if (tags(o) != tags(n)) add(Outcome("taste", JsonArray(tags(o).map(::JsonPrimitive)), JsonArray(tags(n).map(::JsonPrimitive))))
     }
     val u = c.unknown
-    val unknown = listOf("recipeDefinition" to "recipeDefinition", "bean" to "bean", "grinder" to "grinderModel", "water" to "water")
+    val hardware = if (grinderScope(o, n) == "legacyModel") emptyList() else listOf("grinderInstance" to "grinderInstance", "calibrationRev" to "calibration")
+    val unknown = (listOf("recipeDefinition" to "recipeDefinition", "bean" to "bean", "grinder" to "grinderModel") + hardware + listOf("water" to "water"))
         .filter { it.second in u }.map { it.first }
     return PairCompare(o.id, n.id, pairChanges, pairChanges.size >= 2, outcomes, unknown, grinderScope(o, n))
 }

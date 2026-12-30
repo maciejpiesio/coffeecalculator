@@ -606,6 +606,7 @@ const dict = {
   cmpBurrs: { pl: "Żarna", en: "Burrs" },
   cmpPlannedTime: { pl: "Planowany czas", en: "Planned time" },
   cmpStartGrind: { pl: "Mielenie na starcie", en: "Start grind" },
+  cmpBypass: { pl: "Woda do rozcieńczenia", en: "Bypass water" },
   cmpWaterPlan: { pl: "Przygotowanie wody", en: "Water preparation" },
   cmpRecorded: { pl: "Zapisane", en: "Recorded" },
   cmpDifferent: { pl: "Inne", en: "Different" },

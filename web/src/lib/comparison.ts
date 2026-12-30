@@ -206,7 +206,7 @@ export function controls(a: JournalEntry, b: JournalEntry, lever: CompareLever |
 }
 
 /** Extra recorded controls the short human table cannot express through its scalar rows. */
-export type DetailField = 'recipe' | 'recipeDefinition' | 'grinderInstance' | 'calibrationRev' | 'grinderBurrs' | 'grindStart' | 'timeSec' | 'waterPlan';
+export type DetailField = 'recipe' | 'recipeDefinition' | 'grinderInstance' | 'calibrationRev' | 'grinderBurrs' | 'grindStart' | 'timeSec' | 'waterPlan' | 'bypass' | 'ice';
 export type ComparisonDetail = { field: DetailField; a: unknown; b: unknown };
 export function comparisonDetails(a: JournalEntry, b: JournalEntry): ComparisonDetail[] {
   const c = controls(a, b), rows: ComparisonDetail[] = [];
@@ -217,7 +217,10 @@ export function comparisonDetails(a: JournalEntry, b: JournalEntry): ComparisonD
     for (const lever of ['ratio', 'dose', 'temp', 'steep', 'bypass', 'ice'] as const) {
       const changed = lever === 'ratio' ? !near(s.ratio, t.ratio) : lever === 'dose' ? nums(s.recipe.dose, t.recipe.dose, 0.1) === 'different' : lever === 'temp' ? s.recipe.tempC !== t.recipe.tempC
         : lever === 'steep' ? s.recipe.timeSec !== t.recipe.timeSec : (s.recipe[lever] ?? 0) !== (t.recipe[lever] ?? 0);
-      if (changed) { const next = transformed(s, t, lever); if (!next) break; s = next; }
+      if (changed) {
+        if (lever === 'bypass' || lever === 'ice') rows.push({ field: lever, a: quantize(a.brewSnapshot!.recipe[lever] ?? 0, 1), b: quantize(t.recipe[lever] ?? 0, 1) });
+        const next = transformed(s, t, lever); if (!next) break; s = next;
+      }
     }
     if (definition({ ...a, brewSnapshot: s }, b, null) === 'different') rows.push({ field: 'recipeDefinition', a: 'recorded', b: 'different' });
   }

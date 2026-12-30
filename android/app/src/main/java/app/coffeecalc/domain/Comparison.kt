@@ -236,7 +236,14 @@ fun comparisonDetails(a: JournalEntry, b: JournalEntry): List<EntryDiff> = build
                 "bypass" -> (s.recipe.bypass ?: 0.0) != (sb.recipe.bypass ?: 0.0)
                 else -> (s.recipe.ice ?: 0.0) != (sb.recipe.ice ?: 0.0)
             }
-            if (changed) s = moved(s, sb, lever) ?: break
+            if (changed) {
+                if (lever == "bypass" || lever == "ice") {
+                    val x = if (lever == "bypass") sa.recipe.bypass else sa.recipe.ice
+                    val y = if (lever == "bypass") sb.recipe.bypass else sb.recipe.ice
+                    add(EntryDiff(lever, JsonPrimitive(quantize(x ?: 0.0, 1.0)), JsonPrimitive(quantize(y ?: 0.0, 1.0))))
+                }
+                s = moved(s, sb, lever) ?: break
+            }
         }
         if (Collect().apply { snapshots(s, sb) }.done().different.isNotEmpty()) row("recipeDefinition", "recorded", "different")
     }

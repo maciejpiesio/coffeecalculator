@@ -756,6 +756,7 @@
     <string name="cmp_burrs">Żarna</string>
     <string name="cmp_planned_time">Planowany czas</string>
     <string name="cmp_start_grind">Mielenie na starcie</string>
+    <string name="cmp_bypass">Woda do rozcieńczenia</string>
     <string name="cmp_water_plan">Przygotowanie wody</string>
     <string name="cmp_recorded">Zapisane</string>
     <string name="cmp_different">Inne</string>
