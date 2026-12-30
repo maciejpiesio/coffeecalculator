@@ -187,7 +187,7 @@ fun RecipeRow(r: Recipe, state: AppState, onOpen: (String) -> Unit, showMethod: 
             }
             if (trailing != null) trailing()
             else IconButton(onClick = { state.toggleFavorite(r.id); fb(if (state.isFavorite(r.id)) FeedbackEvent.ON else FeedbackEvent.OFF) }, shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.semantics { stateDescription = if (fav) "★" else "☆" }) {
+                modifier = Modifier.size(Swiss.hit).semantics { stateDescription = if (fav) "★" else "☆" }) {
                 Icon(painterResource(if (fav) R.drawable.ic_star_filled else R.drawable.ic_sp_star),
                     stringResource(if (fav) R.string.remove_favorite else R.string.add_favorite) + ": " + r.name.of(l), tint = if (fav) c.accent else c.ink)
             }
@@ -358,10 +358,17 @@ fun SearchScreen(state: AppState, query: String, onQuery: (String) -> Unit, list
         ) {
             Icon(painterResource(R.drawable.ic_sp_search), null, tint = c.ink)
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                if (query.isEmpty()) Text(stringResource(R.string.search_hint), style = Swiss.row.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = c.secondary)
-                BasicTextField(query, onQuery, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "" },
+                val hint = stringResource(R.string.search_hint)
+                // The placeholder sits inside the field, so TalkBack reads it as the field's hint, not "Edit box" (A8).
+                BasicTextField(query, onQuery, Modifier.fillMaxWidth().focusRequester(focus),
                     singleLine = true, textStyle = Swiss.row.copy(color = c.ink), cursorBrush = SolidColor(c.accent),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    decorationBox = { field ->
+                        Box {
+                            if (query.isEmpty()) Text(hint, style = Swiss.row.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = c.secondary)
+                            field()
+                        }
+                    })
             }
             IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) { Icon(painterResource(R.drawable.ic_sp_close), stringResource(R.string.close_search), tint = c.ink) }
         }
