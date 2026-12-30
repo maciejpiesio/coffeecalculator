@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import androidx.annotation.VisibleForTesting
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -51,6 +53,9 @@ private fun ratedText(avg: Double, n: Int, l: String) = stringResource(R.string.
  * STATS-001…006: statistics in the Journal tab (hidden with the journal module). Everything is recomputed from the stored data on open;
  * nothing here is stored except the chosen period (pref stats.period).
  */
+/** How often a visible statistics screen rechecks the local day and time zone; instrumentation shortens it instead of waiting 30 s (T-157). */
+@VisibleForTesting internal var statsPollMs = 30_000L
+
 @Composable
 fun StatsScreen(state: AppState, list: LazyListState, onBack: () -> Unit) {
     val c = LocalSwiss.current
@@ -64,7 +69,7 @@ fun StatsScreen(state: AppState, list: LazyListState, onBack: () -> Unit) {
             tz = ZoneId.systemDefault().id
             now = System.currentTimeMillis()
             while (true) {
-                delay(30_000)
+                delay(statsPollMs)
                 val zone = ZoneId.systemDefault().id
                 val at = System.currentTimeMillis()
                 if (zone != tz || localDate(at, zone) != localDate(now, tz)) { tz = zone; now = at }

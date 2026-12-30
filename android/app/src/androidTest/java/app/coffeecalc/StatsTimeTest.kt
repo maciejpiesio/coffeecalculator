@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.lifecycle.Lifecycle
 import app.coffeecalc.domain.journalSnapshot
 import app.coffeecalc.domain.localDate
+import app.coffeecalc.ui.statsPollMs
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,7 +14,7 @@ import java.util.TimeZone
 /** Lifecycle adapter coverage; these tests keep the same StatsScreen composition mounted. */
 class StatsTimeTest : UiTest() {
     private val originalZone = TimeZone.getDefault()
-    @After fun resetZone() { TimeZone.setDefault(originalZone) }
+    @After fun resetZone() { TimeZone.setDefault(originalZone); statsPollMs = 30_000L }
 
     private fun openStats() {
         prefs()
@@ -46,9 +47,10 @@ class StatsTimeTest : UiTest() {
     }
 
     @Test fun timezoneAndLocalDayChangeWhileVisibleRecomputeWithoutRemounting() {
+        statsPollMs = 200L // the production poll is 30 s; each poll reads this value (T-157)
         openStats()
         TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT+12"))
-        waitText("2", timeout = 35_000)
+        waitText("2", timeout = 5_000)
         text("2").assertIsDisplayed()
     }
 }
