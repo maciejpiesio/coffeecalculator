@@ -5,7 +5,7 @@ import { calibrationOf, label, parseSetting, readingUm, umAt, type GrinderInstan
 import { bestFor, sortJournal, TASTES, TASTE_DETAILS, type JournalEntry } from './journal';
 import { activeEvents, beanLedgers, currentBag, type BagEvent, type Bean } from './beans';
 import type { Param } from './insight';
-import { comparisonDetails, controls, grinderScope, ratioDerivesDose } from './comparison';
+import { comparisonDetails, controls, grinderScope, inputLever } from './comparison';
 
 export type Range = { from: string | null; to: string | null };
 export type PeriodKind = '7d' | '30d' | '90d' | 'year' | 'all' | 'custom';
@@ -437,7 +437,9 @@ function disclosure(a: JournalEntry, b: JournalEntry) {
 function pairDifferences(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry): string[] {
   const c = controls(a, b), changed = new Set<string>(differences(grinders, a, b).filter(p => !['tempC', 'ratio', 'dose', 'water'].includes(p)));
   for (const p of ['grind', 'tempC', 'ratio', 'dose'] as const) if (c.different.includes(p)) changed.add(p);
-  if (changed.has('ratio') && ratioDerivesDose(a, b)) changed.delete('dose');
+  // Derived masses never count; a captured input edit counts once, as the dose (mass) control.
+  const lever = inputLever(a, b);
+  if (lever === false) changed.delete('dose'); else if (lever) changed.add('dose');
   if (c.different.includes('waterPlan')) changed.add('water');
   return [...PARAMS.filter(p => changed.has(p)), ...comparisonDetails(a, b).map(r => r.field).filter(p => !['recipe', 'waterPlan', 'grindStart'].includes(p) && !(p === 'timeSec' && changed.has('recipe')))];
 }

@@ -159,12 +159,24 @@ function transformed(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | 'do
     default: return s;
   }
 }
-/** A fixed captured water/beverage input can make dose a ratio descendant. */
-export function ratioDerivesDose(a: JournalEntry, b: JournalEntry): boolean {
+/**
+ * a's snapshot replanned at b's ratio with the captured input that reproduces b's masses (contract "Recipe"): a's own input first, so a
+ * ratio alone or an equal resolved brew in another UI input mode adds no mass control; else b's input, one mass control. Null when unexplained.
+ */
+function inputPlan(s: BrewSnapshot, t: BrewSnapshot): { snap: BrewSnapshot; input: boolean } | null {
+  for (const [mode, value, input] of [[s.input.mode, s.input.value, false], [t.input.mode, t.input.value, true]] as const) {
+    const plan = replanSnapshot(s, mode, value, t.ratio);
+    if (plan.ok && nums(plan.recipe.dose, t.recipe.dose, 0.1) === 'equal' && nums(plan.recipe.water, t.recipe.water, 1) === 'equal')
+      return { snap: { ...s, recipe: plan.recipe, ratio: t.ratio, cup: plan.res.beverage, input: { mode, value } }, input };
+  }
+  return null;
+}
+const massesMoved = (s: BrewSnapshot, t: BrewSnapshot) =>
+  !near(s.ratio, t.ratio) || nums(s.recipe.dose, t.recipe.dose, 0.1) === 'different' || nums(s.recipe.water, t.recipe.water, 1) === 'different';
+/** Whether b's captured input is a mass control beyond the ratio: false when derived, true for one input lever, null when unexplained or legacy. */
+export function inputLever(a: JournalEntry, b: JournalEntry): boolean | null {
   const s = a.brewSnapshot, t = b.brewSnapshot;
-  if (!s || !t || s.input.mode === 'dose' || s.input.mode !== t.input.mode || !near(s.input.value, t.input.value)) return false;
-  const plan = transformed(s, t, 'ratio');
-  return !!plan && nums(plan.recipe.dose, t.recipe.dose, 0.1) === 'equal' && nums(plan.recipe.dose, b.dose, 0.1) === 'equal';
+  return s && t ? inputPlan(s, t)?.input ?? null : null;
 }
 function definition(a: JournalEntry, b: JournalEntry, lever: CompareLever | null): Evidence {
   const sa = a.brewSnapshot, sb = b.brewSnapshot;
@@ -221,6 +233,9 @@ export function comparisonDetails(a: JournalEntry, b: JournalEntry): ComparisonD
   // Explain displayed scalar changes through the same transforms as learning; any residual plan edit stays visible.
   let s = a.brewSnapshot, t = b.brewSnapshot;
   if (s && t && !c.different.includes('recipe')) {
+    // Every value equal to the captured-input replan is a descendant; only a residual edit remains for the transforms below.
+    const plan = massesMoved(s, t) ? inputPlan(s, t) : null;
+    if (plan) s = plan.snap;
     for (const lever of ['ratio', 'dose', 'temp', 'steep', 'bypass', 'ice'] as const) {
       const changed = lever === 'ratio' ? !near(s.ratio, t.ratio) : lever === 'dose' ? nums(s.recipe.dose, t.recipe.dose, 0.1) === 'different' : lever === 'temp' ? s.recipe.tempC !== t.recipe.tempC
         : lever === 'steep' ? s.recipe.timeSec !== t.recipe.timeSec : (s.recipe[lever] ?? 0) !== (t.recipe[lever] ?? 0);

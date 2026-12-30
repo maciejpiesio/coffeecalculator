@@ -155,13 +155,26 @@ private fun moved(from: BrewSnapshot, to: BrewSnapshot, lever: String?): BrewSna
     else -> from
 }
 
-/** A fixed captured water/beverage input can make dose a ratio descendant. */
-fun ratioDerivesDose(a: JournalEntry, b: JournalEntry): Boolean {
-    val s = a.brewSnapshot ?: return false
-    val t = b.brewSnapshot ?: return false
-    if (s.input.brewMode == Mode.DOSE || s.input.mode != t.input.mode || !near(s.input.value, t.input.value)) return false
-    val plan = moved(s, t, "ratio") ?: return false
-    return sameQ(plan.recipe.dose, t.recipe.dose, 0.1) && sameQ(plan.recipe.dose, b.dose, 0.1)
+/**
+ * [s] replanned at [t]'s ratio with the captured input that reproduces [t]'s masses (contract "Recipe"): [s]'s own input first, so a ratio
+ * alone or an equal resolved brew in another UI input mode adds no mass control; else [t]'s input, one mass control. Null when unexplained.
+ */
+private fun inputPlan(s: BrewSnapshot, t: BrewSnapshot): Pair<BrewSnapshot, Boolean>? {
+    for ((mode, value, input) in listOf(Triple(s.input.brewMode, s.input.value, false), Triple(t.input.brewMode, t.input.value, true))) {
+        val plan = s.replan(s.recipe, mode, value, t.ratio).takeIf { it.ok } ?: continue
+        if (sameQ(plan.recipe.dose, t.recipe.dose, 0.1) && sameQ(plan.recipe.water, t.recipe.water, 1.0)) return s.withPlan(plan, t.ratio, mode, value) to input
+    }
+    return null
+}
+
+private fun massesMoved(s: BrewSnapshot, t: BrewSnapshot) =
+    !near(s.ratio, t.ratio) || !sameQ(s.recipe.dose, t.recipe.dose, 0.1) || !sameQ(s.recipe.water, t.recipe.water, 1.0)
+
+/** Whether [b]'s captured input is a mass control beyond the ratio: false when derived, true for one input lever, null when unexplained or legacy. */
+fun inputLever(a: JournalEntry, b: JournalEntry): Boolean? {
+    val s = a.brewSnapshot ?: return null
+    val t = b.brewSnapshot ?: return null
+    return inputPlan(s, t)?.second
 }
 
 /** Captured material definitions: method semantics, controls, ordered steps; names, source badges, input UI mode and engine are metadata. */
@@ -235,7 +248,8 @@ fun comparisonDetails(a: JournalEntry, b: JournalEntry): List<EntryDiff> = build
     if (a.recipeId != b.recipeId || (sa?.recipe?.id ?: a.recipeId) != (sb?.recipe?.id ?: b.recipeId))
         row("recipe", a.recipeId, b.recipeId)
     else if (sa != null && sb != null) {
-        var s: BrewSnapshot = sa
+        // Every value equal to the captured-input replan is a descendant; only a residual edit remains for the transforms below.
+        var s: BrewSnapshot = (if (massesMoved(sa, sb)) inputPlan(sa, sb)?.first else null) ?: sa
         for (lever in listOf("ratio", "dose", "temp", "steep", "bypass", "ice")) {
             val changed = when (lever) {
                 "ratio" -> !near(s.ratio, sb.ratio)

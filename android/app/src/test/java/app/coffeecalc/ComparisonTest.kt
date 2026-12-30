@@ -80,9 +80,10 @@ class ComparisonTest {
             val v = input(c)
             val expected = c.getValue("expected").jsonObject
             assertTrue(name, expected.isNotEmpty() && expected.keys.all { it in setOf("outcome", "change", "diff", "previous", "repeat", "pair") })
-            for (raw in listOf(v.getValue("source"), v.getValue("entry")) + v.getValue("history").jsonArray) {
-                assertTrue("$name: valid fixture", validEntry(entry(raw)))
-            }
+            // invalidEntry: the entry is a deliberately inconsistent record that readers reject; the pair must still classify alike on both sides.
+            val invalid = c["invalidEntry"]?.jsonPrimitive?.booleanOrNull == true
+            for (raw in listOf(v.getValue("source")) + v.getValue("history").jsonArray) assertTrue("$name: valid fixture", validEntry(entry(raw)))
+            assertEquals("$name: entry validity", !invalid, validEntry(entry(v.getValue("entry"))))
         }
     }
 

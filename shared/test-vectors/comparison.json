@@ -11947,6 +11947,990 @@
           }
         ]
       }
+    },
+    {
+      "id": "r4-water-input-only",
+      "name": "Fixed-water input edit alone counts once",
+      "why": "Water mode 240 to 260 g at 1:16: dose 16.3 g and pours are the replan of the captured input, one mass control (R4-01).",
+      "input": {
+        "source": {
+          "dose": 15,
+          "water": 240,
+          "ratio": 16,
+          "cup": 210,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 15,
+              "water": 240,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "water",
+              "value": 240
+            },
+            "cup": 210
+          }
+        },
+        "entry": {
+          "dose": 16.3,
+          "water": 260,
+          "ratio": 16,
+          "cup": 227,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 16.3,
+              "water": 260,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 65,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 260,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 260,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "water",
+              "value": 260
+            },
+            "cup": 227
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "dose"
+          ],
+          "confounded": false,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "dose",
+            "a": 15,
+            "b": 16.3
+          },
+          {
+            "field": "water",
+            "a": 240,
+            "b": 260
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "r4-beverage-input-only",
+      "name": "Fixed-beverage input edit alone counts once",
+      "why": "Beverage mode 210 to 230 g at 1:16: dose and pours are the replan of the captured input, one mass control (R4-01).",
+      "input": {
+        "source": {
+          "dose": 15,
+          "water": 240,
+          "ratio": 16,
+          "cup": 210,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 15,
+              "water": 240,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "beverage",
+              "value": 210
+            },
+            "cup": 210
+          }
+        },
+        "entry": {
+          "dose": 16.4,
+          "water": 263,
+          "ratio": 16,
+          "cup": 230,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 16.4,
+              "water": 263,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 66,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 263,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 263,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "beverage",
+              "value": 230
+            },
+            "cup": 230
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "dose"
+          ],
+          "confounded": false,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "dose",
+            "a": 15,
+            "b": 16.4
+          },
+          {
+            "field": "water",
+            "a": 240,
+            "b": 263
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "r4-water-input-plus-pour",
+      "name": "Water input edit plus a hand-edited pour is confounded",
+      "why": "A bloom target off the captured-input replan is a residual recipe edit beside the input lever.",
+      "input": {
+        "source": {
+          "dose": 15,
+          "water": 240,
+          "ratio": 16,
+          "cup": 210,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 15,
+              "water": 240,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "water",
+              "value": 240
+            },
+            "cup": 210
+          }
+        },
+        "entry": {
+          "dose": 16.3,
+          "water": 260,
+          "ratio": 16,
+          "cup": 227,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 16.3,
+              "water": 260,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 70,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 260,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 260,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "water",
+              "value": 260
+            },
+            "cup": 227
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "dose",
+            "recipeDefinition"
+          ],
+          "confounded": true,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "dose",
+            "a": 15,
+            "b": 16.3
+          },
+          {
+            "field": "water",
+            "a": 240,
+            "b": 260
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          },
+          {
+            "field": "recipeDefinition",
+            "a": "recorded",
+            "b": "different"
+          }
+        ]
+      }
+    },
+    {
+      "id": "r4-water-to-dose-mode",
+      "name": "Mode switch landing on the fixed-water ratio replan is ratio-only",
+      "why": "Water 240 g at 1:16, then dose mode 14.1 g at 1:17: the resolved brew equals the source replan at the new ratio, so the mode switch adds no lever and agrees with the applied outcome (R4-02).",
+      "input": {
+        "source": {
+          "dose": 15,
+          "water": 240,
+          "ratio": 16,
+          "cup": 210,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 15,
+              "water": 240,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "water",
+              "value": 240
+            },
+            "cup": 210
+          }
+        },
+        "entry": {
+          "dose": 14.1,
+          "water": 240,
+          "ratio": 17,
+          "cup": 212,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 14.1,
+              "water": 240,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 59,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 17,
+            "input": {
+              "mode": "dose",
+              "value": 14.1
+            },
+            "cup": 212
+          }
+        },
+        "shown": {
+          "kind": "ratio",
+          "delta": 1,
+          "reason": "strong"
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "applied",
+          "result": "worsened"
+        },
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "ratio"
+          ],
+          "confounded": false,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "dose",
+            "a": 15,
+            "b": 14.1
+          },
+          {
+            "field": "ratio",
+            "a": 16,
+            "b": 17
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "r4-water-ratio-plus-input",
+      "name": "Ratio plus a fixed-water input edit stays confounded",
+      "why": "Water 240 g at 1:16 to 260 g at 1:17: the input edit is a second lever; pours are its descendants.",
+      "input": {
+        "source": {
+          "dose": 15,
+          "water": 240,
+          "ratio": 16,
+          "cup": 210,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 15,
+              "water": 240,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "water",
+              "value": 240
+            },
+            "cup": 210
+          }
+        },
+        "entry": {
+          "dose": 15.3,
+          "water": 260,
+          "ratio": 17,
+          "cup": 229,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 15.3,
+              "water": 260,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 65,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 260,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 260,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 17,
+            "input": {
+              "mode": "water",
+              "value": 260
+            },
+            "cup": 229
+          }
+        },
+        "shown": {
+          "kind": "ratio",
+          "delta": 1,
+          "reason": "strong"
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "mixed",
+          "result": "worsened"
+        },
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "ratio",
+            "dose"
+          ],
+          "confounded": true,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        }
+      }
+    },
+    {
+      "id": "r4-beverage-ratio-plus-input",
+      "name": "Ratio plus a fixed-beverage input edit stays confounded",
+      "why": "Beverage 210 g at 1:16 to 230 g at 1:17: the input edit is a second lever; pours are its descendants.",
+      "input": {
+        "source": {
+          "dose": 15,
+          "water": 240,
+          "ratio": 16,
+          "cup": 210,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 15,
+              "water": 240,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "beverage",
+              "value": 210
+            },
+            "cup": 210
+          }
+        },
+        "entry": {
+          "dose": 15.3,
+          "water": 261,
+          "ratio": 17,
+          "cup": 230,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 15.3,
+              "water": 261,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 65,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 261,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 261,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 17,
+            "input": {
+              "mode": "beverage",
+              "value": 230
+            },
+            "cup": 230
+          }
+        },
+        "shown": {
+          "kind": "ratio",
+          "delta": 1,
+          "reason": "strong"
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "mixed",
+          "result": "worsened"
+        },
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "ratio",
+            "dose"
+          ],
+          "confounded": true,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        }
+      }
+    },
+    {
+      "id": "r4-water-stale-summary-dose",
+      "name": "Invalid stale summary dose classifies alike on both platforms",
+      "why": "The snapshot is the fixed-water ratio replan (14.1 g) but the summary dose stays 15 g; readers reject it, and both pair paths derive dose from the snapshot (R4-03).",
+      "invalidEntry": true,
+      "input": {
+        "source": {
+          "dose": 15,
+          "water": 240,
+          "ratio": 16,
+          "cup": 210,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 15,
+              "water": 240,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 16,
+            "input": {
+              "mode": "water",
+              "value": 240
+            },
+            "cup": 210
+          }
+        },
+        "entry": {
+          "dose": 15,
+          "water": 240,
+          "ratio": 17,
+          "cup": 212,
+          "tempC": 94,
+          "brewSnapshot": {
+            "recipe": {
+              "dose": 14.1,
+              "water": 240,
+              "tempC": 94,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 59,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            },
+            "ratio": 17,
+            "input": {
+              "mode": "water",
+              "value": 240
+            },
+            "cup": 212
+          }
+        }
+      },
+      "expected": {
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "ratio"
+          ],
+          "confounded": false,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
+        },
+        "diff": [
+          {
+            "field": "ratio",
+            "a": 16,
+            "b": 17
+          },
+          {
+            "field": "rating",
+            "a": 4,
+            "b": 3
+          }
+        ]
+      }
     }
   ]
 }

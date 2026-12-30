@@ -6,7 +6,7 @@ import { nextChange, suggestionOutcome, previousEntry, diffEntries, type Change 
 import { applyEntryChange, type SnapshotChange } from './snapshot';
 import { comparePair } from './stats';
 import { grinders } from './data';
-import type { JournalEntry } from './journal';
+import { validEntry, type JournalEntry } from './journal';
 
 const shared = new URL('../../../shared/', import.meta.url);
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, shared), 'utf8'));
@@ -32,6 +32,8 @@ it('all comparison inputs match the schemas, including pending cases', () => {
     expect(Object.keys(c.expected).length, c.id).toBeGreaterThan(0);
     const v = input(c);
     for (const e of [v.source, v.entry, ...v.history]) expect(validate(schemas['journal.schema.json'], e, 'journal.schema.json'), c.id).toEqual([]);
+    // invalidEntry: the entry is a deliberately inconsistent record that readers reject; the pair must still classify alike on both sides.
+    expect([v.source, ...v.history].every(validEntry) && validEntry(v.entry) !== (c.invalidEntry === true), c.id).toBe(true);
   }
   expect(Boolean(vectors.pendingImplementation)).toBe(vectors.cases.some((c: any) => c.pending === true));
 });
