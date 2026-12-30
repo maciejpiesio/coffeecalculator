@@ -399,4 +399,13 @@ class SessionTest {
         for (c in g.getValue("move").jsonArray.map { it.jsonObject })
             assertEquals(c["id"].toString(), ids(c.getValue("expect")), moveGear(ids(c.getValue("ids")), c.getValue("move").jsonPrimitive.content, c.getValue("by").jsonPrimitive.int))
     }
+
+    @Test fun stepMarkerGlidesBetweenRows() {
+        assertEquals(null, app.coffeecalc.ui.stepMarker(0 to 40, null, 0.5f)) // the new row is off screen: no rule
+        assertEquals(100f to 60f, app.coffeecalc.ui.stepMarker(null, 100 to 60, 0f)) // the old row is off screen: jump
+        assertEquals(0f to 40f, app.coffeecalc.ui.stepMarker(0 to 40, 100 to 60, 0f))
+        assertEquals(50f to 50f, app.coffeecalc.ui.stepMarker(0 to 40, 100 to 60, 0.5f))
+        assertEquals(100f to 60f, app.coffeecalc.ui.stepMarker(0 to 40, 100 to 60, 1f))
+        assertEquals(100f to 60f, app.coffeecalc.ui.stepMarker(0 to 40, 100 to 60, 2f))
+    }
 }

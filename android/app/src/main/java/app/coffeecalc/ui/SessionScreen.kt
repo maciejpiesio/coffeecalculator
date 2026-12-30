@@ -55,7 +55,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -311,6 +316,26 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
             val fixed = wide || d >= 112.dp
             val first = if (fixed) 0 else 3
             // The current step comes into view on every change; the user may scroll freely in between.
+            // One red rule glides from the previous current row to the new one (300 ms, standard easing); it jumps when animations are off.
+            var from by remember { mutableIntStateOf(-1) }
+            var to by remember { mutableIntStateOf(current) }
+            val glide = remember { Animatable(1f) }
+            LaunchedEffect(current) {
+                if (current == to) return@LaunchedEffect
+                from = to; to = current
+                if (android.animation.ValueAnimator.areAnimatorsEnabled() && from >= 0 && current >= 0) {
+                    glide.snapTo(0f); glide.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+                } else glide.snapTo(1f)
+            }
+            val hair = with(density) { Swiss.hairline.toPx() }
+            val ruleW = with(density) { 4.dp.toPx() }
+            val accent = c.accent
+            val marker = Modifier.clipToBounds().drawWithContent {
+                drawContent()
+                val seen = listState.layoutInfo.visibleItemsInfo
+                fun span(i: Int) = seen.firstOrNull { it.key == "step-$i" }?.let { it.offset to it.size - hair.toInt() }
+                stepMarker(span(from), span(to), glide.value)?.let { (y, h) -> drawRect(accent, Offset(0f, y), Size(ruleW, h)) }
+            }
             LaunchedEffect(current) {
                 if (current < 0) return@LaunchedEffect
                 val target = first + current // the current row at the top, never pushed out by a long previous one
@@ -333,13 +358,13 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
             when {
                 wide -> Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     Column(Modifier.width(maxOf(d, 200.dp))) { top(); dial() }
-                    Column(Modifier.weight(1f)) { foot(); LazyColumn(Modifier.weight(1f).padding(top = 8.dp), listState) { rows() } }
+                    Column(Modifier.weight(1f)) { foot(); LazyColumn(Modifier.weight(1f).padding(top = 8.dp).then(marker), listState) { rows() } }
                 }
                 fixed -> Column {
                     top(); dial(); foot()
-                    LazyColumn(Modifier.weight(1f).padding(top = 8.dp), listState) { rows() }
+                    LazyColumn(Modifier.weight(1f).padding(top = 8.dp).then(marker), listState) { rows() }
                 }
-                else -> LazyColumn(Modifier.fillMaxSize(), listState) {
+                else -> LazyColumn(Modifier.fillMaxSize().then(marker), listState) {
                     item(key = "head") { top() }
                     item(key = "dial") { dial() }
                     item(key = "bar") { Column(Modifier.padding(bottom = 8.dp)) { foot() } }
@@ -403,8 +428,8 @@ private fun StepRow(at: String, target: String?, increment: String?, texts: List
     val stateText = when (state) { RowState.CURRENT -> stringResource(R.string.step_current); RowState.DONE -> stringResource(R.string.step_completed); RowState.NEXT -> "" }
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { if (stateText.isNotEmpty()) stateDescription = stateText }) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            // The current step carries the one red rule on the left.
-            Box(Modifier.width(4.dp).fillMaxHeight().background(if (bold) c.accent else c.bg))
+            // Room for the one red rule, drawn over the list by SessionScreen so it can glide between rows.
+            Box(Modifier.width(4.dp).fillMaxHeight().background(c.bg))
             Text(at, Modifier.widthIn(min = 64.dp).padding(start = 12.dp, top = 12.dp, end = 12.dp), style = Swiss.meta, color = if (bold) c.ink else c.secondary, maxLines = 1, softWrap = false)
             Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
                 target?.let { Text(it, style = if (bold) Swiss.nextTarget.copy(fontWeight = FontWeight.Bold) else Swiss.row.copy(fontWeight = FontWeight.SemiBold), color = ink) }
@@ -417,6 +442,14 @@ private fun StepRow(at: String, target: String?, increment: String?, texts: List
         }
         Hair()
     }
+}
+
+/** The red rule's top and height in the list: [to] (offset, size) eased from [from] by [t]; [to] alone if [from] is off screen; none if [to] is. */
+internal fun stepMarker(from: Pair<Int, Int>?, to: Pair<Int, Int>?, t: Float): Pair<Float, Float>? {
+    to ?: return null
+    val (y0, h0) = from ?: to
+    val k = t.coerceIn(0f, 1f)
+    return (y0 + (to.first - y0) * k) to (h0 + (to.second - h0) * k)
 }
 
 /** Planned elapsed over the plan, one gap per step boundary; "NN %" and the time left under it. */

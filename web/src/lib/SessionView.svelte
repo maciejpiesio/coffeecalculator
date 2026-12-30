@@ -114,6 +114,17 @@
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     list.scrollTo({ top: Math.max(0, el.offsetTop - 8), behavior });
   });
+  // One red rule glides to the current row (CSS transition, off under reduced motion); re-measured when rows resize.
+  let mark = $state<{ y: number; h: number } | null>(null);
+  $effect(() => {
+    void currentRow; void pend; void done;
+    if (!list) return;
+    const measure = () => { const el = list?.querySelector<HTMLElement>('[aria-current=step]'); mark = el ? { y: el.offsetTop, h: el.offsetHeight } : null; };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const li of list.querySelectorAll('.steprow-item')) ro.observe(li);
+    return () => ro.disconnect();
+  });
 
   let dialog = $state<HTMLDialogElement>();
   let root = $state<HTMLElement>();
@@ -241,6 +252,7 @@
           </li>
         {/each}
         {#if extra}<li class="extra t-meta muted">{extra}</li>{/if}
+        {#if mark}<li class="marker" aria-hidden="true" style:transform="translateY({mark.y}px)" style:height="{mark.h}px"></li>{/if}
       </ol>
     </div>
     <div class="actions" class:wide bind:offsetHeight={actionsH}>
@@ -312,7 +324,8 @@
   .steprow-item { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) auto; column-gap: 12px; padding: 12px 0 12px 12px; border-bottom: 1px solid var(--hair); border-left: 4px solid transparent; }
   .steprow-item .at { font-variant-numeric: tabular-nums; padding-top: 2px; }
   .steprow-item.done { opacity: 0.55; }
-  .steprow-item.current { border-left-color: var(--accent); }
+  .marker { position: absolute; top: 0; left: 0; width: 4px; background: var(--accent); pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) { .marker { transition: transform 300ms cubic-bezier(0.2, 0, 0, 1), height 300ms cubic-bezier(0.2, 0, 0, 1); } }
   .steprow-item.current .name, .steprow-item.current .tgt { font-weight: 800; }
   .steprow-item.upcoming .name { font-weight: 600; }
   .tgt { font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -108,6 +108,9 @@ test('dose ring drag and typing; pause, resume, next, restore and finish a brew'
   const firstStep = await activeStep.innerText();
   await page.getByRole('button', { name: 'Następny krok', exact: true }).click();
   await expect(activeStep).not.toHaveText(firstStep);
+  // The one red rule glides to the new current row and settles on it.
+  const marker = page.locator('.steps .marker');
+  await expect.poll(async () => { const [m, r] = [await marker.boundingBox(), await activeStep.boundingBox()]; return m && r ? Math.round(Math.abs(m.y - r.y) + Math.abs(m.height - r.height)) : -1; }).toBe(0);
   const stepBeforeReload = await activeStep.innerText();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Wróć do parzenia', exact: true })).toBeVisible();
