@@ -64,3 +64,9 @@ export function homeSections(i: HomeInput): HomeSection[] {
   if (i.personal) out.push({ kind: 'catalog' });
   return out;
 }
+
+/** A method's recipe list: the favourites first, then the rest, each part in the list's own order (Android favoritesFirst). */
+export function favoritesFirst<T extends { id: string }>(list: T[], favorites: readonly string[]): T[] {
+  const fav = new Set(favorites);
+  return [...list.filter(r => fav.has(r.id)), ...list.filter(r => !fav.has(r.id))];
+}

@@ -35,4 +35,11 @@ class HomeTest {
         assertEquals(HomeStart("beverage", 250.0, 15.5), entryStart(snap))
         assertEquals(null, entryStart(null))
     }
+
+    @Test fun favoritesFirstKeepsTheListOrderInBothParts() {
+        val list = listOf("a", "b", "c", "d", "e")
+        assertEquals(listOf("b", "d", "a", "c", "e"), favoritesFirst(list, listOf("d", "x", "b")) { it })
+        assertEquals(list, favoritesFirst(list, emptyList()) { it })
+        assertEquals(list, favoritesFirst(list, listOf("e", "d", "c", "b", "a")) { it })
+    }
 }

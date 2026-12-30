@@ -7,7 +7,7 @@
   import { tr, recipesN } from '#lib/i18n.ts';
   import { communityRecipes } from '#lib/community.svelte.ts';
   import { swiss, gear, brew, journal, beans } from '#lib/swiss.svelte.ts';
-  import { homeSections, recentStart, entryStart } from '#lib/home.ts';
+  import { homeSections, recentStart, entryStart, favoritesFirst } from '#lib/home.ts';
   import { orderGear } from '#lib/gear.ts';
   import { search, normalize } from '#lib/search.ts';
   import MethodIcon from '#lib/MethodIcon.svelte';
@@ -103,7 +103,7 @@
   <a class="back" href={resolve('/')}><Icon name="back" /><span class="sr-only">{tr(L, 'back')}</span></a>
   <h1 class="title">{method.name[L]}</h1>
   <div class="rule"></div>
-  {#each listOf(method) as r (r.id)}<RecipeRow {r} summary />{/each}
+  {#each favoritesFirst(listOf(method), swiss.favorites) as r (r.id)}<RecipeRow {r} summary />{/each}
 {:else if all}
   <a class="back" href={resolve('/')}><Icon name="back" /><span class="sr-only">{tr(L, 'back')}</span></a>
   <h1 class="title">{tr(L, 'allMethods')}</h1>

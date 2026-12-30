@@ -6,6 +6,7 @@ import app.coffeecalc.ThemeMode
 import app.coffeecalc.Hardness
 import app.coffeecalc.domain.JournalEntry
 import app.coffeecalc.domain.HomeBean
+import app.coffeecalc.domain.favoritesFirst
 import app.coffeecalc.domain.HomeEntry
 import app.coffeecalc.domain.HomeInput
 import app.coffeecalc.domain.homeSections
@@ -330,7 +331,7 @@ internal fun SubScreen(title: String, onBack: () -> Unit, list: LazyListState, c
 fun MethodScreen(state: AppState, id: String, list: LazyListState, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val m = state.catalog.brew.methods.firstOrNull { it.id == id } ?: return
     SubScreen(m.name.of(lang()), onBack, list) {
-        items(state.listOf(m), key = { "recipe-${it.id}" }) { r -> RecipeRow(r, state, onOpen, summary = true) }
+        items(favoritesFirst(state.listOf(m), state.favorites) { it.id }, key = { "recipe-${it.id}" }) { r -> RecipeRow(r, state, onOpen, summary = true) }
     }
 }
 
