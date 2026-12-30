@@ -63,6 +63,12 @@ object TimerState {
 
     fun clock() = SystemClock.elapsedRealtime()
 
+    /**
+     * Puts the settled session (running, paused, done or none) on the Data Layer. Called once AppState has finished init (never
+     * from [attach], which runs inside it) and when the watch asks, so a restart never leaves the watch on an obsolete frame.
+     */
+    fun publish() { app?.let { WearSync.push(it) } }
+
     private fun set(s: Session?) {
         if (s?.status == Status.RUNNING && (session?.status != Status.RUNNING || s.id != session?.id)) lastTick = clock()
         session = s

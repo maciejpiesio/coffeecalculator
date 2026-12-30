@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/wear.schema.json",
-  "$comment": "Schema revision 3: seq is a persisted revision counter ; pause/resume payload (after 1.20).",
+  "$comment": "Schema revision 3: seq is a persisted revision counter ; pause/resume payload, /dial/state (after 1.20).",
   "title": "Wear OS Data Layer messages",
-  "description": "DataItems as key → value maps. The phone renders the text, so the watch has no domain logic. Messages /dial/pause and /dial/resume carry the UTF-8 text v1\\n<session UUID>\\n<seq of the frame seen>, sent to the phone node that produced the shown frame: the phone applies it only to that session at that revision, otherwise ignores it, and always republishes its current state as the reply (an empty payload, from watches up to 1.20, applies to the current session); /dial/apk/<code>/<size>/<sha256> is a ChannelClient stream of the watch APK.",
+  "description": "DataItems as key → value maps. The phone renders the text, so the watch has no domain logic. Messages /dial/pause and /dial/resume carry the UTF-8 text v1\\n<session UUID>\\n<seq of the frame seen>, sent to the phone node that produced the shown frame: the phone applies it only to that session at that revision, otherwise ignores it, and always republishes its current state as the reply (an empty payload, from watches up to 1.20, applies to the current session); message /dial/state (no data) asks the phone to republish /dial/session; /dial/apk/<code>/<size>/<sha256> is a ChannelClient stream of the watch APK.",
   "$defs": {
     "session": {
       "description": "DataItem /dial/session, put by the phone.",

@@ -31,6 +31,7 @@ object Paths {
     const val PAUSE = "/dial/pause"
     const val RESUME = "/dial/resume"
     const val APK = "/dial/apk"
+    const val STATE = "/dial/state"
 }
 
 /** The phone's session as rendered by the phone (see app/.../wear/WearFrame.kt). */
@@ -84,9 +85,16 @@ object WatchState {
         return node
     }
 
+    /** Asks the selected phone to republish its current state (the cached item may predate a phone restart). */
+    suspend fun requestState(ctx: Context) {
+        val node = mirror.selected ?: return
+        runCatching { Wearable.getMessageClient(ctx).sendMessage(node, Paths.STATE, byteArrayOf()).await() }
+    }
+
     /** Latest frames on the Data Layer, for an app opened after the brew started; ordered like callbacks. */
     suspend fun load(ctx: Context) {
         refreshNodes(ctx)
+        requestState(ctx)
         val items = runCatching { Wearable.getDataClient(ctx).getDataItems(Uri.Builder().scheme("wear").path(Paths.SESSION).build()).await() }.getOrNull() ?: return
         try { items.forEach { put(it) } } finally { items.release() }
     }

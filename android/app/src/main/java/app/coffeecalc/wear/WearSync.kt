@@ -18,6 +18,8 @@ object Paths {
     const val PAUSE = "/dial/pause"
     const val RESUME = "/dial/resume"
     const val APK = "/dial/apk"
+    /** The watch asks for the current frame (opened, or reconnected); no payload. */
+    const val STATE = "/dial/state"
 }
 
 /** A watch command's intent: the session it saw and that frame's revision. Null payload = a watch up to 1.20 (legacy). */
@@ -76,19 +78,28 @@ object WearSync {
     }
 }
 
-/** Pause and resume pressed on the watch. */
+enum class WearAction { PAUSE, RESUME, PUBLISH, NONE }
+
+/** What a watch message asks for: an applicable Pause/Resume, otherwise (ignored command, state request) the current frame. */
+fun wearAction(path: String, data: ByteArray?, current: Session?, rev: Long) = when (path) {
+    Paths.PAUSE, Paths.RESUME -> if (!commandApplies(parseCommand(data), current, rev)) WearAction.PUBLISH else if (path == Paths.PAUSE) WearAction.PAUSE else WearAction.RESUME
+    Paths.STATE -> WearAction.PUBLISH
+    else -> WearAction.NONE
+}
+
+/** Pause, resume and state requests from the watch. */
 class PhoneWearService : WearableListenerService() {
     override fun onMessageReceived(e: MessageEvent) {
         val app = applicationContext
         Handler(Looper.getMainLooper()).post {
-            AppState.get(app) // attaches TimerState after process death
-            when (e.path) {
-                Paths.PAUSE, Paths.RESUME -> {
-                    val ok = commandApplies(parseCommand(e.data), TimerState.session, WearSync.rev(app)) &&
-                        if (e.path == Paths.PAUSE) TimerState.pause() else TimerState.resume()
-                    if (!ok) WearSync.push(app) // ignored or no change: the watch gets the current state as the reply
-                }
+            AppState.get(app) // attaches TimerState after process death (and republishes the restored session)
+            val changed = when (wearAction(e.path, e.data, TimerState.session, WearSync.rev(app))) {
+                WearAction.PAUSE -> TimerState.pause()
+                WearAction.RESUME -> TimerState.resume()
+                WearAction.PUBLISH -> false
+                WearAction.NONE -> return@post
             }
+            if (!changed) TimerState.publish() // ignored, unchanged or asked: the current state is the reply
         }
     }
 }

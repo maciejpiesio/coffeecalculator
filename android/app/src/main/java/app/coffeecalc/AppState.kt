@@ -640,8 +640,12 @@ class AppState(private val context: Context) {
 
     companion object {
         @Volatile private var instance: AppState? = null
-        fun get(context: Context) = instance ?: synchronized(this) {
-            instance ?: AppState(context.applicationContext).also { instance = it }
+        fun get(context: Context): AppState {
+            instance?.let { return it }
+            var created = false
+            val s = synchronized(this) { instance ?: AppState(context.applicationContext).also { instance = it; created = true } }
+            if (created) TimerState.publish() // after init: the restored, settled session replaces the watch's last frame
+            return s
         }
     }
 }
