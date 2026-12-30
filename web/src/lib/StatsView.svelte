@@ -7,7 +7,7 @@
   import { countN, tr, trf, type Key } from '#lib/i18n.ts';
   import { showName } from '#lib/grinder-copy.ts';
   import { maxStep } from '#lib/grinder.ts';
-  import { addDays, grinderKey, insights, insightText, localDate, overview, PARAM_NAMES, period, PERIODS, trends, yearSummary,
+  import { addDays, CHANGE_NAMES, grinderKey, insights, insightText, LEGACY_REV_NAME, legacyRevKey, localDate, overview, PARAM_NAMES, period, PERIODS, trends, yearSummary,
     type Granularity, type PeriodKind, type Range, type Series } from '#lib/stats.ts';
   import { dateLabel, fixed, grams1, money2, percent, rating1, secs, slots } from '#lib/stats-copy.ts';
   import StatsFigure from '#lib/StatsFigure.svelte';
@@ -59,7 +59,7 @@
   const brewsN = (n: number) => countN(L, n, ['parzenie', 'parzenia', 'parzeń'], ['brew', 'brews']);
   const ratingsN = (n: number) => countN(L, n, ['ocena', 'oceny', 'ocen'], ['rating', 'ratings']);
   const method = (id: string) => methodById(id)?.name[L] ?? id;
-  const grinderLabel = (key: string) => showName(list.find(e => grinderKey(e) === key)?.grinderName ?? key);
+  const grinderLabel = (key: string) => showName(list.find(e => grinderKey(e) === key)?.grinderName ?? key) + (legacyRevKey(key) ? ` · ${LEGACY_REV_NAME[L]}` : '');
   const chart = <I extends string>(id: I) => t.charts.find(c => c.id === id) as Extract<(typeof t.charts)[number], { id: I }>;
 
   type NumId = 'rating' | 'grind' | 'time' | 'temp';
@@ -141,7 +141,7 @@
         <div class="kv"><span>{tr(L, 'stSpend')}</span><span>{trf(L, 'stSpendAmount', { amount: money2(L, x.amount), cur: x.currency ?? tr(L, 'stNoCurrency') })}<br /><span class="t-caption muted">{trf(L, 'stPriceSample', { n: x.brews, total: o.brews })}</span><br /><span class="t-caption muted">{trf(L, 'stPerBrew', { amount: money2(L, x.perBrew), cur: x.currency ?? '' })}</span></span></div>
       {:else}<div class="kv"><span>{tr(L, 'stSpend')}</span><span class="muted">{trf(L, 'stNoPrice', { n: o.unpriced, total: o.brews })}</span></div>{/each}
       <div class="kv"><span>{tr(L, 'stMethods')}</span><span>{o.methods.map(m => `${method(m.method)} ${percent(m.share)}`).join(', ')}</span></div>
-      <div class="kv"><span>{tr(L, 'stGrinder')}</span><span>{o.grinder ? `${showName(o.grinder.name ?? o.grinder.key)} · ${brewsN(o.grinder.brews)}` : tr(L, 'stFew')}</span></div>
+      <div class="kv"><span>{tr(L, 'stGrinder')}</span><span>{o.grinder ? `${showName(o.grinder.name ?? o.grinder.key)}${legacyRevKey(o.grinder.key) ? ` · ${LEGACY_REV_NAME[L]}` : ''} · ${brewsN(o.grinder.brews)}` : tr(L, 'stFew')}</span></div>
       <div class="kv"><span>{tr(L, 'stBean')}</span><span>{o.bean ? `${o.bean.name ?? ''} · ${brewsN(o.bean.brews)}` : tr(L, 'stFew')}</span></div>
       <div class="kv"><span>{tr(L, 'stBestBean')}</span><span>{o.bestBean ? `${o.bestBean.name ?? ''} · ${rating1(L, o.bestBean.avgRating)} · ${ratingsN(o.bestBean.rated)}` : tr(L, 'stFewBest')}</span></div>
       <div class="kv"><span>{tr(L, 'stBestRecipes')}</span><span>{#each o.recipes as r}{r.name[L]} · {rating1(L, r.avgRating)} · {ratingsN(r.rated)}<br />{:else}{tr(L, 'stFewBest')}{/each}</span></div>
@@ -168,8 +168,8 @@
       {#each [chart('changes')] as ch}
       {#if ch.events.some(e => e.beanScope === 'unidentified')}<p class="t-caption muted">{tr(L, 'cmpUnidentified')}</p>{/if}
       {#if ch.shown}
-        <StatsFigure title={tr(L, 'stChartChanges')} caption={String(ch.n)} head={[tr(L, 'stColItem'), tr(L, 'stColCount')]} rows={ch.bars.map(b => [PARAM_NAMES[b.param][L], String(b.n)])}>
-          {@render bars(ch.bars.map(b => ({ label: PARAM_NAMES[b.param][L], value: b.n, text: String(b.n) })))}
+        <StatsFigure title={tr(L, 'stChartChanges')} caption={String(ch.n)} head={[tr(L, 'stColItem'), tr(L, 'stColCount')]} rows={ch.bars.map(b => [CHANGE_NAMES[b.param][L], String(b.n)])}>
+          {@render bars(ch.bars.map(b => ({ label: CHANGE_NAMES[b.param][L], value: b.n, text: String(b.n) })))}
         </StatsFigure>
       {:else}<div class="kv few"><span>{tr(L, 'stChartChanges')}</span><span>{ch.n}</span></div>{/if}
 

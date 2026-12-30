@@ -164,3 +164,27 @@ it('shared civil calendar boundaries, offsets and leap/rollover periods', async 
   for (const c of v.days) expect(c.at.map(brewedAt => inRange({ brewedAt }, { from: c.date, to: c.date }, c.tz))).toEqual(c.inside);
   for (const c of v.periods) expect(period(c.kind as any, c.now, c.tz)).toEqual({ from: c.from, to: c.to });
 });
+
+describe('stats-identity.json (D-32, F1/F11/F13)', async () => {
+  const idV = (await import('../../../shared/test-vectors/stats-identity.json')).default as any;
+  const base = (await import('../../../shared/test-vectors/comparison.json')).default.base.source as any;
+  const { grinders: catalog, methods: allMethods } = await import('./data');
+  const { CHANGE_NAMES, LEGACY_REV_NAME, grinderKey } = await import('./stats');
+  const merge = (a: any, p: any): any => (p && typeof p === 'object' && !Array.isArray(p) && a && typeof a === 'object' && !Array.isArray(a)
+    ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(p)])].map(k => [k, k in p ? merge(a[k], p[k]) : a[k]])) : p);
+  it.each(idV.cases as any[])('$name', (c: any) => {
+    const es = c.entries.map((p: any) => merge(structuredClone(base), p)) as JournalEntry[];
+    const ins = insights(es, [], c.range, idV.tz, catalog).filter(i => i.kind === 'grindChange') as any[];
+    if (c.expect.grindChange == null) expect(ins).toEqual([]);
+    else { expect(ins).toHaveLength(1); expect(ins[0]).toMatchObject(c.expect.grindChange); }
+    const ch = trends(es, [], c.range, idV.tz, 0, catalog).charts.find(x => x.id === 'changes') as any;
+    expect(ch.events.map((e: any) => ({ entryId: e.entryId, params: e.params }))).toEqual(c.expect.events);
+    if (c.expect.grinderKeys) expect(es.map(grinderKey)).toEqual(c.expect.grinderKeys);
+  });
+  it('labels', () => {
+    expect({ recipe: CHANGE_NAMES.recipe, grinder: CHANGE_NAMES.grinder }).toEqual(idV.changeNames);
+    expect(LEGACY_REV_NAME).toEqual(idV.legacyRevName);
+    for (const t of idV.textCases) for (const lang of ['pl', 'en'] as const)
+      expect(insightText(t.insight, lang, id => allMethods.find(m => m.id === id)!.name[lang])).toBe(t[lang]);
+  });
+});

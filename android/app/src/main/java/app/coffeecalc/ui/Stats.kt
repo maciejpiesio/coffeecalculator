@@ -168,7 +168,7 @@ private fun OverviewSection(state: AppState, ov: Overview, l: String) {
             footnote = stringResource(R.string.stats_per_brew, money(s.perBrew, l), s.currency.orEmpty()).trim() + " · " + brews(s.brews, l))
         if (ov.unpriced > 0) Text(stringResource(R.string.stats_priced, ov.brews - ov.unpriced, ov.brews), Modifier.padding(vertical = 8.dp), style = Swiss.caption, color = c.secondary)
         if (ov.methods.isNotEmpty()) Kv(stringResource(R.string.stats_c_methods), ov.methods.map { "${methodName(state, it.method, l)} ${percent(it.share)}" }.joinToString(", "))
-        ov.grinder?.let { Kv(stringResource(R.string.stats_grinder), "${(it.name ?: it.grinderId ?: it.key).showName()} · ${brews(it.brews, l)}") }
+        ov.grinder?.let { Kv(stringResource(R.string.stats_grinder), "${(it.name ?: it.grinderId ?: it.key).showName()}${if (legacyRevKey(it.key)) " · ${LEGACY_REV_NAME.of(l)}" else ""} · ${brews(it.brews, l)}") }
         ov.bean?.let { Kv(stringResource(R.string.stats_bean), "${it.name ?: it.beanId} · ${brews(it.brews, l)}") }
         Kv(stringResource(R.string.stats_best_bean), ov.bestBean?.let { "${it.name ?: it.beanId} · ${ratedText(it.avgRating, it.rated, l)}" } ?: stringResource(R.string.stats_best_none))
         Label(stringResource(R.string.stats_best_recipes), Modifier.padding(top = 16.dp, bottom = 4.dp))
@@ -307,7 +307,7 @@ private fun TrendsSection(state: AppState, tr: Trends, entries: List<JournalEntr
             val model = newest?.entryGrinder(grinders)
             val (a, b) = bounds(s)
             val lo = maxOf(0.0, a - 1); val hi = (b + 1).let { h -> model?.let(::maxStep)?.let { minOf(h, it.toDouble()) } ?: h }
-            SeriesView("${methodName(state, method, l)} · ${(newest?.grinderName ?: model?.name ?: key).showName()}", s, g, lo, hi, { num(it, 1) }, few(s, false))
+            SeriesView("${methodName(state, method, l)} · ${(newest?.grinderName ?: model?.name ?: key).showName()}${if (legacyRevKey(key)) " · ${LEGACY_REV_NAME.of(l)}" else ""}", s, g, lo, hi, { num(it, 1) }, few(s, false))
             Text(stringResource(if ('#' in key) R.string.cmp_instance_scope else R.string.cmp_legacy_model), style = Swiss.caption, color = c.secondary)
             var across by rememberSaveable(s.key) { mutableStateOf(false) }
             TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { across = !across }) { Text(stringResource(R.string.stats_across_settings)) }
@@ -330,7 +330,7 @@ private fun TrendsSection(state: AppState, tr: Trends, entries: List<JournalEntr
         Text(stringResource(R.string.stats_changes_count, tr.changes.n), style = Swiss.body, color = c.secondary)
         if (tr.changes.events.any { it.beanScope == "unidentified" }) Text(stringResource(R.string.cmp_unidentified), style = Swiss.caption, color = c.secondary)
         if (tr.changes.shown) {
-            val rows = tr.changes.bars.map { Triple(PARAM_NAMES.getValue(it.param).of(l), it.n.toDouble(), "${it.n}") }
+            val rows = tr.changes.bars.map { Triple(CHANGE_NAMES.getValue(it.param).of(l), it.n.toDouble(), "${it.n}") }
             BarList(rows)
         }
 

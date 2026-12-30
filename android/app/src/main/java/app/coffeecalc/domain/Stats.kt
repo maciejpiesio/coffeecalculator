@@ -79,7 +79,25 @@ fun bucketStart(date: LocalDate, g: String): LocalDate = when (g) {
 
 // ---- keys ----
 
-fun grinderKey(e: JournalEntry): String? = e.grinderInstanceId?.let { "$it#${e.calibrationRev ?: 1}" } ?: e.grinderId
+/** Hardware key: instance + calibration revision; an instance without a revision is its own labelled legacy group, never revision 1. */
+fun grinderKey(e: JournalEntry): String? = e.grinderInstanceId?.let { "$it#${e.calibrationRev?.toString() ?: "legacy"}" } ?: e.grinderId
+fun legacyRevKey(key: String?) = key?.endsWith("#legacy") == true
+val LEGACY_REV_NAME = Txt("bez rewizji kalibracji", "no calibration revision")
+
+/** D-32: another physical grinder tuple (model, instance, calibration revision, burrs; comparison h9Equipment); no grinder on both sides is none. */
+private fun otherEquipment(a: JournalEntry, b: JournalEntry): Boolean {
+    if (a.grinderId.isNullOrEmpty() && b.grinderId.isNullOrEmpty() && a.grinderInstanceId.isNullOrEmpty() && b.grinderInstanceId.isNullOrEmpty() || h9Equipment(a, b)) return false
+    // One instance without a revision on both sides is the same labelled legacy group (F11), unless the model or known burrs differ.
+    val k = grinderKey(a)
+    return !(legacyRevKey(k) && k == grinderKey(b) && a.grinderId == b.grinderId && !equipment(a, b).burrsConflict)
+}
+
+/** D-32: another recorded recipe definition beyond the shown levers (comparison details); a legacy entry without a snapshot is unknown, not other. */
+private fun otherDefinition(a: JournalEntry, b: JournalEntry) = a.recipeId != b.recipeId ||
+    a.brewSnapshot != null && b.brewSnapshot != null && comparisonDetails(a, b).any { it.field == "recipe" || it.field == "recipeDefinition" }
+
+/** Consecutive entries are compared only on the same physical grinder and the same recipe definition. */
+private fun sameSetup(a: JournalEntry, b: JournalEntry) = !otherEquipment(a, b) && !otherDefinition(a, b)
 
 fun statsStep(e: JournalEntry, grinders: List<Grinder>): Int? = e.entryGrinder(grinders)?.let { parseSetting(it, e.grind) }
 
@@ -320,7 +338,12 @@ fun trends(entries: List<JournalEntry>, range: StatsRange, tz: String, now: Long
 
     val previousOf = previousIndex(entries)
     val events = chrono(es).mapNotNull { e ->
-        previousOf(e)?.let { p -> differences(p, e, grinders).filter { it != "recipe" && it != "bean" }.takeIf { it.isNotEmpty() }?.let { ChangeEvent(e.id, p.id, it, if (e.beanId == null) "unidentified" else null) } }
+        previousOf(e)?.let { p ->
+            // D-32: other equipment or another recipe definition is its own labelled event, never a grind (or other parameter) change.
+            val own = listOfNotNull("recipe".takeIf { otherDefinition(p, e) }, "grinder".takeIf { otherEquipment(p, e) })
+            (own.ifEmpty { differences(p, e, grinders).filter { it != "recipe" && it != "bean" } }).takeIf { it.isNotEmpty() }
+                ?.let { ChangeEvent(e.id, p.id, it, if (e.beanId == null) "unidentified" else null) }
+        }
     }
     val bars = PARAMS.map { p -> ParamBar(p, events.count { p in it.params }) }.filter { it.n > 0 }
     val changes = ChangesChart("changes", events.size, events.size >= 3, events, bars)
@@ -381,16 +404,17 @@ private fun run(xs: List<JournalEntry>) = InsightRun(mean(ratings(xs)) ?: 0.0, r
 
 fun insights(entries: List<JournalEntry>, beans: List<Bean>, range: StatsRange, tz: String, grinders: List<Grinder>): List<StatsInsight> {
     val es = entriesIn(entries, range, tz)
-    val names = beanNames(beans, entries)
+    val names = beanNames(beans, es)
     val out = mutableListOf<Pair<String, StatsInsight>>()
+    fun same(a: JournalEntry, b: JournalEntry) = differences(a, b, grinders).isEmpty() && sameSetup(a, b)
 
     for ((key, chain0) in es.filter { it.beanId != null }.groupBy { "${it.recipeId}|${it.beanId}" }) {
         val c = chrono(chain0)
-        val k = (c.size - 1 downTo 1).firstOrNull { differences(c[it - 1], c[it], grinders) == listOf("grind") } ?: continue
+        val k = (c.size - 1 downTo 1).firstOrNull { differences(c[it - 1], c[it], grinders) == listOf("grind") && sameSetup(c[it - 1], c[it]) } ?: continue
         val after = c.drop(k)
-        if (after.any { differences(c[k], it, grinders).isNotEmpty() }) continue
+        if (after.any { !same(c[k], it) }) continue
         var j = k - 1
-        while (j > 0 && differences(c[k - 1], c[j - 1], grinders).isEmpty()) j--
+        while (j > 0 && same(c[j - 1], c[k - 1])) j--
         val before = c.subList(j, k)
         val b = run(before); val a = run(after)
         if (b.rated < 2 || a.rated < 3 || abs(a.avgRating - b.avgRating) < 0.5) continue
@@ -461,6 +485,9 @@ val PARAM_NAMES = mapOf(
     "dose" to Txt("dawka", "dose"), "water" to Txt("woda", "water"),
 )
 
+/** Changes-chart labels: equipment and recipe-definition events are their own events (D-32). */
+val CHANGE_NAMES = PARAM_NAMES + mapOf("recipe" to Txt("inna definicja przepisu", "other recipe definition"), "grinder" to Txt("inny młynek", "other grinder"))
+
 /** Descriptive wording only: what the records show together, never a cause (bannedWords in stats-insights.json). */
 fun insightText(i: StatsInsight, lang: String, methodName: (String) -> String): String {
     val pl = lang == "pl"
@@ -488,8 +515,9 @@ fun insightText(i: StatsInsight, lang: String, methodName: (String) -> String): 
         }
         "grindRange" -> {
             val r = if (i.from == i.to) i.from else "${i.from}–${i.to}"
-            if (pl) "Twoje parzenia ${methodName(i.method!!)} ocenione na 4–5 miały ustawienie $r (${i.grinderName}). ${i.n} ${brewsWord(i.n, lang)}."
-            else "Your ${methodName(i.method!!)} brews rated 4–5 used setting $r (${i.grinderName}). ${i.n} ${brewsWord(i.n, lang)}."
+            val name = i.grinderName.orEmpty() + if (legacyRevKey(i.grinderKey)) ", ${LEGACY_REV_NAME.of(lang)}" else ""
+            if (pl) "Twoje parzenia ${methodName(i.method!!)} ocenione na 4–5 miały ustawienie $r ($name). ${i.n} ${brewsWord(i.n, lang)}."
+            else "Your ${methodName(i.method!!)} brews rated 4–5 used setting $r ($name). ${i.n} ${brewsWord(i.n, lang)}."
         }
         else -> if (pl) "Najczęściej powtarzany przepis: ${i.recipeName!!.pl} (${i.brews} z ${i.total} parzeń)."
             else "Most repeated recipe: ${i.recipeName!!.en} (${i.brews} of ${i.total} brews)."
