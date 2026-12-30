@@ -3,6 +3,12 @@ package app.coffeecalc.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -54,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.takeOrElse
@@ -148,19 +155,54 @@ fun Section(title: String? = null, rule: Boolean = true, content: @Composable ()
     }
 }
 
-/** Name on the left, value on the right, hairline below. */
+/**
+ * Name on the left, value on the right, hairline below. A long value wraps beside the name, which keeps
+ * its words whole (A1); from 130 % text the value goes under the name.
+ */
 @Composable
-fun Kv(name: String, value: String, modifier: Modifier = Modifier, valueStyle: TextStyle = Swiss.row, note: String? = null) {
+fun Kv(name: String, value: String, modifier: Modifier = Modifier, valueStyle: TextStyle = Swiss.row, note: String? = null, footnote: String? = null) {
+    val c = LocalSwiss.current
+    val stacked = LocalDensity.current.fontScale >= 1.3f
+    val values = @Composable { align: TextAlign ->
+        Text(value, style = valueStyle, color = valueStyle.color.takeOrElse { c.ink }, textAlign = align)
+        if (note != null) Text(note, style = Swiss.caption, color = c.secondary, textAlign = align)
+    }
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(name, Modifier.weight(1f), style = Swiss.row, color = LocalSwiss.current.ink)
-            Column(horizontalAlignment = Alignment.End) {
-                Text(value, style = valueStyle, color = valueStyle.color.takeOrElse { LocalSwiss.current.ink })
-                if (note != null) Text(note, style = Swiss.caption, color = LocalSwiss.current.secondary)
-            }
+        if (stacked) Column(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(name, style = Swiss.row, color = c.ink)
+            values(TextAlign.Start)
+        } else Layout({
+            Text(name, style = Swiss.row, color = c.ink)
+            Column(horizontalAlignment = Alignment.End) { values(TextAlign.End) }
+        }, Modifier.fillMaxWidth().heightIn(min = Swiss.hit).padding(vertical = 8.dp)) { (key, v), k ->
+            // The value wraps in at most 60 % and never takes the width of the name's longest word.
+            val gap = 16.dp.roundToPx()
+            val value = v.measure(k.copy(minWidth = 0, minHeight = 0, maxWidth = (k.maxWidth - gap - key.minIntrinsicWidth(k.maxHeight)).coerceIn(0, k.maxWidth * 3 / 5)))
+            val name = key.measure(k.copy(minWidth = 0, minHeight = 0, maxWidth = (k.maxWidth - gap - value.width).coerceAtLeast(0)))
+            val h = maxOf(name.height, value.height, k.minHeight)
+            layout(k.maxWidth, h) { name.place(0, (h - name.height) / 2); value.place(k.maxWidth - value.width, (h - value.height) / 2) }
         }
+        if (footnote != null) Text(footnote, Modifier.fillMaxWidth().padding(bottom = 8.dp), style = Swiss.caption, color = c.secondary)
         Hair()
     }
+}
+
+/** Window width in dp (the app is full-width; containers are at most this wide). */
+@Composable
+private fun windowWidth(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+
+/**
+ * Options per row for a choice row: all in one row while every word of every label fits its share
+ * (labels may wrap to 2 lines, a word never breaks), otherwise one per row (A7).
+ * [chrome]: horizontal space per option that is not text (padding, gaps, track inset).
+ */
+@Composable
+private fun perRow(labels: List<String>, style: TextStyle, chrome: Dp): Int {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val share = (windowWidth() - edge() * 2) / labels.size - chrome
+    val widest = remember(labels, style, density) { labels.flatMap { it.split(' ') }.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } }
+    return if (with(density) { widest.toDp() } <= share) labels.size else 1
 }
 
 @Composable
@@ -173,10 +215,14 @@ fun Badge(text: String) = Text(
 /** Expressive connected button group for single choice. */
 @Composable
 fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+    val style = MaterialTheme.typography.labelLarge
+    val gap = ButtonGroupDefaults.ConnectedSpaceBetween
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap),
+        maxItemsInEachRow = perRow(options.map { it.second }, style, 16.dp + gap)) {
         options.forEach { (value, label) ->
-            ToggleButton(checked = value == selected, onCheckedChange = { onSelect(value) }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = Swiss.hit)) {
-                Text(label, maxLines = 1)
+            ToggleButton(checked = value == selected, onCheckedChange = { onSelect(value) }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = Swiss.hit),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                Text(label, style = style, maxLines = 2, textAlign = TextAlign.Center)
             }
         }
     }
@@ -193,7 +239,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
         modifier.fillMaxWidth().heightIn(min = Swiss.hit).background(c.segTrack, RoundedCornerShape(Swiss.radius)).padding(4.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.5f) 1 else options.size,
+        maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.5f) 1 else perRow(options.map { it.second }, Swiss.row, 16.dp + 4.dp + 8.dp),
     ) {
         options.forEach { (value, label) ->
             val on = value == selected
@@ -208,7 +254,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = Swiss.row, color = (if (on) c.segActive else c.segInactive).copy(alpha = if (enabled) 1f else 0.45f), maxLines = 1)
+                Text(label, style = Swiss.row, color = (if (on) c.segActive else c.segInactive).copy(alpha = if (enabled) 1f else 0.45f), maxLines = 2, textAlign = TextAlign.Center)
             }
         }
     }
@@ -265,7 +311,8 @@ fun <T> Dropdown(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
         )
-        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = c.bg) {
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = c.bg,
+            shadowElevation = 0.dp, tonalElevation = 0.dp, border = BorderStroke(1.dp, c.ink)) {
             options.forEach { o ->
                 DropdownMenuItem(
                     text = {
