@@ -28,9 +28,14 @@ data class WearFrame(
     val session: String = "",
     val boundary: Int = -1,
     val over: Boolean = false,
+    /** The shown boundary (or done) was reached without a live signal: restore catch-up or the silent 30-minute cap. */
+    val quiet: Boolean = false,
 )
 
-fun wearFrame(s: Session?, now: Long, wall: Long, lang: String, units: Units): WearFrame {
+fun wearFrame(s: Session?, now: Long, wall: Long, lang: String, units: Units, quiet: Boolean = false): WearFrame =
+    render(s, now, wall, lang, units).let { if (quiet && it.status != "none") it.copy(quiet = true) else it }
+
+private fun render(s: Session?, now: Long, wall: Long, lang: String, units: Units): WearFrame {
     if (s == null) return WearFrame("none")
     val title = s.recipe.name.of(lang)
     val f = frame(s.recipe, s.planMs(now))

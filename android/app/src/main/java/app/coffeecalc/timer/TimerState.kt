@@ -44,6 +44,10 @@ object TimerState {
     var now by mutableLongStateOf(SystemClock.elapsedRealtime())
 
     private var lastTick = 0L
+    /** Boundary key ([boundaryKey]) reached without a live signal; the watch frame for it is quiet. */
+    private var quietKey: String? = null
+    /** The current boundary was reached silently (restored history or the 30-minute cap): the watch must not buzz for it. */
+    val quiet get() = session?.let { boundaryKey(it) == quietKey } == true
     private var app: Context? = null
     private var store: (Session?) -> Unit = {}
     val attached get() = app != null
@@ -55,6 +59,7 @@ object TimerState {
         if (restored != null) {
             val now = clock()
             session = restored.settle(now)
+            quietKey = session?.let(::boundaryKey) // whatever the restored session shows is history
             lastTick = now
             this.recovered = recovered
             if (session != restored) store(session)
@@ -126,17 +131,21 @@ object TimerState {
         val at = clock()
         val (n, sig) = s.liveTick(at, lastTick)
         lastTick = at
+        if (sig == null && boundaryKey(n) != boundaryKey(s)) quietKey = boundaryKey(n) // catch-up after a gap, or the cap
         if (n !== s) set(n)
         sig?.let { signal(it, Origin.TIMER) }
         now = clock()
         return session
     }
 
+    /** Session id + signaled boundary, or done. */
+    private fun boundaryKey(s: Session) = "${s.id}:${if (s.status == Status.DONE) "done" else s.signaled}"
+
     /** One signal per boundary: the key is the session id + target index, or done, so Next and the clock never both sound. */
     private fun signal(kind: Signal, origin: Origin) {
         val c = app ?: return
         val s = session ?: return
-        val key = "${s.id}:${if (s.status == Status.DONE) "done" else s.signaled}"
+        val key = boundaryKey(s)
         Sensory.emit(c, if (kind == Signal.END) FeedbackEvent.FINISH else FeedbackEvent.STEP, origin, key = key)
     }
 }

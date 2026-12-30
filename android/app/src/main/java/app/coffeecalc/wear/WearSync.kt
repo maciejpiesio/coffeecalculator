@@ -59,7 +59,7 @@ object WearSync {
     /** Puts the current session frame on the Data Layer. Without a watch or Play services the task just fails. */
     fun push(ctx: Context) {
         val lang = if (ctx.resources.configuration.locales[0].language == "pl") "pl" else "en"
-        val f = wearFrame(TimerState.session, TimerState.clock(), System.currentTimeMillis(), lang, AppState.get(ctx).units)
+        val f = wearFrame(TimerState.session, TimerState.clock(), System.currentTimeMillis(), lang, AppState.get(ctx).units, TimerState.quiet)
         val req = PutDataMapRequest.create(Paths.SESSION).apply {
             dataMap.putString("status", f.status)
             dataMap.putString("title", f.title)
@@ -72,6 +72,7 @@ object WearSync {
             if (f.session.isNotEmpty()) dataMap.putString("session", f.session)
             if (f.boundary >= 0) dataMap.putInt("boundary", f.boundary)
             if (f.over) dataMap.putBoolean("over", true) // 1.20.0: an older watch shows 0:00 and the Drawdown text
+            if (f.quiet) dataMap.putBoolean("quiet", true) // an older watch still buzzes for it
             dataMap.putLong("seq", advance(ctx)) // the watch keeps the newest per phone; equal maps are not re-delivered
         }.asPutDataRequest().setUrgent()
         runCatching { Wearable.getDataClient(ctx).putDataItem(req).addOnFailureListener { } }

@@ -41,6 +41,8 @@ data class Frame(
     val session: String = "", val boundary: Int = -1,
     /** Past the planned end (1.20.0): stepEnd is when the end was crossed, stepLeft the overtime while paused. */
     val over: Boolean = false,
+    /** Reached silently on the phone (restore catch-up, the 30-minute cap): recorded without a haptic. Missing = false. */
+    val quiet: Boolean = false,
 ) {
     val active get() = status == "running" || status == "paused"
     /** Remaining step time at wall clock [now]. */
@@ -52,7 +54,7 @@ data class Frame(
         fun of(m: DataMap) = Frame(
             m.getString("status") ?: "none", m.getString("title") ?: "", m.getString("step") ?: "", m.getString("target") ?: "",
             m.getLong("stepEnd"), m.getLong("stepLeft"), m.getLong("stepLen"),
-            m.getString("session") ?: "", m.getInt("boundary", -1), m.getBoolean("over", false),
+            m.getString("session") ?: "", m.getInt("boundary", -1), m.getBoolean("over", false), m.getBoolean("quiet", false),
         )
     }
 }
@@ -166,7 +168,7 @@ class WatchService : WearableListenerService() {
         fun setVibrates(ctx: Context, on: Boolean) = ctx.getSharedPreferences("watch", Context.MODE_PRIVATE).edit().putBoolean("vibrate", on).apply()
 
         /**
-         * One buzz per new step, a two-pulse rhythm at the end (shared/feedback/feedback.json timerPatterns.wear).
+         * One buzz per new step, a two-pulse rhythm at the planned end and at a manual finish (shared/feedback/feedback.json timerPatterns.wear).
          * The last key survives process death in prefs, so a reconnect, an app start or a repeated DataItem stays quiet.
          */
         fun signal(ctx: Context, f: Frame) {
@@ -177,7 +179,7 @@ class WatchService : WearableListenerService() {
             val v = ctx.getSystemService(Vibrator::class.java) ?: return
             runCatching {
                 v.vibrate(
-                    if (f.status == "done") VibrationEffect.createWaveform(longArrayOf(0, 38, 105, 52), -1)
+                    if (buzz == Buzz.FINISH) VibrationEffect.createWaveform(longArrayOf(0, 38, 105, 52), -1)
                     else VibrationEffect.createWaveform(longArrayOf(0, 32), -1),
                     VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION),
                 )

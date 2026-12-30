@@ -69,6 +69,22 @@ class WearFrameTest {
     }
 }
 
+/** W6: a boundary reached silently on the phone is marked quiet for the watch; "none" carries nothing. */
+class WearQuietTest {
+    private val recipe = Catalog(File("../../shared/data/methods.json").readText(), File("../../shared/data/grinders.json").readText(), File("../../shared/data/water.json").readText()).brew.recipes.first()
+
+    @Test fun quietIsCarriedOnlyWhenAsked() {
+        val s = Session.begin(recipe, 0, "x")
+        assertTrue(wearFrame(s, 0, 0, "en", Units.METRIC, quiet = true).quiet)
+        assertTrue(!wearFrame(s, 0, 0, "en", Units.METRIC).quiet)
+        assertTrue(!wearFrame(null, 0, 0, "en", Units.METRIC, quiet = true).quiet)
+        // The 30-minute cap finishes without a signal: that DONE frame is the quiet one.
+        val (capped, signal) = s.tick(recipe.timeSec * 1000L + Session.OVERTIME_LIMIT_MS)
+        assertEquals(null, signal)
+        assertEquals("done", wearFrame(capped, 0, 0, "en", Units.METRIC, quiet = true).status)
+    }
+}
+
 /** W4: the frame revision is a persisted counter that starts above the wall-clock seq of older phones. */
 class WearRevTest {
     @Test fun revisionGrowsFromTheStoredValueNotTheClock() {
