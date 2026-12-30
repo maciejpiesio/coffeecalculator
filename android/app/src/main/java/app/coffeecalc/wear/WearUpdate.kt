@@ -49,8 +49,6 @@ object WearUpdate {
         }
     }.getOrNull().also { watch = it }
 
-    fun outdated(ctx: Context) = watch?.code?.let { it < ownCode(ctx) } == true
-
     /** Streams the APK to the watch, which checks size and SHA-256 and asks the user to install. */
     suspend fun send(ctx: Context): Boolean {
         val w = watch ?: return false
