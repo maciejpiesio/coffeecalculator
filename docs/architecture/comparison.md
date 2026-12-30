@@ -44,7 +44,7 @@ C = controlled input, D = derived plan value, O = observed outcome, M = metadata
 | `waterSnapshot.method`, `base`, `target`, `result`, `blend` | C water plan | exact numbers, salt/base semantics; result GH/KH is planned achieved hardness, not measured complete ions |
 | `waterSnapshot.composition` | C water plan | optional normalized preparation per litre, described below; absent means unknown composition |
 | snapshot recipe `ice`, `bypass` | C, conditionally D | 1 g each; separate controls even when cup stays equal; may be scaled descendants only under the captured recipe's dose transform |
-| `timeSec`, snapshot recipe `timeSec` | C | integer planned seconds; never an outcome |
+| `timeSec`, snapshot recipe `timeSec` | C | integer planned seconds; use retained recipe time when the optional summary is absent, including steep intervention detection; never an outcome |
 | snapshot recipe `steps[].at`, `to`, `durationSec`, `valve` | C, `to` conditionally D | integer seconds, 1 g cumulative targets, enum; ordered positions; `to` is derived only under a verified scaling transform |
 | snapshot recipe `inverted`, snapshot `kasuya` | C | boolean and exact option values; absent inverted in a valid recipe means false |
 | filter, brewer instance, basket, agitation | unknown unless structured evidence exists | not added by this schema revision; never extract them from notes or instruction text |

@@ -262,7 +262,8 @@ fun leverMove(kind: String, source: JournalEntry, entry: JournalEntry, grinders:
     "temp" -> (entry.tempC ?: entry.brewSnapshot?.recipe?.tempC)?.let { x ->
         (source.tempC ?: source.brewSnapshot?.recipe?.tempC)?.let { y -> quantize(x, 1.0) - quantize(y, 1.0) } }
     "ratio" -> entry.ratio - source.ratio
-    "steep" -> if (entry.timeSec != null && source.timeSec != null) (entry.timeSec - source.timeSec).toDouble() else null
+    "steep" -> (entry.timeSec ?: entry.brewSnapshot?.recipe?.timeSec)?.let { x ->
+        (source.timeSec ?: source.brewSnapshot?.recipe?.timeSec)?.let { y -> (x - y).toDouble() } }
     "bypass" -> entry.brewSnapshot?.recipe?.let { a -> source.brewSnapshot?.recipe?.let { b -> quantize(a.bypass ?: 0.0, 1.0) - quantize(b.bypass ?: 0.0, 1.0) } }
     "ice" -> entry.brewSnapshot?.recipe?.let { a -> source.brewSnapshot?.recipe?.let { b -> quantize(a.ice ?: 0.0, 1.0) - quantize(b.ice ?: 0.0, 1.0) } }
     else -> null

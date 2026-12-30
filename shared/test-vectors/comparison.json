@@ -10843,6 +10843,329 @@
           }
         ]
       }
+    },
+    {
+      "id": "r2-steep-missing-summary-source",
+      "name": "Captured steep time supplies an absent optional summary",
+      "input": {
+        "source": {
+          "method": "aeropress",
+          "brewSnapshot": {
+            "method": {
+              "id": "aeropress"
+            },
+            "recipe": {
+              "method": "aeropress",
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          },
+          "timeSec": null
+        },
+        "entry": {
+          "method": "aeropress",
+          "tempC": 94,
+          "rating": 4,
+          "timeSec": 210,
+          "brewSnapshot": {
+            "method": {
+              "id": "aeropress"
+            },
+            "recipe": {
+              "method": "aeropress",
+              "tempC": 94,
+              "timeSec": 210,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 210,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "shown": {
+          "kind": "steep",
+          "delta": 30,
+          "reason": "sour"
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "applied",
+          "result": "unchanged"
+        },
+        "diff": [
+          {
+            "field": "timeSec",
+            "a": 180,
+            "b": 210
+          }
+        ]
+      }
+    },
+    {
+      "id": "r2-steep-missing-summary-entry",
+      "name": "Captured steep time supplies an absent optional summary",
+      "input": {
+        "source": {
+          "method": "aeropress",
+          "brewSnapshot": {
+            "method": {
+              "id": "aeropress"
+            },
+            "recipe": {
+              "method": "aeropress",
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "entry": {
+          "method": "aeropress",
+          "tempC": 94,
+          "rating": 4,
+          "timeSec": null,
+          "brewSnapshot": {
+            "method": {
+              "id": "aeropress"
+            },
+            "recipe": {
+              "method": "aeropress",
+              "tempC": 94,
+              "timeSec": 210,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 210,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "shown": {
+          "kind": "steep",
+          "delta": 30,
+          "reason": "sour"
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "applied",
+          "result": "unchanged"
+        },
+        "diff": [
+          {
+            "field": "timeSec",
+            "a": 180,
+            "b": 210
+          }
+        ]
+      }
+    },
+    {
+      "id": "r2-steep-missing-summary-source-entry",
+      "name": "Captured steep time supplies an absent optional summary",
+      "input": {
+        "source": {
+          "method": "aeropress",
+          "brewSnapshot": {
+            "method": {
+              "id": "aeropress"
+            },
+            "recipe": {
+              "method": "aeropress",
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          },
+          "timeSec": null
+        },
+        "entry": {
+          "method": "aeropress",
+          "tempC": 94,
+          "rating": 4,
+          "timeSec": null,
+          "brewSnapshot": {
+            "method": {
+              "id": "aeropress"
+            },
+            "recipe": {
+              "method": "aeropress",
+              "tempC": 94,
+              "timeSec": 210,
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 30,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 210,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "shown": {
+          "kind": "steep",
+          "delta": 30,
+          "reason": "sour"
+        }
+      },
+      "expected": {
+        "outcome": {
+          "applied": "applied",
+          "result": "unchanged"
+        },
+        "diff": [
+          {
+            "field": "timeSec",
+            "a": 180,
+            "b": 210
+          }
+        ]
+      }
     }
   ]
 }
