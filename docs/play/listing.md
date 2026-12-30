@@ -192,9 +192,31 @@ Concept: the same system as `landing/assets/og.png`, recomposed for 1024×500.
 - No device frame, no screenshot, no badge or price text; keep the ring and the words inside the centre 80 % (Play may crop the edges).
 - Source to start from: `docs/brand/hero.png` and `docs/brand/mark.svg`.
 
-## 6. Release notes: 1.20.0 (500)
+Made (2026-12-30): `docs/play/media/feature-graphic-en.png` and `feature-graphic-pl.png`, 1024×500, 24-bit RGB PNG without alpha. Re-render with `node scripts/play-feature-graphic.mjs` (Playwright Chromium from `web/node_modules`, the landing Inter woff2); the script fails if anything but the background leaves the centre 80 % or if the PNG has alpha.
 
-From the 1.20.0 entry of `shared/data/changelog.json`, shortened to fit. They describe the app, not the store, so they stay true on the first Play upload and on GitHub. If the first Play upload is a later version, write that version's notes from its changelog entry the same way (1.21.0 has an entry; no 1.21.0 notes are written here yet).
+## 6. Release notes (500)
+
+From the version's entry in `shared/data/changelog.json`, shortened to fit. They describe the app, not the store, so they stay true on the first Play upload and on GitHub. Use the notes of the version you upload; a later version gets its own notes, written the same way. Counts are characters including line breaks.
+
+### 1.21.0 (en-US 450, pl-PL 480)
+
+**en-US**:
+Every recipe now shows how its numbers were checked. Rao's V60, the Turbo shot and the 4:6 method now follow their sources.
+• New V60 recipe: Lance Hedrick's One and Done.
+• Favourite recipes come first in each method's list.
+• On Android, Dial's sounds also play in vibrate mode, at media volume.
+• Next-brew suggestions and comparisons use what each brew recorded.
+• Fixes: large text, TalkBack, Wear OS, water, grinders, imports and long journals.
+
+**pl-PL**:
+Każdy przepis pokazuje teraz, jak sprawdzono jego liczby. V60 Rao, Turbo shot i metoda 4:6 trzymają się teraz swoich źródeł.
+• Nowy przepis na V60: One and Done Lance'a Hedricka.
+• Ulubione przepisy są na górze listy każdej metody.
+• Na Androidzie dźwięki Dial grają też w trybie wibracji, z głośnością multimediów.
+• Podpowiedzi i porównania parzeń opierają się na tym, co zapisało każde parzenie.
+• Poprawki: duży tekst, TalkBack, Wear OS, woda, młynki, import i długi dziennik.
+
+### 1.20.0 (en-US 398, pl-PL 376)
 
 **en-US**:
 New brew screen: every step in one list with its time and water, the current step kept in view, and a progress bar with the time left.

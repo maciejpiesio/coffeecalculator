@@ -1,6 +1,6 @@
 # Google Play submission: owner checklist
 
-Only the owner can do these steps: they need the Play Console account, the signing key or a device. Prepared on 2026-12-28 for version **1.20.0** (phone versionCode 37, watch 1000037). Nothing has been uploaded or submitted. Do them in this order; each step says what is already prepared.
+Only the owner can do these steps: they need the Play Console account, the signing key or a device. Prepared on 2026-12-28, moved to 1.21.0 on 2026-12-30, for version **1.21.0** (phone versionCode 38, watch 1000038). Nothing has been uploaded or submitted. Do them in this order; each step says what is already prepared.
 
 Rules behind the order: Google's pages listed in `console-answers.md` → Sources (read 2026-12-28).
 
@@ -21,7 +21,7 @@ Rules behind the order: Google's pages listed in `console-answers.md` → Source
 - Prepared: the key and passwords exist (`android/keystore.properties`, never committed). Back up both before you start.
 
 ## 4. Build the bundles
-- [ ] Run `scripts/play-bundle.sh` from the repo root. It runs the web and play unit tests, builds and signs `dist/play/dial-1.20.0.aab` and `dist/play/dial-wear-1.20.0.aab`, verifies the signatures, fails on `REQUEST_INSTALL_PACKAGES`, and prints the versionCodes (expect 37 and 1000037).
+- [ ] Run `scripts/play-bundle.sh` from the repo root. It runs the web and play unit tests, builds and signs `dist/play/dial-1.21.0.aab` and `dist/play/dial-wear-1.21.0.aab`, verifies the signatures, fails on `REQUEST_INSTALL_PACKAGES`, and prints the versionCodes (expect 38 and 1000038).
 - Prepared: the unsigned bundles build (8.0 MiB phone, 2.6 MiB watch, 2026-12-28); merged permissions in `console-answers.md` → Built bundles.
 - [ ] Install the release build on the phone and open it once (R8 problems do not show in unit tests).
 
@@ -38,7 +38,7 @@ Copy the answers from `console-answers.md`, in this order:
 ## 6. Store listing
 - [ ] Main store listing en-US and pl-PL: short and full description from `listing.md` §2–3 (counts in its table), category Food & Drink, website https://dial.piesio.cloud/, contact email (shown publicly; your choice).
 - [ ] App icon: `docs/brand/icon-512.png` (512×512; export a 32-bit PNG from `docs/brand/icon.svg` if the Console asks for alpha).
-- [ ] Feature graphic 1024×500: not made yet; concept in `listing.md` §5.
+- [ ] Feature graphic 1024×500: upload `docs/play/media/feature-graphic-en.png` (en-US) and `feature-graphic-pl.png` (pl-PL); made 2026-12-30, see `listing.md` §5.
 - [ ] Phone screenshots, 8 per language, and 2 Wear OS screenshots: not captured yet; plan in `screenshots.md`.
 
 ## 7. Record the FGS video
@@ -51,7 +51,7 @@ Copy the answers from `console-answers.md`, in this order:
 - Prepared: watch bundle with distinct versionCode, non-standalone flag, Wear OS section in the description.
 
 ## 9. Closed test (new personal account)
-- [ ] Create a closed testing track; upload both bundles (phone and watch) to it with the 1.20.0 release notes from `listing.md` §6.
+- [ ] Create a closed testing track; upload both bundles (phone and watch) to it with the 1.21.0 release notes from `listing.md` §6.
 - [ ] Add at least 12 testers (an email list or a Google Group) and send them the opt-in link. Each must stay opted in for at least 14 days in a row; someone who opts out and back in restarts the count.
 - [ ] Start the rollout; keep testers using it and collect their feedback (the production application asks how you recruited testers, their engagement, a feedback summary and what you changed).
 - Prepared: listing and release notes; no tester list.
