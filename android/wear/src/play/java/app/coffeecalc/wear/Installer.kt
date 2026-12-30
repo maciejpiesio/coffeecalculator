@@ -9,4 +9,7 @@ object Installer {
     fun canInstall(query: () -> Boolean): Boolean = false
 
     fun receive(ctx: Context, channel: ChannelClient.Channel) {}
+
+    @Suppress("UNUSED_PARAMETER")
+    fun resumePending(activity: android.app.Activity) {}
 }

@@ -160,7 +160,7 @@ class WatchService : WearableListenerService() {
     }
 
     companion object {
-        private const val CHANNEL = "brew"
+        const val CHANNEL = "brew"
         private const val ID = 1
 
         /** Watch-only switch (Settings on the idle screen); the protocol carries no phone preference. */
@@ -186,10 +186,19 @@ class WatchService : WearableListenerService() {
             }
         }
 
+        fun createChannel(ctx: Context) = ctx.getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel), NotificationManager.IMPORTANCE_LOW))
+
+        /** Notifications allowed for the app and the brew channel not turned off. */
+        fun notificationsUsable(ctx: Context): Boolean {
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            return nm.areNotificationsEnabled() && nm.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        }
+
         fun notify(ctx: Context, f: Frame) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (!f.active) { nm.cancel(ID); return }
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel), NotificationManager.IMPORTANCE_LOW))
+            createChannel(ctx)
             val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             val n = Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_timer)

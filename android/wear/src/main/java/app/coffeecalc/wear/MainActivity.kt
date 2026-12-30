@@ -1,6 +1,10 @@
 package app.coffeecalc.wear
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,9 +33,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.FilledIconButton
@@ -50,8 +56,39 @@ private val Ink = Color.White
 private val Secondary = Color(0xFFB3B3B3)
 
 class MainActivity : ComponentActivity() {
+    /** Re-read on resume: the user may have changed notification settings meanwhile. */
+    private var notifyNeed by mutableStateOf(NotifyAction.NONE)
+    private val prefs get() = getSharedPreferences("watch", MODE_PRIVATE)
+
+    // Platform request, not registerForActivityResult: a transitive pre-1.3 Fragment makes lint refuse the release build.
+    @Deprecated("Platform callback")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        @Suppress("DEPRECATION") super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        refreshNotify()
+    }
+
+    private fun refreshNotify() {
+        notifyNeed = notifyAction(WatchService.notificationsUsable(this), checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+            prefs.getBoolean("askedNotify", false), shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))
+    }
+
+    private fun fixNotifications() {
+        when (notifyNeed) {
+            NotifyAction.REQUEST -> { prefs.edit { putBoolean("askedNotify", true) }; requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) }
+            NotifyAction.SETTINGS -> runCatching { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
+            NotifyAction.NONE -> {}
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshNotify()
+        Installer.resumePending(this) // an update confirmation the system could not start in the background
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WatchService.createChannel(this)
         WatchState.publishVersion(this)
         lifecycleScope.launch { WatchState.load(this@MainActivity) }
         setContent {
@@ -75,6 +112,10 @@ class MainActivity : ComponentActivity() {
         }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
         LaunchedEffect(f, live) { while (live) { now = System.currentTimeMillis(); delay(200) } }
+        // Asked in context: the first time a brew shows here, since its ongoing notification needs the permission.
+        LaunchedEffect(f?.active == true && resumed) {
+            if (f?.active == true && resumed && notifyNeed == NotifyAction.REQUEST && !prefs.getBoolean("askedNotify", false)) fixNotifications()
+        }
         val command = WatchState.command
         LaunchedEffect(command) { if (command.state == Command.PENDING) { delay(CommandState.TIMEOUT_MS); WatchState.expireCommand() } }
         Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
@@ -87,6 +128,8 @@ class MainActivity : ComponentActivity() {
                     var vibrate by remember { mutableStateOf(WatchService.vibrates(this@MainActivity)) }
                     SwitchButton(checked = vibrate, onCheckedChange = { vibrate = it; WatchService.setVibrates(this@MainActivity, it) },
                         modifier = Modifier.padding(horizontal = 16.dp), label = { Text(stringResource(R.string.brew_vibration)) })
+                    if (notifyNeed != NotifyAction.NONE) Button(onClick = ::fixNotifications, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        label = { Text(stringResource(R.string.notifications_off)) })
                 }
                 return@Box
             }
@@ -107,6 +150,7 @@ class MainActivity : ComponentActivity() {
         val scope = rememberCoroutineScope()
         val running = f.status == "running"
         Column(Modifier.padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (notifyNeed != NotifyAction.NONE) Text(stringResource(R.string.notifications_off), color = Secondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!WatchState.connected) Text(stringResource(R.string.last_known), color = Red, fontSize = 12.sp, maxLines = 2, textAlign = TextAlign.Center)
             Text(f.title, color = Secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             if (!f.over) Text("${stringResource(R.string.step)} ${f.step}", color = Secondary, fontSize = 12.sp)

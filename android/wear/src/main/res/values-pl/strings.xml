@@ -12,4 +12,5 @@
     <string name="last_known">Brak połączenia z telefonem · ostatni stan</string>
     <string name="sending">Wysyłanie…</string>
     <string name="not_reached">Nie udało się połączyć z telefonem</string>
+    <string name="notifications_off">Powiadomienia wyłączone: włącz</string>
 </resources>

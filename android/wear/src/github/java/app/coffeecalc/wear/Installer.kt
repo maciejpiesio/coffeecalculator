@@ -22,6 +22,15 @@ import kotlinx.coroutines.tasks.await
 object Installer {
     fun canInstall(query: () -> Boolean): Boolean = query()
 
+    /** The last install confirmation, for the activity to start in the foreground (works without notifications). */
+    @Volatile private var pending: Intent? = null
+
+    fun resumePending(activity: android.app.Activity) {
+        val confirm = pending ?: return
+        pending = null
+        runCatching { activity.startActivity(confirm) }
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private const val CHANNEL = "update"
     private const val ID = 2
@@ -69,6 +78,7 @@ object Installer {
             if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE) != PackageInstaller.STATUS_PENDING_USER_ACTION) return
             @Suppress("DEPRECATION") val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
             confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            pending = confirm // opening Dial on the watch shows it, even with notifications off
             // Background activity starts may be blocked, so the notification is the reliable path.
             runCatching { ctx.startActivity(confirm) }
             val nm = ctx.getSystemService(NotificationManager::class.java)
