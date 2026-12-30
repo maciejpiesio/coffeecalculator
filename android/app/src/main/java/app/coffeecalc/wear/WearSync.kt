@@ -19,7 +19,23 @@ object Paths {
     const val APK = "/dial/apk"
 }
 
+/**
+ * The next frame revision: a persisted counter, so it only grows across process death and wall-clock changes. The first one
+ * starts at the wall clock, above the wall-clock `seq` phones up to 1.20 sent, so a watch that saw those keeps taking frames.
+ */
+fun nextRev(stored: Long, wall: Long) = if (stored <= 0) wall else stored + 1
+
 object WearSync {
+    /** Revision of the last frame put, the one watch commands must name. */
+    fun rev(ctx: Context) = ctx.getSharedPreferences("wear", Context.MODE_PRIVATE).getLong("rev", 0)
+
+    private fun advance(ctx: Context): Long {
+        val prefs = ctx.getSharedPreferences("wear", Context.MODE_PRIVATE)
+        val rev = nextRev(prefs.getLong("rev", 0), System.currentTimeMillis())
+        prefs.edit().putLong("rev", rev).commit() // committed before the put: a reused revision would read as stale
+        return rev
+    }
+
     /** Puts the current session frame on the Data Layer. Without a watch or Play services the task just fails. */
     fun push(ctx: Context) {
         val lang = if (ctx.resources.configuration.locales[0].language == "pl") "pl" else "en"
@@ -36,7 +52,7 @@ object WearSync {
             if (f.session.isNotEmpty()) dataMap.putString("session", f.session)
             if (f.boundary >= 0) dataMap.putInt("boundary", f.boundary)
             if (f.over) dataMap.putBoolean("over", true) // 1.20.0: an older watch shows 0:00 and the Drawdown text
-            dataMap.putLong("seq", System.currentTimeMillis()) // equal maps are not re-delivered
+            dataMap.putLong("seq", advance(ctx)) // the watch keeps the newest per phone; equal maps are not re-delivered
         }.asPutDataRequest().setUrgent()
         runCatching { Wearable.getDataClient(ctx).putDataItem(req).addOnFailureListener { } }
     }

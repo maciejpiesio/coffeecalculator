@@ -68,3 +68,13 @@ class WearFrameTest {
         assertEquals("done", wearFrame(s.finish(end + 20_000), end + 20_000, wall, "en", Units.METRIC).status)
     }
 }
+
+/** W4: the frame revision is a persisted counter that starts above the wall-clock seq of older phones. */
+class WearRevTest {
+    @Test fun revisionGrowsFromTheStoredValueNotTheClock() {
+        val first = app.coffeecalc.wear.nextRev(0, 1_700_000_000_000)
+        assertEquals(1_700_000_000_000, first)
+        assertEquals(first + 1, app.coffeecalc.wear.nextRev(first, 5)) // wall clock set back: still grows
+        assertEquals(first + 1, app.coffeecalc.wear.nextRev(first, first + 99_999))
+    }
+}
