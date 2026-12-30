@@ -58,7 +58,7 @@ export const grindSetting = (um: number, grinder: Grinder): number | null => ste
 export const grindLabel = (step: number, grinder: Grinder): string => label(grinder, step);
 
 /** OXO's ~160 ml chamber fill line is a nominal 160 g warning a recipe may lower but never raise; other methods use maxWater. Not a server capacity or a safety bound. */
-export const OXO_LIMIT = 160;
+const OXO_LIMIT = 160;
 export const capacityLimit = (r: Recipe): number | null =>
   r.method === 'oxo' ? Math.min(r.maxWater ?? OXO_LIMIT, OXO_LIMIT) : r.maxWater ?? null;
 

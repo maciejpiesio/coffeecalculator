@@ -10,23 +10,23 @@ export { repeatTemps } from './snapshot';
 
 /** rating: for reason 'best' and 'revert', the rating of the brew the change goes back to. */
 export type Change = { kind: Kind; delta: number; reason: string; rating?: number };
-export type Kind = 'none' | 'keep' | Lever | 'revert';
+type Kind = 'none' | 'keep' | Lever | 'revert';
 export type Suggestion = { kind: 'grind' | 'temp' | 'ratio'; delta: number; reason: string; from: string };
 export type Outcome = { applied: 'applied' | 'partial' | 'ignored' | 'mixed' | 'unknown'; result: 'improved' | 'unchanged' | 'worsened' | 'unknown' };
 export type RatioPolicy = { step: number; min: number; max: number };
 
 // 1.17.0 dial-in engine (spec docs/superpowers/specs/2026-12-29-dial-in-engine.md, ENGINE-001…008). Android: domain/Insight.kt.
 /** Dial-in rules version stored in a record (1.12.2 counts as 1); provenance only. */
-export const DIAL_IN = 2;
-export type Lever = 'grind' | 'temp' | 'ratio' | 'steep' | 'bypass' | 'ice';
-export type StrategyId = 'pourOver' | 'immersion' | 'hybrid' | 'aeropress' | 'oxo' | 'espresso' | 'moka' | 'coldBrew' | 'iced' | 'unknown';
-export type TimeRule = { signal: 'drawdown' | 'total' | 'shot' | 'none'; minSec: number | null; fraction: number | null; decides: boolean };
+const DIAL_IN = 2;
+type Lever = 'grind' | 'temp' | 'ratio' | 'steep' | 'bypass' | 'ice';
+type StrategyId = 'pourOver' | 'immersion' | 'hybrid' | 'aeropress' | 'oxo' | 'espresso' | 'moka' | 'coldBrew' | 'iced' | 'unknown';
+type TimeRule = { signal: 'drawdown' | 'total' | 'shot' | 'none'; minSec: number | null; fraction: number | null; decides: boolean };
 export type Strategy = { strategy: StrategyId; levers: Lever[]; time: TimeRule; ratioPolicy: string | null };
 export type Observation = { kind: 'taste' | 'time' | 'rating' | 'water' | 'history' | 'roast' | 'age' | 'equipment'; code: string; value?: number | null; entry?: string | null };
-export type Constraint = { lever: Lever; code: 'equipment' | 'noValue' | 'range' | 'capacity' | 'notAdjustable' | 'tried' };
+type Constraint = { lever: Lever; code: 'equipment' | 'noValue' | 'range' | 'capacity' | 'notAdjustable' | 'tried' };
 export type GrindValue = { step: number | null; text: string | null };
 export type RecEvent = { status: 'accepted' | 'dismissed'; at: number };
-export type Ask = 'taste' | 'time' | 'rating' | 'repeat' | 'flow';
+type Ask = 'taste' | 'time' | 'rating' | 'repeat' | 'flow';
 export type Recommendation = {
   version: 1; id: string; from: string; engine: number; rule: string; kind: Kind; delta: number; reason: string;
   previous: number | GrindValue | null; proposed: number | GrindValue | null; revertTo: string | null; rating: number | null;
@@ -486,7 +486,7 @@ function leverReach(source: JournalEntry, entry: JournalEntry, lever: Lever, del
 // Tags are sets: order and repeats never change the inputs (same as Android).
 const sameList = (a: readonly string[] | null | undefined, b: readonly string[] | null | undefined) => JSON.stringify([...new Set(a ?? [])].sort()) === JSON.stringify([...new Set(b ?? [])].sort());
 /** The source's editable observations still are the ones the record was computed from. */
-export const sameInputs = (e: JournalEntry, i: Recommendation['inputs']) =>
+const sameInputs = (e: JournalEntry, i: Recommendation['inputs']) =>
   (e.rating ?? null) === (i.rating ?? null) && (e.actualSec ?? null) === (i.actualSec ?? null) && sameList(e.taste, i.taste) && sameList(e.tasteDetail, i.tasteDetail);
 /** Accept or dismiss: append to the stored record while its inputs still hold, else start from the fresh one. */
 export function withEvent(entry: JournalEntry, fresh: Recommendation, event: RecEvent): Recommendation {
@@ -526,7 +526,7 @@ export function recommendationStatus(record: Recommendation, entries: JournalEnt
 export function previousEntry(entries: JournalEntry[], entry: JournalEntry): JournalEntry | null {
   return sortJournal(entries.filter(e => e.brewedAt < entry.brewedAt && e.recipeId === entry.recipeId && (e.beanId || null) === (entry.beanId || null)))[0] ?? null;
 }
-export const DIFF_FIELDS = ['bean', 'grinder', 'grind', 'dose', 'water', 'ratio', 'tempC', 'actualSec', 'rating', 'taste'] as const;
+const DIFF_FIELDS = ['bean', 'grinder', 'grind', 'dose', 'water', 'ratio', 'tempC', 'actualSec', 'rating', 'taste'] as const;
 export type DiffField = typeof DIFF_FIELDS[number];
 export function diffEntries(a: JournalEntry, b: JournalEntry) {
   const value = (e: JournalEntry, field: DiffField): string | number | string[] | null => {

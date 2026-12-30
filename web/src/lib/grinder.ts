@@ -11,7 +11,7 @@ export type Mechanism = 'linear' | 'dial' | 'rotation' | 'stepless';
 export type Confidence = 'high' | 'medium' | 'low';
 export type Point = { step: number; um: number; note?: string | null };
 export type Calibration = { rev: number; at: number; zeroOffset?: number | null; points?: Point[] | null; reason?: 'calibration' | 'burrs' | null; note?: string | null };
-export type Preferred = { method: string; step: number; rev: number; note?: string | null };
+type Preferred = { method: string; step: number; rev: number; note?: string | null };
 export type GrinderInstance = {
   id: string; model: string; name: string; burrs?: string | null; notes?: string | null; legacy?: boolean | null;
   revision: number; createdAt: number; updatedAt: number; archived?: boolean | null;
@@ -21,7 +21,7 @@ export type Estimate = { um: number; basis: 'model' | 'personal'; extrapolated: 
 export type StepResult = { step: number; clamped: 'low' | 'high' | null };
 
 const RANK: Record<Confidence, number> = { low: 0, medium: 1, high: 2 };
-export const minConfidence = (...cs: Confidence[]): Confidence => cs.reduce((a, b) => (RANK[b] < RANK[a] ? b : a));
+const minConfidence = (...cs: Confidence[]): Confidence => cs.reduce((a, b) => (RANK[b] < RANK[a] ? b : a));
 
 export const mechanism = (g: Grinder): Mechanism => g.mechanism ?? (g.numbers != null ? 'dial' : 'linear');
 /** No µm data at all: labels, parsing and personal ranges only. */
@@ -142,7 +142,6 @@ export function grinderErrors(value: unknown): { layer: 'schema' | 'semantic' | 
   const errors = [...e].sort();
   return { layer: errors.length ? 'semantic' : null, errors };
 }
-export const validGrinder = (g: unknown): g is Grinder => grinderErrors(g).layer === null;
 
 export type InstanceError = 'name' | 'calibrationRev' | 'pointsOrder' | 'preferredRev';
 export function instanceErrors(value: unknown): { layer: 'schema' | 'semantic' | null; errors: InstanceError[] } {
@@ -159,7 +158,7 @@ export const validGrinderInstance = (x: unknown): x is GrinderInstance => instan
 const INSTANCE_KEYS = Object.keys(instanceSchema.properties);
 const CAL_KEYS = Object.keys(instanceSchema.$defs.calibration.properties);
 /** Readers drop unknown fields (also inside calibrations); null and absent stay as written. */
-export function normalizeInstance(v: unknown): unknown {
+function normalizeInstance(v: unknown): unknown {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
   const o: any = Object.fromEntries(Object.entries(v).filter(([k]) => INSTANCE_KEYS.includes(k)));
   if (Array.isArray(o.calibrations)) o.calibrations = o.calibrations.map((c: unknown) =>
@@ -339,7 +338,7 @@ export type RangeLevel = 'bean' | 'recipe-roast' | 'recipe' | 'method-roast' | '
 export type ObservedRange =
   | { level: RangeLevel; n: number; median: number; q1: number; q3: number; lo: number; hi: number; labels: [string, string]; dose: [number, number]; confidence: Confidence; entries: string[] }
   | { level: null; n: number; needed: 3 };
-export const RANGE_NEEDED = 3;
+const RANGE_NEEDED = 3;
 const quantile = (xs: number[], p: number) => { const h = (xs.length - 1) * p, i = Math.floor(h); return i + 1 < xs.length ? xs[i] + (h - i) * (xs[i + 1] - xs[i]) : xs[i]; };
 export function observedRange(grinders: readonly Grinder[], instances: readonly GrinderInstance[], beans: readonly { id: string; roast?: string | null }[],
   entries: readonly ObsEntry[], q: RangeQuery): ObservedRange {
@@ -406,6 +405,3 @@ export function convertGrind(grinders: readonly Grinder[], from: { grinderId: st
   if (lo.clamped || hi.clamped) reasons.add('clamped');
   return { result: { um: [Math.round(A), Math.round(B)], steps: [lo.step, hi.step], labels: [label(t, lo.step), label(t, hi.step)], confidence: conf }, reasons: [...reasons].sort() };
 }
-
-/** "≈ 600 µm" text; the caller adds the grind-size estimate wording and confidence. */
-export const umText = (um: number) => `≈ ${Math.round(um)} µm`;

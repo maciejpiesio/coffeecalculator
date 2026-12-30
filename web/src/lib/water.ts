@@ -7,11 +7,11 @@ const M = water.molarMass as Record<string, number>;
 const CONC_PPM = 1000;
 
 export type SaltId = 'MgSO4_7H2O' | 'CaCl2_2H2O' | 'NaHCO3' | 'KHCO3';
-export type Axis = 'hardness' | 'buffer';
+type Axis = 'hardness' | 'buffer';
 export type Salts = { hardness: SaltId; buffer: SaltId };
 export type Hardness = { gh: number; kh: number };
 export type BaseKind = 'distilled' | 'ro' | 'filtered' | 'bottled' | 'custom';
-export type Basis = 'measured' | 'label' | 'estimate';
+type Basis = 'measured' | 'label' | 'estimate';
 export type Source = { kind: BaseKind; name?: string | null; gh: number; kh: number; tds?: number | null; basis?: Basis | null };
 export type Concentrates = { hardness: number; buffer: number };
 
@@ -19,7 +19,7 @@ export type Concentrates = { hardness: number; buffer: number };
  * The one salt table: axis, mol of salt per mol CaCO3 equivalent (k) and the ions it adds (mol per mol CaCO3).
  * A salt is used only through this table; a new one needs a chemistry review, the schema enum, water.json and both sides.
  */
-export const SALTS: Record<SaltId, { axis: Axis; k: number; ions: Record<string, number> }> = {
+const SALTS: Record<SaltId, { axis: Axis; k: number; ions: Record<string, number> }> = {
   MgSO4_7H2O: { axis: 'hardness', k: 1, ions: { Mg: 1, SO4: 1 } },
   CaCl2_2H2O: { axis: 'hardness', k: 1, ions: { Ca: 1, Cl: 2 } },
   NaHCO3: { axis: 'buffer', k: 2, ions: { Na: 2, HCO3: 2 } },
@@ -198,7 +198,7 @@ export function blendWater(a: Hardness, b: Hardness, fractionA: number, liters: 
   const bG = Math.round((W - aG) * steps) / steps;
   return { gh: (aG * a.gh + bG * b.gh) / W, kh: (aG * a.kh + bG * b.kh) / W, aG, bG };
 }
-export type BlendStatus = 'ok' | 'outOfRange' | 'conflict';
+type BlendStatus = 'ok' | 'outOfRange' | 'conflict';
 export type OutOfRange = { axis: 'gh' | 'kh'; side: 'above' | 'below' };
 /** The least-squares share of A over the axes where A and B differ, clamped to [0, 1]. */
 export function blendFor(a: Hardness, b: Hardness, target: Hardness, liters: number) {
@@ -219,7 +219,7 @@ export function blendFor(a: Hardness, b: Hardness, target: Hardness, liters: num
 
 // ---- Machine spec (WATER-007): arithmetic only, never a verdict ----
 
-export type Range = { min?: number | null; max?: number | null };
+type Range = { min?: number | null; max?: number | null };
 export type MachineSpec = { gh?: Range | null; kh?: Range | null; chloride?: { max?: number | null } | null };
 export type MachineRow = { param: 'gh' | 'kh' | 'chloride'; value: number; min: number | null; max: number | null; status: 'below' | 'above' | 'in'; basis?: 'added' };
 export function machineCheck(result: Hardness, ions: Record<string, number>, spec: MachineSpec | null): MachineRow[] {

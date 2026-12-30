@@ -11,7 +11,7 @@ export type Range = { from: string | null; to: string | null };
 export type PeriodKind = '7d' | '30d' | '90d' | 'year' | 'all' | 'custom';
 export const PERIODS: PeriodKind[] = ['7d', '30d', '90d', 'year', 'all', 'custom'];
 export type Granularity = 'day' | 'week' | 'month';
-export const PARAMS: Param[] = ['recipe', 'bean', 'grinder', 'grind', 'tempC', 'ratio', 'dose', 'water'];
+const PARAMS: Param[] = ['recipe', 'bean', 'grinder', 'grind', 'tempC', 'ratio', 'dose', 'water'];
 const EPS = 1e-9;
 
 // ---- local calendar days (IANA rules through Intl, never a fixed offset) ----
@@ -50,9 +50,9 @@ const dayNum = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.sl
 const fromDayNum = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10);
 export const addDays = (d: string, n: number) => fromDayNum(dayNum(d) + n);
 /** A real calendar date in YYYY-MM-DD. */
-export const realDate = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && +d.slice(0, 4) >= 1970 && fromDayNum(dayNum(d)) === d;
+const realDate = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && +d.slice(0, 4) >= 1970 && fromDayNum(dayNum(d)) === d;
 /** 1 = Monday … 7 = Sunday. */
-export const weekday = (d: string) => ((new Date(dayNum(d) * 86_400_000).getUTCDay() + 6) % 7) + 1;
+const weekday = (d: string) => ((new Date(dayNum(d) * 86_400_000).getUTCDay() + 6) % 7) + 1;
 
 export function period(kind: PeriodKind, now: number, tz: string, custom?: { from: string; to: string } | null): Range | { error: 'date' | 'order' } {
   const today = localDate(now, tz);
@@ -76,7 +76,7 @@ export function granularity(r: Range, entries: Pick<JournalEntry, 'brewedAt'>[],
   const span = dayNum(to) - dayNum(from) + 1;
   return span <= 31 ? 'day' : span <= 183 ? 'week' : 'month';
 }
-export const bucketStart = (d: string, g: Granularity) => g === 'day' ? d : g === 'month' ? d.slice(0, 8) + '01' : addDays(d, 1 - weekday(d));
+const bucketStart = (d: string, g: Granularity) => g === 'day' ? d : g === 'month' ? d.slice(0, 8) + '01' : addDays(d, 1 - weekday(d));
 
 // ---- keys and equality ----
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -84,10 +84,10 @@ const tenths = (g: number) => Math.round(g * 10);
 const byTime = (a: JournalEntry, b: JournalEntry) => a.brewedAt - b.brewedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const chrono = (es: JournalEntry[]) => [...es].sort(byTime);
 export const grinderKey = (e: JournalEntry) => e.grinderInstanceId ? `${e.grinderInstanceId}#${e.calibrationRev ?? 1}` : e.grinderId || null;
-export const waterKey = (e: JournalEntry) => e.waterSnapshot ? `${r1(e.waterSnapshot.result.gh)}/${r1(e.waterSnapshot.result.kh)}` : null;
+const waterKey = (e: JournalEntry) => e.waterSnapshot ? `${r1(e.waterSnapshot.result.gh)}/${r1(e.waterSnapshot.result.kh)}` : null;
 const model = (grinders: readonly Grinder[], id: string | null | undefined) => grinders.find(g => g.id === id) ?? null;
 /** parseSetting with the entry's grinder; text that does not parse is null. */
-export function stepOf(grinders: readonly Grinder[], e: JournalEntry, grinderId = e.grinderId): number | null {
+function stepOf(grinders: readonly Grinder[], e: JournalEntry, grinderId = e.grinderId): number | null {
   const g = model(grinders, grinderId);
   return g ? parseSetting(g, e.grind) : null;
 }
@@ -219,10 +219,10 @@ export function overview(entries: JournalEntry[], beans: readonly Bean[], range:
     recipes: byBest(groupBy(es, e => e.recipeId)).slice(0, 3).map(g => ({ recipeId: g.key, name: g.newest.recipeName, avgRating: avg(g.entries)!, rated: ratedOf(g.entries).length, brews: g.entries.length }))
   };
 }
-export type Overview = ReturnType<typeof overview>;
+type Overview = ReturnType<typeof overview>;
 
 // ---- STATS-002 trends ----
-export type Bucket = { start: string; n: number; mean: number; min: number; max: number };
+type Bucket = { start: string; n: number; mean: number; min: number; max: number };
 export type Series = { key: string; n: number; buckets: Bucket[]; shown: boolean; reason: 'few' | 'flat' | null; value?: number };
 function series(key: string, points: { date: string; v: number }[], gran: Granularity): Series {
   const m = new Map<string, number[]>();
@@ -301,8 +301,8 @@ export function trends(entries: JournalEntry[], beans: readonly Bean[], range: R
     ]
   };
 }
-export type Trends = ReturnType<typeof trends>;
-export type Chart = Trends['charts'][number];
+type Trends = ReturnType<typeof trends>;
+type Chart = Trends['charts'][number];
 
 // ---- STATS-003 personal insights ----
 type RunStat = { avgRating: number; rated: number; entries: string[] };
@@ -458,7 +458,7 @@ export function lastVsBest(grinders: readonly Grinder[], entries: JournalEntry[]
   return { last: last.id, best: best.id, reason: null, changed, confounded: changed.length >= 2, outcomes: outcomes(best, last), ...disclosure(best, last) };
 }
 export type CompareMode = 'beanAcrossRecipes' | 'recipeAcrossWater' | 'methodAcrossGrind';
-export type CompareGroup = { key: string; n: number; rated: number; avgRating: number | null; enough: boolean; newest: string; name?: Text | string };
+type CompareGroup = { key: string; n: number; rated: number; avgRating: number | null; enough: boolean; newest: string; name?: Text | string };
 export function groupCompare(grinders: readonly Grinder[], entries: JournalEntry[], mode: CompareMode, arg: string | [string, string]) {
   let pool: JournalEntry[], gs: Group<string>[], skip: Param[], name: ((g: Group<string>) => Text | string) | null = null;
   if (mode === 'beanAcrossRecipes') {
@@ -500,14 +500,14 @@ const cell = (v: Cell) => v == null ? '' : typeof v === 'boolean' ? String(v) : 
 const n = (x: number | null | undefined, d: number): Cell => (x == null ? null : [x, d]);
 const csv = (header: string[], rows: Cell[][]) => '\uFEFF' + [header, ...rows.map(r => r.map(cell))].map(r => r.join(',') + '\r\n').join('');
 
-export const JOURNAL_COLUMNS = ['id', 'brewed_at', 'date', 'origin', 'recipe_id', 'recipe_name_pl', 'recipe_name_en', 'method', 'dose_g', 'water_g', 'cup_g', 'ratio', 'temp_c', 'plan_sec', 'actual_sec', 'grinder_id', 'grinder_name', 'grinder_instance_id', 'calibration_rev', 'grind', 'bean_id', 'bean', 'rating', 'taste', 'taste_detail', 'water_profile', 'water_gh', 'water_kh', 'note'];
+const JOURNAL_COLUMNS = ['id', 'brewed_at', 'date', 'origin', 'recipe_id', 'recipe_name_pl', 'recipe_name_en', 'method', 'dose_g', 'water_g', 'cup_g', 'ratio', 'temp_c', 'plan_sec', 'actual_sec', 'grinder_id', 'grinder_name', 'grinder_instance_id', 'calibration_rev', 'grind', 'bean_id', 'bean', 'rating', 'taste', 'taste_detail', 'water_profile', 'water_gh', 'water_kh', 'note'];
 export function journalCsv(entries: JournalEntry[], tz: string): string {
   return csv(JOURNAL_COLUMNS, chrono(entries).map(e => [e.id, localIso(e.brewedAt, tz), localDate(e.brewedAt, tz), e.origin, e.recipeId, e.recipeName.pl, e.recipeName.en, e.method,
     n(e.dose, 1), n(e.water, 0), n(e.cup, 0), n(e.ratio, 2), n(e.tempC, 1), n(e.timeSec, 0), n(e.actualSec, 0), e.grinderId, e.grinderName, e.grinderInstanceId, n(e.calibrationRev, 0),
     e.grind, e.beanId, e.bean, n(e.rating, 0), e.taste?.length ? e.taste.join(';') : null, e.tasteDetail?.length ? e.tasteDetail.join(';') : null,
     e.waterSnapshot?.name, n(e.waterSnapshot?.result.gh, 1), n(e.waterSnapshot?.result.kh, 1), e.note]));
 }
-export const HISTORY_COLUMNS = ['id', 'date', 'time', 'weekday', 'method', 'recipe_id', 'bean_id', 'dose_g', 'water_g', 'ratio', 'temp_c', 'plan_sec', 'actual_sec', 'delta_sec', 'grinder_id', 'grind_step', 'water_gh', 'water_kh', 'rating', 'cost_estimate', 'currency'];
+const HISTORY_COLUMNS = ['id', 'date', 'time', 'weekday', 'method', 'recipe_id', 'bean_id', 'dose_g', 'water_g', 'ratio', 'temp_c', 'plan_sec', 'actual_sec', 'delta_sec', 'grinder_id', 'grind_step', 'water_gh', 'water_kh', 'rating', 'cost_estimate', 'currency'];
 export function historyCsv(entries: JournalEntry[], beans: readonly Bean[], grinders: readonly Grinder[], tz: string): string {
   const costOf = entryCosts(beans);
   return csv(HISTORY_COLUMNS, chrono(entries).map(e => {
@@ -517,7 +517,7 @@ export function historyCsv(entries: JournalEntry[], beans: readonly Bean[], grin
       n(e.waterSnapshot?.result.gh, 1), n(e.waterSnapshot?.result.kh, 1), n(e.rating, 0), n(cost?.amount, 2), cost?.currency];
   }));
 }
-export const BEAN_COLUMNS = ['id', 'name', 'roaster', 'roast', 'origin', 'region', 'producer', 'variety', 'process', 'flavor_notes', 'roasted_on', 'opened_on', 'purchased_on', 'price', 'currency', 'tracked', 'initial_g', 'remaining_g', 'negative', 'brews', 'finished', 'archived'];
+const BEAN_COLUMNS = ['id', 'name', 'roaster', 'roast', 'origin', 'region', 'producer', 'variety', 'process', 'flavor_notes', 'roasted_on', 'opened_on', 'purchased_on', 'price', 'currency', 'tracked', 'initial_g', 'remaining_g', 'negative', 'brews', 'finished', 'archived'];
 export function beansCsv(beans: readonly Bean[], entries: JournalEntry[]): string {
   const ledgers = beanLedgers(entries, beans), counts = new Map<string, number>();
   for (const e of entries) if (e.beanId != null) counts.set(e.beanId, (counts.get(e.beanId) ?? 0) + 1);
@@ -528,7 +528,7 @@ export function beansCsv(beans: readonly Bean[], entries: JournalEntry[]): strin
       counts.get(b.id) ?? 0, !!b.finished, !!b.archived];
   }));
 }
-export const GRINDER_COLUMNS = ['entry_id', 'date', 'method', 'recipe_id', 'bean_id', 'roast', 'grinder_id', 'grinder_name', 'grinder_instance_id', 'calibration_rev', 'grind', 'step', 'um_estimate', 'dose_g', 'rating', 'actual_sec'];
+const GRINDER_COLUMNS = ['entry_id', 'date', 'method', 'recipe_id', 'bean_id', 'roast', 'grinder_id', 'grinder_name', 'grinder_instance_id', 'calibration_rev', 'grind', 'step', 'um_estimate', 'dose_g', 'rating', 'actual_sec'];
 export function grinderCsv(entries: JournalEntry[], beans: readonly Bean[], grinders: readonly Grinder[], instances: readonly GrinderInstance[], tz: string): string {
   const byId = new Map([...beans].reverse().map(b => [b.id, b]));
   return csv(GRINDER_COLUMNS, chrono(entries.filter(e => (e.grinderId || e.grinderInstanceId) && e.grind?.trim())).map(e => {

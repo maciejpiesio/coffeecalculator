@@ -7,7 +7,7 @@ import { makeValidator } from './jsonschema';
 import { blendFor, blendWater, DEFAULT_CONCENTRATES, DEFAULT_SALTS, prepareWater, waterErrors, type Concentrates, type Hardness, type Plan, type Salts, type Source } from './water';
 import type { JournalEntry } from './journal';
 
-export type Blend = { with: Source; fractionBase?: number | null };
+type Blend = { with: Source; fractionBase?: number | null };
 export type WaterProfile = {
   id: string; name: string; revision: number; createdAt: number; updatedAt: number;
   archived?: boolean | null; from?: string | null; notes?: string | null;

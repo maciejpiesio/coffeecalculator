@@ -25,9 +25,9 @@ import storedSchema9 from '../../../shared/schema/config.schema.json';
 export const DB = 'dial';
 export const DB_VERSION = 6;
 /** id + monotonic revision; a deleted recipe keeps a tombstone so a late write cannot bring it back. */
-export type RecipeRec = { id: string; rev: number; deleted: boolean; recipe: Recipe | null };
+type RecipeRec = { id: string; rev: number; deleted: boolean; recipe: Recipe | null };
 export type SessionRec = { rev: number; s: Session | null };
-export type Migration = { v: 1; recipes: number; session: boolean; at: number };
+type Migration = { v: 1; recipes: number; session: boolean; at: number };
 
 const req = <T>(r: IDBRequest<T>) => new Promise<T>((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 
@@ -213,8 +213,8 @@ export function updateSession(db: IDBDatabase, fn: (cur: Session | null, rev: nu
 }
 
 /** The tab that runs the brew clock: a lease in IndexedDB, so no Web Locks are needed. */
-export type Lease = { tab: string; until: number };
-export const LEASE_MS = 3000;
+type Lease = { tab: string; until: number };
+const LEASE_MS = 3000;
 /**
  * Takes or renews the clock lease in one transaction: when it is this tab's, free, or expired, or when steal is set
  * (the tab the user looks at). Resolves true when this tab holds it.
@@ -246,7 +246,7 @@ async function bumpJournal(t: IDBTransaction): Promise<number> {
   await req(kv.put(rev, 'journalRevision'));
   return rev;
 }
-export type JournalRec = { id: string; rev: number; deleted: boolean; entry: JournalEntry | null };
+type JournalRec = { id: string; rev: number; deleted: boolean; entry: JournalEntry | null };
 export async function listJournal(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<JournalEntry[]> {
   return sortJournal(await readRecords(db, 'journal', 'entry', 'journal.schema.json', validEntry, onInvalid));
 }
@@ -323,7 +323,7 @@ export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: u
   });
 }
 
-export type WaterRec = { id: string; rev: number; profile: WaterProfile };
+type WaterRec = { id: string; rev: number; profile: WaterProfile };
 export function listWater(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<WaterProfile[]> {
   return readRecords(db, 'water', 'profile', 'water-profile.schema.json', validWaterProfile, onInvalid);
 }
@@ -353,7 +353,7 @@ async function importWaterIn(store: IDBObjectStore, imported: unknown[]) {
   return result;
 }
 
-export type BeanRec = { id: string; rev: number; deleted: boolean; bean: Bean | null };
+type BeanRec = { id: string; rev: number; deleted: boolean; bean: Bean | null };
 export function listBeans(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<Bean[]> {
   return readRecords(db, 'beans', 'bean', 'bean.schema.json', validBean, onInvalid);
 }
@@ -436,7 +436,7 @@ export async function getImage(db: IDBDatabase, id: string): Promise<Blob | null
   return (await tx(db, ['images'], 'readonly', t => req(t.objectStore('images').get(id)))) ?? null;
 }
 
-export type GrinderRec = { id: string; rev: number; deleted: boolean; instance: GrinderInstance | null };
+type GrinderRec = { id: string; rev: number; deleted: boolean; instance: GrinderInstance | null };
 export function listGrinders(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<GrinderInstance[]> {
   return readRecords(db, 'grinders', 'instance', 'grinder-instance.schema.json', validGrinderInstance, onInvalid);
 }

@@ -9,7 +9,7 @@ import { normalizeWaterSnapshot, validWaterSnapshot, type WaterSnapshot } from '
 import schema from '../../../shared/schema/brew-snapshot.schema.json';
 import recipeSchema from '../../../shared/schema/recipe.schema.json';
 
-export type Kasuya = { balance: number; strength: number; roast: number };
+type Kasuya = { balance: number; strength: number; roast: number };
 export type BrewSnapshot = {
   version: 1; engine: number; recipe: Recipe; ratio: number; input: { mode: Mode; value: number };
   method: { id: string; absorption: number; yieldBased: boolean }; cup: number; retention: number;

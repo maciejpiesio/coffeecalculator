@@ -11,8 +11,8 @@ export type AudioDeps = {
 };
 type Entry = { state: 'ready'; buf: AudioBuffer } | { state: 'loading'; p: Promise<void> } | { state: 'failed'; at: number; tries: number };
 
-export const BACKOFF_MS = 1000;
-export const BACKOFF_MAX_MS = 30_000;
+const BACKOFF_MS = 1000;
+const BACKOFF_MAX_MS = 30_000;
 /** Wait after the n-th failure in a row: 1, 2, 4 … s, at most 30 s. */
 export const backoff = (tries: number) => Math.min(BACKOFF_MAX_MS, BACKOFF_MS * 2 ** Math.max(0, tries - 1));
 const FIRST: FeedbackEvent[] = ['step', 'finish']; // brew boundaries matter most

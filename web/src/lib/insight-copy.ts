@@ -125,7 +125,7 @@ export const TASTE_COPY: Copy = {
   clean: { pl: 'czysty', en: 'clean' },
   acidity: { pl: 'z przyjemną kwasowością', en: 'pleasant acidity' }
 };
-export const KEEP_COPY: Copy = {
+const KEEP_COPY: Copy = {
   balanced: { pl: 'równowagę', en: 'balance' },
   sweet: { pl: 'słodycz', en: 'sweetness' },
   clean: { pl: 'czystość', en: 'clean cup' },
@@ -136,7 +136,7 @@ const CONF = { high: ['wysoka', 'high'], medium: ['średnia', 'medium'], low: ['
 const BASIS = { evidence: ['Oparte na badaniach', 'Backed by research'], heuristic: ['Reguła heurystyczna', 'Heuristic rule'], personal: ['Z Twoich parzeń', 'From your brews'] } as const;
 const LEVER_KINDS = ['grind', 'temp', 'ratio', 'steep', 'bypass', 'ice'];
 /** ENGINE-008: the knowledge base's rationale per rule id (shared/data/dial-in-rules.json), shown in Explain. */
-export const RULE_RATIONALE: Copy = Object.fromEntries(rulesJson.rules.map(r => [r.id, r.rationale]));
+const RULE_RATIONALE: Copy = Object.fromEntries(rulesJson.rules.map(r => [r.id, r.rationale]));
 const steepSpan = (s: number) => (s >= 3600 && s % 3600 === 0 ? `${s / 3600} h` : s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`);
 const clock = (s: number) => fmtClock(s * 1000);
 

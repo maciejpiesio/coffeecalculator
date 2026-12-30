@@ -1,7 +1,7 @@
 // Grinder Lab copy: every µm carries "≈" and "estimated grind size", a catalog particle-size estimate; the setting is the primary value.
 import { grinders, type Grinder, type Lang } from './data';
 import { tr, trf, countN, type Key } from './i18n';
-import { confidence, current, curveConfidence, label, notationOnly, readingFor, stepFor, type Calibration, type Confidence, type ConvertReason, type GrinderInstance, type ObservedRange, type RangeLevel } from './grinder';
+import { confidence, curveConfidence, label, notationOnly, readingFor, stepFor, type Calibration, type Confidence, type ConvertReason, type GrinderInstance, type ObservedRange, type RangeLevel } from './grinder';
 
 export const confText = (L: Lang, c: Confidence) => tr(L, c === 'high' ? 'confHigh' : c === 'medium' ? 'confMedium' : 'confLow');
 const BASIS: Record<string, Key> = { manufacturer: 'gBasisManufacturer', measured: 'gBasisMeasured', community: 'gBasisCommunity', estimate: 'gBasisEstimate' };
@@ -49,6 +49,5 @@ export function settingRange(g: Grinder, cal: Calibration | null, um: readonly n
   if (a == null || b == null) return null;
   return { steps: [a, b], labels: [label(g, a), label(g, b)], confidence: cal ? curveConfidence(g, cal) : confidence(g) };
 }
-export const currentCal = (x: GrinderInstance | null) => (x ? current(x) : null);
 /** No µm line at all: a notation-only model without a personal curve of 2+ points. */
 export const showsUm = (g: Grinder, cal: Calibration | null) => !notationOnly(g) || (cal?.points?.length ?? 0) >= 2;

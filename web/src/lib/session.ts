@@ -32,7 +32,7 @@ export function frame<S extends Pick<Step, 'at'>>(recipe: { timeSec: number; ste
 /** Segment start times in ms, for notification segments and "next". */
 export const boundaries = (r: Timed) => [...new Set([0, ...r.steps.map(s => s.at * 1000).filter(a => a < r.timeSec * 1000)])].sort((a, b) => a - b);
 
-export type Status = 'running' | 'paused' | 'done';
+type Status = 'running' | 'paused' | 'done';
 /** active = real running time before `anchor`; skip = plan time jumped over by "next" (never counted as brewing time). */
 export type Session = { journal?: JournalEntry; grinder?: string; v: 1; id: string; recipe: Recipe; status: Status; active: number; skip: number; anchor: number | null; signaled: number };
 export type Signal = 'step' | 'end' | null;
@@ -51,7 +51,7 @@ export function resume(s: Session, now: number): Session {
   return s.status !== 'paused' ? s : { ...s, status: 'running', anchor: now };
 }
 /** Overtime after which a forgotten session finishes by itself. */
-export const OVERTIME_LIMIT_MS = 30 * 60 * 1000;
+const OVERTIME_LIMIT_MS = 30 * 60 * 1000;
 /** Time past the planned end (drawdown, overtime); 0 before it. */
 export const overMs = (s: Session, now: number) => Math.max(0, activeMs(s, now) + s.skip - s.recipe.timeSec * 1000);
 const done = (s: Session, active: number, skip = s.skip): Session =>

@@ -1,6 +1,6 @@
 // Dose dial geometry. Mirrors android domain/Dial.kt; vectors in shared/test-vectors/search-dial.json.
 export const SWEEP = 270; // -135°…135°, 0° at twelve o'clock, clockwise
-export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const angleFor = (v: number, min: number, max: number) => -SWEEP / 2 + SWEEP * clamp01((v - min) / (max - min));
 /** Pointer angle around the centre: 0 at 12 o'clock, clockwise, -180…180. */
 export const pointerAngle = (dx: number, dy: number) => (Math.atan2(dx, -dy) * 180) / Math.PI;

@@ -5,13 +5,13 @@ import { sortJournal, type JournalEntry } from './journal';
 
 export type BeanImage = { id: string; type: 'image/jpeg' | 'image/png' | 'image/webp'; bytes: number; width?: number | null; height?: number | null };
 type At = { id: string; at: number };
-export type AdjustEvent = At & { kind: 'adjust'; grams: number; note?: string | null };
-export type WasteEvent = At & { kind: 'waste'; grams: number; note?: string | null };
+type AdjustEvent = At & { kind: 'adjust'; grams: number; note?: string | null };
+type WasteEvent = At & { kind: 'waste'; grams: number; note?: string | null };
 export type BagEvent = At & { kind: 'bag'; grams: number; roastedOn?: string | null; purchasedOn?: string | null; openedOn?: string | null; price?: number | null; currency?: string | null };
-export type SkipEvent = At & { kind: 'skip'; entryId: string };
-export type UndoEvent = At & { kind: 'undo'; target: string };
+type SkipEvent = At & { kind: 'skip'; entryId: string };
+type UndoEvent = At & { kind: 'undo'; target: string };
 export type StockEvent = AdjustEvent | WasteEvent | BagEvent | SkipEvent | UndoEvent;
-export type Stock = { since: number; grams: number; events: StockEvent[] };
+type Stock = { since: number; grams: number; events: StockEvent[] };
 export type Bean = {
   id: string; name: string; roaster?: string | null; roast?: 'light' | 'medium' | 'dark' | null;
   roastedOn?: string | null; origin?: string | null; region?: string | null; producer?: string | null; variety?: string | null;
@@ -23,7 +23,7 @@ export type Bean = {
 const keys = Object.keys(schema.properties);
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 /** The largest image an import accepts (lead decision): 1 MiB decoded. */
-export const MAX_IMAGE_BYTES = 1048576;
+const MAX_IMAGE_BYTES = 1048576;
 const str = (v: any) => v == null || typeof v === 'string';
 const num = (v: any) => typeof v === 'number' && Number.isFinite(v);
 const int = (v: any, min: number) => Number.isInteger(v) && v >= min;
@@ -121,7 +121,7 @@ export function currentBag(bean: Bean): Bag {
     : { grams: bean.stock?.grams ?? null, roastedOn: bean.roastedOn, openedOn: bean.openedOn, purchasedOn: bean.purchasedOn, price: bean.price, currency: bean.currency, eventId: null };
 }
 /** Whole days from a YYYY-MM-DD date to today; null when absent or not a real calendar date. */
-export function daysBetween(from: string | null | undefined, today: string): number | null {
+function daysBetween(from: string | null | undefined, today: string): number | null {
   const day = (s: string | null | undefined) => {
     const m = s ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(s) : null;
     if (!m) return null;
@@ -169,7 +169,7 @@ export type ImageItem = { id: string; type: string; bytes: number; data: string 
 export type FileImages = { included: boolean; items?: ImageItem[] } | null | undefined;
 /** Characters an image adds to the file in base64. */
 export const base64Length = (bytes: number) => 4 * Math.ceil(bytes / 3);
-export function decodeBase64(data: string): Uint8Array | null {
+function decodeBase64(data: string): Uint8Array | null {
   if (typeof data !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(data) || data.length % 4) return null;
   try { return Uint8Array.from(atob(data), c => c.charCodeAt(0)); } catch { return null; }
 }
@@ -220,14 +220,14 @@ export function mergeBeans(existing: Bean[], imported: unknown[], images: FileIm
 // ---- event helpers for the UI ----
 export const eventId = () => 'ev-' + crypto.randomUUID();
 /** "Set remaining to X" as an adjust event; null when X is already the remaining weight. */
-export function setRemaining(bean: Bean, entries: JournalEntry[], to: number, at: number): AdjustEvent | null {
+function setRemaining(bean: Bean, entries: JournalEntry[], to: number, at: number): AdjustEvent | null {
   const left = beanLedger(bean, entries).remaining;
   if (left == null) return null;
   const delta = grams(tenths(to) - tenths(left));
   return delta === 0 ? null : { id: eventId(), at, kind: 'adjust', grams: delta };
 }
 /** Drops null fields of a stock event; unlike normalizeBean it keeps the event's own keys. */
-export function normalizeEvent<E extends StockEvent>(e: E): E {
+function normalizeEvent<E extends StockEvent>(e: E): E {
   return Object.fromEntries(Object.entries(e).filter(([, v]) => v != null)) as E;
 }
 export type StockInput = { grams: number; note?: string | null; roastedOn?: string | null; purchasedOn?: string | null; openedOn?: string | null; price?: number | null; currency?: string | null };
