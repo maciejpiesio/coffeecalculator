@@ -34,10 +34,6 @@
     <string name="concentrates">Concentrates</string>
     <string name="direct_salts">Direct salts</string>
     <string name="distilled">Distilled water (GH 0 / KH 0)</string>
-    <string name="prepare">Preparing concentrates (1000 ppm)</string>
-    <string name="per_litre">— dissolve and top up with distilled water to 1000 g of finished concentrate</string>
-    <string name="small_dose">Below 0.1 g: you need a 0.01 g scale, or use concentrates.</string>
-    <string name="ppm_note">GH and KH in ppm as CaCO3</string>
     <string name="hardness_conc">Hardness (Epsom salt)</string>
     <string name="buffer_conc">Buffer (baking soda)</string>
     <string name="timer_channel">Brew timer</string>
@@ -47,18 +43,12 @@
     <string name="methods">Brew methods</string>
     <string name="methods_hint">Hidden methods disappear from the Brew list.</string>
     <string name="show_onboarding">Show introduction</string>
-    <string name="ob_welcome_title">Coffee,\nmeasured.</string>
-    <string name="ob_welcome_body">Brew ratios from well-known recipes and DIY water for your coffee. Set up the essentials in four steps.</string>
-    <string name="ob_basics">Language and units</string>
     <string name="ob_grinder">Your grinder</string>
     <string name="ob_grinder_body">Choose the grinders you own. Recipes show their grind settings in clicks or steps.</string>
     <string name="ob_methods">What do you brew with?</string>
     <string name="ob_methods_body">Turn off the methods you don\'t use. You can change this later in Settings.</string>
-    <string name="ob_done_title">Ready.</string>
-    <string name="ob_done_body">Pick a recipe, set your dose, start the timer.</string>
     <string name="next">Next</string>
     <string name="skip">Skip</string>
-    <string name="start_brewing">Start brewing</string>
     <string name="share">Share</string>
     <string name="save_more">More save options</string>
     <string name="save_stay">Save and stay here</string>
@@ -100,7 +90,6 @@
     <string name="find_recipe">Find a recipe</string>
     <string name="start_brew">Start brewing</string>
     <string name="step">Step</string>
-    <string name="then">Then</string>
     <string name="next_step">Next step</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
@@ -116,7 +105,6 @@
     <string name="total">Total</string>
     <string name="of">of</string>
     <string name="close">Close</string>
-    <string name="at_the_end">Finally</string>
     <string name="waiting">Wait</string>
     <string name="recovered">The brew was interrupted (restart or clock change). It is paused at the last saved time.</string>
     <string name="discard">Discard</string>
@@ -207,7 +195,6 @@
     <string name="journal">Journal</string>
     <string name="journal_empty">No brews saved yet.</string>
     <string name="journal_add">Add to journal</string>
-    <string name="journal_save_session">Save to journal</string>
     <string name="journal_rating">Rating (optional)</string>
     <string name="journal_rating_value">Rating %1$d of 5</string>
     <string name="journal_bean">Coffee name (optional)</string>
@@ -224,7 +211,6 @@
     <string name="modules">Modules</string>
     <string name="module_journal">Brew journal</string>
     <string name="module_water">Water calculator</string>
-    <string name="ob_features">Features</string>
     <string name="grinders">Grinders</string>
     <string name="my_grinders">My grinders</string>
     <string name="grinder_last_one">You need at least one grinder</string>
@@ -268,7 +254,6 @@
     <string name="bean_save">Save coffee</string>
     <string name="journal_taste">Taste (optional)</string>
     <string name="journal_next_time">Next time</string>
-    <string name="journal_repeat_change">Brew again with this change</string>
     <string name="journal_changes">Changes since last time</string>
     <string name="journal_compare">Compare</string>
     <string name="journal_cancel_compare">Cancel</string>
@@ -277,7 +262,6 @@
     <string name="journal_taste_short">Taste</string>
     <string name="grinder_per_step">≈ %1$s µm per step · estimated grind size</string>
     <string name="time_left">left</string>
-    <string name="in_time">in</string>
     <string name="ob_prefs">Modules and preferences</string>
     <string name="ob_finish">Finish</string>
     <string name="ob_open_app">Go to the app</string>
@@ -327,7 +311,6 @@
     <string name="bean_dismiss">Dismiss</string>
     <string name="bean_stock">Stock</string>
     <string name="bean_current_bag">Current bag</string>
-    <string name="bean_untracked">Not tracked</string>
     <string name="bean_estimate">≈ %1$d brews (estimate)</string>
     <string name="bean_estimate_basis">Estimate: average of your last 5 brews.</string>
     <string name="bean_days_roast">%1$d days since roast</string>
@@ -353,7 +336,6 @@
     <string name="bean_photo_remove">Remove photo</string>
     <string name="bean_photo">Package photo</string>
     <string name="bean_photo_failed">The photo could not be read.</string>
-    <string name="bean_open">Open coffee</string>
     <string name="bean_more_actions">Show all</string>
     <string name="export_images_off">Package images are not included.</string>
     <string name="export_images_on">Include images (+%1$s)</string>
@@ -362,7 +344,6 @@
     <string name="beans_events_added">%1$d stock events added</string>
     <string name="water_gh">General hardness (GH)</string>
     <string name="water_kh">Alkalinity (KH)</string>
-    <string name="water_mine">My waters</string>
     <string name="water_archived">Archived</string>
     <string name="water_save_profile">Save as profile</string>
     <string name="water_new">New profile</string>
@@ -461,7 +442,6 @@
     <string name="water_other">Same coffee, other water</string>
     <string name="water_profile_short">Water profile</string>
     <string name="water_revision">rev. %1$d</string>
-    <string name="water_builtin">Built-in</string>
     <string name="water_method_direct">Direct</string>
     <!-- Grinder Lab (1.16.0): µm are always estimated grind size (catalog particle-size estimates). -->
     <string name="save">Save</string>
@@ -616,7 +596,6 @@
     <string name="share_revision">Revision %1$d</string>
     <string name="share_cup">Cup</string>
     <string name="share_rating">Rating</string>
-    <string name="share_note">Note</string>
     <string name="share_taste">Taste</string>
     <string name="share_water_profile">Water profile</string>
     <string name="share_roaster">Roaster</string>
