@@ -165,20 +165,7 @@
       "unconfirmed": [
         "Pour times when the last 60% is split into 2 or 1 (source: pour when the bed has nearly drained; finish ~3:30)"
       ],
-      "adaptations": [
-        {
-          "field": "kasuya() strength",
-          "dial": "2/3/4 pours (Light/Medium/Strong)",
-          "source": "1/2/3 pours (light/lighter/strong)",
-          "reason": "Dial added 4, dropped 1; default 3 matches source default"
-        },
-        {
-          "field": "kasuya() timing",
-          "dial": "pours every 45 s; remove 30 s after last pour; total (n-1)*45+30",
-          "source": "0:00/0:45/1:30/2:15/2:45, remove 3:30",
-          "reason": "45 s grid is a simplification"
-        }
-      ],
+      "adaptations": [],
       "discrepancies": [
         "Base step 5 at 180 s; source 2:45 (165 s). kasuya() also puts pour 5 at 180.",
         "kasuya() 4-pour option (strength 4) is not in the source; the 1-pour option is.",
@@ -208,7 +195,7 @@
           "path": "kasuya() web/src/lib/brew.ts:116 + Brew.kt:115",
           "to": "strength in {1,2,3}; for strength 3 use 0,45,90,135,165 and remove at 210; other splits: owner decision",
           "evidence": "video 2:47, 13:15-14:10; Philocoffea",
-          "status": "not applied: kasuya() code change, outside this data task; owner decision on the 1-pour and 2-pour splits"
+          "status": "applied later (c-kasuya, 45a91f9): strength 1/2/3, five pours at 0/45/90/135/165 s, remove at 210 s; the 1- and 2-pour splits keep the 45 s grid (listed under unconfirmed)"
         }
       ],
       "textIssues": [
@@ -260,16 +247,9 @@
       },
       "unconfirmed": [
         "tempC (96)",
-        "grindUm (500-700)",
-        "dose 20 g / water 330 g (source 22 g / 360 g)"
+        "grindUm (500-700)"
       ],
       "adaptations": [
-        {
-          "field": "dose/water",
-          "dial": "20 g / 330 g (1:16.5)",
-          "source": "22 g / 360 g (1:16.4)",
-          "reason": "scaled to a 20 g default; ratio kept within 0.1"
-        },
         {
           "field": "tempC",
           "dial": "96",
@@ -348,7 +328,6 @@
         "pours": "bloom then the rest in increments"
       },
       "unconfirmed": [
-        "bloom 50 g (Kalita USA: 60 g)",
         "pour timings 40/75/110 s",
         "timeSec 210 (Kalita USA 'Brew 2-3 minutes')",
         "grindUm 600–800"
@@ -530,7 +509,7 @@
         "pours": "bloom then two pours"
       },
       "unconfirmed": [
-        "tempC 96 (Kurasu 88–90 °C; upper edge of SCA 90.5–96 °C)",
+        "tempC 93 (Kurasu 88–90 °C; inside SCA 90.5–96 °C)",
         "timeSec 180 (Kurasu finishes pouring at 80 s, no total)",
         "grindUm 500–700"
       ],
@@ -621,26 +600,7 @@
       "unconfirmed": [
         "grindUm (April publishes EK/Ditting numbers, not µm; FAQ: 'we do not measure the particle size')"
       ],
-      "adaptations": [
-        {
-          "field": "dose",
-          "dial": "13",
-          "source": "12 (most lots)",
-          "reason": ""
-        },
-        {
-          "field": "tempC",
-          "dial": "96",
-          "source": "91-94",
-          "reason": ""
-        },
-        {
-          "field": "steps[1].at",
-          "dial": "45",
-          "source": "35 (most lots) or 30",
-          "reason": ""
-        }
-      ],
+      "adaptations": [],
       "discrepancies": [
         "Name 'April — punkt startowy' plus verification adapted and an April source: the 13 g/96 °C/45 s values match no current April page."
       ],
@@ -973,10 +933,10 @@
       ],
       "adaptations": [
         {
-          "field": "steps[2].tempC",
-          "dial": "70",
-          "source": "75 (about 20 °C below 93)",
-          "reason": "Dial value not stated in source"
+          "field": "tempC",
+          "dial": "90 (pours 1–2)",
+          "source": "93 °C with the valve open",
+          "reason": "Dial value; the audit recorded no reason"
         }
       ],
       "discrepancies": [
@@ -1147,20 +1107,7 @@
       "unconfirmed": [
         "grindUm 400–600 (sources: fine like sand / medium-fine / medium)"
       ],
-      "adaptations": [
-        {
-          "field": "dose",
-          "dial": "20 g (1:5)",
-          "source": "14–16 g per ~100–120 g (Coava 16 g/100 g ≈1:6.25; Nguyen 14 g / 4 oz)",
-          "reason": "Dial stronger than every source read"
-        },
-        {
-          "field": "bloom",
-          "dial": "20 g, 30 s",
-          "source": "30 g / ~1 oz, 45–60 s",
-          "reason": "undocumented"
-        }
-      ],
+      "adaptations": [],
       "discrepancies": [
         "20 g does not fit every phin: sources size a standard phin for ~14–16 g."
       ],
@@ -1872,26 +1819,7 @@
         "name 'Turbo shot' (not in the paper; community name, see Coffee Chronicler)",
         "grindUm 300–400 (paper uses EK43 settings 1.1–2.3, no µm)"
       ],
-      "adaptations": [
-        {
-          "field": "dose",
-          "dial": "18 g",
-          "source": "15 g (downdosed from 20 g)",
-          "reason": "Dial interpretation, undocumented"
-        },
-        {
-          "field": "water (yield)",
-          "dial": "54 g (1:3)",
-          "source": "40 g beverage held constant (15 g → 40 g ≈ 1:2.67)",
-          "reason": "Dial interpretation; description calls it 'yield like the lungo', which is not in the paper"
-        },
-        {
-          "field": "tempC",
-          "dial": "93 °C",
-          "source": "92 °C (kept constant in the experiments)",
-          "reason": "rounded/unexplained"
-        }
-      ],
+      "adaptations": [],
       "discrepancies": [
         "Dial 18 → 54 g is not a recipe the paper describes; the paper's downdose strategy is 15 g in / 40 g out.",
         "source.title is shortened: full title 'Systematically Improving Espresso: Insights from Mathematical Modeling and Experiment'.",
@@ -2094,12 +2022,6 @@
           "dial": "16 g / 150 g fixed",
           "source": "30 g / ~280 g (6-cup Bialetti); ratio ~10:1",
           "reason": "Dial picks a 3-cup size; ratio follows the source"
-        },
-        {
-          "field": "tempC",
-          "dial": "95",
-          "source": "freshly boiled water (kettle 100 °C) poured into the base, ~low 90s after",
-          "reason": "tempC is the kettle temperature elsewhere in Dial"
         }
       ],
       "discrepancies": [
@@ -2899,20 +2821,7 @@
         "timeSec 70, press at 25 s",
         "maxWater 260"
       ],
-      "adaptations": [
-        {
-          "field": "dose/water",
-          "dial": "22 g / 220 g",
-          "source": "15 g / 150 g (51 mm basket)",
-          "reason": "Dial copied the OXO numbers"
-        },
-        {
-          "field": "equipment",
-          "dial": "plain AeroPress, paper below and above",
-          "source": "Joepresso 51 mm basket + shower screen (or Prismo); paper on top optional",
-          "reason": "none recorded"
-        }
-      ],
+      "adaptations": [],
       "discrepancies": [
         "Dose/water differ: source 15 g / 150 g",
         "Equipment: source says it does not work with the unmodified AeroPress (0:51); Dial gives no equipment requirement",
@@ -3693,12 +3602,6 @@
           "dial": "35/70/105/140 s",
           "source": "when the dripper empties",
           "reason": "a fixed timer needs times"
-        },
-        {
-          "field": "timeSec",
-          "dial": "195",
-          "source": "about 210 (3:30)",
-          "reason": ""
         }
       ],
       "discrepancies": [
@@ -4140,14 +4043,7 @@
         "timeSec": "3:30-4:30"
       },
       "unconfirmed": [],
-      "adaptations": [
-        {
-          "field": "grindUm",
-          "dial": "400-550",
-          "source": "C40 14-17 clicks = 420-510 µm at 30 µm/click",
-          "reason": "rounded outward"
-        }
-      ],
+      "adaptations": [],
       "discrepancies": [],
       "equipmentLimits": [
         "OREA V3/V2 with flat paper and Negotiator insert; source dose range 10-22 g (best 12-18 g)"
@@ -4291,7 +4187,7 @@
         "finish": "stir in remaining ice, serve over ice"
       },
       "unconfirmed": [
-        "timeSec 330 (drawdown length not stated; 'a little slow')"
+        "timeSec 390 (drawdown length not stated; 'a little slow')"
       ],
       "adaptations": [],
       "discrepancies": [
@@ -4391,28 +4287,9 @@
       "unconfirmed": [
         "dose 18 g (FAQ: '15 grams is generally the most common')",
         "grindUm 200–350",
-        "preinfusion 'to first drops' and the 8 s mark"
+        "steps[1].at 8 s (the source ends preinfusion at 4–5 bar, not at a time)"
       ],
-      "adaptations": [
-        {
-          "field": "water (yield)",
-          "dial": "54 g (1:3)",
-          "source": "1:2 ('60 to 70 seconds for 1:2 ratios')",
-          "reason": "undocumented Dial choice"
-        },
-        {
-          "field": "tempC",
-          "dial": "93 °C",
-          "source": "'Scott's profiles typically start around 94 to 98 degrees Celsius'",
-          "reason": "below the stated range"
-        },
-        {
-          "field": "steps[0]",
-          "dial": "preinfuse to first drops",
-          "source": "high-flow preinfusion 'until it reaches ... 4 and 5 bars'; guide: 'aim for 8g of dripping'",
-          "reason": "simplified"
-        }
-      ],
+      "adaptations": [],
       "discrepancies": [
         "Dial ratio 1:3 vs source time target given for 1:2.",
         "Dial step 2 'gradually reduce pressure' reads as an action; source: pressure ramps up to ~9 bar, then falls by itself under flat flow."

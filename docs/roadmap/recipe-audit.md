@@ -49,11 +49,13 @@ Quotes are cut to about 20 words and every value to about 60 words. The register
 - Generic recipes use the author `Dial · Ogólny / generic`.
 - Every change and text issue has a status, and `not applied` names its reason.
 
+The test does not read `adaptations` or `unconfirmed`. `node scripts/audit-sync.mjs` checks the numbers they quote for top-level recipe fields (dose, water, tempC, timeSec, bypass, ice, maxWater, minDose, maxDose) against `methods.json`; step values and free text are reviewed by hand. On 2026-12-30 both lists were brought in line with the data after c-recdata and c-kasuya (final review F6).
+
 When a recipe's source or verification changes, update both files in the same commit.
 
 ## Open owner decisions (not applied)
 
-- Kasuya 4:6 strength splits: the source gives 1, 2 or 3 last pours, `kasuya()` offers 2, 3 or 4. Timing to 3:30 is a code change on both sides.
+- Kasuya 4:6: resolved by c-kasuya (`45a91f9`). `kasuya()` offers 1, 2 or 3 last pours and removes the dripper at 3:30 on both sides; the 1- and 2-pour timings keep a 45 s grid that the source does not state.
 - Different AeroPress grind: the source states 1200 micron particle size and about 800 µm burr travel, while Dial's convention is burr travel. The data keeps 1100–1300.
 - `maxDose` for SOUP and AeroPress Zuppa, and `minDose` for 2 and Through: no source figure.
 - RECIPE-004/005 applied: neutral verification badges (unconfirmed source keeps the accent), per-recipe scaling policies and advisory context on both clients. Unknown verification values read as `unverified`; community keeps its marker. Times never scale; capacity and range context never block Start or Save.
