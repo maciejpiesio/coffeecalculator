@@ -159,6 +159,13 @@ function transformed(s: BrewSnapshot, e: BrewSnapshot, lever: CompareLever | 'do
     default: return s;
   }
 }
+/** A fixed captured water/beverage input can make dose a ratio descendant. */
+export function ratioDerivesDose(a: JournalEntry, b: JournalEntry): boolean {
+  const s = a.brewSnapshot, t = b.brewSnapshot;
+  if (!s || !t || s.input.mode === 'dose' || s.input.mode !== t.input.mode || !near(s.input.value, t.input.value)) return false;
+  const plan = transformed(s, t, 'ratio');
+  return !!plan && nums(plan.recipe.dose, t.recipe.dose, 0.1) === 'equal' && nums(plan.recipe.dose, b.dose, 0.1) === 'equal';
+}
 function definition(a: JournalEntry, b: JournalEntry, lever: CompareLever | null): Evidence {
   const sa = a.brewSnapshot, sb = b.brewSnapshot;
   if (!sa || !sb) return 'unknown';

@@ -155,6 +155,15 @@ private fun moved(from: BrewSnapshot, to: BrewSnapshot, lever: String?): BrewSna
     else -> from
 }
 
+/** A fixed captured water/beverage input can make dose a ratio descendant. */
+fun ratioDerivesDose(a: JournalEntry, b: JournalEntry): Boolean {
+    val s = a.brewSnapshot ?: return false
+    val t = b.brewSnapshot ?: return false
+    if (s.input.brewMode == Mode.DOSE || s.input.mode != t.input.mode || !near(s.input.value, t.input.value)) return false
+    val plan = moved(s, t, "ratio") ?: return false
+    return sameQ(plan.recipe.dose, t.recipe.dose, 0.1) && sameQ(plan.recipe.dose, b.dose, 0.1)
+}
+
 /** Captured material definitions: method semantics, controls, ordered steps; names, source badges, input UI mode and engine are metadata. */
 private fun Collect.snapshots(a: BrewSnapshot, b: BrewSnapshot) {
     val x = a.recipe

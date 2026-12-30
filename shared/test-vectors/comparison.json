@@ -2227,6 +2227,23 @@
         "outcome": {
           "applied": "applied",
           "result": "worsened"
+        },
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "ratio"
+          ],
+          "confounded": false,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
         }
       }
     },
@@ -2299,6 +2316,24 @@
         "outcome": {
           "applied": "mixed",
           "result": "worsened"
+        },
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "ratio",
+            "dose"
+          ],
+          "confounded": true,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
         }
       }
     },
@@ -2378,6 +2413,23 @@
         "outcome": {
           "applied": "applied",
           "result": "worsened"
+        },
+        "pair": {
+          "older": "journal-source",
+          "newer": "journal-entry",
+          "changed": [
+            "ratio"
+          ],
+          "confounded": false,
+          "outcomes": [
+            {
+              "field": "rating",
+              "a": 4,
+              "b": 3
+            }
+          ],
+          "unknownInputs": [],
+          "grinderScope": "instance"
         }
       }
     },

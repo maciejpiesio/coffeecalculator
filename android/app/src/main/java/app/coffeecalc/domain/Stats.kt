@@ -513,6 +513,7 @@ fun comparePair(a: JournalEntry, b: JournalEntry, grinders: List<Grinder>): Pair
     val c = controls(o, n, null, grinders)
     val changed = differences(o, n, grinders).filter { it !in listOf("tempC", "ratio", "dose", "water") }.toMutableSet()
     for (p in listOf("grind", "tempC", "ratio", "dose")) if (p in c.different) changed += p
+    if ("ratio" in changed && ratioDerivesDose(o, n)) changed -= "dose"
     if ("water" in c.different) changed += "water"
     val pairChanges = PARAMS.filter { it in changed } + comparisonDetails(o, n).map { it.field }
         .filter { it !in listOf("recipe", "waterPlan", "grindStart") && !(it == "timeSec" && "recipe" in changed) }
