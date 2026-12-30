@@ -68,14 +68,14 @@ object WatchState {
     }.isSuccess
 
     /** Tells the phone which Dial is installed here, so it can send a newer one. */
-    fun publishVersion(ctx: Context) {
+    fun publishVersion(ctx: Context) = runCatching {
         val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
         val req = PutDataMapRequest.create(Paths.WATCH).apply {
             dataMap.putLong("versionCode", info.longVersionCode)
             dataMap.putString("versionName", info.versionName ?: "")
-            dataMap.putBoolean("canInstall", ctx.packageManager.canRequestPackageInstalls())
+            dataMap.putBoolean("canInstall", Installer.canInstall { ctx.packageManager.canRequestPackageInstalls() })
         }.asPutDataRequest().setUrgent()
-        runCatching { Wearable.getDataClient(ctx).putDataItem(req) }
+        Wearable.getDataClient(ctx).putDataItem(req)
     }
 }
 

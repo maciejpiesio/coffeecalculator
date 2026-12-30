@@ -20,6 +20,8 @@ import kotlinx.coroutines.tasks.await
 
 /** Installs the APK the phone streams over `/dial/apk/<versionCode>/<size>/<sha256>`. */
 object Installer {
+    fun canInstall(query: () -> Boolean): Boolean = query()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private const val CHANNEL = "update"
     private const val ID = 2
