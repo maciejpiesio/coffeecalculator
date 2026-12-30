@@ -370,6 +370,10 @@ private fun snapshotSourceOk(s: BaseWater) = sourceOk(s) && listOfNotNull(s.gh, 
 /** Direct preparation uses the writer's dilute-solution approximation; absent composition remains legacy evidence. */
 private fun compositionOk(s: WaterSnapshot): Boolean {
     val c = s.composition ?: return true
+    if (c.base.kind != s.base.kind || c.base.basis != s.base.basis ||
+        listOf(c.base.gh to s.base.gh, c.base.kh to s.base.kh, c.base.tds to s.base.tds).any { (a, b) ->
+            if (a == null || b == null) a != b else abs(a - b) > 1e-9
+        }) return false
     if (!snapshotSourceOk(c.base) || !c.baseGramsPerLitre.isFinite() || c.baseGramsPerLitre < 0) return false
     val salts = c.salts
     if (salts != null && (salts.hardness !in saltsFor("hardness") || salts.buffer !in saltsFor("buffer"))) return false

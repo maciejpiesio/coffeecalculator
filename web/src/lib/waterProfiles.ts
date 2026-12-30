@@ -46,6 +46,11 @@ export function validWaterSnapshot(s: unknown): s is WaterSnapshot {
   if (!schemaOk(s, 'snapshot')) return false;
   const w = s as WaterSnapshot, c = w.composition;
   if (!c) return true;
+  if (c.base.kind !== w.base.kind || (c.base.basis ?? null) !== (w.base.basis ?? null)
+    || (['gh', 'kh', 'tds'] as const).some(k => {
+      const a = c.base[k] ?? null, b = w.base[k] ?? null;
+      return a == null || b == null ? a !== b : Math.abs(a - b) > 1e-9;
+    })) return false;
   const g = c.gramsPerLitre;
   if (w.method === 'blend') {
     const f = w.blend?.fractionBase;

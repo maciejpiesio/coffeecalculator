@@ -2233,6 +2233,369 @@
     }
    },
    "valid": false
+  },
+  {
+   "name": "R2 remaining 5 reviewer contradictory base",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Water A",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "bottled",
+      "gh": 120,
+      "kh": 40
+     },
+     "baseGramsPerLitre": 920,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 60,
+      "buffer": 20
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "R2 remaining 5 base kind differs",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Water A",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "ro",
+      "gh": 0,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 920,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 60,
+      "buffer": 20
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "R2 remaining 5 base GH differs",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Water A",
+    "method": "concentrate",
+    "base": {
+     "kind": "custom",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "custom",
+      "gh": 1,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 920,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 60,
+      "buffer": 20
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "R2 remaining 5 base KH differs",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Water A",
+    "method": "concentrate",
+    "base": {
+     "kind": "custom",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "custom",
+      "gh": 0,
+      "kh": 1
+     },
+     "baseGramsPerLitre": 920,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 60,
+      "buffer": 20
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "R2 remaining 5 base TDS differs",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Water A",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0,
+      "tds": 1
+     },
+     "baseGramsPerLitre": 920,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 60,
+      "buffer": 20
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "R2 remaining 5 base basis differs",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Water A",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0,
+      "basis": "measured"
+     },
+     "baseGramsPerLitre": 920,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 60,
+      "buffer": 20
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "R2 remaining 5 base name is metadata",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Water A",
+    "method": "concentrate",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0,
+      "name": "Renamed source"
+     },
+     "baseGramsPerLitre": 920,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 60,
+      "buffer": 20
+     }
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "R2 remaining 5 base arithmetic tolerance",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-a",
+    "builtin": false,
+    "revision": 1,
+    "name": "Water A",
+    "method": "concentrate",
+    "base": {
+     "kind": "custom",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "custom",
+      "gh": 1e-10,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 920,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "concentrates": {
+      "hardness": 1000,
+      "buffer": 1000
+     },
+     "gramsPerLitre": {
+      "hardness": 60,
+      "buffer": 20
+     }
+    }
+   },
+   "valid": true
   }
  ]
 }
