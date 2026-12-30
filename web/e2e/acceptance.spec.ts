@@ -258,6 +258,5 @@ test('QA-003 comparison discloses mixed inputs rather than an isolated intervent
   await expect(page.getByText('Mielenie', { exact: true })).toBeVisible();
   await expect(page.getByText('Kawa', { exact: true })).toBeVisible();
   await page.goto('/journal');
-  test.fail(true, 'Selecting a rating after editing dose and grind must preserve that rating in the saved journal entry.');
   await expect(page.getByRole('button', { name: /3\/5/ })).toHaveCount(1);
 });

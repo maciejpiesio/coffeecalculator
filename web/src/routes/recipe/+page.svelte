@@ -331,7 +331,7 @@
   {/key}
   </div>
 
-  <div class="cta" bind:offsetHeight={ctaH}>
+  <div class="cta" class:journal-open={journalDraft !== null} bind:offsetHeight={ctaH}>
     {#if base.inverted}<p role="status" class="warn">{tr(L, 'invertedWarning')}</p>{/if}
     {#if valid && overCapacity}<p role="status" class="warn cap">{tr(L, 'capacity').replace('{max}', fmtMass(capacityLimit(base)!, U))}</p>{/if}
     <button class="primary" disabled={!active && !canStart} onclick={start}>
@@ -523,5 +523,6 @@
   /* Bottom action, 16 px above the safe edge; moves into the document while a keyboard is open. */
   .cta { position: fixed; z-index: 4; left: var(--edge); right: var(--edge); max-width: var(--max); margin-left: auto; margin-right: auto; bottom: 0; padding: 16px 0 calc(16px + env(safe-area-inset-bottom)); background: var(--bg); margin-top: 24px; }
   .cta button { width: 100%; min-height: var(--primary-h); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 1.25rem; }
-  :global(body:has(input:focus)) .cta { position: static; }
+  /* Keep the journal controls still when an input loses focus during a click. */
+  .cta.journal-open, :global(body:has(input:focus)) .cta { position: static; }
 </style>
