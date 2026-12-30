@@ -38,9 +38,3 @@ Every former section is reachable below. All paragraphs were moved before correc
 - [Portable export scope and recovery](data/backup-scope.md): includes/excludes, merge rules and local deletion history.
 - [Source audit](roadmap/recipe-audit.md) and its [machine-readable register](roadmap/recipe-audit.json).
 - [Shared schemas](../shared/schema/README.md) and [feedback policy](feedback.md).
-
-## Corrections to references outside this task’s edit scope
-
-The shared schema README still has preimplementation notes. Runtime validation lives in `web/src/lib/jsonschema.ts` (`makeValidator`, `KEYWORDS`); schema tests import it. Brew snapshots, beans, water profiles, grinder instances and recommendation/tasteDetail contracts are implemented, with vector and round-trip tests. Its old “not implemented”/“fails until” language is historical.
-
-Play documents are prepared copy, not store availability. Their catalogue and character counts are refreshed here; other copy remains the dated 1.20.0 preparation audit. Before use, qualify unchanged Repeat as exact only for snapshots (legacy reconstructs with notice), failed-change learning as conditional on isolated recorded evidence and known ratings, community as the public HTTP fetch (Wear Data Layer also connects devices), and verification badges as the current distinct states rather than a universal unverified label. Recheck App Links on a Play install and the warm-start path; cold-start/card evidence in the older device pass does not certify both. Start first prepares the screen; the foreground service begins only after confirmed Start/countdown. These non-count Play corrections require a separately scoped edit.
