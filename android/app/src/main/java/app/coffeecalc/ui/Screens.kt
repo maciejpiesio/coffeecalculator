@@ -14,6 +14,7 @@ import app.coffeecalc.domain.entryStart
 import app.coffeecalc.domain.Units
 
 import app.coffeecalc.domain.ListField
+import app.coffeecalc.domain.grindSpan
 import app.coffeecalc.domain.listParts
 import app.coffeecalc.domain.grindLabel
 
@@ -752,7 +753,7 @@ private fun listLine(r: Recipe, state: AppState, l: String): String {
             ListField.GRIND -> {
                 val lo = grindLabel(p.value.toInt(), g!!)
                 val hi = grindLabel(p.to!!, g)
-                (if (lo == hi) lo else "$lo\u2060–\u2060$hi") + " " + g.unit.of(l)
+                grindSpan(g, lo, hi, l, "\u2060–\u2060")
             }
         }.replace(' ', '\u00A0')
     }

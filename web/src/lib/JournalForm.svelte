@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import SettingControl from '#lib/SettingControl.svelte';
   import { grinders } from '#lib/data.ts';
-  import { settingRange } from '#lib/grinder-copy.ts';
+  import { grindSpan, settingRange, unitAfter } from '#lib/grinder-copy.ts';
   import { calibrationOf } from '#lib/grinder.ts';
   import { grindLabel } from '#lib/brew.ts';
   import { TASTE_DETAILS, type Taste, type TasteDetail, grindSuggestions } from '#lib/journal.ts';
@@ -29,9 +29,9 @@
     if (!finish || !entry.grindUm || !grinder) return '';
     const instance = myGrinders.list.find(g => g.id === entry.grinderInstanceId);
     const range = settingRange(grinder, instance && entry.calibrationRev != null ? calibrationOf(instance, entry.calibrationRev) : null, entry.grindUm);
-    return range ? `${range.labels[0]}–${range.labels[1]} ${grinder.unit[L]}` : '';
+    return range ? `${range.labels[0]}–${range.labels[1]} ${unitAfter(grinder, range.labels[1], L)}` : '';
   }));
-  const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder).map(n => `${grindLabel(n, grinder)} ${grinder.unit[L]}`) : []);
+  const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder).map(n => grindSpan(grinder, grindLabel(n, grinder), grindLabel(n, grinder), L)) : []);
   let note = $state(untrack(() => entry.note ?? ''));
   let rating = $state<number | null>(untrack(() => entry.rating ?? null));
   let taste = $state<Taste[]>(untrack(() => [...(entry.taste ?? [])]));

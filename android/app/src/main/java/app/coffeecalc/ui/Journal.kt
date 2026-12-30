@@ -104,7 +104,7 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         if (suggestions.isNotEmpty() && grinder != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (value in suggestions) {
-                    val text = "${grindLabel(value, grinder)} ${grinder.unit.of(l)}"
+                    val text = grindSpan(grinder, grindLabel(value, grinder), grindLabel(value, grinder), l)
                     OutlinedButton(onClick = { grind = text }, shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
                         border = BorderStroke(1.dp, c.ink),
@@ -151,7 +151,7 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
         val descriptor = state.catalog.descriptor(((range[0] + range[1]) / 2).toInt()).text.of(l)
         val advice = grinder?.let { grindAdvice(it, entry.calibrationRev?.let { r -> instance?.calibration(r) }, range) }
         // The setting is primary; µm only as a labelled estimated grind size, never for a notation-only grinder.
-        Kv(stringResource(R.string.grind), advice?.let { a -> "${if (a.lo == a.hi) grindLabel(a.lo, grinder) else "${grindLabel(a.lo, grinder)}–${grindLabel(a.hi, grinder)}"} ${grinder.unit.of(l)}" } ?: descriptor,
+        Kv(stringResource(R.string.grind), advice?.let { a -> grindSpan(grinder, grindLabel(a.lo, grinder), grindLabel(a.hi, grinder), l) } ?: descriptor,
             note = listOfNotNull(advice?.let { descriptor }, advice?.um?.let { um ->
                 stringResource(R.string.grind_estimate, "${Math.round(um[0])}–${Math.round(um[1])}", confidenceText(advice.confidence!!)) }).joinToString(" · ").ifEmpty { null })
     }

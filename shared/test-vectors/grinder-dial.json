@@ -38,6 +38,10 @@
    "unit": {
     "pl": "klików",
     "en": "clicks"
+   },
+   "unitCount": {
+    "pl": ["klik", "kliki", "klików"],
+    "en": ["click", "clicks"]
    }
   }
  ],
@@ -217,8 +221,8 @@
     "pl": [
      "20 klików",
      "21 klików",
-     "23 klików",
-     "24 klików",
+     "23 kliki",
+     "24 kliki",
      "25 klików"
     ],
     "en": [

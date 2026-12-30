@@ -35,7 +35,7 @@ describe('journal form actions', () => {
 it('shows the selected grinder suggestions and existing grind after the bean', () => {
   const body = render(JournalForm, { props: { entry: { ...entry, grindUm: [600, 750], grind: 'custom grind', grinderId: 'c40' }, onclose() {} } }).body;
   expect(body).toContain('custom grind');
-  expect(body).toContain(settings.lang === 'en' ? '23 clicks' : '23 klików');
+  expect(body).toContain(settings.lang === 'en' ? '23 clicks' : '23 kliki');
   expect(body.indexOf('custom grind')).toBeGreaterThan(body.indexOf('<input'));
 });
 

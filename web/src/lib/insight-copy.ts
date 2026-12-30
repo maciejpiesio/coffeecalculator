@@ -3,7 +3,7 @@ import { repeatGrind, type JournalEntry, type Taste } from './journal';
 import { tasteModel, type Change, type DiffField, type GrindValue, type Observation, type Recommendation } from './insight';
 import type { WaterField } from './waterProfiles';
 import { countN, tr } from './i18n';
-import { showName } from './grinder-copy';
+import { showName, unitAfter } from './grinder-copy';
 import { fmt, fmtClock, fmtMass, fmtTemp, fmtTime, type Units } from './units';
 import { label } from './grinder';
 import rulesJson from '../../../shared/data/dial-in-rules.json';
@@ -179,7 +179,7 @@ export function recommendationText(r: Recommendation, lang: Lang, units: Units):
   const pl = lang === 'pl';
   const g = grinders.find(x => x.id === r.equipment.grinderId);
   const unit = g?.unit[lang];
-  const grindText = (v: GrindValue) => (v.step != null && g ? `${label(g, v.step)} ${unit}` : pl ? `„${v.text}”` : `“${v.text}”`);
+  const grindText = (v: GrindValue) => (v.step != null && g ? `${label(g, v.step)} ${unitAfter(g, label(g, v.step), lang)}` : pl ? `„${v.text}”` : `“${v.text}”`);
   const value = (v: Recommendation['previous']): string | null => {
     if (v == null) return null;
     if (typeof v === 'object') return grindText(v);

@@ -3,6 +3,14 @@ import { grinders, type Grinder, type Lang } from './data';
 import { tr, trf, countN, type Key } from './i18n';
 import { confidence, curveConfidence, label, notationOnly, readingFor, stepFor, type Calibration, type Confidence, type ConvertReason, type GrinderInstance, type ObservedRange, type RangeLevel } from './grinder';
 
+/** The unit after a setting: "1 klik", "22 kliki", "25 klików" by the last whole number (grinders revision 5); other labels keep unit. */
+export function unitAfter(g: Grinder, last: string, L: Lang): string {
+  const forms = g.unitCount?.[L];
+  if (!forms || !/^\d+$/.test(last)) return g.unit[L];
+  return countN(L, Number(last), forms as [string, string, string], forms as [string, string]).replace(/^\d+ /, '');
+}
+/** "22–24 kliki", or "21 klików" for one setting. */
+export const grindSpan = (g: Grinder, lo: string, hi: string, L: Lang) => `${lo === hi ? lo : `${lo}–${hi}`} ${unitAfter(g, hi, L)}`;
 export const confText = (L: Lang, c: Confidence) => tr(L, c === 'high' ? 'confHigh' : c === 'medium' ? 'confMedium' : 'confLow');
 const BASIS: Record<string, Key> = { manufacturer: 'gBasisManufacturer', measured: 'gBasisMeasured', community: 'gBasisCommunity', estimate: 'gBasisEstimate' };
 export const basisText = (L: Lang, g: Grinder) => tr(L, BASIS[g.basis ?? ''] ?? 'gBasisUnknown');

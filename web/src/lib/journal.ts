@@ -1,6 +1,7 @@
 import { grinders, type Grinder, type Recipe, type Text } from './data';
 import { grindSetting, grindLabel } from './brew';
 import { maxStep, parseSetting } from './grinder';
+import { unitAfter } from './grinder-copy';
 import schema from '../../../shared/schema/journal.schema.json';
 import { normalizeSnapshot, summaryMatches, validSnapshot, type BrewSnapshot } from './snapshot';
 import { normalizeWaterSnapshot, validWaterSnapshot, type WaterSnapshot } from './waterProfiles';
@@ -131,5 +132,5 @@ export function repeatGrind(entry: JournalEntry, delta = 0, lang: keyof Text = '
   const grinder = grinders.find(g => g.id === entry.grinderId)!;
   const max = maxStep(grinder) ?? Infinity;
   const target = Math.max(0, Math.min(step + delta, max));
-  return `${grindLabel(target, grinder)} ${grinder.unit[lang]}`;
+  return `${grindLabel(target, grinder)} ${unitAfter(grinder, grindLabel(target, grinder), lang)}`;
 }

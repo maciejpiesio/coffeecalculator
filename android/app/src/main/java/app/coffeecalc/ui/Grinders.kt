@@ -97,7 +97,7 @@ fun GrindPanel(state: AppState, grinderId: String, recipe: Recipe, beanId: Strin
     val advice = g?.let { grindAdvice(it, inst?.current, recipe.grindUm) }
     val descriptor = state.catalog.descriptor((recipe.grindUm[0] + recipe.grindUm[1]) / 2).text.of(l)
     val setting = if (g == null || advice == null) null
-        else "${if (advice.lo == advice.hi) grindLabel(advice.lo, g) else "${grindLabel(advice.lo, g)}–${grindLabel(advice.hi, g)}"} ${g.unit.of(l)}"
+        else grindSpan(g, grindLabel(advice.lo, g), grindLabel(advice.hi, g), l)
     SumRow(stringResource(R.string.grind), repeat ?: setting ?: descriptor,
         note = listOfNotNull(repeatNote, if (repeat != null) setting?.let { stringResource(R.string.grind_recipe_setting, it) } else null,
             if (setting != null) descriptor else null, calibrationHint).joinToString(" · ").ifEmpty { null })
@@ -105,7 +105,7 @@ fun GrindPanel(state: AppState, grinderId: String, recipe: Recipe, beanId: Strin
     // A pinned setting is the user's own, tied to the revision it was set on; an older revision is carried with "≈".
     if (g != null) inst?.preferred?.firstOrNull { it.method == recipe.method }?.let { p ->
         val shown = if (p.rev == inst.current.rev) grindLabel(p.step, g) else carry(g, inst, p.rev, p.step)?.let { (if (it.exact) "" else "≈ ") + it.label }
-        shown?.let { Text(stringResource(R.string.grind_pinned, "$it ${g.unit.of(l)}"), Modifier.padding(vertical = 8.dp), style = Swiss.caption, color = c.secondary) }
+        shown?.let { Text(stringResource(R.string.grind_pinned, "$it ${unitAfter(g, it, l)}"), Modifier.padding(vertical = 8.dp), style = Swiss.caption, color = c.secondary) }
     }
     if (g != null && state.journalEnabled) {
         val observed = observedRange(state.catalog.grind.grinders, state.grinderInstances, state.beans.toList(), state.journal.toList(),
@@ -144,7 +144,7 @@ fun GrindStepper(g: Grinder, text: String, start: Int?, onText: (String) -> Unit
         val from = step ?: start ?: 0
         val to = (if (step == null) from else from + by).coerceIn(0, max ?: Int.MAX_VALUE)
         if (step != null && to == step) { fb(FeedbackEvent.REJECT); return }
-        onText("${grindLabel(to, g)} ${g.unit.of(l)}")
+        onText(grindSpan(g, grindLabel(to, g), grindLabel(to, g), l))
         fb(if (to == 0 || to == max) FeedbackEvent.MARK else FeedbackEvent.TICK)
     }
     val finer = stringResource(R.string.grind_finer)
@@ -328,7 +328,7 @@ fun ConverterSection(state: AppState) {
                 val r = convertGrind(models, src.id, step, state.grinderInstance(from)?.current, dst.id, state.grinderInstance(to)?.current)
                 r.result?.let { res ->
                     val range = res.labels.distinct().joinToString("–")
-                    Text(stringResource(R.string.convert_result, range, dst.unit.of(l), confidenceText(res.confidence)), style = Swiss.row, color = c.ink)
+                    Text(stringResource(R.string.convert_result, range, unitAfter(dst, res.labels.last(), l), confidenceText(res.confidence)), style = Swiss.row, color = c.ink)
                     Text(stringResource(R.string.grind_estimate, "${res.um[0]}–${res.um[1]}", confidenceText(res.confidence)), style = Swiss.caption, color = c.secondary)
                     Text(basisText(if (!state.grinderInstance(to)?.current?.points.isNullOrEmpty()) "personal" else dst.basis), style = Swiss.caption, color = c.secondary)
                 }

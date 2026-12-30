@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import imports from '../../../shared/test-vectors/grinder-import.json';
 import semantics from '../../../shared/test-vectors/grinder-semantics.json';
 import { grinders as catalog } from './data';
-import { estimateText, basisText } from './grinder-copy';
+import { estimateText, basisText, grindSpan, unitAfter } from './grinder-copy';
+import units from '../../../shared/test-vectors/grinder-unit.json';
 import model from '../../../shared/test-vectors/grinder-model.json';
 import cal from '../../../shared/test-vectors/grinder-calibration.json';
 import observed from '../../../shared/test-vectors/grinder-observed.json';
@@ -196,5 +197,14 @@ describe('grinder-import.json', () => {
       await importRecipeFile(db, [], imports.journal, [], null, [], imports.imported);
       expect(await listGrinders(db)).toEqual(imports.expect.instances);
     } finally { db.close(); vi.unstubAllGlobals(); }
+  });
+});
+
+describe('grinder-unit.json', () => {
+  const g = (id: string) => catalog.find(x => x.id === id)!;
+  it.each(units.cases)('$grinder $lang $label → $unit', v => expect(unitAfter(g(v.grinder), v.label, v.lang as 'pl' | 'en')).toBe(v.unit));
+  it.each(units.ranges)('$grinder $lang $lo–$hi → $text', v => expect(grindSpan(g(v.grinder), v.lo, v.hi, v.lang as 'pl' | 'en')).toBe(v.text));
+  it('every counted unit has its plural forms', () => {
+    for (const x of catalog.filter(x => /klik/.test(x.unit.pl))) expect(x.unitCount?.pl).toHaveLength(3);
   });
 });

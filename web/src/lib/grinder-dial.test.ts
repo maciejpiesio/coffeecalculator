@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { unitAfter } from './grinder-copy';
 import vectors from '../../../shared/test-vectors/grinder-dial.json';
 import { grinders, recipes, type Grinder } from './data';
 import { grindLabel, grindSetting } from './brew';
@@ -18,7 +19,7 @@ describe('shared grinder dial vectors', () => {
     const steps = grindSuggestions(v.grindUm as [number, number], g);
     expect(steps).toEqual(v.steps);
     for (const lang of ['pl', 'en'] as const)
-      expect(steps.map(n => `${grindLabel(n, g)} ${g.unit[lang]}`)).toEqual(v.text[lang]);
+      expect(steps.map(n => `${grindLabel(n, g)} ${unitAfter(g, grindLabel(n, g), lang)}`)).toEqual(v.text[lang]);
     const [part] = listParts({ ...recipes[0], grindUm: v.grindUm as [number, number] }, ['grind'], 2, false, g);
     expect([part.value, part.to]).toEqual([v.steps[0], v.steps.at(-1)]);
   });

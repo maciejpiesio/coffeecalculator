@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/grinders.schema.json",
-  "$comment": "Schema revision 4: clarify source measure metadata and displayed estimated grind size; no shape change. Revision 2/3 entries remain valid.",
+  "$comment": "Schema revision 5: optional unitCount plural forms for count units (\"22 kliki\", \"25 klików\"). Revision 4: clarify source measure metadata and displayed estimated grind size; no shape change. Revision 2/3/4 entries remain valid.",
   "title": "Grinders (shared/data/grinders.json)",
   "type": "object",
   "properties": {
@@ -88,6 +88,16 @@
         },
         "unit": {
           "$ref": "common.schema.json#/$defs/text"
+        },
+        "unitCount": {
+          "description": "Revision 5: the unit as a count after a whole-number setting or range (the last number decides). pl: [1, 2-4 (not 12-14), other], en: [1, other]. Absent: the unit is not counted (\"na tarczy\") and unit is shown as is.",
+          "type": "object",
+          "properties": {
+            "pl": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 3, "maxItems": 3 },
+            "en": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 2, "maxItems": 2 }
+          },
+          "required": ["pl", "en"],
+          "additionalProperties": false
         },
         "verified": {
           "type": "boolean",

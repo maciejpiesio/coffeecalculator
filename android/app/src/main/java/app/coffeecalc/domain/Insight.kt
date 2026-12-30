@@ -131,6 +131,6 @@ fun shiftGrind(grind: String?, grinder: Grinder?, change: NextChange?, l: String
     if (change?.kind != "grind" || change.delta == 0.0 || grinder == null) return grind
     val step = grindStep(grind, grinder) ?: return grind
     val target = (step + Math.round(change.delta).toInt()).coerceIn(0, maxStep(grinder) ?: Int.MAX_VALUE)
-    return "${grindLabel(target, grinder)} ${grinder.unit.of(l)}"
+    return "${grindLabel(target, grinder)} ${unitAfter(grinder, grindLabel(target, grinder), l)}"
 }
 

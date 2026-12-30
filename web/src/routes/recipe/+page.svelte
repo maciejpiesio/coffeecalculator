@@ -15,7 +15,7 @@
   import { suggestLink, reportUrl, copyText } from '#lib/community.ts';
   import { swiss, brew, beans, journal, waters, myGrinders, prepareBrew, isFavorite, toggleFavorite, type Last } from '#lib/swiss.svelte.ts';
   import { carry, current, journalGrinder, observedRange, parseSetting, snapshotGrinderId } from '#lib/grinder.ts';
-  import { sourceText, estimateText, grinderName, showName, rangeText, resolveGrinder, settingRange, showsUm } from '#lib/grinder-copy.ts';
+  import { sourceText, estimateText, grinderName, grindSpan, showName, rangeText, resolveGrinder, settingRange, showsUm } from '#lib/grinder-copy.ts';
   import { pickable, profileResult, repeatWater, snapshotFor, waterList, type WaterProfile } from '#lib/waterProfiles.ts';
   import { hardText } from '#lib/water-copy.ts';
   import DialControl from '#lib/DialControl.svelte';
@@ -361,7 +361,7 @@
     {@render sum(tr(L, 'time'), fmtTime(base.timeSec))}
   </section>
   </div>
-  <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{#if repeatedGrind}{repeatedGrind}{:else if setRange}{setRange.labels[0] === setRange.labels[1] ? setRange.labels[0] : `${setRange.labels[0]}–${setRange.labels[1]}`} {grinder?.unit[L]}{:else}{descriptor?.text[L]}{/if}
+  <div class="sum grind"><span class="t-summary-key">{tr(L, 'grind')}</span><span class="t-summary-value">{#if repeatedGrind}{repeatedGrind}{:else if setRange && grinder}{grindSpan(grinder, setRange.labels[0], setRange.labels[1], L)}{:else}{descriptor?.text[L]}{/if}
     <small class="muted">{descriptor?.text[L]}</small>
     <button type="button" class="link" aria-expanded={umWhy} aria-controls="grind-details" onclick={() => (umWhy = !umWhy)}>{tr(L, 'grinderWhat')}</button>
     <!-- In a snapshot preview one owned grinder other than the recorded one is already a substitution to offer. -->

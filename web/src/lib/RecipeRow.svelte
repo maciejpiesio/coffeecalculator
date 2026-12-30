@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import type { Recipe } from './data';
   import { methodById, description, grinders, verificationOf } from './data';
+  import { grindSpan } from './grinder-copy';
   import { pickGrinder } from './gear';
   import { grindLabel } from './brew';
   import { listParts, type ListPart } from './listline';
@@ -24,7 +25,7 @@
       case 'beverage': return (p.labeled ? label(p) + ' ' : '') + '≈ ' + fmtMass(p.value, U);
       case 'ratio': return '1:' + fmt(p.value, 1);
       case 'time': return fmtTime(p.value);
-      case 'grind': return `${p.value === p.to ? grindLabel(p.value, grinder!) : `${grindLabel(p.value, grinder!)}–${grindLabel(p.to!, grinder!)}`} ${grinder?.unit[L] ?? ''}`.trim();
+      case 'grind': return grindSpan(grinder!, grindLabel(p.value, grinder!), grindLabel(p.to ?? p.value, grinder!), L);
     }
   }
   const L = $derived(settings.lang);

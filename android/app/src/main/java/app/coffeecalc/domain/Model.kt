@@ -54,9 +54,14 @@ data class Group(val id: String, val name: Txt)
 @Serializable
 data class MethodsFile(val groups: List<Group>, val methods: List<Method>, val recipes: List<Recipe>)
 
-/** A grinder model (grinders.schema.json revision 3). Notation (mechanism) and calibration (umPerStep or points) are separate; neither = notation only. */
+@Serializable
+data class UnitForms(val pl: List<String>, val en: List<String>)
+
+/** A grinder model (grinders.schema.json revision 5). Notation (mechanism) and calibration (umPerStep or points) are separate; neither = notation only. */
 @Serializable
 data class Grinder(val id: String, val name: String, val umPerStep: Double? = null, val unit: Txt, val verified: Boolean,
+    /** Revision 5: plural forms of a counted unit (pl one/few/many, en one/other); null = unit shown as is. */
+    val unitCount: UnitForms? = null,
     val firstUm: Double? = null, val numbers: Int? = null, val subLabels: List<String>? = null,
     val manufacturer: String? = null, val model: String? = null, val variant: String? = null,
     val mechanism: String? = null, val adjustment: String? = null, val maxStep: Int? = null, val zero: String? = null,

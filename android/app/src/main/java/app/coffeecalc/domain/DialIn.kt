@@ -586,6 +586,16 @@ fun parseRuleRationale(text: String): Map<String, Txt> =
 private fun steepSpan(s: Int) = if (s >= 3600 && s % 3600 == 0) "${s / 3600} h" else if (s >= 60 && s % 60 == 0) "${s / 60} min" else "$s s"
 
 /** "N klik / kliki / klików", "N click(s)" (web countN). */
+/** The unit after a setting: "1 klik", "22 kliki", "25 klików" by the last whole number (grinders revision 5); other labels keep unit. */
+fun unitAfter(g: Grinder, last: String, l: String): String {
+    val forms = g.unitCount ?: return g.unit.l(l)
+    val n = last.takeIf { it.all(Char::isDigit) }?.toIntOrNull() ?: return g.unit.l(l)
+    return countN(l, n, forms.pl, forms.en).substringAfter(' ')
+}
+
+/** "22–24 kliki", or "21 klików" for one setting. */
+fun grindSpan(g: Grinder, lo: String, hi: String, l: String, dash: String = "–") = "${if (lo == hi) lo else "$lo$dash$hi"} ${unitAfter(g, hi, l)}"
+
 private fun countN(l: String, n: Int, pl: List<String>, en: List<String>): String {
     val a = Math.abs(n)
     if (l != "pl") return "$n ${if (a == 1) en[0] else en[1]}"
@@ -675,7 +685,7 @@ fun recommendationText(r: Recommendation, l: String, units: Units = Units.METRIC
     // A recognised step on a known grinder shows its label and unit, else the saved text in quotes (web grindText).
     fun grindValue(v: JsonElement?): String? {
         val step = v.grindStepOf()
-        if (step != null && grinder != null) return "${grindLabel(step, grinder)} ${grinder.unit.l(l)}"
+        if (step != null && grinder != null) return "${grindLabel(step, grinder)} ${unitAfter(grinder, grindLabel(step, grinder), l)}"
         return (v.grindTextOf() ?: step?.toString())?.let { t("„$it”", "“$it”") }
     }
     fun seconds(s: Double) = "${dot(Math.abs(s), 0)} s"

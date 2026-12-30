@@ -7,7 +7,7 @@
   import { settings, toggleGrinder } from '#lib/settings.svelte.ts';
   import { myGrinders, saveGrinderEntry, removeGrinderEntry } from '#lib/swiss.svelte.ts';
   import { archive, current, edit, label, maxStep, mechanism, newInstance, notationOnly, parseSetting, readingUm, recalibrate, validGrinderInstance, type GrinderInstance, type Point } from '#lib/grinder.ts';
-  import { estimateText, modelEstimate, showName, sourceText } from '#lib/grinder-copy.ts';
+  import { estimateText, modelEstimate, showName, sourceText, unitAfter } from '#lib/grinder-copy.ts';
   import SettingControl from '#lib/SettingControl.svelte';
   let { id }: { id: string } = $props();
   const L = $derived(settings.lang);
@@ -91,7 +91,7 @@
   <h2>{showName(model?.name ?? x.model)}{#if x.archived} <span class="muted">· {tr(L, 'grinderArchived')}</span>{/if}</h2>
   {#if model}
     <dl class="facts">
-      <dt>{tr(L, 'grinderRange')}</dt><dd>{max != null ? `${label(model, 0)}–${label(model, max)}` : `${label(model, 0)}+`} {model.unit[L]}{mechanism(model) === 'linear' ? '' : ' · ' + tr(L, MECH[mechanism(model)])}</dd>
+      <dt>{tr(L, 'grinderRange')}</dt><dd>{max != null ? `${label(model, 0)}–${label(model, max)}` : `${label(model, 0)}+`} {max != null ? unitAfter(model, label(model, max), L) : model.unit[L]}{mechanism(model) === 'linear' ? '' : ' · ' + tr(L, MECH[mechanism(model)])}</dd>
       {#if notationOnly(model)}<dt>µm</dt><dd class="muted">{tr(L, 'notationOnlyHint')}</dd>
       {:else}<dt>µm</dt><dd>{modelEstimate(L, model)}
         <small class="muted block">{sourceText(L, model)}{#if model.source}{' · '}<a href={model.source} target="_blank" rel="noopener">{tr(L, 'grinderSourceOpen')}</a>{/if}</small></dd>{/if}
@@ -107,7 +107,7 @@
   <h2>{tr(L, 'calibration')} · {current(x).rev}</h2>
   {#if model}
     <SettingControl grinder={model} bind:value={probe} id="g-probe" labelText={tr(L, 'readingCheck')} />
-    {#if probeStep != null}<p class="t-caption" role="status">{label(model, probeStep)} {model.unit[L]}{#if probeUm}{' · ' + estimateText(L, [probeUm.um, probeUm.um], probeUm.confidence) + ' · ' + sourceText(L, model, probeUm.basis === 'personal')}{#if probeUm.extrapolated}{' · ' + tr(L, 'reasonExtrapolated')}{/if}{:else if !notationOnly(model) || (current(x).points?.length ?? 0) >= 2}{' · ' + tr(L, 'convertNoEstimate')}{/if}</p>{/if}
+    {#if probeStep != null}<p class="t-caption" role="status">{label(model, probeStep)} {unitAfter(model, label(model, probeStep), L)}{#if probeUm}{' · ' + estimateText(L, [probeUm.um, probeUm.um], probeUm.confidence) + ' · ' + sourceText(L, model, probeUm.basis === 'personal')}{#if probeUm.extrapolated}{' · ' + tr(L, 'reasonExtrapolated')}{/if}{:else if !notationOnly(model) || (current(x).points?.length ?? 0) >= 2}{' · ' + tr(L, 'convertNoEstimate')}{/if}</p>{/if}
   {/if}
   <div class="row hair"><label class="label" for="g-zero">{tr(L, 'zeroOffset')}</label><input id="g-zero" inputmode="numeric" bind:value={zero} /></div>
   <p class="muted hint">{tr(L, 'zeroOffsetHint')}</p>

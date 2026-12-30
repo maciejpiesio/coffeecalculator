@@ -1,0 +1,30 @@
+{
+  "_note": "Grinder unit after a setting label (grinders revision 5 unitCount): the last whole number picks the plural form; other labels keep unit.",
+  "cases": [
+    { "grinder": "c40", "lang": "pl", "label": "1", "unit": "klik" },
+    { "grinder": "c40", "lang": "pl", "label": "2", "unit": "kliki" },
+    { "grinder": "c40", "lang": "pl", "label": "4", "unit": "kliki" },
+    { "grinder": "c40", "lang": "pl", "label": "5", "unit": "klików" },
+    { "grinder": "c40", "lang": "pl", "label": "12", "unit": "klików" },
+    { "grinder": "c40", "lang": "pl", "label": "14", "unit": "klików" },
+    { "grinder": "c40", "lang": "pl", "label": "22", "unit": "kliki" },
+    { "grinder": "c40", "lang": "pl", "label": "23", "unit": "kliki" },
+    { "grinder": "c40", "lang": "pl", "label": "25", "unit": "klików" },
+    { "grinder": "c40", "lang": "pl", "label": "0", "unit": "klików" },
+    { "grinder": "c40", "lang": "pl", "label": "102", "unit": "kliki" },
+    { "grinder": "c40", "lang": "pl", "label": "112", "unit": "klików" },
+    { "grinder": "c40", "lang": "en", "label": "1", "unit": "click" },
+    { "grinder": "c40", "lang": "en", "label": "22", "unit": "clicks" },
+    { "grinder": "c40", "lang": "en", "label": "0", "unit": "clicks" },
+    { "grinder": "c40", "lang": "pl", "label": "2.5", "unit": "klików" },
+    { "grinder": "fellow-ode2", "lang": "pl", "label": "3", "unit": "na tarczy" },
+    { "grinder": "fellow-ode2", "lang": "en", "label": "1", "unit": "on the dial" }
+  ],
+  "ranges": [
+    { "grinder": "c40", "lang": "pl", "lo": "22", "hi": "24", "text": "22–24 kliki" },
+    { "grinder": "c40", "lang": "pl", "lo": "23", "hi": "25", "text": "23–25 klików" },
+    { "grinder": "c40", "lang": "pl", "lo": "21", "hi": "21", "text": "21 klików" },
+    { "grinder": "c40", "lang": "en", "lo": "1", "hi": "1", "text": "1 click" },
+    { "grinder": "c40", "lang": "en", "lo": "1", "hi": "3", "text": "1–3 clicks" }
+  ]
+}

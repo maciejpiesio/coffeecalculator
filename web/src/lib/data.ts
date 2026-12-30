@@ -34,6 +34,8 @@ export type Method = { id: string; group: string; name: Text; icon: string; abso
 /** grinders.schema.json revision 3 (Grinder Lab, grinder.ts). Neither umPerStep nor points: a notation-only model (no µm anywhere). */
 export type Grinder = {
   id: string; name: string; unit: Text; verified: boolean; source?: string;
+  /** Revision 5: plural forms of a counted unit (pl one/few/many, en one/other); absent = unit shown as is. */
+  unitCount?: { pl: string[]; en: string[] };
   manufacturer?: string | null; model?: string | null; variant?: string | null;
   mechanism?: 'linear' | 'dial' | 'rotation' | 'stepless'; adjustment?: 'external' | 'internal' | null;
   maxStep?: number; zero?: 'burrs-touch' | 'dial-start' | 'scale-start' | null;
