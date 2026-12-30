@@ -558,10 +558,18 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Section(stringResource(R.string.steps)) {
                 // Columns grow with the system font size, so times and masses never wrap at 200 %.
                 val fs = LocalDensity.current.fontScale
+                // From 130 % the instruction goes under time and mass at full width, so it never wraps one syllable per line (A2).
+                val stacked = fs >= 1.3f
                 scaled.steps.forEach { s ->
-                    Row(Modifier.padding(vertical = 12.dp)) {
+                    val numbers = @Composable {
                         Text(fmtTime(s.at), Modifier.width(56.dp * fs), style = Swiss.row, color = c.ink, softWrap = false)
                         Text(s.to?.let { fmtMass(it, u) } ?: "", Modifier.width(80.dp * fs), style = Swiss.row, color = c.ink, softWrap = false)
+                    }
+                    if (stacked) Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row { numbers() }
+                        Text(instruction(s), style = Swiss.body, color = c.ink)
+                    } else Row(Modifier.padding(vertical = 12.dp)) {
+                        numbers()
                         Text(instruction(s), style = Swiss.body, color = c.ink)
                     }
                     Hair()
@@ -596,7 +604,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                                 }
                             },
                         )
-                        DropdownMenu(saveMenu, onDismissRequest = { saveMenu = false }) {
+                        DropdownMenu(saveMenu, onDismissRequest = { saveMenu = false }, containerColor = c.bg,
+                            shadowElevation = 0.dp, tonalElevation = 0.dp, border = androidx.compose.foundation.BorderStroke(1.dp, c.ink)) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.save_stay)) }, onClick = { save(open = false) })
                             DropdownMenuItem(text = { Text(stringResource(R.string.save_open)) }, onClick = { save(open = true) })
                         }
