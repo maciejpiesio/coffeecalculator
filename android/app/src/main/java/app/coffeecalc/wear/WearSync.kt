@@ -20,6 +20,8 @@ object Paths {
     const val APK = "/dial/apk"
     /** The watch asks for the current frame (opened, or reconnected); no payload. */
     const val STATE = "/dial/state"
+    /** The watch reports an install that did not happen (GitHub flavor). */
+    const val UPDATE = "/dial/update"
 }
 
 /** A watch command's intent: the session it saw and that frame's revision. Null payload = a watch up to 1.20 (legacy). */
@@ -93,6 +95,7 @@ class PhoneWearService : WearableListenerService() {
     override fun onMessageReceived(e: MessageEvent) {
         val app = applicationContext
         Handler(Looper.getMainLooper()).post {
+            if (e.path == Paths.UPDATE) { WearUpdate.onResult(app, e.sourceNodeId, e.data); return@post }
             AppState.get(app) // attaches TimerState after process death (and republishes the restored session)
             val changed = when (wearAction(e.path, e.data, TimerState.session, WearSync.rev(app))) {
                 WearAction.PAUSE -> TimerState.pause()

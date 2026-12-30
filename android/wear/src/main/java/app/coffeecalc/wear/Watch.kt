@@ -32,6 +32,8 @@ object Paths {
     const val RESUME = "/dial/resume"
     const val APK = "/dial/apk"
     const val STATE = "/dial/state"
+    /** GitHub flavor: an install that did not happen (declined, failed), for the phone to retry. */
+    const val UPDATE = "/dial/update"
 }
 
 /** The phone's session as rendered by the phone (see app/.../wear/WearFrame.kt). */
