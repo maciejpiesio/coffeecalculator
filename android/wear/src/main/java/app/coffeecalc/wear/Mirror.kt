@@ -21,3 +21,18 @@ data class Mirror(val byNode: Map<String, Produced> = emptyMap(), val selected: 
     val shownNode: String? get() = selected?.takeIf { it in byNode } ?: if (selected == null) byNode.keys.singleOrNull() else null
     val shown: Produced? get() = shownNode?.let { byNode[it] }
 }
+
+enum class Command { IDLE, PENDING, FAILED }
+
+/**
+ * A Pause/Resume from the watch: pending until a newer frame from the phone confirms it (accepted or not, the phone replies
+ * with its state), failed when no phone received it or no reply came within [TIMEOUT_MS].
+ */
+data class CommandState(val state: Command = Command.IDLE, val rev: Long = 0, val at: Long = 0) {
+    fun sent(ok: Boolean, rev: Long, now: Long) = if (ok) CommandState(Command.PENDING, rev, now) else CommandState(Command.FAILED)
+    /** A frame with revision [seq] arrived from the phone: a newer one settles the command; legacy frames (0) always do. */
+    fun seen(seq: Long) = if (state == Command.IDLE || state == Command.PENDING && seq in 1..rev) this else CommandState()
+    fun expire(now: Long) = if (state == Command.PENDING && now - at >= TIMEOUT_MS) CommandState(Command.FAILED) else this
+
+    companion object { const val TIMEOUT_MS = 10_000L }
+}

@@ -67,12 +67,22 @@ object WatchState {
     /** The shown frame's revision, the phone's expected revision for a command. */
     val rev get() = mirror.shown?.seq ?: 0L
 
+    /** The selected phone is connected; false = the shown frame is only the last known state (a mirror, no timer here). */
+    var connected by mutableStateOf(true)
+        private set
+    var command by mutableStateOf(CommandState())
+        private set
+
     /** Applies [change] to the mirror; false when it rejected the frame (stale or another producer). */
     @Synchronized fun update(change: (Mirror) -> Mirror?): Boolean {
         val n = change(mirror) ?: return false
+        val before = mirror.shown
         mirror = n
+        n.shown?.let { if (it !== before) command = command.seen(it.seq) }
         return true
     }
+
+    fun expireCommand() { command = command.expire(System.currentTimeMillis()) }
 
     /** A /dial/session item: the producer is the item's node, its order the phone's revision `seq`. */
     fun put(item: DataItem): Boolean = update { it.put(item.uri.host ?: "", DataMapItem.fromDataItem(item).dataMap.getLong("seq", 0), Frame.of(DataMapItem.fromDataItem(item).dataMap)) }
@@ -82,6 +92,9 @@ object WatchState {
         val nodes = runCatching { Wearable.getNodeClient(ctx).connectedNodes.await() }.getOrNull() ?: return null
         val node = (nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull())?.id
         if (node != null) update { it.select(node) }
+        val was = connected
+        connected = node != null && node == mirror.selected
+        if (connected && !was) requestState(ctx) // reconnected: the phone may have moved on meanwhile
         return node
     }
 
@@ -104,9 +117,14 @@ object WatchState {
      * the phone ignores a command for another session or an older revision and replies with its current state.
      */
     suspend fun send(ctx: Context, path: String): Boolean {
-        val node = mirror.shownNode ?: return false
+        val node = mirror.shownNode
+        val rev = rev
         val payload = commandPayload(frame?.session ?: "", rev)
-        return runCatching { Wearable.getMessageClient(ctx).sendMessage(node, path, payload).await() }.isSuccess
+        // sendMessage only queues: fail now when the phone is not connected instead of reporting success.
+        val ok = node != null && refreshNodes(ctx) == node &&
+            runCatching { Wearable.getMessageClient(ctx).sendMessage(node, path, payload).await() }.isSuccess
+        command = command.sent(ok, rev, System.currentTimeMillis())
+        return ok
     }
 
     /** Tells the phone which Dial is installed here, so it can send a newer one. */

@@ -38,3 +38,22 @@ class MirrorTest {
 class CommandPayloadTest {
     @Test fun payloadMatchesThePhoneFormat() = assertEquals("v1\nu1\n42", String(commandPayload("u1", 42), Charsets.UTF_8))
 }
+
+/** W5: a command is pending until the phone's newer frame arrives, failed when nobody received it or no reply came. */
+class CommandStateTest {
+    @Test fun pendingUntilANewerFrame() {
+        val c = CommandState().sent(true, 10, 1000)
+        assertEquals(Command.PENDING, c.state)
+        assertEquals(Command.PENDING, c.seen(10).state) // the frame the command was based on
+        assertEquals(Command.IDLE, c.seen(11).state)
+        assertEquals(Command.IDLE, c.seen(0).state) // a legacy phone's frame
+    }
+
+    @Test fun failedWhenNotDeliveredOrUnanswered() {
+        assertEquals(Command.FAILED, CommandState().sent(false, 10, 1000).state)
+        val c = CommandState().sent(true, 10, 1000)
+        assertEquals(Command.PENDING, c.expire(1000 + CommandState.TIMEOUT_MS - 1).state)
+        assertEquals(Command.FAILED, c.expire(1000 + CommandState.TIMEOUT_MS).state)
+        assertEquals(Command.IDLE, CommandState(Command.FAILED).seen(12).state) // the phone is back
+    }
+}
