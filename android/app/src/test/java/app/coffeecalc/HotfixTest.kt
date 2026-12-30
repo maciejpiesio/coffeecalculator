@@ -22,12 +22,21 @@ class HotfixTest {
 
     @Test fun normalModeWithVolumePlays() = assertNull(AudioPolicy.block(normal, all, 7))
 
-    @Test fun silentVibrateDndAndZeroVolumeSuppress() {
+    @Test fun silentDndAndZeroVolumeSuppress() {
         assertEquals("silent mode", AudioPolicy.block(AudioManager.RINGER_MODE_SILENT, all, 7))
-        assertEquals("vibrate mode", AudioPolicy.block(AudioManager.RINGER_MODE_VIBRATE, all, 7))
         for (f in listOf(NotificationManager.INTERRUPTION_FILTER_PRIORITY, NotificationManager.INTERRUPTION_FILTER_ALARMS, NotificationManager.INTERRUPTION_FILTER_NONE))
             assertEquals("do not disturb", AudioPolicy.block(normal, f, 7))
         assertEquals("volume 0", AudioPolicy.block(normal, all, 0))
+    }
+
+    /** Owner report (1.21.0, CPH2581): vibrate mode with media volume up must play Dial's sounds; volume 0 still blocks. */
+    @Test fun vibrateModePlaysOnTheMediaStream() {
+        assertNull(AudioPolicy.block(AudioManager.RINGER_MODE_VIBRATE, all, 7))
+        assertEquals("volume 0", AudioPolicy.block(AudioManager.RINGER_MODE_VIBRATE, all, 0))
+        assertEquals(AudioManager.STREAM_MUSIC, AudioPolicy.STREAM)
+        val src = File("src/main/java/app/coffeecalc/feedback/Sensory.kt").readText()
+        assertTrue("brew pool on media sonification", src.contains("pool(AudioAttributes.USAGE_MEDIA, 1)"))
+        assertFalse("no notification usage for samples", src.contains("USAGE_NOTIFICATION_EVENT"))
     }
 
     /** The bug: Sensory.allowed() returned false whenever Settings.System.SOUND_EFFECTS_ENABLED was 0. */
