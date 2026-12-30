@@ -1,5 +1,7 @@
 # Pre-2.0 closure status
 
+The final closure report, with the readiness decision, is [pre-2.0-closure-report.md](pre-2.0-closure-report.md).
+
 As of 2026-12-30: source `232bcf0` (pre2/closure, 101 commits after the v1.20.0 baseline `3f27f3d`) plus the T-155 commits on `director/c-docs2` (this file, Play copy, recipe register, version 1.21.0). Built from `git log --oneline 3f27f3d..HEAD` and `director-ticket list --all`. Director is a live board: the states below are its snapshot. A ticket marked done can be an implementation or an investigation deliverable; "review" means integrated or delivered but not yet accepted.
 
 The owner's closure program covers A–K. This table replaces older readings of the v1.19 audit and roadmap. Old BUG/DATA/QA/FIX identifiers belong to their original documents; T-ids name this program's work, F-ids the final review (T-152, `.director/runs/c-final/findings.md`). No 2.0 work, production deploy, release, store submission or publication is authorized by this document.

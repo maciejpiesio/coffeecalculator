@@ -1,6 +1,6 @@
 # Documentation index
 
-Start with [CLAUDE.md](../CLAUDE.md) for operating rules and commands. Current closure status is in [the workstream table](roadmap/pre-2.0-closure-status.md). Versioned specs and dated audits record their original scope; they do not establish current completion.
+Start with [CLAUDE.md](../CLAUDE.md) for operating rules and commands. Current closure status is in [the workstream table](roadmap/pre-2.0-closure-status.md). The final [closure report](roadmap/pre-2.0-closure-report.md) holds the readiness decision. Versioned specs and dated audits record their original scope; they do not establish current completion.
 
 ## Former CLAUDE.md sections
 
