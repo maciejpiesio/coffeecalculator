@@ -53,7 +53,9 @@ export function validWaterSnapshot(s: unknown): s is WaterSnapshot {
       && Math.abs(c.baseGramsPerLitre - 1000 * f) <= 1e-9;
   }
   return c.salts != null && g != null && (w.method === 'direct' ? c.concentrates == null : c.concentrates != null)
-    && c.baseGramsPerLitre + g.hardness + g.buffer <= 1000 + 1e-9;
+    && (w.method === 'direct'
+      ? c.baseGramsPerLitre <= 1000 + 1e-9 && g.hardness + g.buffer <= 50
+      : c.baseGramsPerLitre + g.hardness + g.buffer <= 1000 + 1e-9);
 }
 const defs = profileSchema.$defs as any;
 const keep = (o: unknown, keys: string[]): unknown => (o && typeof o === 'object' && !Array.isArray(o)

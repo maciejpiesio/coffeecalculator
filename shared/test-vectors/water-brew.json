@@ -368,6 +368,72 @@
      "fractionBase": 0.5
     }
    }
+  },
+  {
+   "name": "R2-01 direct-water dilute-solution capture",
+   "profile": {
+    "id": "water-direct-review",
+    "name": "Probe",
+    "revision": 1,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "method": "direct",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1
+   },
+   "expected": {
+    "version": 1,
+    "profileId": "water-direct-review",
+    "builtin": false,
+    "revision": 1,
+    "name": "Probe",
+    "method": "direct",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 1000,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "gramsPerLitre": {
+      "hardness": 0.1477534544945897,
+      "buffer": 0.03357359097585101
+     }
+    }
+   }
   }
  ],
  "diff": [
@@ -1962,6 +2028,211 @@
     }
    },
    "valid": true
+  },
+  {
+   "name": "R2-01 previously saved direct-water snapshot",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-direct-review",
+    "builtin": false,
+    "revision": 1,
+    "name": "Probe",
+    "method": "direct",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 1000,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "gramsPerLitre": {
+      "hardness": 0.1477534544945897,
+      "buffer": 0.03357359097585101
+     }
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "R2-01 base over one litre",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-direct-review",
+    "builtin": false,
+    "revision": 1,
+    "name": "Probe",
+    "method": "direct",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 1000.1,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "gramsPerLitre": {
+      "hardness": 0.1,
+      "buffer": 0.1
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "R2-01 dry salts at safe bound",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-direct-review",
+    "builtin": false,
+    "revision": 1,
+    "name": "Probe",
+    "method": "direct",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 1000,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "gramsPerLitre": {
+      "hardness": 25,
+      "buffer": 25
+     }
+    }
+   },
+   "valid": true
+  },
+  {
+   "name": "R2-01 dry salts over safe bound",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-direct-review",
+    "builtin": false,
+    "revision": 1,
+    "name": "Probe",
+    "method": "direct",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 1000,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "gramsPerLitre": {
+      "hardness": 25,
+      "buffer": 25.1
+     }
+    }
+   },
+   "valid": false
+  },
+  {
+   "name": "R2-01 negative dry salt",
+   "snapshot": {
+    "version": 1,
+    "profileId": "water-direct-review",
+    "builtin": false,
+    "revision": 1,
+    "name": "Probe",
+    "method": "direct",
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 60,
+     "kh": 20
+    },
+    "result": {
+     "gh": 60,
+     "kh": 20
+    },
+    "composition": {
+     "base": {
+      "kind": "distilled",
+      "gh": 0,
+      "kh": 0
+     },
+     "baseGramsPerLitre": 1000,
+     "salts": {
+      "hardness": "MgSO4_7H2O",
+      "buffer": "NaHCO3"
+     },
+     "gramsPerLitre": {
+      "hardness": -0.1,
+      "buffer": 0.1
+     }
+    }
+   },
+   "valid": false
   }
  ]
 }

@@ -1,7 +1,7 @@
 // Water Lab (1.15.0): shared/test-vectors/water-base.json, water-blend.json, water-units.json, water-profile.json, water-brew.json.
 import { describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { importRecipeFile, listWater, openDb, saveWater } from './db';
+import { importRecipeFile, listJournal, saveJournal, listWater, openDb, saveWater } from './db';
 import { exportRecipes, readRecipeFile } from './recipes';
 import base from '../../../shared/test-vectors/water-base.json';
 import blend from '../../../shared/test-vectors/water-blend.json';
@@ -179,4 +179,19 @@ describe('water profiles in IndexedDB and the export file', () => {
       expect(JSON.parse(exportRecipes([], [])).water).toBeUndefined();
     } finally { db.close(); vi.unstubAllGlobals(); }
   });
+});
+
+for (const liters of [0.5, 1, 3]) it(`saves and reloads a captured direct-water brew at ${liters} L`, async () => {
+  const c = brew.snapshot.find(c => c.name === 'R2-01 direct-water dilute-solution capture')!;
+  const p = { ...c.profile, liters } as WaterProfile;
+  expect(waterProfileErrors(p).layer).toBeNull();
+  const water = waterSnapshot(p)!;
+  close(water, c.expected);
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const db = (await openDb(() => {}))!;
+  try {
+    const e = { ...brew.entries[0], waterSnapshot: water } as JournalEntry;
+    expect(await saveJournal(db, e, {})).toBe(true);
+    expect((await listJournal(db)).map(e => e.waterSnapshot)).toEqual([water]);
+  } finally { db.close(); vi.unstubAllGlobals(); }
 });

@@ -267,6 +267,21 @@ class WaterLabTest {
         assertTrue(diffEntries(entries[4], entries[4].copy(id = "x")).none { it.field.startsWith("water") })
     }
 
+    @Test fun directWaterCapturesSaveAndReloadAtEveryBatchSize() {
+        val v = vectors("water-brew.json")
+        val c = v.a("snapshot").first { it.s("name") == "R2-01 direct-water dilute-solution capture" }
+        val prior = requireNotNull(readJournalEntry(v.getValue("entries").jsonArray[0]))
+        for (liters in listOf(0.5, 1.0, 3.0)) {
+            val p = profile(c.getValue("profile")).copy(liters = liters)
+            assertTrue(acceptWaterProfile(p))
+            val snapshot = lab.snapshot(p)
+            assertEquals(json.decodeFromJsonElement<WaterSnapshot>(c.getValue("expected")), snapshot)
+            val saved = upsertJournal(emptyList(), prior.copy(waterSnapshot = snapshot)).single()
+            val loaded = readJournalEntry(json.parseToJsonElement(json.encodeToString(saved)))
+            assertEquals(snapshot, loaded?.waterSnapshot)
+        }
+    }
+
     @Test fun snapshotsTravelWithTheEntryAndAMalformedOneRejectsIt() {
         val v = vectors("water-brew.json")
         val raw = v.getValue("entries").jsonArray[1].jsonObject

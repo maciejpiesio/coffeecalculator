@@ -367,7 +367,7 @@ fun validWaterSnapshot(s: WaterSnapshot) = s.version == 1 && s.profileId.isNotEm
 
 private fun snapshotSourceOk(s: BaseWater) = sourceOk(s) && listOfNotNull(s.gh, s.kh, s.tds).all { it.isFinite() }
 
-/** A supplied preparation must fit one litre; absent composition remains legacy evidence. */
+/** Direct preparation uses the writer's dilute-solution approximation; absent composition remains legacy evidence. */
 private fun compositionOk(s: WaterSnapshot): Boolean {
     val c = s.composition ?: return true
     if (!snapshotSourceOk(c.base) || !c.baseGramsPerLitre.isFinite() || c.baseGramsPerLitre < 0) return false
@@ -382,7 +382,8 @@ private fun compositionOk(s: WaterSnapshot): Boolean {
         return f <= 1 && salts == null && conc == null && g == null && abs(c.baseGramsPerLitre - 1000 * f) <= 1e-9
     }
     return salts != null && g != null && (if (s.method == "direct") conc == null else conc != null) &&
-        c.baseGramsPerLitre + g.hardness + g.buffer <= 1000 + 1e-9
+        (if (s.method == "direct") c.baseGramsPerLitre <= 1000 + 1e-9 && g.hardness + g.buffer <= 50
+        else c.baseGramsPerLitre + g.hardness + g.buffer <= 1000 + 1e-9)
 }
 
 private fun r1(x: Double) = Math.round(x * 10) / 10.0
