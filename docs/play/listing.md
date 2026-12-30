@@ -5,22 +5,22 @@ Catalogue counts (2026-12-30; generated from `shared/data`, checked by `node scr
 Paste into Play Console → Grow → Store presence → Main store listing. English (en-US) is the default language; add Polish (pl-PL) as a translation.
 
 Rules this copy follows:
-- Every claim is something the `play` flavor ships at 1.20.0 (versionCode 37; checked against the code, the play manifests and `shared/data/changelog.json`, 2026-12-28). Nothing from the roadmap.
+- Every claim is something the `play` flavor has at 1.21.0 (versionCode 38, the version at the closure HEAD; not yet released or uploaded). Checked against the code, the play manifests and `shared/data/changelog.json` on 2026-12-30; the 1.20.0 pass was 2026-12-28. Nothing from the roadmap.
 - The play build has no watch sideloading: the watch app comes from Google Play on the watch (`src/play/.../WatchInstall.kt`, string `watch_play`). Do not mention GitHub, Obtainium, wireless debugging or APK installs in Play text.
 - No claim that Dial "is on Google Play" or about Play availability: the text must stay true on the day it is pasted, before review.
-- Not every recipe is verified: at 1.20.0 the catalogue has 19 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe and 2 unverified recipes (`methods.json` `verification`). Not every grinder converts microns: 24 of 34 do, 10 are notation-only. The copy says both.
+- Not every recipe is verified: at 1.21.0 the catalogue has 19 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe and 2 unverified recipes (`methods.json` `verification`). Not every grinder converts microns: 24 of 34 do, 10 are notation-only. The copy says both.
 - Wear OS: Google's packaging guide lists "no mention of Wear OS in the listing" as a rejection reason, so the full description keeps a Wear OS section. Never write "Android Wear" (Wear OS app quality, WO-G2). The watch app has no tile or complication, so none is named.
 - No comparisons with other apps, no "best", "#1", "free download" or emoji (Play metadata policy).
-- Counts (57 recipes, 18 methods, 34 grinders of which 24 with µm, 5 water recipes) are written by hand, like on the landing page. Recheck them with `node scripts/catalog-counts.mjs --check` when the catalogue changes (2026-12-27: 57 / 18 / 34 / 5).
-- Limits (Play Console Help, read 2026-12-28, see `checklist.md` sources): title 30, short description 80, full description 4000. Release notes: 500 characters per language is the Console field limit; none of the help pages read states it, so the Console's counter decides. Counts at 1.20.0 are in the table below; recount after any edit with the one-liner under it.
+- Counts (57 recipes, 18 methods, 34 grinders of which 24 with µm, 5 water recipes) are written by hand, like on the landing page. Recheck them with `node scripts/catalog-counts.mjs --check` when the catalogue changes (2026-12-30: 57 / 18 / 34 / 5).
+- Limits (Play Console Help, read 2026-12-28, see `checklist.md` sources): title 30, short description 80, full description 4000. Release notes: 500 characters per language is the Console field limit; none of the help pages read states it, so the Console's counter decides. Counts at 1.21.0 are in the table below; recount after any edit with the one-liner under it.
 
-Character counts at 1.20.0 (2026-12-28, Unicode code points, as Play counts them):
+Character counts at 1.21.0 (2026-12-30, Unicode code points, as Play counts them):
 
 | Field | Limit | en-US | pl-PL |
 |---|---|---|---|
 | App name | 30 | 26 | 27 |
 | Short description | 80 | 80 | 78 |
-| Full description | 4000 | 3928 | 3956 |
+| Full description | 4000 | 3950 | 3990 |
 | Release notes 1.20.0 | 500 | 398 | 376 |
 
 Recount from the repo root:
@@ -62,14 +62,14 @@ Precise guidance
 
 Remember what worked
 • When a brew ends, the journal form is already open: rating, taste, grind and a note
-• Each entry keeps the exact settings the brew started with: dose, ratio, grinder, grind, water, temperature, steps and time
+• The entry keeps the exact settings the brew started with: dose, ratio, grinder, grind, water, temperature, steps and time
 • Your coffees: roaster, origin, process, roast date, price and a package photo, all optional
 • Optional stock: each saved brew takes its dose from the bag; see what is left
-• "Brew again" opens a brew exactly as you started it, two taps from the home screen
+• "Brew again" repeats a brew with its starting settings, two taps from home; older entries without a brew record are rebuilt from today's recipe, with a notice
 
 Improve your next cup
 • From the taste you pick and the measured time, Dial suggests one change: strength first, then extraction, with your method's levers (grind, ratio, steep time, ice or bypass)
-• It does not repeat a change that did not help and can take you back to your best brew; Explain shows the rule behind it
+• A change the journal shows did not help (only it changed, both brews rated) is not suggested again; Dial can take you back to your best brew, and Explain shows the rule
 • Compare the last brew with your best, or any two brews
 
 Statistics
@@ -92,7 +92,7 @@ Share
 
 Honest sources
 • Recipes by known authors name the author and link the source
-• Each recipe shows how its numbers were checked: from the source, adapted, or a generic starting point; most are not yet checked against the source and carry an "unverified" badge
+• Each recipe shows how its numbers were checked; not every recipe is verified
 
 Wear OS
 • The current step and a buzz on your wrist, and pause from the watch
@@ -121,14 +121,14 @@ Dokładne prowadzenie
 
 Zapamiętaj, co zadziałało
 • Po parzeniu formularz dziennika jest już otwarty: ocena, smak, mielenie i notatka
-• Każdy wpis zachowuje ustawienia, z którymi zaczęło się parzenie: dawkę, proporcję, młynek, mielenie, wodę, temperaturę, kroki i czas
+• Wpis zachowuje ustawienia, z którymi zaczęło się parzenie: dawkę, proporcję, młynek, mielenie, wodę, temperaturę, kroki i czas
 • Twoje kawy: palarnia, pochodzenie, obróbka, data palenia, cena i zdjęcie opakowania, wszystko opcjonalne
 • Opcjonalny zapas: zapisane parzenie odejmuje dawkę z paczki; widzisz, ile zostało
-• „Powtórz” otwiera parzenie z jego ustawieniami startowymi, dwa dotknięcia od ekranu głównego
+• „Powtórz” zaczyna parzenie z tymi samymi ustawieniami, dwa dotknięcia od ekranu głównego; starsze wpisy bez zapisu parzenia są odtwarzane z bieżącego przepisu, z informacją
 
 Popraw następną filiżankę
 • Ze smaku i zmierzonego czasu Dial proponuje jedną zmianę: najpierw moc, potem ekstrakcja, parametrami Twojej metody (mielenie, proporcja, czas, lód, bypass)
-• Nie powtarza zmiany, która nie pomogła, i potrafi wrócić do Twojego najlepszego parzenia; „Wyjaśnij” pokazuje regułę
+• Zmiany, która według dziennika nie pomogła (zmieniła się tylko ona, oba parzenia mają ocenę), Dial nie powtarza; potrafi wrócić do najlepszego parzenia, a „Wyjaśnij” pokazuje regułę
 • Porównaj ostatnie parzenie z najlepszym albo dowolne dwa
 
 Statystyki
@@ -151,7 +151,7 @@ Udostępnianie
 
 Uczciwe źródła
 • Przepisy znanych autorów podają autora i link do źródła
-• Każdy przepis pokazuje, jak sprawdzono jego liczby: u źródła, po adaptacji albo jako ogólny punkt startowy; większość nie jest jeszcze sprawdzona u źródła i ma znacznik „do sprawdzenia”
+• Każdy przepis pokazuje, jak sprawdzono jego liczby; nie każdy jest zweryfikowany
 
 Wear OS
 • Bieżący krok i wibracja na nadgarstku, pauza z zegarka
@@ -194,7 +194,7 @@ Concept: the same system as `landing/assets/og.png`, recomposed for 1024×500.
 
 ## 6. Release notes: 1.20.0 (500)
 
-From the 1.20.0 entry of `shared/data/changelog.json`, shortened to fit. They describe the app, not the store, so they stay true on the first Play upload and on GitHub. If the first Play upload is a later version, write that version's notes from its changelog entry the same way.
+From the 1.20.0 entry of `shared/data/changelog.json`, shortened to fit. They describe the app, not the store, so they stay true on the first Play upload and on GitHub. If the first Play upload is a later version, write that version's notes from its changelog entry the same way (1.21.0 has an entry; no 1.21.0 notes are written here yet).
 
 **en-US**:
 New brew screen: every step in one list with its time and water, the current step kept in view, and a progress bar with the time left.
@@ -210,9 +210,9 @@ Nowy ekran parzenia: wszystkie kroki na jednej liście z czasem i wodą, bieżą
 
 For the listing's last paragraph, the Data safety form ("No data collected or shared", see `console-answers.md`) and questions from testers.
 
-**en-US**: Dial has no account, no ads and no analytics. Your recipes, journal, coffees, package photos, water profiles, grinders and settings are stored only on your device; Dial never uploads them, and statistics are computed there. It goes online only if you turn on community recipes, to download a public file; nothing about you is sent. Share links carry the recipe after the # in the address, which no server receives, and links and brew cards leave your device only when you share them yourself. The Wear OS app receives the current brew step from your phone through Google Play services. Export and CSV files are written only where you choose. Full policy: https://dial.piesio.cloud/privacy/
+**en-US**: Dial has no account, no ads and no analytics. Your recipes, journal, coffees, package photos, water profiles, grinders and settings are stored only on your device; Dial never uploads them, and statistics are computed there. Its only internet request is the community recipes download, when you turn it on: a public file, and nothing about you is sent. Share links carry the recipe after the # in the address, which no server receives, and links and brew cards leave your device only when you share them yourself. The Wear OS app receives the current brew step from your phone through Google Play services. Export and CSV files are written only where you choose. Full policy: https://dial.piesio.cloud/privacy/
 
-**pl-PL**: Dial nie ma konta, reklam ani analityki. Twoje przepisy, dziennik, kawy, zdjęcia opakowań, profile wody, młynki i ustawienia są zapisane tylko na Twoim urządzeniu; Dial nigdy ich nie wysyła, a statystyki liczy na miejscu. Łączy się z siecią tylko wtedy, gdy włączysz przepisy społeczności, by pobrać publiczny plik; nie wysyła nic o Tobie. Linki do udostępniania niosą przepis po znaku # w adresie, którego nie dostaje żaden serwer, a linki i karty parzenia opuszczają urządzenie tylko wtedy, gdy je udostępnisz. Aplikacja na Wear OS dostaje bieżący krok parzenia z telefonu przez usługi Google Play. Pliki eksportu i CSV zapisują się tylko tam, gdzie wskażesz. Pełna polityka: https://dial.piesio.cloud/privacy/
+**pl-PL**: Dial nie ma konta, reklam ani analityki. Twoje przepisy, dziennik, kawy, zdjęcia opakowań, profile wody, młynki i ustawienia są zapisane tylko na Twoim urządzeniu; Dial nigdy ich nie wysyła, a statystyki liczy na miejscu. Jedyne połączenie z internetem to pobranie przepisów społeczności, gdy je włączysz: publiczny plik, bez żadnych danych o Tobie. Linki do udostępniania niosą przepis po znaku # w adresie, którego nie dostaje żaden serwer, a linki i karty parzenia opuszczają urządzenie tylko wtedy, gdy je udostępnisz. Aplikacja na Wear OS dostaje bieżący krok parzenia z telefonu przez usługi Google Play. Pliki eksportu i CSV zapisują się tylko tam, gdzie wskażesz. Pełna polityka: https://dial.piesio.cloud/privacy/
 
 ## 8. Keywords
 
