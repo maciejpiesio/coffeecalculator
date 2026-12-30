@@ -746,4 +746,7 @@
     <string name="cmp_bean_profile">Ten sam profil kawy; partia nieznana</string>
     <string name="cmp_different_beans">Różne profile kawy</string>
     <string name="cmp_water_basis">Zbliżone zapisane GH/KH</string>
+    <!-- Captured-input control of a pair, labelled by the newer entry's input mode (R4-01). -->
+    <string name="cmp_input_water">Ilość wody</string>
+    <string name="cmp_input_cup">Napój</string>
 </resources>

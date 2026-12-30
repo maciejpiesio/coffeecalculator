@@ -12057,7 +12057,7 @@
           "older": "journal-source",
           "newer": "journal-entry",
           "changed": [
-            "dose"
+            "input"
           ],
           "confounded": false,
           "outcomes": [
@@ -12198,7 +12198,7 @@
           "older": "journal-source",
           "newer": "journal-entry",
           "changed": [
-            "dose"
+            "input"
           ],
           "confounded": false,
           "outcomes": [
@@ -12339,7 +12339,7 @@
           "older": "journal-source",
           "newer": "journal-entry",
           "changed": [
-            "dose",
+            "input",
             "recipeDefinition"
           ],
           "confounded": true,
@@ -12646,7 +12646,7 @@
           "newer": "journal-entry",
           "changed": [
             "ratio",
-            "dose"
+            "input"
           ],
           "confounded": true,
           "outcomes": [
@@ -12780,7 +12780,7 @@
           "newer": "journal-entry",
           "changed": [
             "ratio",
-            "dose"
+            "input"
           ],
           "confounded": true,
           "outcomes": [

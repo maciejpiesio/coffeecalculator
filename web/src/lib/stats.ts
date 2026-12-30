@@ -437,11 +437,12 @@ function disclosure(a: JournalEntry, b: JournalEntry) {
 function pairDifferences(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry): string[] {
   const c = controls(a, b), changed = new Set<string>(differences(grinders, a, b).filter(p => !['tempC', 'ratio', 'dose', 'water'].includes(p)));
   for (const p of ['grind', 'tempC', 'ratio', 'dose'] as const) if (c.different.includes(p)) changed.add(p);
-  // Derived masses never count; a captured input edit counts once, as the dose (mass) control.
+  // Derived masses never count; a captured input edit counts once: 'dose' in dose mode, else 'input' (water/beverage amount).
   const lever = inputLever(a, b);
-  if (lever === false) changed.delete('dose'); else if (lever) changed.add('dose');
+  if (lever != null) changed.delete('dose');
+  if (lever) changed.add(b.brewSnapshot!.input.mode === 'dose' ? 'dose' : 'input');
   if (c.different.includes('waterPlan')) changed.add('water');
-  return [...PARAMS.filter(p => changed.has(p)), ...comparisonDetails(a, b).map(r => r.field).filter(p => !['recipe', 'waterPlan', 'grindStart'].includes(p) && !(p === 'timeSec' && changed.has('recipe')))];
+  return [...PARAMS.filter(p => changed.has(p)), ...(changed.has('input') ? ['input'] : []), ...comparisonDetails(a, b).map(r => r.field).filter(p => !['recipe', 'waterPlan', 'grindStart'].includes(p) && !(p === 'timeSec' && changed.has('recipe')))];
 }
 export function comparePair(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry) {
   const [older, newer] = byTime(a, b) <= 0 ? [a, b] : [b, a], changed = pairDifferences(grinders, older, newer);

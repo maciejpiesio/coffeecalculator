@@ -513,10 +513,12 @@ fun comparePair(a: JournalEntry, b: JournalEntry, grinders: List<Grinder>): Pair
     val c = controls(o, n, null, grinders)
     val changed = differences(o, n, grinders).filter { it !in listOf("tempC", "ratio", "dose", "water") }.toMutableSet()
     for (p in listOf("grind", "tempC", "ratio", "dose")) if (p in c.different) changed += p
-    // Derived masses never count; a captured input edit counts once, as the dose (mass) control.
-    when (inputLever(o, n)) { false -> changed -= "dose"; true -> changed += "dose"; null -> {} }
+    // Derived masses never count; a captured input edit counts once: "dose" in dose mode, else "input" (water/beverage amount).
+    val lever = inputLever(o, n)
+    if (lever != null) changed -= "dose"
+    if (lever == true) changed += if (n.brewSnapshot!!.input.brewMode == Mode.DOSE) "dose" else "input"
     if ("water" in c.different) changed += "water"
-    val pairChanges = PARAMS.filter { it in changed } + comparisonDetails(o, n).map { it.field }
+    val pairChanges = PARAMS.filter { it in changed } + listOf("input").filter { it in changed } + comparisonDetails(o, n).map { it.field }
         .filter { it !in listOf("recipe", "waterPlan", "grindStart") && !(it == "timeSec" && "recipe" in changed) }
     val outcomes = buildList {
         if (o.actualSec != n.actualSec) add(Outcome("actualSec", intEl(o.actualSec), intEl(n.actualSec)))

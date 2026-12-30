@@ -740,4 +740,7 @@
     <string name="cmp_bean_profile">Same coffee profile; bag unknown</string>
     <string name="cmp_different_beans">Different coffee profiles</string>
     <string name="cmp_water_basis">Similar recorded GH/KH</string>
+    <!-- Captured-input control of a pair, labelled by the newer entry's input mode (R4-01). -->
+    <string name="cmp_input_water">Water amount</string>
+    <string name="cmp_input_cup">Cup</string>
 </resources>

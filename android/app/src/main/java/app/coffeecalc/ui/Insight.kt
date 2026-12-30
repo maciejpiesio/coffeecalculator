@@ -137,6 +137,15 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
         a.beanId == b.beanId -> R.string.cmp_bean_profile
         else -> R.string.cmp_different_beans
     }), style = Swiss.caption)
+    if ("input" in p.changed) {
+        // A water/beverage captured-input edit: its own control row, labelled by the newer entry's mode; the older side is its equivalent amount.
+        val (o, n) = if (p.older == a.id) a to b else b to a
+        val s = o.brewSnapshot!!
+        val t = n.brewSnapshot!!
+        val water = t.input.brewMode == Mode.WATER
+        val from = fmtMass(Math.round(if (water) s.recipe.water else s.cup.toDouble()).toDouble(), state.units)
+        Kv(stringResource(if (water) R.string.cmp_input_water else R.string.cmp_input_cup), "$from → ${fmtMass(Math.round(t.input.value).toDouble(), state.units)}")
+    }
     if (manual) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             for (entry in listOf(a, b)) Column(Modifier.weight(1f)) {

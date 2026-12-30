@@ -71,3 +71,13 @@ for (const lang of ['en', 'pl'] as const) for (const c of vectors.cases.filter(c
     if (c.expected.pair!.changed.length) expect(body).not.toContain(lang === 'en' ? 'No changes' : 'Bez zmian');
   });
 }
+
+for (const lang of ['en', 'pl'] as const) for (const [id, label, from, to] of [['r4-water-input-only', ['Water amount', 'Ilość wody'], '240', '260'], ['r4-beverage-input-only', ['Cup', 'Napój'], '210', '230']] as const) {
+  it(`labels the captured-input control of ${id} by its mode (${lang})`, () => {
+    settings.lang = lang;
+    const c = vectors.cases.find(c => c.id === id)!, v = overlay(vectors.base, c.input);
+    const body = render(JournalComparison, { props: { a: v.source, b: v.entry, manual: true } }).body;
+    expect(body).toMatch(new RegExp(`<strong>${label[lang === 'en' ? 0 : 1]}</strong> ${from}[^<]*→ ${to}`));
+    expect(body.includes(lang === 'en' ? 'Several things changed at once' : 'Zmieniło się kilka rzeczy naraz')).toBe(false);
+  });
+}

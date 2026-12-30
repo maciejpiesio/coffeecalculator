@@ -611,6 +611,9 @@ const dict = {
   cmpBeanProfile: { pl: "Ten sam profil kawy; partia nieznana", en: "Same coffee profile; bag unknown" },
   cmpDifferentBeans: { pl: "Różne profile kawy", en: "Different coffee profiles" },
   cmpWaterBasis: { pl: "Zbliżone zapisane GH/KH", en: "Similar recorded GH/KH" },
+  // Captured-input control of a pair, labelled by the newer entry's input mode (R4-01).
+  cmpInputWater: { pl: "Ilość wody", en: "Water amount" },
+  cmpInputCup: { pl: "Napój", en: "Cup" },
 
 } satisfies Record<string, Record<Lang, string>>;
 
