@@ -53,6 +53,54 @@ class LegacyDataTest {
         }
     }
 
+    private val android = File(dir, "android")
+    private fun sha256(bytes: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun androidFixtures() = json.parseToJsonElement(File(android, "manifest.json").readText()).jsonArray.map { it.jsonObject }.also { list ->
+        for (fixture in list) {
+            val tag = fixture.getValue("tag").jsonPrimitive.content
+            for ((name, hash) in fixture.getValue("files").jsonObject) assertEquals("$tag/$name", hash.jsonPrimitive.content, sha256(File(android, "$tag/$name").readBytes()))
+        }
+    }
+
+    @Test fun everyOldAndroidExportKeepsEveryRecognizedField() {
+        val fixtures = androidFixtures()
+        assertEquals(7, fixtures.size)
+        for (fixture in fixtures) {
+            val raw = File(android, fixture.getValue("tag").jsonPrimitive.content + "/coffee-recipes.json").readText()
+            assertEquals(fixture.toString(), content(json.parseToJsonElement(raw).jsonObject, true), content(exchange(raw)))
+        }
+    }
+
+    /** filesDir as the old version left it: the current stores load it unchanged, undamaged, with the same records the export carried. */
+    @Test fun everyOldAndroidInternalFileLoadsUnchanged() {
+        for (fixture in androidFixtures()) {
+            val tag = fixture.getValue("tag").jsonPrimitive.content
+            val files = java.nio.file.Files.createTempDirectory("legacy-$tag").toFile()
+            try {
+                File(android, tag).copyRecursively(files)
+                val before = files.listFiles()!!.associate { it.name to it.readBytes().toList() }
+                val (journal, journalDamaged) = JournalStore(File(files, "journal.json")).load()
+                val (beans, beansDamaged) = BeanStore(File(files, "beans.json")).load()
+                val (water, waterDamaged) = WaterStore(File(files, "water-profiles.json")).load()
+                val (grinders, grindersDamaged) = GrinderStore(File(files, "grinders.json")).load()
+                assertEquals(tag, listOf(false, false, false, false), listOf(journalDamaged, beansDamaged, waterDamaged, grindersDamaged))
+                assertEquals("$tag: no backup, no rewrite", before, files.listFiles()!!.associate { it.name to it.readBytes().toList() })
+                if (File(files, "beans.json").exists()) assertEquals(tag, BeanRecord("bean-deleted-audit", 2), beans.single { it.bean == null })
+                val loaded = json.encodeToJsonElement(exportFile(emptyList(), journal, beans.mapNotNull { it.bean }, null, water, grinders)).jsonObject
+                val exported = json.parseToJsonElement(File(files, "coffee-recipes.json").readText()).jsonObject
+                assertEquals(tag, JsonObject(content(exported) - "recipes"), JsonObject(content(loaded) - "recipes"))
+            } finally { files.deleteRecursively() }
+        }
+    }
+
+    /** Android-written data through the web importer/exporter (committed by the web test) and back into Android. */
+    @Test fun androidToWebToAndroidRoundTrip() {
+        val source = json.parseToJsonElement(File(android, "v1.17.0/coffee-recipes.json").readText()).jsonObject
+        val web = File(android, "v1.17.0-android-web.json").readText()
+        assertEquals(content(source, true), content(json.parseToJsonElement(web).jsonObject))
+        assertEquals(content(source, true), content(exchange(web)))
+    }
+
     @Test fun webToKotlinReturnVectorMatchesCurrentExporter() {
         val input = json.parseToJsonElement(File(dir, "current-web-rich.json").readText()).jsonObject
         val output = exchange(input.toString())
