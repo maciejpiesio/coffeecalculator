@@ -84,12 +84,16 @@ fun grinderKey(e: JournalEntry): String? = e.grinderInstanceId?.let { "$it#${e.c
 fun legacyRevKey(key: String?) = key?.endsWith("#legacy") == true
 val LEGACY_REV_NAME = Txt("bez rewizji kalibracji", "no calibration revision")
 
-/** D-32: another physical grinder tuple (model, instance, calibration revision, burrs; comparison h9Equipment); no grinder on both sides is none. */
-private fun otherEquipment(a: JournalEntry, b: JournalEntry): Boolean {
-    if (a.grinderId.isNullOrEmpty() && b.grinderId.isNullOrEmpty() && a.grinderInstanceId.isNullOrEmpty() && b.grinderInstanceId.isNullOrEmpty() || h9Equipment(a, b)) return false
-    // One instance without a revision on both sides is the same labelled legacy group (F11), unless the model or known burrs differ.
+/**
+ * D-32 equipment of consecutive entries (comparison h9Equipment and equipment): "same", "other" for a known different model,
+ * instance, calibration revision or burrs, else "unknown" (e.g. model-only next to an instance: it may be the same device).
+ */
+private fun equipmentOf(a: JournalEntry, b: JournalEntry): String {
+    if (a.grinderId.isNullOrEmpty() && b.grinderId.isNullOrEmpty() && a.grinderInstanceId.isNullOrEmpty() && b.grinderInstanceId.isNullOrEmpty() || h9Equipment(a, b)) return "same"
+    if (equipment(a, b).different) return "other"
+    // One instance without a revision on both sides is the same labelled legacy group (F11).
     val k = grinderKey(a)
-    return !(legacyRevKey(k) && k == grinderKey(b) && a.grinderId == b.grinderId && !equipment(a, b).burrsConflict)
+    return if (legacyRevKey(k) && k == grinderKey(b) && a.grinderId == b.grinderId) "same" else "unknown"
 }
 
 /** D-32: another recorded recipe definition beyond the shown levers (comparison details); a legacy entry without a snapshot is unknown, not other. */
@@ -97,7 +101,7 @@ private fun otherDefinition(a: JournalEntry, b: JournalEntry) = a.recipeId != b.
     a.brewSnapshot != null && b.brewSnapshot != null && comparisonDetails(a, b).any { it.field == "recipe" || it.field == "recipeDefinition" }
 
 /** Consecutive entries are compared only on the same physical grinder and the same recipe definition. */
-private fun sameSetup(a: JournalEntry, b: JournalEntry) = !otherEquipment(a, b) && !otherDefinition(a, b)
+private fun sameSetup(a: JournalEntry, b: JournalEntry) = equipmentOf(a, b) == "same" && !otherDefinition(a, b)
 
 fun statsStep(e: JournalEntry, grinders: List<Grinder>): Int? = e.entryGrinder(grinders)?.let { parseSetting(it, e.grind) }
 
@@ -125,6 +129,8 @@ private fun grindValue(e: JournalEntry, grinders: List<Grinder>): String =
     "${e.grinderId}|${statsStep(e, grinders)?.toString() ?: ("t:" + e.grind.orEmpty().trim())}"
 
 val PARAMS = listOf("recipe", "bean", "grinder", "grind", "tempC", "ratio", "dose", "water")
+/** Changes-chart parameters: PARAMS plus the unknown-equipment event (D-32). */
+val CHANGE_PARAMS = listOf("recipe", "bean", "grinder", "grinderUnknown", "grind", "tempC", "ratio", "dose", "water")
 
 private fun paramValue(p: String, e: JournalEntry, grinders: List<Grinder>): Any? = when (p) {
     "recipe" -> e.recipeId
@@ -340,12 +346,13 @@ fun trends(entries: List<JournalEntry>, range: StatsRange, tz: String, now: Long
     val events = chrono(es).mapNotNull { e ->
         previousOf(e)?.let { p ->
             // D-32: other equipment or another recipe definition is its own labelled event, never a grind (or other parameter) change.
-            val own = listOfNotNull("recipe".takeIf { otherDefinition(p, e) }, "grinder".takeIf { otherEquipment(p, e) })
+            val eq = equipmentOf(p, e)
+            val own = listOfNotNull("recipe".takeIf { otherDefinition(p, e) }, when (eq) { "other" -> "grinder"; "unknown" -> "grinderUnknown"; else -> null })
             (own.ifEmpty { differences(p, e, grinders).filter { it != "recipe" && it != "bean" } }).takeIf { it.isNotEmpty() }
                 ?.let { ChangeEvent(e.id, p.id, it, if (e.beanId == null) "unidentified" else null) }
         }
     }
-    val bars = PARAMS.map { p -> ParamBar(p, events.count { p in it.params }) }.filter { it.n > 0 }
+    val bars = CHANGE_PARAMS.map { p -> ParamBar(p, events.count { p in it.params }) }.filter { it.n > 0 }
     val changes = ChangesChart("changes", events.size, events.size >= 3, events, bars)
 
     val gramBuckets = es.groupBy { bucketStart(localDate(it.brewedAt, tz), g) }.toSortedMap().map { (s, xs) -> GramBucket(s.toString(), grams(xs), xs.size) }
@@ -486,7 +493,8 @@ val PARAM_NAMES = mapOf(
 )
 
 /** Changes-chart labels: equipment and recipe-definition events are their own events (D-32). */
-val CHANGE_NAMES = PARAM_NAMES + mapOf("recipe" to Txt("inna definicja przepisu", "other recipe definition"), "grinder" to Txt("inny młynek", "other grinder"))
+val CHANGE_NAMES = PARAM_NAMES + mapOf("recipe" to Txt("inna definicja przepisu", "other recipe definition"), "grinder" to Txt("inny młynek", "other grinder"),
+    "grinderUnknown" to Txt("nie da się porównać młynka", "grinder not comparable"))
 
 /** Descriptive wording only: what the records show together, never a cause (bannedWords in stats-insights.json). */
 fun insightText(i: StatsInsight, lang: String, methodName: (String) -> String): String {

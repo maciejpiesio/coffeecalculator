@@ -12,6 +12,9 @@ export type PeriodKind = '7d' | '30d' | '90d' | 'year' | 'all' | 'custom';
 export const PERIODS: PeriodKind[] = ['7d', '30d', '90d', 'year', 'all', 'custom'];
 export type Granularity = 'day' | 'week' | 'month';
 const PARAMS: Param[] = ['recipe', 'bean', 'grinder', 'grind', 'tempC', 'ratio', 'dose', 'water'];
+/** Changes-chart parameters: PARAMS plus the unknown-equipment event (D-32). */
+export type ChangeParam = Param | 'grinderUnknown';
+const CHANGE_PARAMS: ChangeParam[] = ['recipe', 'bean', 'grinder', 'grinderUnknown', 'grind', 'tempC', 'ratio', 'dose', 'water'];
 const EPS = 1e-9;
 
 // ---- local calendar days (IANA rules through Intl, never a fixed offset) ----
@@ -94,18 +97,23 @@ function stepOf(grinders: readonly Grinder[], e: JournalEntry, grinderId = e.gri
   const g = model(grinders, grinderId);
   return g ? parseSetting(g, e.grind) : null;
 }
-/** D-32: another physical grinder tuple (model, instance, calibration revision, burrs; comparison sameGrinder); no grinder on both sides is none. */
-function otherEquipment(a: JournalEntry, b: JournalEntry): boolean {
-  if (!a.grinderId && !b.grinderId && !a.grinderInstanceId && !b.grinderInstanceId || sameGrinder(a, b)) return false;
-  // One instance without a revision on both sides is the same labelled legacy group (F11), unless the model or known burrs differ.
-  const k = grinderKey(a), burrs = !!a.grinderBurrs?.trim() && !!b.grinderBurrs?.trim() && a.grinderBurrs !== b.grinderBurrs;
-  return !(legacyRevKey(k) && k === grinderKey(b) && a.grinderId === b.grinderId && !burrs);
+/**
+ * D-32 equipment of consecutive entries (comparison sameGrinder and grinder controls): 'same', 'other' for a known different model,
+ * instance, calibration revision or burrs, else 'unknown' (e.g. model-only next to an instance: it may be the same device).
+ */
+function equipmentOf(a: JournalEntry, b: JournalEntry): 'same' | 'other' | 'unknown' {
+  if (!a.grinderId && !b.grinderId && !a.grinderInstanceId && !b.grinderInstanceId || sameGrinder(a, b)) return 'same';
+  const d = controls(a, b).different;
+  if (d.includes('grinder') || d.includes('grinderInstance') || d.includes('calibrationRev') || d.includes('grinderBurrs')) return 'other';
+  // One instance without a revision on both sides is the same labelled legacy group (F11).
+  const k = grinderKey(a);
+  return legacyRevKey(k) && k === grinderKey(b) && a.grinderId === b.grinderId ? 'same' : 'unknown';
 }
 /** D-32: another recorded recipe definition beyond the shown levers (comparison details); a legacy entry without a snapshot is unknown, not other. */
 const otherDefinition = (a: JournalEntry, b: JournalEntry) =>
   a.recipeId !== b.recipeId || (!!a.brewSnapshot && !!b.brewSnapshot && comparisonDetails(a, b).some(r => r.field === 'recipe' || r.field === 'recipeDefinition'));
 /** Consecutive entries are compared only on the same physical grinder and the same recipe definition. */
-const sameSetup = (a: JournalEntry, b: JournalEntry) => !otherEquipment(a, b) && !otherDefinition(a, b);
+const sameSetup = (a: JournalEntry, b: JournalEntry) => equipmentOf(a, b) === 'same' && !otherDefinition(a, b);
 const tags = (e: JournalEntry) => [...(e.taste ?? []), ...(e.tasteDetail ?? [])].sort();
 /** Dial-in comparable() with water compared by chemistry (rounded GH/KH), in PARAMS order. */
 export function differences(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry): Param[] {
@@ -286,8 +294,9 @@ export function trends(entries: JournalEntry[], beans: readonly Bean[], range: R
   const events = es.flatMap(e => {
     const prev = previousOf(e);
     // D-32: other equipment or another recipe definition is its own labelled event, never a grind (or other parameter) change.
-    const own: Param[] = prev ? [...(otherDefinition(prev, e) ? ['recipe' as const] : []), ...(otherEquipment(prev, e) ? ['grinder' as const] : [])] : [];
-    const params: Param[] = !prev ? [] : own.length ? own : differences(grinders, prev, e).filter(p => p !== 'recipe' && p !== 'bean');
+    const eq = prev ? equipmentOf(prev, e) : 'same';
+    const own: ChangeParam[] = prev ? [...(otherDefinition(prev, e) ? ['recipe' as const] : []), ...(eq === 'other' ? ['grinder' as const] : eq === 'unknown' ? ['grinderUnknown' as const] : [])] : [];
+    const params: ChangeParam[] = !prev ? [] : own.length ? own : differences(grinders, prev, e).filter(p => p !== 'recipe' && p !== 'bean');
     // Chronology without a bean id stays descriptive and is labelled; it is never a learning trial.
     return prev && params.length ? [{ entryId: e.id, previousId: prev.id, params, ...(e.beanId ? {} : { beanScope: 'unidentified' as const }) }] : [];
   });
@@ -308,7 +317,7 @@ export function trends(entries: JournalEntry[], beans: readonly Bean[], range: R
       { id: 'time' as const, series: seriesBy(es, tz, gran, e => e.method, e => e.actualSec) },
       { id: 'temp' as const, series: seriesBy(es, tz, gran, e => e.method, e => e.tempC) },
       { id: 'changes' as const, n: events.length, shown: events.length >= 3, events,
-        bars: PARAMS.map(param => ({ param, n: events.filter(x => x.params.includes(param)).length })).filter(b => b.n) },
+        bars: CHANGE_PARAMS.map(param => ({ param, n: events.filter(x => x.params.includes(param)).length })).filter(b => b.n) },
       { id: 'beans' as const, n: es.length, shown: es.length >= 5 && beanBuckets.size >= 2,
         buckets: [...beanBuckets].sort(([a], [b]) => (a < b ? -1 : 1)).map(([start, b]) => ({ start, grams: b.t / 10, n: b.n })), beans: beanRows },
       { id: 'methods' as const, n: es.length, shown: es.length >= 5 && methods.length >= 2, bars: methods },
@@ -392,7 +401,8 @@ export const PARAM_NAMES: Record<Param, Text> = {
   tempC: { pl: 'temperatura', en: 'temperature' }, ratio: { pl: 'proporcja', en: 'ratio' }, dose: { pl: 'dawka', en: 'dose' }, water: { pl: 'woda', en: 'water' }
 };
 /** Changes-chart labels: equipment and recipe-definition events are their own events (D-32). */
-export const CHANGE_NAMES: Record<Param, Text> = { ...PARAM_NAMES, recipe: { pl: 'inna definicja przepisu', en: 'other recipe definition' }, grinder: { pl: 'inny młynek', en: 'other grinder' } };
+export const CHANGE_NAMES: Record<ChangeParam, Text> = { ...PARAM_NAMES, recipe: { pl: 'inna definicja przepisu', en: 'other recipe definition' }, grinder: { pl: 'inny młynek', en: 'other grinder' },
+  grinderUnknown: { pl: 'nie da się porównać młynka', en: 'grinder not comparable' } };
 const dec1 = (lang: Lang, x: number) => { const s = (Math.round(x * 10) / 10).toFixed(1); return lang === 'pl' ? s.replace('.', ',') : s; };
 const ppm = (lang: Lang, x: number) => Number.isInteger(x) ? String(x) : dec1(lang, x);
 function brewsN(lang: Lang, n: number) {

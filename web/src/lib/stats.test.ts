@@ -182,7 +182,7 @@ describe('stats-identity.json (D-32, F1/F11/F13)', async () => {
     if (c.expect.grinderKeys) expect(es.map(grinderKey)).toEqual(c.expect.grinderKeys);
   });
   it('labels', () => {
-    expect({ recipe: CHANGE_NAMES.recipe, grinder: CHANGE_NAMES.grinder }).toEqual(idV.changeNames);
+    expect({ recipe: CHANGE_NAMES.recipe, grinder: CHANGE_NAMES.grinder, grinderUnknown: CHANGE_NAMES.grinderUnknown }).toEqual(idV.changeNames);
     expect(LEGACY_REV_NAME).toEqual(idV.legacyRevName);
     for (const t of idV.textCases) for (const lang of ['pl', 'en'] as const)
       expect(insightText(t.insight, lang, id => allMethods.find(m => m.id === id)!.name[lang])).toBe(t[lang]);

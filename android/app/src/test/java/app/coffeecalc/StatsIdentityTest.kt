@@ -48,6 +48,7 @@ class StatsIdentityTest {
         val names = v.getValue("changeNames").jsonObject
         assertEquals(txt(names.getValue("recipe")), CHANGE_NAMES["recipe"])
         assertEquals(txt(names.getValue("grinder")), CHANGE_NAMES["grinder"])
+        assertEquals(txt(names.getValue("grinderUnknown")), CHANGE_NAMES["grinderUnknown"])
         assertEquals(txt(v.getValue("legacyRevName")), LEGACY_REV_NAME)
         for (raw in v.getValue("textCases").jsonArray) {
             val c = raw.jsonObject
