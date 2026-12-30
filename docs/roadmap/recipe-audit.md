@@ -1,6 +1,6 @@
 # Recipe source audit register
 
-`recipe-audit.json` records, for each of the 57 catalog recipes, which source was read, what it confirms, and what Dial changed. It is not bundled with the apps. `web/src/lib/catalog-audit.test.ts` checks it against `shared/data/methods.json` offline (RECIPE-003, RECIPE-007).
+`recipe-audit.json` records, for each of the 58 catalog recipes, which source was read, what it confirms, and what Dial changed. It is not bundled with the apps. `web/src/lib/catalog-audit.test.ts` checks it against `shared/data/methods.json` offline (RECIPE-003, RECIPE-007).
 
 ## Method
 

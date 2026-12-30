@@ -16,7 +16,7 @@ The app needs Android 16 (API 36) or newer; the watch app needs Wear OS 4 (API 3
 
 ## What it does
 
-- **Brew:** 57 recipes for 18 brew methods: pour-over, immersion, OXO Rapid Brewer (soup), AeroPress, espresso, moka and cold brew.
+- **Brew:** 58 recipes for 18 brew methods: pour-over, immersion, OXO Rapid Brewer (soup), AeroPress, espresso, moka and cold brew.
   - It calculates from your coffee dose, your water or your target cup.
   - It scales every pour step to the new amounts.
   - The step timer shows an Android 16 Live Update notification.
@@ -39,7 +39,7 @@ The app needs Android 16 (API 36) or newer; the watch app needs Wear OS 4 (API 3
 - **Sharing:** share a recipe or a brew as a link, a text or a brew card image. The link carries the data in the URL fragment, so no server stores it; opening one never overwrites or starts anything and saves a copy only when you ask. Dial for Android opens these links directly.
 - **Languages and units:** Polish and English, metric and imperial.
 
-Catalogue audit (checked by `node scripts/catalog-counts.mjs --check`): 57 recipes, 18 brew methods, 34 grinders, 24 converting models, 10 notation-only models, 5 water recipes. Verification states: 19 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe, 2 unverified recipes.
+Catalogue audit (checked by `node scripts/catalog-counts.mjs --check`): 58 recipes, 18 brew methods, 34 grinders, 24 converting models, 10 notation-only models, 5 water recipes. Verification states: 20 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe, 2 unverified recipes.
 
 ## Repository
 

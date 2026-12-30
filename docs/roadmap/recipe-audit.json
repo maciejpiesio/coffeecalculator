@@ -2619,6 +2619,62 @@
       ]
     },
     {
+      "id": "v60-hedrick-one-and-done",
+      "auditedAt": "2026-12-30",
+      "auditor": "Claude Code agent (Dial run r-oneanddone)",
+      "verification": "primary",
+      "verified": true,
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "The Last V60 Recipe You'll Ever Need",
+        "url": "https://www.youtube.com/watch?v=PNFVCmxBjQQ"
+      },
+      "primarySource": {
+        "author": "Lance Hedrick",
+        "title": "The Last V60 Recipe You'll Ever Need",
+        "url": "https://www.youtube.com/watch?v=PNFVCmxBjQQ",
+        "type": "video",
+        "accessed": "2026-12-30",
+        "evidence": "Auto captions, published 2026-04-26. 6:07 '15 g of coffee'; 6:12 'total brew time ... between 2 minutes and 2 and 1/2'; 6:52 '93 to 96° C', 7:08 'I tend to stay at 93'; 7:21 '45 g pour ... wait to 30 seconds. 45 g'; 7:34 'up to 225'; 7:37 '1 to 15 ratio'; 8:13 'between 9 and 10 ml a second'."
+      },
+      "additionalSources": [],
+      "evidenceFiles": ".director/runs/r-oneanddone/",
+      "confirmed": {
+        "dose": "15 g (6:07)",
+        "water": "225 g, 1:15 (7:34-7:37); 240 g = 1:16, 255 g = 1:17, 1:13 also suggested (12:07-12:28)",
+        "temperature": "ultra-light 93-96 C, he uses 93 (6:52-7:10); American light to light-medium 90-93; darker below 90 (7:12-7:19). Dial 93",
+        "pours": "45 g @0:00 at 5-10 ml/s, no swirl (7:54-8:34); 90 g @0:30, second bloom releases CO2 (8:50-8:59); 225 g @1:00 at 9-10 ml/s, small circles in the centre, ~12-13 s (8:11, 9:17-9:42)",
+        "totalTime": "2:00-2:30, grind chosen to hit it (6:12-6:17); his brew ~2:30 (10:41). Dial 150 s",
+        "swirl": "one gentle swirl after the last pour slows drawdown 10-15 s if ground too coarse (9:48-9:57)",
+        "result": "about 1.30-1.33 TDS (11:08), about 18.5-19 % extraction (11:45)",
+        "dripper": "V60 with T90 filters (8:45)"
+      },
+      "unconfirmed": [
+        "grindUm 600-800 (source gives no grind size on purpose, 2:03-2:13 and 6:09: set grind by the 2:00-2:30 time; range copied from his 15 g Ultimate Pour Over as a Dial placeholder)",
+        "maxWater 600",
+        "timer position of the drawdown cue (150 s = upper end of 2:00-2:30, where his own brew finished)"
+      ],
+      "adaptations": [],
+      "discrepancies": [
+        "The source states pour rates in ml/s; Dial step text uses g/s (1 ml of water ≈ 1 g)"
+      ],
+      "equipmentLimits": [
+        "V60 02-size for 15 g / 225 g"
+      ],
+      "scalingPolicy": "fixed-dose",
+      "decision": "add",
+      "proposedVerification": "primary",
+      "changes": [
+        {
+          "path": "recipes[id=v60-hedrick-one-and-done]",
+          "to": "new recipe: 15 g / 225 g / 93 C; 45 @0, 90 @30, 225 @60; drawdown 150 s",
+          "evidence": "6:07-9:45",
+          "status": "applied"
+        }
+      ],
+      "textIssues": []
+    },
+    {
       "id": "iced-hedrick-flash",
       "auditedAt": "2026-12-28",
       "auditor": "Claude Code agent (Dial workstream D: audit runs c-rec1, applied by c-recdata)",

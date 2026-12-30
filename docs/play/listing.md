@@ -1,6 +1,6 @@
 # Google Play listing: Dial
 
-Catalogue counts (2026-12-30; generated from `shared/data`, checked by `node scripts/catalog-counts.mjs --check`): 57 recipes, 18 brew methods, 34 grinders, 24 converting models, 10 notation-only models, 5 water recipes. Verification states: 19 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe, 2 unverified recipes.
+Catalogue counts (2026-12-30; generated from `shared/data`, checked by `node scripts/catalog-counts.mjs --check`): 58 recipes, 18 brew methods, 34 grinders, 24 converting models, 10 notation-only models, 5 water recipes. Verification states: 20 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe, 2 unverified recipes.
 
 Paste into Play Console → Grow → Store presence → Main store listing. English (en-US) is the default language; add Polish (pl-PL) as a translation.
 
@@ -8,10 +8,10 @@ Rules this copy follows:
 - Every claim is something the `play` flavor has at 1.21.0 (versionCode 38, the version at the closure HEAD; not yet released or uploaded). Checked against the code, the play manifests and `shared/data/changelog.json` on 2026-12-30; the 1.20.0 pass was 2026-12-28. Nothing from the roadmap.
 - The play build has no watch sideloading: the watch app comes from Google Play on the watch (`src/play/.../WatchInstall.kt`, string `watch_play`). Do not mention GitHub, Obtainium, wireless debugging or APK installs in Play text.
 - No claim that Dial "is on Google Play" or about Play availability: the text must stay true on the day it is pasted, before review.
-- Not every recipe is verified: at 1.21.0 the catalogue has 19 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe and 2 unverified recipes (`methods.json` `verification`). Not every grinder converts microns: 24 of 34 do, 10 are notation-only. The copy says both.
+- Not every recipe is verified: at 1.21.0 the catalogue has 20 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe and 2 unverified recipes (`methods.json` `verification`). Not every grinder converts microns: 24 of 34 do, 10 are notation-only. The copy says both.
 - Wear OS: Google's packaging guide lists "no mention of Wear OS in the listing" as a rejection reason, so the full description keeps a Wear OS section. Never write "Android Wear" (Wear OS app quality, WO-G2). The watch app has no tile or complication, so none is named.
 - No comparisons with other apps, no "best", "#1", "free download" or emoji (Play metadata policy).
-- Counts (57 recipes, 18 methods, 34 grinders of which 24 with µm, 5 water recipes) are written by hand, like on the landing page. Recheck them with `node scripts/catalog-counts.mjs --check` when the catalogue changes (2026-12-30: 57 / 18 / 34 / 5).
+- Counts (58 recipes, 18 methods, 34 grinders of which 24 with µm, 5 water recipes) are written by hand, like on the landing page. Recheck them with `node scripts/catalog-counts.mjs --check` when the catalogue changes (2026-12-30: 58 / 18 / 34 / 5).
 - Limits (Play Console Help, read 2026-12-28, see `checklist.md` sources): title 30, short description 80, full description 4000. Release notes: 500 characters per language is the Console field limit; none of the help pages read states it, so the Console's counter decides. Counts at 1.21.0 are in the table below; recount after any edit with the one-liner under it.
 
 Character counts at 1.21.0 (2026-12-30, Unicode code points, as Play counts them):
@@ -52,7 +52,7 @@ node -e 's=require("fs").readFileSync("docs/play/listing.md","utf8");g=(a,b)=>{i
 Dial guides you through a brew, remembers what worked and suggests one change for the next cup. It works with the grinder you own and tells you how to make brewing water.
 
 Precise guidance
-• 57 recipes for 18 brew methods: V60, Chemex, Kalita, AeroPress, OXO Rapid Brewer, French press, moka pot, siphon, phin, cold brew, espresso and more
+• 58 recipes for 18 brew methods: V60, Chemex, Kalita, AeroPress, OXO Rapid Brewer, French press, moka pot, siphon, phin, cold brew, espresso and more
 • Set the coffee, the water or the cup on the dial; the rest follows the recipe's ratio, and every pour scales with it
 • Brew screen: every step in one list with its time and water, the current step kept in view, and a progress bar with the time left
 • Start runs a 3-second countdown, so the phone is down before the first pour; you can turn it off
@@ -111,7 +111,7 @@ Polish and English, metric and imperial units, light and dark theme with optiona
 Dial prowadzi przez parzenie, zapamiętuje, co zadziałało, i podpowiada jedną zmianę na następną filiżankę. Działa z młynkiem, który masz, i mówi, jak zrobić wodę do kawy.
 
 Dokładne prowadzenie
-• 57 przepisów dla 18 metod: V60, Chemex, Kalita, AeroPress, OXO Rapid Brewer, french press, kawiarka, syfon, phin, cold brew, espresso i inne
+• 58 przepisów dla 18 metod: V60, Chemex, Kalita, AeroPress, OXO Rapid Brewer, french press, kawiarka, syfon, phin, cold brew, espresso i inne
 • Ustaw na pokrętle kawę, wodę albo napój; reszta wynika z proporcji przepisu, a każde nalewanie skaluje się razem z nią
 • Ekran parzenia: wszystkie kroki na jednej liście z czasem i wodą, bieżący krok zawsze widoczny i pasek postępu z pozostałym czasem
 • Start odlicza 3 sekundy, żeby odłożyć telefon przed pierwszym nalewaniem; odliczanie można wyłączyć
@@ -172,7 +172,7 @@ What to capture, with which data, and how: `screenshots.md`. Captions are option
 | # | Screen to capture | en-US caption | pl-PL caption |
 |---|---|---|---|
 | 1 | Recipe: SOUP shot or Ultimate V60, dose dial | Any recipe, your dose | Każdy przepis na Twoją dawkę |
-| 2 | Brew tab: My gear and methods | 57 recipes, 18 brew methods | 57 przepisów, 18 metod |
+| 2 | Brew tab: My gear and methods | 58 recipes, 18 brew methods | 58 przepisów, 18 metod |
 | 3 | Brew screen (1.20.0): ring, progress bar and the step list, Bloom done, pour 2 current | Every step in view | Każdy krok na oku |
 | 4 | Journal form after a brew: rating and taste | Remember what worked | Zapamiętaj, co zadziałało |
 | 5 | Journal entry with "Next time" suggestion | One change for the next cup | Jedna zmiana na następną filiżankę |

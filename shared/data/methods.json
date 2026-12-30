@@ -2083,6 +2083,64 @@
       }
     },
     {
+      "id": "v60-hedrick-one-and-done",
+      "method": "v60",
+      "verified": true,
+      "name": {
+        "pl": "One and Done",
+        "en": "One and Done"
+      },
+      "dose": 15,
+      "water": 225,
+      "tempC": 93,
+      "grindUm": [
+        600,
+        800
+      ],
+      "timeSec": 150,
+      "verification": "primary",
+      "scalingPolicy": "fixed-dose",
+      "maxWater": 600,
+      "steps": [
+        {
+          "at": 0,
+          "to": 45,
+          "text": {
+            "pl": "Bloom 3× masy kawy, 5–10 g/s, bez zakręcania",
+            "en": "Bloom with 3× the coffee weight at 5–10 g/s, no swirl"
+          }
+        },
+        {
+          "at": 30,
+          "to": 90,
+          "text": {
+            "pl": "Drugi bloom, znów 3× masy kawy: uwalnia resztę CO₂",
+            "en": "Second bloom, another 3× the coffee weight: lets the rest of the CO₂ out"
+          }
+        },
+        {
+          "at": 60,
+          "to": 225,
+          "text": {
+            "pl": "Szybko, 9–10 g/s, małymi kółkami w środku. Za szybki spływ: raz delikatnie zakręć dripperem",
+            "en": "Pour fast at 9–10 g/s in small circles in the centre. Drawdown too fast: one gentle swirl"
+          }
+        },
+        {
+          "at": 150,
+          "text": {
+            "pl": "Koniec spływu: celuj w 2:00–2:30 i do tego czasu dobierz mielenie",
+            "en": "End of drawdown: aim for 2:00–2:30 and set the grind to hit it"
+          }
+        }
+      ],
+      "source": {
+        "author": "Lance Hedrick",
+        "title": "The Last V60 Recipe You'll Ever Need",
+        "url": "https://www.youtube.com/watch?v=PNFVCmxBjQQ"
+      }
+    },
+    {
       "id": "iced-hedrick-flash",
       "method": "iced",
       "verified": false,

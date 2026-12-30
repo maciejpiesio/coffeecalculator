@@ -119,7 +119,8 @@ describe('property vectors', () => {
     const got = evaluate(c);
     const { retention: raw, ...shown } = got;
     const { retention: want, ...wantShown } = c.expect;
-    expect(shown).toEqual(wantShown);
+    // Through JSON, like the vector file: it cannot hold -0 (Math.round(-0.026) is -0).
+    expect(JSON.parse(JSON.stringify(shown))).toEqual(wantShown);
     expect(Math.abs(raw - want)).toBeLessThanOrEqual(file.tolerance.retention);
 
     const base = baseOf(c), abs = absorptionOf(base), ratio = ratioOfCase(c, base);
