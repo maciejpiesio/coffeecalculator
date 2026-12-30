@@ -425,8 +425,8 @@ function outcomes(a: JournalEntry, b: JournalEntry): Outcome[] {
   return rows.filter(r => JSON.stringify(r.a) !== JSON.stringify(r.b));
 }
 /** Water groups are approximate recorded GH/KH bins, never exact composition or learning equality. */
-export const WATER_BASIS = 'similarRecordedGhKh' as const;
-export type UnknownInput = 'recipeDefinition' | 'bean' | 'grinder' | 'grinderInstance' | 'calibrationRev' | 'water';
+const WATER_BASIS = 'similarRecordedGhKh' as const;
+type UnknownInput = 'recipeDefinition' | 'bean' | 'grinder' | 'grinderInstance' | 'calibrationRev' | 'water';
 /** The controls a pair cannot show as equal or different (a short diff never implies a controlled trial); hardware scope apart. */
 function disclosure(a: JournalEntry, b: JournalEntry) {
   const c = controls(a, b), u = c.unknown, map: [UnknownInput, string][] = [['recipeDefinition', 'recipeDefinition'], ['bean', 'bean'], ['grinder', 'grinder'], ['water', 'waterPlan']];

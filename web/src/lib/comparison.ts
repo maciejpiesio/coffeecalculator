@@ -12,7 +12,7 @@ export type Evidence = 'equal' | 'different' | 'unknown';
 /** A lever whose shown change is masked, with its verified descendants. */
 export type CompareLever = 'grind' | 'temp' | 'ratio' | 'steep' | 'bypass' | 'ice';
 /** Controlled inputs in registry order; a field is reported once, as different or unknown. */
-export type Control = 'recipe' | 'recipeDefinition' | 'bean' | 'method' | 'dose' | 'ratio' | 'water' | 'cup' | 'tempC' | 'timeSec'
+type Control = 'recipe' | 'recipeDefinition' | 'bean' | 'method' | 'dose' | 'ratio' | 'water' | 'cup' | 'tempC' | 'timeSec'
   | 'grinder' | 'grinderInstance' | 'calibrationRev' | 'grinderBurrs' | 'grind' | 'waterPlan';
 export type Controls = { different: Control[]; unknown: Control[] };
 
@@ -213,7 +213,7 @@ export function controls(a: JournalEntry, b: JournalEntry, lever: CompareLever |
 }
 
 /** Extra recorded controls the short human table cannot express through its scalar rows. */
-export type DetailField = 'recipe' | 'recipeDefinition' | 'grinderInstance' | 'calibrationRev' | 'grinderBurrs' | 'grindStart' | 'timeSec' | 'waterPlan' | 'bypass' | 'ice';
+type DetailField = 'recipe' | 'recipeDefinition' | 'grinderInstance' | 'calibrationRev' | 'grinderBurrs' | 'grindStart' | 'timeSec' | 'waterPlan' | 'bypass' | 'ice';
 export type ComparisonDetail = { field: DetailField; a: unknown; b: unknown };
 export function comparisonDetails(a: JournalEntry, b: JournalEntry): ComparisonDetail[] {
   const c = controls(a, b), rows: ComparisonDetail[] = [];

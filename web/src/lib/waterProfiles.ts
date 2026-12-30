@@ -207,7 +207,7 @@ export function repeatWater(s: WaterSnapshot | null | undefined, profiles: Water
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
-export const WATER_FIELDS = ['waterProfile', 'waterGh', 'waterKh'] as const;
+const WATER_FIELDS = ['waterProfile', 'waterGh', 'waterKh'] as const;
 export type WaterField = typeof WATER_FIELDS[number];
 /** The rows diffEntries appends: profile when (id, revision) differ; GH/KH when the 0.1 ppm result differs. */
 export function waterDiff(a: WaterSnapshot | null | undefined, b: WaterSnapshot | null | undefined) {

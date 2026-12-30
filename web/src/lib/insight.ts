@@ -3,7 +3,7 @@ import { maxStep } from './grinder';
 import { grindStep, sortJournal, type JournalEntry } from './journal';
 import { lastPourAt, replanSnapshot } from './snapshot';
 import { grindLabel } from './brew';
-import { waterDiff, WATER_FIELDS, type WaterField } from './waterProfiles';
+import { waterDiff, type WaterField } from './waterProfiles';
 import { comparisonDetails, controls, quantize, sameGrinder, settingStep } from './comparison';
 // Moved to snapshot.ts so snapshot.ts never imports insight.ts (no cycle); re-exported for callers.
 export { repeatTemps } from './snapshot';
@@ -547,5 +547,3 @@ export function diffEntries(a: JournalEntry, b: JournalEntry) {
   });
   return [...rows, ...waterDiff(a.waterSnapshot, b.waterSnapshot), ...comparisonDetails(a, b)];
 }
-/** The fields a comparison looks at: the water rows only when either entry recorded a water. */
-export const comparedFields = (a: JournalEntry, b: JournalEntry) => (a.waterSnapshot || b.waterSnapshot ? DIFF_FIELDS.length + WATER_FIELDS.length : DIFF_FIELDS.length);
