@@ -103,7 +103,7 @@ fun WaterScreen(state: AppState) {
     Column(mod.verticalScroll(scroll)) {
         ResumeRow()
         ScreenTitle(stringResource(R.string.water))
-        Text(stringResource(R.string.water_potability), style = Swiss.caption, color = c.secondary)
+        Text(stringResource(R.string.water_potability), Modifier.padding(top = 8.dp), style = Swiss.caption, color = c.secondary)
         editing?.let { raw ->
             val p = remember(raw) { json.decodeFromString<WaterProfile>(raw) }
             ProfileEditor(state, p, onCancel = { editing = null }) { edited ->
