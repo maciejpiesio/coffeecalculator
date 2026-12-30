@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.dp
 import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.*
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 internal fun tasteName(taste: String, l: String) = when (taste) {
     "sour" -> if (l == "pl") "Kwaśne" else "Sour"
@@ -108,14 +110,30 @@ internal fun comparisonSummary(changed: Int, manual: Boolean, l: String, fields:
 /** The pair view lists these under its own Outcome heading, so its table leaves them out. */
 internal val OUTCOME_FIELDS = setOf("actualSec", "rating", "taste")
 
-/** [skip]: fields shown elsewhere; they leave the table and the unchanged count. */
-internal fun tableChanges(a: JournalEntry, b: JournalEntry, skip: Set<String> = emptySet()) = diffEntries(a, b).filter { it.field !in skip }
+/** A water/beverage captured-input edit: its own control row, labelled by the newer entry's mode; the older side is its equivalent amount. */
+internal data class InputRow(val water: Boolean, val older: String, val from: Long, val to: Long)
+
+internal fun inputRow(a: JournalEntry, b: JournalEntry, p: PairCompare): InputRow? {
+    if ("input" !in p.changed) return null
+    val (o, n) = if (p.older == a.id) a to b else b to a
+    val s = o.brewSnapshot!!
+    val t = n.brewSnapshot!!
+    val water = t.input.brewMode == Mode.WATER
+    return InputRow(water, o.id, Math.round(if (water) s.recipe.water else s.cup.toDouble()), Math.round(t.input.value))
+}
+
+/** [skip]: fields shown elsewhere; they leave the table and the unchanged count. A Water row repeating a water [input] row's numbers is left out too. */
+internal fun tableChanges(a: JournalEntry, b: JournalEntry, skip: Set<String> = emptySet(), input: InputRow? = null) = diffEntries(a, b).filter {
+    it.field !in skip && !(input?.water == true && it.field == "water" &&
+        listOf(it.a, it.b).map { v -> v.jsonPrimitive.longOrNull } == if (input.older == a.id) listOf(input.from, input.to) else listOf(input.to, input.from))
+}
 
 @Composable
 internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry, manual: Boolean = false, skip: Set<String> = emptySet()) {
     val l = lang()
-    val changes = tableChanges(a, b, skip)
     val p = comparePair(a, b, state.catalog.grind.grinders)
+    val input = inputRow(a, b, p)
+    val changes = tableChanges(a, b, skip, input)
     if (p.confounded) Text(stringResource(R.string.stats_confounded), Modifier.padding(vertical = 8.dp), style = Swiss.body, color = LocalSwiss.current.accent)
     if (p.unknownInputs.isNotEmpty()) {
         val unknown = p.unknownInputs.map { stringResource(when (it) {
@@ -137,15 +155,8 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
         a.beanId == b.beanId -> R.string.cmp_bean_profile
         else -> R.string.cmp_different_beans
     }), style = Swiss.caption)
-    if ("input" in p.changed) {
-        // A water/beverage captured-input edit: its own control row, labelled by the newer entry's mode; the older side is its equivalent amount.
-        val (o, n) = if (p.older == a.id) a to b else b to a
-        val s = o.brewSnapshot!!
-        val t = n.brewSnapshot!!
-        val water = t.input.brewMode == Mode.WATER
-        val from = fmtMass(Math.round(if (water) s.recipe.water else s.cup.toDouble()).toDouble(), state.units)
-        Kv(stringResource(if (water) R.string.cmp_input_water else R.string.cmp_input_cup), "$from → ${fmtMass(Math.round(t.input.value).toDouble(), state.units)}")
-    }
+    if (input != null)
+        Kv(stringResource(if (input.water) R.string.cmp_input_water else R.string.cmp_input_cup), "${fmtMass(input.from.toDouble(), state.units)} → ${fmtMass(input.to.toDouble(), state.units)}")
     if (manual) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             for (entry in listOf(a, b)) Column(Modifier.weight(1f)) {
@@ -168,7 +179,7 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
             Hair()
         } else Kv(label, "$old → $new")
     }
-    val summary = if (manual) "" else comparisonSummary(changes.size, false, l)
+    val summary = if (manual) "" else comparisonSummary(changes.size + (if (input != null) 1 else 0), false, l)
     if (summary.isNotEmpty()) Text(summary, style = Swiss.body)
 }
 

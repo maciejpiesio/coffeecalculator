@@ -78,6 +78,10 @@ for (const lang of ['en', 'pl'] as const) for (const [id, label, from, to] of [[
     const c = vectors.cases.find(c => c.id === id)!, v = overlay(vectors.base, c.input);
     const body = render(JournalComparison, { props: { a: v.source, b: v.entry, manual: true } }).body;
     expect(body).toMatch(new RegExp(`<strong>${label[lang === 'en' ? 0 : 1]}</strong> ${from}[^<]*→ ${to}`));
+    // The derived Water row would repeat a water input's numbers; a cup input's Water row and the other derived rows stay.
+    expect(body.includes(`<strong>${lang === 'en' ? 'Water' : 'Woda'}</strong>`)).toBe(id === 'r4-beverage-input-only');
+    expect(body).toContain(`<strong>${lang === 'en' ? 'Coffee' : 'Kawa'}</strong>`);
+    expect(body).not.toContain(lang === 'en' ? 'No changes' : 'Bez zmian');
     expect(body.includes(lang === 'en' ? 'Several things changed at once' : 'Zmieniło się kilka rzeczy naraz')).toBe(false);
   });
 }

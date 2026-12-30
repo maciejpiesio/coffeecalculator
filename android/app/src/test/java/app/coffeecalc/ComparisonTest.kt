@@ -87,6 +87,20 @@ class ComparisonTest {
         }
     }
 
+    @Test fun waterInputRowReplacesTheDerivedWaterRow() {
+        for ((id, water) in listOf("r4-water-input-only" to true, "r4-beverage-input-only" to false)) {
+            val v = input(cases.first { it.getValue("id").jsonPrimitive.content == id })
+            val a = entry(v.getValue("source")); val b = entry(v.getValue("entry"))
+            val row = app.coffeecalc.ui.inputRow(a, b, comparePair(a, b, grinders))!!
+            assertEquals(id, water, row.water)
+            val fields = app.coffeecalc.ui.tableChanges(a, b, input = row).map { it.field }
+            // A water input's numbers stay only in its own row; a cup input's Water row and the other derived rows stay.
+            assertEquals(id, !water, "water" in fields)
+            assertTrue(id, "dose" in fields)
+            assertTrue(id, "water" in app.coffeecalc.ui.tableChanges(b, a, input = app.coffeecalc.ui.inputRow(b, a, comparePair(b, a, grinders))).map { it.field } == !water)
+        }
+    }
+
     @Test fun behaviorVectors() {
         val failures = mutableListOf<String>()
         for (c in cases) {
