@@ -1,5 +1,8 @@
 # Remaining issues at v1.19.0
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 From the final audit ([pre-2.0-final-audit.md](pre-2.0-final-audit.md)), 2026-12-27, base `790dc8b`. Each item has evidence that can be rechecked. Priority: **P0** blocks a public (Play) release, **P1** fix before 2.0, **P2** fix when convenient, **P3** note.
 "Unverified" items are not known defects; they are checks that were never done on hardware.
 

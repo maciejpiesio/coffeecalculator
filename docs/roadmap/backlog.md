@@ -1,5 +1,8 @@
 # Dial pre-2.0 backlog
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 One row per task from `.director/runs/roadmap/program.md`. Statuses updated by the final audit on 2026-12-27 at v1.19.0 ([pre-2.0-final-audit.md](pre-2.0-final-audit.md)); discovery state: [pre-2.0.md](pre-2.0.md).
 RELEASED = merged and tagged with tests green; it does not mean seen on a device. Open hardware checks (UV-*) and defects (RI-*): [remaining-issues.md](remaining-issues.md).
 Roles: A architecture/contracts, B coffee science/recipes, C Android, D Web, E Wear OS, F design/a11y, G recommendation engine, H grinder/water domain, I QA, J release/CI, K docs/landing/i18n, L independent review.

@@ -1,5 +1,8 @@
 # Compatibility matrix at v1.19.0
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 Audit date 2026-12-27, base `790dc8b`. Sources are the code, CLAUDE.md, the specs and the PR records. The legend separates what the tests prove from what someone saw:
 
 - **✓ tested**: in code, with shared vectors or unit tests run in this audit (web 3372, Android `:app` 237 per flavor, `:wear` 8 per flavor; all passed).

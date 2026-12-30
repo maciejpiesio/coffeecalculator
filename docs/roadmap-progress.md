@@ -1,5 +1,8 @@
 # Postęp realizacji planu (docs/Dial-Roadmap.md)
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](roadmap/pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 Baza: `e358f1a25293e63f3ae591c2482356c38e06a997` (main po PR #8, 20.12.2026).
 Środowisko: Node v26.10.0, OpenJDK 17.0.20.1, Gradle 9.7.1 (wrapper), Android SDK 36 / 37.1, build-tools 37.0.0.
 Merge i release wyłącznie po decyzji właściciela.

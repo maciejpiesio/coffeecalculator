@@ -1,5 +1,7 @@
 # Google Play Console: answers for Dial
 
+Catalogue counts (2026-12-30; generated from `shared/data`, checked by `node scripts/catalog-counts.mjs --check`): 57 recipes, 18 brew methods, 34 grinders, 24 converting models, 10 notation-only models, 5 water recipes. Verification states: 19 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe, 2 unverified recipes.
+
 Play Console → Monitor and improve → Policy and programs → App content. Answers match the `play` flavor at **1.20.0** (versionCode 37 phone, 1000037 watch; `main` at `3f27f3d`), rechecked on **2026-12-28** against the play manifests, the code, the merged manifests of the built bundles (see "Built bundles" below) and `landing/privacy/` (effective 27 December 2026). Policy facts come from the Google pages listed under "Sources", read 2026-12-28. Recheck in Play Console before the first upload: the policy pages change.
 
 Order in the Console: Ads, App access and Privacy policy come first, because the Content rating help page names them as prerequisites of the "Target audience and content" section.

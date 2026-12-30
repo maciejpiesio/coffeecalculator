@@ -1,12 +1,14 @@
 # Google Play listing: Dial
 
+Catalogue counts (2026-12-30; generated from `shared/data`, checked by `node scripts/catalog-counts.mjs --check`): 57 recipes, 18 brew methods, 34 grinders, 24 converting models, 10 notation-only models, 5 water recipes. Verification states: 19 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe, 2 unverified recipes.
+
 Paste into Play Console → Grow → Store presence → Main store listing. English (en-US) is the default language; add Polish (pl-PL) as a translation.
 
 Rules this copy follows:
 - Every claim is something the `play` flavor ships at 1.20.0 (versionCode 37; checked against the code, the play manifests and `shared/data/changelog.json`, 2026-12-28). Nothing from the roadmap.
 - The play build has no watch sideloading: the watch app comes from Google Play on the watch (`src/play/.../WatchInstall.kt`, string `watch_play`). Do not mention GitHub, Obtainium, wireless debugging or APK installs in Play text.
 - No claim that Dial "is on Google Play" or about Play availability: the text must stay true on the day it is pasted, before review.
-- Not every recipe is verified: at 1.20.0 the catalogue has 5 recipes checked against a primary source, 39 adapted and 13 generic starting points (`methods.json` `verification`). Not every grinder converts microns: 24 of 34 do, 10 are notation-only. The copy says both.
+- Not every recipe is verified: at 1.20.0 the catalogue has 19 primary recipes, 8 verified-core recipes, 6 secondary recipes, 8 adapted recipes, 13 generic recipes, 1 experimental recipe and 2 unverified recipes (`methods.json` `verification`). Not every grinder converts microns: 24 of 34 do, 10 are notation-only. The copy says both.
 - Wear OS: Google's packaging guide lists "no mention of Wear OS in the listing" as a rejection reason, so the full description keeps a Wear OS section. Never write "Android Wear" (Wear OS app quality, WO-G2). The watch app has no tile or complication, so none is named.
 - No comparisons with other apps, no "best", "#1", "free download" or emoji (Play metadata policy).
 - Counts (57 recipes, 18 methods, 34 grinders of which 24 with µm, 5 water recipes) are written by hand, like on the landing page. Recheck them with `node scripts/catalog-counts.mjs --check` when the catalogue changes (2026-12-27: 57 / 18 / 34 / 5).

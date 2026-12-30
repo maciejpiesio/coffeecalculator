@@ -1,5 +1,8 @@
 # Dial • Plan rozwoju dla agenta wykonawczego
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](roadmap/pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 **Cel pierwszego wydania.** Użytkownik może zmienić proporcję, zapisać przepis, wrócić do niego jutro i wysłać go innej osobie. Na każdym etapie dostaje te same wartości, kroki i instrukcje. Kolejne wydania pozwolą mu ocenić kawę, zmienić jeden parametr i znaleźć najlepsze ustawienie dla konkretnej paczki ziaren.
 
 **Punkt odniesienia.** [maciejpiesio/coffeecalculator po PR #8](https://github.com/maciejpiesio/coffeecalculator/tree/e358f1a25293e63f3ae591c2482356c38e06a997), 20 grudnia 2026. Przy audycie katalog obejmował 18 metod i 57 receptur. Weryfikuj zachowanie na aktualnym HEAD. Liczby z audytu są przypadkami odniesienia, nie limitami ani stałymi aplikacji.

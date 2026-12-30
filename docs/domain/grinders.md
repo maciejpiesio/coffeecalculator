@@ -1,0 +1,10 @@
+# Grinders
+
+[Documentation index](../index.md). Paths in code spans are relative to the repository root unless scoped explicitly.
+
+## Grinder Lab (1.16.0)
+
+- Spec `docs/superpowers/specs/2026-12-28-grinder-lab.md`; grinders schema revision 4 (mechanism linear | dial | rotation | stepless, calibration `umPerStep` or `points`, or none = notation-only), `grinder-instance.schema.json` revision 2 (physical grinders, append-only calibration revisions, lossless merge), journal `grinderInstanceId` / `calibrationRev`; vectors `grinder-model.json`, `grinder-calibration.json`, `grinder-observed.json`, `grinder-convert.json` (web `lib/grinder.ts`, Android `domain/GrinderLab.kt`).
+- Displayed µm are always estimated grind size (catalog particle-size estimates), never burr gap or travel. Source `measure` records the underlying quantity: manufacturer adjustment increments or particle-size/resolution estimates. Four electric dial coefficients are explicitly interpolated from recommended grind ranges. Notation-only grinders show settings and no µm. Never invent a coefficient: a grinder without read data is notation-only.
+- Observed personal range needs at least 3 rated brews and shows the count; a calibration or burrs/drivetrain change starts a new revision, old entries keep theirs. Grind text and grinderId of an entry are never rewritten. Personal calibration gives no nonpositive size; one-point readings away from their reference are extrapolated with low confidence. Exact carry requires a zero-only change without an intervening physical configuration change.
+- Import keeps local calibration numbers, appends conflicting imported revisions under new numbers and remaps only incoming journal references and the imported winner’s preferred settings. Repeated imports reuse the same calibrations; existing journal entries retain their meaning. Shared vectors `grinder-semantics.json` and `grinder-import.json` cover catalog semantics and import identity. The current calibration is the one with the newest `at` (ties: higher rev), so an older imported revision never becomes current; a new revision is numbered n + 1.

@@ -1,5 +1,8 @@
 # Dial pre-2.0 program, reconciled with the repository
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 Source program: `.director/runs/roadmap/program.md` (sections 3–14). This file condenses it into releases and maps every task ID to the state of the code at discovery.
 Discovery base: branch `feat/best-grind` at `1c21a8c` (v1.12.1 + best-grind rule 9), 2026-12-26.
 State legend: **done** (in code and tested), **partial** (some of it exists; the gap is named), **missing** (nothing yet).

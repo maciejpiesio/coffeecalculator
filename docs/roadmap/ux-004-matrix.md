@@ -1,5 +1,8 @@
 # UX-004: accessibility and device matrix
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 Checked 2026-12-27 on branch `director/ux-a11y`.
 
 ## Method

@@ -1,5 +1,8 @@
 # Progress
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 Updated: 2026-12-27 (final pre-2.0 audit). The Phase 0 discovery state of 2026-12-26 is kept in git history and in [pre-2.0.md](pre-2.0.md).
 
 ## Current version
