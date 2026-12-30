@@ -194,15 +194,16 @@ private fun windowWidth(): Dp = with(LocalDensity.current) { LocalWindowInfo.cur
 /**
  * Options per row for a choice row: all in one row while every word of every label fits its share
  * (labels may wrap to 2 lines, a word never breaks), otherwise one per row (A7).
- * [chrome]: horizontal space per option that is not text (padding, gaps, track inset).
+ * [pad]: an option's own horizontal padding; [between]: the gap between options; [inset]: the row's own horizontal padding.
  */
 @Composable
-private fun perRow(labels: List<String>, style: TextStyle, chrome: Dp): Int {
+private fun perRow(labels: List<String>, style: TextStyle, pad: Dp, between: Dp, inset: Dp = 0.dp): Int {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val share = (windowWidth() - edge() * 2) / labels.size - chrome
-    val widest = remember(labels, style, density) { labels.flatMap { it.split(' ') }.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } }
-    return if (with(density) { widest.toDp() } <= share) labels.size else 1
+    val n = labels.size.coerceAtLeast(1)
+    val share = (windowWidth() - edge() * 2 - inset - between * (n - 1)) / n - pad
+    val widest = remember(labels, style, density) { labels.flatMap { it.split(' ') }.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0 }
+    return if (with(density) { widest.toDp() } <= share) labels.size.coerceAtLeast(1) else 1
 }
 
 @Composable
@@ -218,7 +219,7 @@ fun <T> Choice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Uni
     val style = MaterialTheme.typography.labelLarge
     val gap = ButtonGroupDefaults.ConnectedSpaceBetween
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap),
-        maxItemsInEachRow = perRow(options.map { it.second }, style, 16.dp + gap)) {
+        maxItemsInEachRow = perRow(options.map { it.second }, style, 16.dp, gap)) {
         options.forEach { (value, label) ->
             ToggleButton(checked = value == selected, onCheckedChange = { onSelect(value) }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = Swiss.hit),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
@@ -239,7 +240,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
         modifier.fillMaxWidth().heightIn(min = Swiss.hit).background(c.segTrack, RoundedCornerShape(Swiss.radius)).padding(4.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.5f) 1 else perRow(options.map { it.second }, Swiss.row, 16.dp + 4.dp + 8.dp),
+        maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.5f) 1 else perRow(options.map { it.second }, Swiss.row, 16.dp, 4.dp, 8.dp),
     ) {
         options.forEach { (value, label) ->
             val on = value == selected
