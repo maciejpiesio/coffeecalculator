@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.dp
 import app.coffeecalc.AppState
 import app.coffeecalc.R
 import app.coffeecalc.domain.*
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 internal fun tasteName(taste: String, l: String) = when (taste) {
     "sour" -> if (l == "pl") "Kwaśne" else "Sour"
@@ -82,8 +84,16 @@ internal fun comparisonValue(field: String, e: JournalEntry, grinders: List<Grin
     "grind" -> e.grind?.takeIf { it.isNotEmpty() }
     "dose" -> fmtMass(Math.round(e.dose * 10) / 10.0, units)
     "water" -> fmtMass(Math.round(e.water).toDouble(), units)
+    "bypass", "ice" -> e.brewSnapshot?.recipe?.let { r -> fmtMass(Math.round((if (field == "bypass") r.bypass else r.ice) ?: 0.0).toDouble(), units) }
     "ratio" -> "1:${num(Math.round(e.ratio * 10) / 10.0, 1)}"
-    "tempC" -> e.tempC?.let { fmtTemp(it, units) }
+    "tempC" -> (e.tempC ?: e.brewSnapshot?.recipe?.tempC)?.let { fmtTemp(it, units) }
+    "recipe" -> e.recipeName.of(l)
+    "recipeDefinition", "waterPlan" -> null
+    "grinderInstance" -> e.grinderInstanceId
+    "calibrationRev" -> e.calibrationRev?.toString()
+    "grinderBurrs" -> e.grinderBurrs
+    "grindStart" -> e.brewSnapshot?.grinder?.settingText
+    "timeSec" -> (e.timeSec ?: e.brewSnapshot?.recipe?.timeSec)?.let(::fmtTime)
     "actualSec" -> e.actualSec?.let(::fmtTime)
     "rating" -> e.rating?.let { "$it/5" }
     "taste" -> TASTES.filter { it in e.taste.orEmpty() }.joinToString(", ") { tasteName(it, l) }.takeIf { it.isNotEmpty() }
@@ -100,13 +110,53 @@ internal fun comparisonSummary(changed: Int, manual: Boolean, l: String, fields:
 /** The pair view lists these under its own Outcome heading, so its table leaves them out. */
 internal val OUTCOME_FIELDS = setOf("actualSec", "rating", "taste")
 
-/** [skip]: fields shown elsewhere; they leave the table and the unchanged count. */
-internal fun tableChanges(a: JournalEntry, b: JournalEntry, skip: Set<String> = emptySet()) = diffEntries(a, b).filter { it.field !in skip }
+/** A water/beverage captured-input edit: its own control row, labelled by the newer entry's mode; the older side is its equivalent amount. */
+internal data class InputRow(val water: Boolean, val older: String, val from: Long, val to: Long)
+
+internal fun inputRow(a: JournalEntry, b: JournalEntry, p: PairCompare): InputRow? {
+    if ("input" !in p.changed) return null
+    val (o, n) = if (p.older == a.id) a to b else b to a
+    val s = o.brewSnapshot!!
+    val t = n.brewSnapshot!!
+    val water = t.input.brewMode == Mode.WATER
+    return InputRow(water, o.id, Math.round(if (water) s.recipe.water else s.cup.toDouble()), Math.round(t.input.value))
+}
+
+/** [skip]: fields shown elsewhere; they leave the table and the unchanged count. A Water row repeating a water [input] row's numbers is left out too. */
+internal fun tableChanges(a: JournalEntry, b: JournalEntry, skip: Set<String> = emptySet(), input: InputRow? = null) = diffEntries(a, b).filter {
+    it.field !in skip && !(input?.water == true && it.field == "water" &&
+        listOf(it.a, it.b).map { v -> v.jsonPrimitive.longOrNull } == if (input.older == a.id) listOf(input.from, input.to) else listOf(input.to, input.from))
+}
 
 @Composable
 internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry, manual: Boolean = false, skip: Set<String> = emptySet()) {
     val l = lang()
-    val changes = tableChanges(a, b, skip)
+    val p = comparePair(a, b, state.catalog.grind.grinders)
+    val input = inputRow(a, b, p)
+    val changes = tableChanges(a, b, skip, input)
+    if (p.confounded) Text(stringResource(R.string.stats_confounded), Modifier.padding(vertical = 8.dp), style = Swiss.body, color = LocalSwiss.current.accent)
+    if (p.unknownInputs.isNotEmpty()) {
+        val unknown = p.unknownInputs.map { stringResource(when (it) {
+            "recipeDefinition" -> R.string.cmp_recipe_plan
+            "bean" -> R.string.coffee
+            "grinder" -> R.string.grinder
+            "grinderInstance" -> R.string.cmp_grinder_unit
+            "calibrationRev" -> R.string.cmp_calibration
+            else -> R.string.water
+        }) }
+        Text("${stringResource(R.string.cmp_unknown)}: ${unknown.joinToString(", ")}", style = Swiss.body)
+    }
+    Text(stringResource(when (p.grinderScope) {
+        "legacyModel" -> R.string.cmp_legacy_model
+        "instance" -> R.string.cmp_instance_scope
+        else -> R.string.cmp_mixed_scope
+    }) + " · " + stringResource(when {
+        a.beanId.isNullOrEmpty() || b.beanId.isNullOrEmpty() -> R.string.cmp_unidentified
+        a.beanId == b.beanId -> R.string.cmp_bean_profile
+        else -> R.string.cmp_different_beans
+    }), style = Swiss.caption)
+    if (input != null)
+        Kv(stringResource(if (input.water) R.string.cmp_input_water else R.string.cmp_input_cup), "${fmtMass(input.from.toDouble(), state.units)} → ${fmtMass(input.to.toDouble(), state.units)}")
     if (manual) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             for (entry in listOf(a, b)) Column(Modifier.weight(1f)) {
@@ -117,8 +167,9 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
     }
     for (change in changes) {
         val label = stringResource(comparisonLabel(change.field))
-        val old = comparisonValue(change.field, a, state.catalog.grind.grinders, state.units, l)
-        val new = comparisonValue(change.field, b, state.catalog.grind.grinders, state.units, l)
+        val summary = change.field in listOf("recipeDefinition", "waterPlan")
+        val old = if (summary) stringResource(R.string.cmp_recorded) else comparisonValue(change.field, a, state.catalog.grind.grinders, state.units, l)
+        val new = if (summary) stringResource(R.string.cmp_different) else comparisonValue(change.field, b, state.catalog.grind.grinders, state.units, l)
         if (manual) {
             Label(label)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -128,7 +179,7 @@ internal fun JournalComparison(state: AppState, a: JournalEntry, b: JournalEntry
             Hair()
         } else Kv(label, "$old → $new")
     }
-    val summary = comparisonSummary(changes.size, manual, l, (if (a.waterSnapshot != null || b.waterSnapshot != null) 13 else 10) - skip.size)
+    val summary = if (manual) "" else comparisonSummary(changes.size + (if (input != null) 1 else 0), false, l)
     if (summary.isNotEmpty()) Text(summary, style = Swiss.body)
 }
 
@@ -137,5 +188,11 @@ internal fun comparisonLabel(field: String): Int = when (field) {
     "dose" -> R.string.coffee; "water" -> R.string.water_in; "ratio" -> R.string.ratio
     "tempC" -> R.string.temp; "actualSec" -> R.string.time; "rating" -> R.string.journal_rating_short
     "waterProfile" -> R.string.water_profile_short; "waterGh" -> R.string.water_gh; "waterKh" -> R.string.water_kh
+    "recipe" -> R.string.recipe_water
+    "recipeDefinition" -> R.string.cmp_recipe_plan; "waterPlan" -> R.string.cmp_water_plan
+    "grinderInstance" -> R.string.cmp_grinder_unit; "calibrationRev" -> R.string.cmp_calibration
+    "grinderBurrs" -> R.string.cmp_burrs; "timeSec" -> R.string.cmp_planned_time
+    "grindStart" -> R.string.cmp_start_grind
+    "bypass" -> R.string.cmp_bypass; "ice" -> R.string.ice
     else -> R.string.journal_taste_short
 }

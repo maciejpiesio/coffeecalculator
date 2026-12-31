@@ -1,5 +1,5 @@
 {
-  "$comment": "recommendationText(record, lang, units) -> {title, previous, reason, keep, positives, ask, confidence, basis, observations} and recommendationActions(record, recipeExists) (ENGINE-007; spec, Result format). record is the expected record of the dial-in-decision.json case named by decision; a case without decision covers a path no decision case reaches and carries a valid record of its own. rationale is the record's rule rationale from shared/data/dial-in-rules.json (Explain). Strings compare exactly (metric; numbers as fmt with '.'; temperatures via fmtTemp; times via fmtTime). Grind: label of proposed.step and previous.step with the grinder unit; without a proposed step 'Zmiel o N {klik|kliki|klików / krok|kroki|kroków} drobniej|grubiej' / 'Grind N {click(s)|step(s)} finer|coarser' (N = |delta|). Steep spans: whole hours 'N h', whole minutes 'N min', else 'N s'. Time: onTarget with 0 'zgodnie z planem / as planned', else 'N s krócej|dłużej niż plan / N s shorter|longer than planned'. Positives ('Zachowaj / Keep') for a lever change or a revert. Actions in this order: brewWith (kinds grind, temp, ratio, steep, bypass, ice, revert; recipe exists), repeat (recipe exists; not for noTaste), edit, explain (observations not empty), dismiss. labels: button text; brewWith of a revert uses brewWithRevert. revertGone: the reason under a disabled revert action when its target brew is deleted or cannot be repeated (revertTarget null). reasons, asks, taste, keepPositives: the full copy tables.",
+  "$comment": "recommendationText(record, lang, units) -> {title, previous, reason, keep, positives, ask, confidence, basis, observations} and recommendationActions(record, recipeExists) (ENGINE-007; spec, Result format). record is the expected record of the dial-in-decision.json case named by decision, or recommend(entry, history, recipe) of the comparison.json case named by comparison (base overlaid); a case without decision covers a path no decision case reaches and carries a valid record of its own. rationale is the record's rule rationale from shared/data/dial-in-rules.json (Explain). Strings compare exactly (metric; numbers as fmt with '.'; temperatures via fmtTemp; times via fmtTime). Grind: label of proposed.step and previous.step with the grinder unit; without a proposed step 'Zmiel o N {klik|kliki|klików / krok|kroki|kroków} drobniej|grubiej' / 'Grind N {click(s)|step(s)} finer|coarser' (N = |delta|). Steep spans: whole hours 'N h', whole minutes 'N min', else 'N s'. Time: onTarget with 0 'zgodnie z planem / as planned', else 'N s krócej|dłużej niż plan / N s shorter|longer than planned'. Positives ('Zachowaj / Keep') for a lever change or a revert. Actions in this order: brewWith (kinds grind, temp, ratio, steep, bypass, ice, revert; recipe exists), repeat (recipe exists; not for noTaste), edit, explain (observations not empty), dismiss. labels: button text; brewWith of a revert uses brewWithRevert. revertGone: the reason under a disabled revert action when its target brew is deleted or cannot be repeated (revertTarget null). reasons, asks, taste, keepPositives: the full copy tables.",
   "labels": {
     "pl": {
       "brewWith": "Powtórz z tą zmianą",
@@ -1626,11 +1626,11 @@
     },
     {
       "name": "go back to the best brew",
-      "decision": "tried and no other lever: go back to the best brew",
+      "comparison": "l2-revert",
       "record": {
         "version": 1,
-        "id": "rec-journal-x",
-        "from": "journal-x",
+        "id": "rec-journal-entry",
+        "from": "journal-entry",
         "engine": 2,
         "rule": "L2",
         "kind": "revert",
@@ -1638,8 +1638,8 @@
         "reason": "revert",
         "previous": null,
         "proposed": null,
-        "revertTo": "journal-b",
-        "rating": 4,
+        "revertTo": "journal-best",
+        "rating": 5,
         "ask": null,
         "confidence": "high",
         "basis": "personal",
@@ -1660,15 +1660,15 @@
           },
           {
             "kind": "history",
-            "code": "tried",
-            "value": 2,
-            "entry": "journal-a"
+            "code": "oscillation",
+            "value": 3,
+            "entry": "journal-source"
           },
           {
             "kind": "history",
             "code": "revert",
-            "value": 4,
-            "entry": "journal-b"
+            "value": 5,
+            "entry": "journal-best"
           }
         ],
         "constraints": [
@@ -1685,8 +1685,8 @@
           "method": "v60",
           "strategy": "pourOver",
           "grinderId": "c40",
-          "grinderInstanceId": null,
-          "calibrationRev": null
+          "grinderInstanceId": "grinder-a",
+          "calibrationRev": 1
         },
         "inputs": {
           "rating": 3,
@@ -1701,7 +1701,7 @@
       "units": "metric",
       "recipeExists": true,
       "pl": {
-        "title": "Wróć do najlepszego parzenia (4/5)",
+        "title": "Wróć do najlepszego parzenia (5/5)",
         "previous": null,
         "reason": "Poprzednie zmiany tej kawy nie poprawiły wyniku.",
         "keep": "Przywraca wszystkie ustawienia tamtego parzenia.",
@@ -1713,13 +1713,13 @@
           "Smak: zbyt kwaśny",
           "Czas: zgodnie z planem",
           "Ocena: 3/5",
-          "Ta zmiana była już próbowana: 2/5",
-          "Najlepsze parzenie tej kawy: 4/5"
+          "To ustawienie dało odwrotny problem: 3/5",
+          "Najlepsze parzenie tej kawy: 5/5"
         ],
         "rationale": "Gdy prostych zmian brak, wraca się do najlepiej ocenionego parzenia tej kawy."
       },
       "en": {
-        "title": "Go back to your best brew (4/5)",
+        "title": "Go back to your best brew (5/5)",
         "previous": null,
         "reason": "Earlier changes to this coffee did not improve the result.",
         "keep": "Restores every setting of that brew.",
@@ -1731,8 +1731,8 @@
           "Taste: too acidic",
           "Time: as planned",
           "Rating: 3/5",
-          "This change was tried before: 2/5",
-          "Best brew of this coffee: 4/5"
+          "That setting gave the opposite problem: 3/5",
+          "Best brew of this coffee: 5/5"
         ],
         "rationale": "With no simple change left, go back to the best-rated brew of this coffee."
       },
@@ -1742,22 +1742,140 @@
         "edit",
         "explain",
         "dismiss"
-      ]
+      ],
+      "was": {
+        "decision": "tried and no other lever: go back to the best brew",
+        "record": {
+          "version": 1,
+          "id": "rec-journal-x",
+          "from": "journal-x",
+          "engine": 2,
+          "rule": "L2",
+          "kind": "revert",
+          "delta": 0,
+          "reason": "revert",
+          "previous": null,
+          "proposed": null,
+          "revertTo": "journal-b",
+          "rating": 4,
+          "ask": null,
+          "confidence": "high",
+          "basis": "personal",
+          "observations": [
+            {
+              "kind": "taste",
+              "code": "sour"
+            },
+            {
+              "kind": "time",
+              "code": "onTarget",
+              "value": 0
+            },
+            {
+              "kind": "rating",
+              "code": "rating",
+              "value": 3
+            },
+            {
+              "kind": "history",
+              "code": "tried",
+              "value": 2,
+              "entry": "journal-a"
+            },
+            {
+              "kind": "history",
+              "code": "revert",
+              "value": 4,
+              "entry": "journal-b"
+            }
+          ],
+          "constraints": [
+            {
+              "lever": "grind",
+              "code": "tried"
+            },
+            {
+              "lever": "temp",
+              "code": "range"
+            }
+          ],
+          "equipment": {
+            "method": "v60",
+            "strategy": "pourOver",
+            "grinderId": "c40",
+            "grinderInstanceId": null,
+            "calibrationRev": null
+          },
+          "inputs": {
+            "rating": 3,
+            "taste": [
+              "sour"
+            ],
+            "tasteDetail": null,
+            "actualSec": 180
+          },
+          "events": []
+        },
+        "pl": {
+          "title": "Wróć do najlepszego parzenia (4/5)",
+          "previous": null,
+          "reason": "Poprzednie zmiany tej kawy nie poprawiły wyniku.",
+          "keep": "Przywraca wszystkie ustawienia tamtego parzenia.",
+          "positives": null,
+          "ask": null,
+          "confidence": "Pewność: wysoka",
+          "basis": "Z Twoich parzeń",
+          "observations": [
+            "Smak: zbyt kwaśny",
+            "Czas: zgodnie z planem",
+            "Ocena: 3/5",
+            "Ta zmiana była już próbowana: 2/5",
+            "Najlepsze parzenie tej kawy: 4/5"
+          ],
+          "rationale": "Gdy prostych zmian brak, wraca się do najlepiej ocenionego parzenia tej kawy."
+        },
+        "en": {
+          "title": "Go back to your best brew (4/5)",
+          "previous": null,
+          "reason": "Earlier changes to this coffee did not improve the result.",
+          "keep": "Restores every setting of that brew.",
+          "positives": null,
+          "ask": null,
+          "confidence": "Confidence: high",
+          "basis": "From your brews",
+          "observations": [
+            "Taste: too acidic",
+            "Time: as planned",
+            "Rating: 3/5",
+            "This change was tried before: 2/5",
+            "Best brew of this coffee: 4/5"
+          ],
+          "rationale": "With no simple change left, go back to the best-rated brew of this coffee."
+        },
+        "actions": [
+          "brewWith",
+          "repeat",
+          "edit",
+          "explain",
+          "dismiss"
+        ]
+      },
+      "why": "The named dial-in-decision record changed under the comparison contract (its fixture lacks recorded recipe/water/equipment evidence and now resolves to the heuristic). The copy is rebuilt on the record recommend() gives for comparison.json l2-revert (complete recorded controls), lead C-1 #15."
     },
     {
       "name": "oscillation",
-      "decision": "oscillation: 20 was sour at the same rating",
+      "comparison": "l1-oscillation",
       "record": {
         "version": 1,
-        "id": "rec-journal-x",
-        "from": "journal-x",
+        "id": "rec-journal-entry",
+        "from": "journal-entry",
         "engine": 2,
         "rule": "L1",
         "kind": "temp",
-        "delta": -2,
+        "delta": 2,
         "reason": "oscillation",
-        "previous": 96,
-        "proposed": 94,
+        "previous": 94,
+        "proposed": 96,
         "revertTo": null,
         "rating": null,
         "ask": null,
@@ -1766,7 +1884,7 @@
         "observations": [
           {
             "kind": "taste",
-            "code": "bitter"
+            "code": "sour"
           },
           {
             "kind": "time",
@@ -1782,7 +1900,7 @@
             "kind": "history",
             "code": "oscillation",
             "value": 3,
-            "entry": "journal-a"
+            "entry": "journal-source"
           }
         ],
         "constraints": [
@@ -1795,13 +1913,13 @@
           "method": "v60",
           "strategy": "pourOver",
           "grinderId": "c40",
-          "grinderInstanceId": null,
-          "calibrationRev": null
+          "grinderInstanceId": "grinder-a",
+          "calibrationRev": 1
         },
         "inputs": {
           "rating": 3,
           "taste": [
-            "bitter"
+            "sour"
           ],
           "tasteDetail": null,
           "actualSec": 180
@@ -1811,8 +1929,8 @@
       "units": "metric",
       "recipeExists": true,
       "pl": {
-        "title": "Spróbuj 94 °C",
-        "previous": "Wcześniej 96 °C",
+        "title": "Spróbuj 96 °C",
+        "previous": "Wcześniej 94 °C",
         "reason": "Powrót do tamtego ustawienia dawał odwrotny problem, więc tym razem inny parametr.",
         "keep": "Pozostałe parametry bez zmian.",
         "positives": null,
@@ -1820,7 +1938,7 @@
         "confidence": "Pewność: średnia",
         "basis": "Z Twoich parzeń",
         "observations": [
-          "Smak: zbyt gorzki",
+          "Smak: zbyt kwaśny",
           "Czas: zgodnie z planem",
           "Ocena: 3/5",
           "To ustawienie dało odwrotny problem: 3/5"
@@ -1828,8 +1946,8 @@
         "rationale": "Nie powtarza się ustawienia, które dało gorszą ocenę, ani nie wraca do takiego, które dało odwrotny problem."
       },
       "en": {
-        "title": "Try 94 °C",
-        "previous": "Previously 96 °C",
+        "title": "Try 96 °C",
+        "previous": "Previously 94 °C",
         "reason": "Going back gave the opposite problem, so a different setting this time.",
         "keep": "Keep the remaining parameters unchanged.",
         "positives": null,
@@ -1837,7 +1955,7 @@
         "confidence": "Confidence: medium",
         "basis": "From your brews",
         "observations": [
-          "Taste: too bitter",
+          "Taste: too acidic",
           "Time: as planned",
           "Rating: 3/5",
           "That setting gave the opposite problem: 3/5"
@@ -1850,7 +1968,113 @@
         "edit",
         "explain",
         "dismiss"
-      ]
+      ],
+      "was": {
+        "decision": "oscillation: 20 was sour at the same rating",
+        "record": {
+          "version": 1,
+          "id": "rec-journal-x",
+          "from": "journal-x",
+          "engine": 2,
+          "rule": "L1",
+          "kind": "temp",
+          "delta": -2,
+          "reason": "oscillation",
+          "previous": 96,
+          "proposed": 94,
+          "revertTo": null,
+          "rating": null,
+          "ask": null,
+          "confidence": "medium",
+          "basis": "personal",
+          "observations": [
+            {
+              "kind": "taste",
+              "code": "bitter"
+            },
+            {
+              "kind": "time",
+              "code": "onTarget",
+              "value": 0
+            },
+            {
+              "kind": "rating",
+              "code": "rating",
+              "value": 3
+            },
+            {
+              "kind": "history",
+              "code": "oscillation",
+              "value": 3,
+              "entry": "journal-a"
+            }
+          ],
+          "constraints": [
+            {
+              "lever": "grind",
+              "code": "tried"
+            }
+          ],
+          "equipment": {
+            "method": "v60",
+            "strategy": "pourOver",
+            "grinderId": "c40",
+            "grinderInstanceId": null,
+            "calibrationRev": null
+          },
+          "inputs": {
+            "rating": 3,
+            "taste": [
+              "bitter"
+            ],
+            "tasteDetail": null,
+            "actualSec": 180
+          },
+          "events": []
+        },
+        "pl": {
+          "title": "Spróbuj 94 °C",
+          "previous": "Wcześniej 96 °C",
+          "reason": "Powrót do tamtego ustawienia dawał odwrotny problem, więc tym razem inny parametr.",
+          "keep": "Pozostałe parametry bez zmian.",
+          "positives": null,
+          "ask": null,
+          "confidence": "Pewność: średnia",
+          "basis": "Z Twoich parzeń",
+          "observations": [
+            "Smak: zbyt gorzki",
+            "Czas: zgodnie z planem",
+            "Ocena: 3/5",
+            "To ustawienie dało odwrotny problem: 3/5"
+          ],
+          "rationale": "Nie powtarza się ustawienia, które dało gorszą ocenę, ani nie wraca do takiego, które dało odwrotny problem."
+        },
+        "en": {
+          "title": "Try 94 °C",
+          "previous": "Previously 96 °C",
+          "reason": "Going back gave the opposite problem, so a different setting this time.",
+          "keep": "Keep the remaining parameters unchanged.",
+          "positives": null,
+          "ask": null,
+          "confidence": "Confidence: medium",
+          "basis": "From your brews",
+          "observations": [
+            "Taste: too bitter",
+            "Time: as planned",
+            "Rating: 3/5",
+            "That setting gave the opposite problem: 3/5"
+          ],
+          "rationale": "A setting that rated lower is not repeated, and one that gave the opposite problem is not brought back."
+        },
+        "actions": [
+          "brewWith",
+          "repeat",
+          "edit",
+          "explain",
+          "dismiss"
+        ]
+      },
+      "why": "The named dial-in-decision record changed under the comparison contract (its fixture lacks recorded recipe/water/equipment evidence and now resolves to the heuristic). The copy is rebuilt on the record recommend() gives for comparison.json l1-oscillation (complete recorded controls), lead C-1 #15."
     },
     {
       "name": "light roast and a fresh bag",
@@ -2643,18 +2867,18 @@
     },
     {
       "name": "switch the lever",
-      "decision": "applied grind change did not help: switch to temperature",
+      "comparison": "h8-isolated-failure",
       "record": {
         "version": 1,
-        "id": "rec-journal-x",
-        "from": "journal-x",
+        "id": "rec-journal-entry",
+        "from": "journal-entry",
         "engine": 2,
         "rule": "H8",
         "kind": "temp",
         "delta": 2,
         "reason": "switchLever",
-        "previous": 96,
-        "proposed": 98,
+        "previous": 94,
+        "proposed": 96,
         "revertTo": null,
         "rating": null,
         "ask": null,
@@ -2678,7 +2902,7 @@
           {
             "kind": "history",
             "code": "switchLever",
-            "entry": "journal-a"
+            "entry": "journal-source"
           }
         ],
         "constraints": [],
@@ -2686,8 +2910,8 @@
           "method": "v60",
           "strategy": "pourOver",
           "grinderId": "c40",
-          "grinderInstanceId": null,
-          "calibrationRev": null
+          "grinderInstanceId": "grinder-a",
+          "calibrationRev": 1
         },
         "inputs": {
           "rating": 3,
@@ -2702,8 +2926,8 @@
       "units": "metric",
       "recipeExists": true,
       "pl": {
-        "title": "Spróbuj 98 °C",
-        "previous": "Wcześniej 96 °C",
+        "title": "Spróbuj 96 °C",
+        "previous": "Wcześniej 94 °C",
         "reason": "Ta sama zmiana już nie pomogła, więc tym razem inny parametr.",
         "keep": "Pozostałe parametry bez zmian.",
         "positives": null,
@@ -2719,8 +2943,8 @@
         "rationale": "Zmiany, która nie podniosła oceny, nie powtarza się; tym razem inny parametr."
       },
       "en": {
-        "title": "Try 98 °C",
-        "previous": "Previously 96 °C",
+        "title": "Try 96 °C",
+        "previous": "Previously 94 °C",
         "reason": "The same change did not help before, so a different setting this time.",
         "keep": "Keep the remaining parameters unchanged.",
         "positives": null,
@@ -2741,27 +2965,127 @@
         "edit",
         "explain",
         "dismiss"
-      ]
+      ],
+      "was": {
+        "decision": "applied grind change did not help: switch to temperature",
+        "record": {
+          "version": 1,
+          "id": "rec-journal-x",
+          "from": "journal-x",
+          "engine": 2,
+          "rule": "H8",
+          "kind": "temp",
+          "delta": 2,
+          "reason": "switchLever",
+          "previous": 96,
+          "proposed": 98,
+          "revertTo": null,
+          "rating": null,
+          "ask": null,
+          "confidence": "medium",
+          "basis": "personal",
+          "observations": [
+            {
+              "kind": "taste",
+              "code": "sour"
+            },
+            {
+              "kind": "time",
+              "code": "onTarget",
+              "value": 0
+            },
+            {
+              "kind": "rating",
+              "code": "rating",
+              "value": 3
+            },
+            {
+              "kind": "history",
+              "code": "switchLever",
+              "entry": "journal-a"
+            }
+          ],
+          "constraints": [],
+          "equipment": {
+            "method": "v60",
+            "strategy": "pourOver",
+            "grinderId": "c40",
+            "grinderInstanceId": null,
+            "calibrationRev": null
+          },
+          "inputs": {
+            "rating": 3,
+            "taste": [
+              "sour"
+            ],
+            "tasteDetail": null,
+            "actualSec": 180
+          },
+          "events": []
+        },
+        "pl": {
+          "title": "Spróbuj 98 °C",
+          "previous": "Wcześniej 96 °C",
+          "reason": "Ta sama zmiana już nie pomogła, więc tym razem inny parametr.",
+          "keep": "Pozostałe parametry bez zmian.",
+          "positives": null,
+          "ask": null,
+          "confidence": "Pewność: średnia",
+          "basis": "Z Twoich parzeń",
+          "observations": [
+            "Smak: zbyt kwaśny",
+            "Czas: zgodnie z planem",
+            "Ocena: 3/5",
+            "Ta sama zmiana nie poprawiła oceny"
+          ],
+          "rationale": "Zmiany, która nie podniosła oceny, nie powtarza się; tym razem inny parametr."
+        },
+        "en": {
+          "title": "Try 98 °C",
+          "previous": "Previously 96 °C",
+          "reason": "The same change did not help before, so a different setting this time.",
+          "keep": "Keep the remaining parameters unchanged.",
+          "positives": null,
+          "ask": null,
+          "confidence": "Confidence: medium",
+          "basis": "From your brews",
+          "observations": [
+            "Taste: too acidic",
+            "Time: as planned",
+            "Rating: 3/5",
+            "The same change did not raise the rating"
+          ],
+          "rationale": "A change that did not raise the rating is not repeated; a different setting this time."
+        },
+        "actions": [
+          "brewWith",
+          "repeat",
+          "edit",
+          "explain",
+          "dismiss"
+        ]
+      },
+      "why": "The named dial-in-decision record changed under the comparison contract (its fixture lacks recorded recipe/water/equipment evidence and now resolves to the heuristic). The copy is rebuilt on the record recommend() gives for comparison.json h8-isolated-failure (complete recorded controls), lead C-1 #15."
     },
     {
       "name": "best grind",
-      "decision": "best grind of this coffee",
+      "comparison": "h9-compatible",
       "record": {
         "version": 1,
-        "id": "rec-journal-x",
-        "from": "journal-x",
+        "id": "rec-journal-entry",
+        "from": "journal-entry",
         "engine": 2,
         "rule": "H9",
         "kind": "grind",
-        "delta": -3,
+        "delta": -4,
         "reason": "best",
         "previous": {
           "step": 20,
-          "text": "20 klików"
+          "text": "20 clicks"
         },
         "proposed": {
-          "step": 17,
-          "text": "17"
+          "step": 16,
+          "text": "16"
         },
         "revertTo": null,
         "rating": 5,
@@ -2781,13 +3105,13 @@
           {
             "kind": "rating",
             "code": "rating",
-            "value": 4
+            "value": 3
           },
           {
             "kind": "history",
             "code": "best",
             "value": 5,
-            "entry": "journal-a"
+            "entry": "journal-source"
           }
         ],
         "constraints": [],
@@ -2795,11 +3119,11 @@
           "method": "v60",
           "strategy": "pourOver",
           "grinderId": "c40",
-          "grinderInstanceId": null,
-          "calibrationRev": null
+          "grinderInstanceId": "grinder-a",
+          "calibrationRev": 1
         },
         "inputs": {
-          "rating": 4,
+          "rating": 3,
           "taste": [
             "sour"
           ],
@@ -2811,7 +3135,7 @@
       "units": "metric",
       "recipeExists": true,
       "pl": {
-        "title": "Spróbuj 17 klików",
+        "title": "Spróbuj 16 klików",
         "previous": "Wcześniej 20 klików",
         "reason": "Wróć do ustawienia z najlepszego parzenia tej kawy.",
         "keep": "Pozostałe parametry bez zmian.",
@@ -2822,13 +3146,13 @@
         "observations": [
           "Smak: zbyt kwaśny",
           "Czas: zgodnie z planem",
-          "Ocena: 4/5",
+          "Ocena: 3/5",
           "Najlepsze parzenie tej kawy: 5/5"
         ],
         "rationale": "Powrót do najlepiej ocenionego mielenia tej kawy."
       },
       "en": {
-        "title": "Try 17 clicks",
+        "title": "Try 16 clicks",
         "previous": "Previously 20 clicks",
         "reason": "Go back to the setting of your best brew of this coffee.",
         "keep": "Keep the remaining parameters unchanged.",
@@ -2839,7 +3163,7 @@
         "observations": [
           "Taste: too acidic",
           "Time: as planned",
-          "Rating: 4/5",
+          "Rating: 3/5",
           "Best brew of this coffee: 5/5"
         ],
         "rationale": "Going back to the best-rated grind of this coffee."
@@ -2850,7 +3174,114 @@
         "edit",
         "explain",
         "dismiss"
-      ]
+      ],
+      "was": {
+        "decision": "best grind of this coffee",
+        "record": {
+          "version": 1,
+          "id": "rec-journal-x",
+          "from": "journal-x",
+          "engine": 2,
+          "rule": "H9",
+          "kind": "grind",
+          "delta": -3,
+          "reason": "best",
+          "previous": {
+            "step": 20,
+            "text": "20 klików"
+          },
+          "proposed": {
+            "step": 17,
+            "text": "17"
+          },
+          "revertTo": null,
+          "rating": 5,
+          "ask": null,
+          "confidence": "high",
+          "basis": "personal",
+          "observations": [
+            {
+              "kind": "taste",
+              "code": "sour"
+            },
+            {
+              "kind": "time",
+              "code": "onTarget",
+              "value": 0
+            },
+            {
+              "kind": "rating",
+              "code": "rating",
+              "value": 4
+            },
+            {
+              "kind": "history",
+              "code": "best",
+              "value": 5,
+              "entry": "journal-a"
+            }
+          ],
+          "constraints": [],
+          "equipment": {
+            "method": "v60",
+            "strategy": "pourOver",
+            "grinderId": "c40",
+            "grinderInstanceId": null,
+            "calibrationRev": null
+          },
+          "inputs": {
+            "rating": 4,
+            "taste": [
+              "sour"
+            ],
+            "tasteDetail": null,
+            "actualSec": 180
+          },
+          "events": []
+        },
+        "pl": {
+          "title": "Spróbuj 17 klików",
+          "previous": "Wcześniej 20 klików",
+          "reason": "Wróć do ustawienia z najlepszego parzenia tej kawy.",
+          "keep": "Pozostałe parametry bez zmian.",
+          "positives": null,
+          "ask": null,
+          "confidence": "Pewność: wysoka",
+          "basis": "Z Twoich parzeń",
+          "observations": [
+            "Smak: zbyt kwaśny",
+            "Czas: zgodnie z planem",
+            "Ocena: 4/5",
+            "Najlepsze parzenie tej kawy: 5/5"
+          ],
+          "rationale": "Powrót do najlepiej ocenionego mielenia tej kawy."
+        },
+        "en": {
+          "title": "Try 17 clicks",
+          "previous": "Previously 20 clicks",
+          "reason": "Go back to the setting of your best brew of this coffee.",
+          "keep": "Keep the remaining parameters unchanged.",
+          "positives": null,
+          "ask": null,
+          "confidence": "Confidence: high",
+          "basis": "From your brews",
+          "observations": [
+            "Taste: too acidic",
+            "Time: as planned",
+            "Rating: 4/5",
+            "Best brew of this coffee: 5/5"
+          ],
+          "rationale": "Going back to the best-rated grind of this coffee."
+        },
+        "actions": [
+          "brewWith",
+          "repeat",
+          "edit",
+          "explain",
+          "dismiss"
+        ]
+      },
+      "why": "The named dial-in-decision record changed under the comparison contract (its fixture lacks recorded recipe/water/equipment evidence and now resolves to the heuristic). The copy is rebuilt on the record recommend() gives for comparison.json h9-compatible (complete recorded controls), lead C-1 #15."
     },
     {
       "name": "steep shorter",

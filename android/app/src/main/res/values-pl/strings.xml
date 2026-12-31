@@ -33,11 +33,7 @@
     <string name="volume">Objętość (l)</string>
     <string name="concentrates">Koncentraty</string>
     <string name="direct_salts">Sole wprost</string>
-    <string name="distilled">Woda destylowana / RO</string>
-    <string name="prepare">Przygotowanie koncentratów (1000 ppm)</string>
-    <string name="per_litre">na 1 l wody destylowanej</string>
-    <string name="small_dose">Poniżej 0,1 g: potrzebna waga 0,01 g albo użyj koncentratów.</string>
-    <string name="ppm_note">GH i KH w ppm jako CaCO3</string>
+    <string name="distilled">Woda destylowana (GH 0 / KH 0)</string>
     <string name="hardness_conc">Twardość (sól Epsom)</string>
     <string name="buffer_conc">Bufor (soda oczyszczona)</string>
     <string name="timer_channel">Timer parzenia</string>
@@ -47,18 +43,12 @@
     <string name="methods">Metody parzenia</string>
     <string name="methods_hint">Ukryte metody znikają z listy Parzenie.</string>
     <string name="show_onboarding">Pokaż wprowadzenie</string>
-    <string name="ob_welcome_title">Kawa,\nodmierzona.</string>
-    <string name="ob_welcome_body">Proporcje ze znanych przepisów i woda DIY do kawy. Ustaw najważniejsze rzeczy w czterech krokach.</string>
-    <string name="ob_basics">Język i jednostki</string>
     <string name="ob_grinder">Twój młynek</string>
     <string name="ob_grinder_body">Wybierz swoje młynki. Przepisy pokażą ich ustawienia mielenia w klikach lub stopniach.</string>
     <string name="ob_methods">W czym parzysz?</string>
     <string name="ob_methods_body">Wyłącz metody, których nie używasz. Zmienisz to później w Ustawieniach.</string>
-    <string name="ob_done_title">Gotowe.</string>
-    <string name="ob_done_body">Wybierz przepis, ustaw dawkę, włącz minutnik.</string>
     <string name="next">Dalej</string>
     <string name="skip">Pomiń</string>
-    <string name="start_brewing">Zaczynamy</string>
     <string name="share">Udostępnij</string>
     <string name="save_more">Więcej opcji zapisu</string>
     <string name="save_stay">Zapisz i zostań tutaj</string>
@@ -100,7 +90,6 @@
     <string name="find_recipe">Szukaj przepisu</string>
     <string name="start_brew">Zacznij parzenie</string>
     <string name="step">Krok</string>
-    <string name="then">Następnie</string>
     <string name="next_step">Następny krok</string>
     <string name="pause">Pauza</string>
     <string name="resume">Wznów</string>
@@ -116,7 +105,6 @@
     <string name="total">Łącznie</string>
     <string name="of">z</string>
     <string name="close">Zamknij</string>
-    <string name="at_the_end">Na koniec</string>
     <string name="waiting">Czekaj</string>
     <string name="recovered">Parzenie zostało przerwane (restart lub zmiana zegara). Jest wstrzymane na ostatnim zapisanym czasie.</string>
     <string name="discard">Porzuć</string>
@@ -209,7 +197,6 @@
     <string name="journal">Dziennik</string>
     <string name="journal_empty">Brak zapisanych zaparzeń.</string>
     <string name="journal_add">Dodaj do dziennika</string>
-    <string name="journal_save_session">Zapisz w dzienniku</string>
     <string name="journal_rating">Ocena (opcjonalna)</string>
     <string name="journal_rating_value">Ocena %1$d z 5</string>
     <string name="journal_bean">Nazwa kawy (opcjonalna)</string>
@@ -226,7 +213,6 @@
     <string name="modules">Moduły</string>
     <string name="module_journal">Dziennik zaparzeń</string>
     <string name="module_water">Kalkulator wody</string>
-    <string name="ob_features">Funkcje</string>
     <string name="grinders">Młynki</string>
     <string name="my_grinders">Moje młynki</string>
     <string name="grinder_last_one">Musisz mieć co najmniej jeden młynek</string>
@@ -270,16 +256,14 @@
     <string name="bean_save">Zapisz kawę</string>
     <string name="journal_taste">Smak (opcjonalnie)</string>
     <string name="journal_next_time">Na następny raz</string>
-    <string name="journal_repeat_change">Powtórz z tą zmianą</string>
     <string name="journal_changes">Zmiany względem poprzedniego</string>
     <string name="journal_compare">Porównaj</string>
     <string name="journal_cancel_compare">Anuluj</string>
     <string name="journal_select_two">Wybierz dwa wpisy (%1$d/2)</string>
     <string name="journal_rating_short">Ocena</string>
     <string name="journal_taste_short">Smak</string>
-    <string name="grinder_per_step">≈ %1$s µm na krok · szacowany ruch żaren</string>
+    <string name="grinder_per_step">≈ %1$s µm na krok · szacowana wielkość mielenia</string>
     <string name="time_left">pozostało</string>
-    <string name="in_time">za</string>
     <string name="ob_prefs">Moduły i preferencje</string>
     <string name="ob_finish">Zakończ</string>
     <string name="ob_open_app">Przejdź do aplikacji</string>
@@ -329,7 +313,6 @@
     <string name="bean_dismiss">Zamknij</string>
     <string name="bean_stock">Zapas</string>
     <string name="bean_current_bag">Bieżąca paczka</string>
-    <string name="bean_untracked">Nie śledzona</string>
     <string name="bean_estimate">≈ %1$d parzeń (szacunek)</string>
     <string name="bean_estimate_basis">Szacunek: średnia z ostatnich 5 parzeń.</string>
     <string name="bean_days_roast">%1$d dni od palenia</string>
@@ -355,7 +338,6 @@
     <string name="bean_photo_remove">Usuń zdjęcie</string>
     <string name="bean_photo">Zdjęcie opakowania</string>
     <string name="bean_photo_failed">Nie udało się odczytać zdjęcia.</string>
-    <string name="bean_open">Otwórz kawę</string>
     <string name="bean_more_actions">Pokaż wszystko</string>
     <string name="export_images_off">Zdjęcia opakowań nie są dołączone.</string>
     <string name="export_images_on">Dołącz zdjęcia (+%1$s)</string>
@@ -364,7 +346,6 @@
     <string name="beans_events_added">Dodano zdarzeń zapasu: %1$d</string>
     <string name="water_gh">Twardość ogólna (GH)</string>
     <string name="water_kh">Zasadowość (KH)</string>
-    <string name="water_mine">Moje wody</string>
     <string name="water_archived">Zarchiwizowane</string>
     <string name="water_save_profile">Zapisz jako profil</string>
     <string name="water_new">Nowy profil</string>
@@ -388,12 +369,12 @@
     <string name="water_basis_measured">Zmierzone (test kropelkowy)</string>
     <string name="water_basis_label">Z etykiety (średnia)</string>
     <string name="water_basis_estimate">Szacunek</string>
-    <string name="water_tds">TDS (odczyt miernika)</string>
-    <string name="water_tds_note">TDS to odczyt miernika, tylko do wglądu. GH i KH nigdy z niego nie wynikają.</string>
+    <string name="water_tds">TDS (opcjonalnie)</string>
+    <string name="water_tds_note">Miernik szacuje TDS z przewodności; sucha pozostałość w 180 °C to laboratoryjna metoda pomiaru TDS. Z żadnego wyniku nie wyliczysz GH ani KH.</string>
     <string name="water_ro_hint">Woda RO często zostawia kilka ppm. Zmierz ją testem; Dial niczego nie zakłada.</string>
     <string name="water_label_title">Z etykiety butelki (mg/L)</string>
     <string name="water_label_apply">Użyj tych wartości</string>
-    <string name="water_label_note">Sucha pozostałość (180 °C) to nie TDS: pomiń ją.</string>
+    <string name="water_label_note">Wpisz poszczególne jony z etykiety; sucha pozostałość (laboratoryjny TDS) nie określa GH ani KH.</string>
     <string name="water_label_invalid">Wartości jonów muszą być liczbami ≥ 0.</string>
     <string name="water_method">Przygotowanie</string>
     <string name="water_method_blend">Mieszanie</string>
@@ -415,7 +396,7 @@
     <string name="water_water_a">Woda A</string>
     <string name="water_water_b">Woda B</string>
     <string name="water_blend_ok">%1$s g wody A i %2$s g wody B dają GH %3$s, KH %4$s.</string>
-    <string name="water_blend_conflict">Jedna proporcja nie spełni obu: GH wymaga %1$s %% wody A, KH %2$s %%. Najbliższa mieszanka (%3$s %%) daje %4$s/%5$s.</string>
+    <string name="water_blend_conflict">Udziały docelowe: GH wymaga %1$s %% wody A, KH %2$s %%. Mieszanka z odważonych ilości (%3$s %% A) daje %4$s/%5$s.</string>
     <string name="water_blend_above">Żadna mieszanka tych dwóch nie osiągnie %1$s %2$s: dodaj sole (profil z koncentratami lub bezpośredni).</string>
     <string name="water_blend_below">Obie wody mają więcej %1$s niż %2$s: rozcieńcz wodą destylowaną (woda bazowa).</string>
     <string name="water_dilute">Twoja woda bazowa ma więcej %1$s (%2$s) niż cel (%3$s). Użyj %4$s g tej wody i %5$s g wody destylowanej, %6$s.</string>
@@ -428,14 +409,14 @@
     <string name="water_never_mix">Nigdy nie mieszaj butelki z wapniem z butelką wodorowęglanu: węglan wapnia wytrąca się i woda przestaje odpowiadać liczbom.</string>
     <string name="water_bicarb_note">Trzymaj ją zamkniętą i w chłodzie; zrób nową, gdy zmętnieje, albo po około miesiącu.</string>
     <string name="water_one_bottle">Jedna butelka na sól, z wodą destylowaną</string>
-    <string name="water_bottle_line">%1$s: %2$s g na %3$s L dla %4$s ppm</string>
+    <string name="water_bottle_line">%1$s: rozpuść %2$s g i dopełnij wodą destylowaną do %3$s g gotowego koncentratu (%4$s ppm).</string>
     <string name="water_added_ions">Dodane przez sole (mg/L)</string>
     <string name="water_added_ions_note">Tylko to, co dodają sole. Sód, chlorki i siarczany samej wody bazowej są nieznane.</string>
     <string name="water_unmeasurable">Poniżej jednej działki Twojej wagi %1$s g.</string>
-    <string name="water_coarse">Mniej niż 10 działek wagi %1$s g: błąd może przekroczyć 5 %%.</string>
+    <string name="water_coarse">Mniej niż 10 działek wagi %1$s g: sam błąd zaokrąglenia może przekroczyć 5 %%.</string>
     <string name="water_offer_conc">Za mało dla Twojej wagi. Ta sama woda z koncentratów 1000 ppm:</string>
-    <string name="water_min_bottle">Najmniejsza butelka %1$s, którą dobrze odważysz: %2$s L</string>
-    <string name="water_scale">Dokładność wagi</string>
+    <string name="water_min_bottle">Najmniejsza butelka %1$s z co najmniej 10 działkami wagi na sól: około %2$s L</string>
+    <string name="water_scale">Rozdzielczość wagi</string>
     <string name="water_machine">Specyfikacja wody mojego ekspresu</string>
     <string name="water_machine_hint">Opcjonalne. Wpisz liczby z instrukcji ekspresu (GH i KH w ppm jako CaCO3, chlorki w mg/L). Nie trafia do eksportu.</string>
     <string name="water_machine_copy">To cele parzenia dla smaku. Ekspresy i bojlery mają własne wymagania co do wody: postępuj zgodnie z instrukcją urządzenia.</string>
@@ -463,9 +444,8 @@
     <string name="water_other">Ta sama kawa, inna woda</string>
     <string name="water_profile_short">Profil wody</string>
     <string name="water_revision">wer. %1$d</string>
-    <string name="water_builtin">Wbudowana</string>
     <string name="water_method_direct">Bezpośrednio</string>
-    <!-- Grinder Lab (1.16.0): µm to zawsze szacowany ruch żaren, nigdy wielkość cząstek. -->
+    <!-- Grinder Lab (1.16.0): µm to zawsze szacowana wielkość mielenia, katalogowe szacunki wielkości cząstek. -->
     <string name="save">Zapisz</string>
     <string name="confidence_low">niska pewność</string>
     <string name="confidence_medium">średnia pewność</string>
@@ -473,12 +453,12 @@
     <string name="basis_manufacturer">tabela producenta</string>
     <string name="basis_measured">udokumentowany pomiar</string>
     <string name="basis_community">poradnik społeczności</string>
-    <string name="basis_estimate">szacunek Dial</string>
+    <string name="basis_estimate">interpolacja zalecanych zakresów mielenia</string>
     <string name="basis_personal">Twoje punkty odniesienia</string>
     <string name="basis_unknown">źródło nie podane</string>
-    <string name="grind_estimate">≈ %1$s µm · szacowany ruch żaren (%2$s)</string>
+    <string name="grind_estimate">≈ %1$s µm · szacowana wielkość mielenia (%2$s)</string>
     <string name="grind_estimate_title">Co znaczą te µm</string>
-    <string name="grind_estimate_body">Producenci podają, o ile przesuwają się żarna na klik. W żarnach stożkowych wielkość cząstek zmienia się tylko o około 30–55 % tego ruchu (Honest Coffee Guide), więc ta liczba to szacowany ruch żaren, nie wielkość cząstek. Ustawiasz nastawę; decyduje smak.</string>
+    <string name="grind_estimate_body">µm to katalogowy szacunek wielkości mielenia, oparty na poradnikach i danych regulacji producenta. Nie jest pomiarem cząstek ani szczeliny żaren. Różne młynki dają inny rozkład cząstek; ustawienie jest punktem wyjścia, decyduje smak.</string>
     <string name="grind_basis">Podstawa</string>
     <string name="grind_extrapolated">Poza Twoimi punktami odniesienia: przedłużone od najbliższych.</string>
     <string name="grind_unverified">Wartości dla tego młynka nie sprawdzono u źródła.</string>
@@ -505,8 +485,8 @@
     <string name="grinder_add">Dodaj jako mój młynek</string>
     <string name="grinder_model">Model</string>
     <string name="grinder_name">Nazwa</string>
-    <string name="grinder_burrs">Żarna</string>
-    <string name="grinder_burrs_hint">Inne żarna zaczynają nową kalibrację; Twoje zakresy liczą się od nowa.</string>
+    <string name="grinder_burrs">Żarna / mechanizm regulacji</string>
+    <string name="grinder_burrs_hint">Zmiana żaren lub mechanizmu regulacji tworzy nową kalibrację; przeniesienie dawnych ustawień jest szacunkiem. Dla Red Clix wybierz osobny model.</string>
     <string name="grinder_notes">Notatki</string>
     <string name="grinder_archive">Archiwizuj</string>
     <string name="grinder_restore">Przywróć</string>
@@ -517,9 +497,9 @@
     <string name="calibration_note">Notatka do nowej kalibracji</string>
     <string name="calibration_burrs">zmiana żaren</string>
     <string name="zero_offset">Odczyt w zerze modelu</string>
-    <string name="zero_offset_hint">Co pokazuje Twój młynek tam, gdzie model liczy 0 (np. 2, jeśli przy zetknięciu żaren widać 2).</string>
+    <string name="zero_offset_hint">Odczyt przy zerze modelu (np. zetknięcie żaren albo początek tarczy). Przykład: 2, wtedy odczyt 22 = krok modelu 20.</string>
     <string name="zero_offset_short">zero %1$d</string>
-    <string name="reference_points_hint">Punkty odniesienia (opcjonalnie): odczyt i µm za nim, ze szczelinomierza albo znanego dopasowania. Dwa zastępują krzywą modelu.</string>
+    <string name="reference_points_hint">Odczyt i szacowana wielkość mielenia w µm z pomiaru cząstek lub znanego dopasowania. Dwa punkty zastępują krzywą modelu, jeden ją przesuwa; inne odczyty są ekstrapolowane.</string>
     <string name="reference_reading">Odczyt</string>
     <string name="reference_points_bad">Punkt odniesienia wymaga poprawnego odczytu i µm; dwa punkty muszą rosnąć razem.</string>
     <plurals name="reference_points">
@@ -536,14 +516,14 @@
     <string name="convert_result">≈ %1$s %2$s · %3$s</string>
     <string name="convert_note">Punkt startowy do dostrojenia smakiem, nie dokładny odpowiednik.</string>
     <string name="convert_unparsed">To nie jest nastawa tego młynka.</string>
-    <string name="reason_burr_geometry">Różne żarna, ich geometria, wyosiowanie i obroty dają inny rozkład cząstek przy tej samej szczelinie: dokładny odpowiednik może nie istnieć.</string>
+    <string name="reason_burr_geometry">Różne żarna, wyosiowanie i obroty dają inny rozkład cząstek przy tej samej szacowanej wielkości mielenia. Przeliczenie jest punktem wyjścia do degustacji.</string>
     <string name="reason_measure_unknown">Nie podano, co oznaczają wartości jednego ze źródeł.</string>
-    <string name="reason_measure_differs">Jedno źródło podaje ruch żaren, drugie wielkość cząstek: nie da się ich porównać.</string>
+    <string name="reason_measure_differs">Źródła opisują inne wielkości: regulację żaren i wielkość cząstek. Przeliczenie ma niską pewność.</string>
     <string name="reason_unverified">Wartości nie sprawdzono u źródła.</string>
     <string name="reason_extrapolated">Poza Twoimi punktami odniesienia.</string>
     <string name="reason_clamped">Tu kończy się zakres docelowego młynka.</string>
     <string name="reason_no_estimate">Brak szacunku: jeden z młynków nie ma wartości µm.</string>
-    <string name="import_grinder_conflict">%1$s: kalibracja %2$d różni się na obu urządzeniach, zachowano tę z tego urządzenia</string>
+    <string name="import_grinder_conflict">Kalibracja %2$d (%1$s) różni się między urządzeniami; obie zachowano, importowaną pod nowym numerem</string>
     <string name="grinders_imported">Młynki: %1$d dodane lub zmienione, %2$d pominięte</string>
     <string name="grind_pin">Przypnij na %1$s dla: %2$s</string>
     <string name="grind_pinned">Przypięte: %1$s</string>
@@ -622,7 +602,6 @@
     <string name="share_revision">Wersja %1$d</string>
     <string name="share_cup">Napój</string>
     <string name="share_rating">Ocena</string>
-    <string name="share_note">Notatka</string>
     <string name="share_taste">Smak</string>
     <string name="share_water_profile">Profil wody</string>
     <string name="share_roaster">Palarnia</string>
@@ -699,7 +678,7 @@
     <string name="stats_best_same">To Twoje najlepsze parzenie tej kawy w tym przepisie</string>
     <string name="stats_confounded">Zmieniło się kilka rzeczy naraz: wynik nie wskaże, która zadziałała.</string>
     <string name="stats_outcome">Wynik</string>
-    <string name="stats_export_backup">Kopia zapasowa (JSON): przepisy, dziennik, kawy, woda i młynki.</string>
+    <string name="stats_export_backup">Dane przenośne (JSON): własne przepisy, dziennik, kawy, profile wody i młynki. Bez ustawień, ulubionych i historii usunięć.</string>
     <string name="stats_export_sheets">Arkusze (CSV)</string>
     <string name="stats_export_readonly">Tylko do odczytu: nie da się ich wczytać z powrotem.</string>
     <string name="csv_journal">Dziennik</string>
@@ -717,4 +696,57 @@
     <string name="step_completed">Zrobione</string>
     <string name="plan_progress">%1$d %% planu, pozostało %2$s</string>
     <string name="countdown_left">Start za %1$d</string>
+    <!-- Water correctness (D-21). -->
+    <string name="water_blend_weighing">Ilości zaokrąglone do 0,1 g poniżej 1 l, inaczej do 1 g. Wynik z tych mas; tolerancja celu: ±1 ppm GH i KH.</string>
+    <string name="water_potability">Używaj wody zdatnej do picia; Dial nie ocenia jej bezpieczeństwa, a minerały nie uzdatniają przemysłowej wody demineralizowanej.</string>
+    <string name="water_mass_model">Model przyjmuje 1 kg ≈ 1 l; 1 g koncentratu 1000 ppm na 1 l gotowej wody dodaje 1 ppm. Objętości i dawki soli wprost są przybliżone; działki wagi nie gwarantują dokładności.</string>
+
+    <!-- Recorded comparison: unavailable grind change (BUG-008). -->
+    <string name="change_unavailable_no_grind">Zmiana mielenia niedostępna: wpis nie ma rozpoznanego ustawienia młynka. Ustawienia są takie jak w zapisanym parzeniu.</string>
+    <string name="change_unavailable_grinder">Zmiana mielenia niedostępna: zapisany młynek nie pasuje do tego parzenia. Ustawienia są takie jak w zapisanym parzeniu.</string>
+    <string name="change_unavailable_range">Zmiana niedostępna: wyszłaby poza zakres młynka. Ustawienia są takie jak w zapisanym parzeniu.</string>
+    <!-- Kasuya 4:6 strength (D-23). -->
+    <string name="kasuya_light">Lekka</string>
+    <string name="kasuya_medium">Średnia</string>
+    <string name="kasuya_strong">Mocna</string>
+    <!-- Recipe verification and scaling (RECIPE-004/005). -->
+    <string name="recipe_primary">Oryginał zweryfikowany</string>
+    <string name="recipe_core">Zweryfikowana baza · korekty Dial</string>
+    <string name="recipe_secondary">Źródło wtórne</string>
+    <string name="recipe_adapted">Adaptacja Dial</string>
+    <string name="recipe_generic">Punkt startowy Dial</string>
+    <string name="recipe_experimental">Eksperymentalny</string>
+    <string name="recipe_unverified">Źródło niepotwierdzone</string>
+    <string name="recipe_core_estimates">Dial: temperatura, mielenie i wskazówki czasowe są szacowane tam, gdzie źródło nie podaje liczb.</string>
+    <string name="recipe_core_pours">Dial: temperatura i podział wody na dolewania.</string>
+    <string name="recipe_core_dose">Dial: dawka i woda przeskalowane z porcji autora.</string>
+    <string name="recipe_core_bypass">Dial: ilość wody do rozcieńczenia.</string>
+    <string name="scaling_range">Poza zakresem dawki przepisu; czasy mogą wymagać korekty.</string>
+    <string name="scaling_fixed">Przepis dla stałej dawki; po skalowaniu czasy mogą wymagać korekty.</string>
+    <string name="scaling_equipment">Pojemność zaparzacza ogranicza porcję; czasy mogą wymagać korekty.</string>
+    <string name="scaling_oxo">OXO: limit dotyczy wody w komorze, bez wody do rozcieńczenia; czasy mogą wymagać korekty.</string>
+    <string name="scaling_moka">Kawiarka: pojemność bojlera i poziom poniżej zaworu są ważniejsze niż proporcja; czasy mogą wymagać korekty.</string>
+    <string name="scaling_times">Skalowanie eksperymentalne; czasy mogą wymagać korekty.</string>
+    <!-- Recorded comparison disclosures (review 1). -->
+    <string name="cmp_unknown">Nieznane dane</string>
+    <string name="cmp_recipe_plan">Plan przepisu</string>
+    <string name="cmp_grinder_unit">Egzemplarz młynka</string>
+    <string name="cmp_calibration">Kalibracja</string>
+    <string name="cmp_burrs">Żarna</string>
+    <string name="cmp_planned_time">Planowany czas</string>
+    <string name="cmp_start_grind">Mielenie na starcie</string>
+    <string name="cmp_bypass">Woda do rozcieńczenia</string>
+    <string name="cmp_water_plan">Przygotowanie wody</string>
+    <string name="cmp_recorded">Zapisane</string>
+    <string name="cmp_different">Inne</string>
+    <string name="cmp_legacy_model">Tylko model młynka (starszy zapis)</string>
+    <string name="cmp_instance_scope">Zapisany egzemplarz młynka</string>
+    <string name="cmp_mixed_scope">Różny zakres danych młynka</string>
+    <string name="cmp_unidentified">Niezidentyfikowana kawa</string>
+    <string name="cmp_bean_profile">Ten sam profil kawy; partia nieznana</string>
+    <string name="cmp_different_beans">Różne profile kawy</string>
+    <string name="cmp_water_basis">Zbliżone zapisane GH/KH</string>
+    <!-- Captured-input control of a pair, labelled by the newer entry's input mode (R4-01). -->
+    <string name="cmp_input_water">Ilość wody</string>
+    <string name="cmp_input_cup">Napój</string>
 </resources>

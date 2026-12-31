@@ -1,0 +1,90 @@
+[
+  {
+    "tag": "v1.11.0",
+    "commit": "b6d8d1757e5e3b07c439929b9576693a4273e7b7",
+    "command": "cd /private/tmp/dial-tags/v1.11.0/android && ./gradlew --no-configuration-cache :app:testDebugUnitTest --tests app.coffeecalc.LegacyAndroidAuditTest",
+    "exit": 0,
+    "files": {
+      "coffee-recipes.json": "0ab818c2cc816df8a87ada2c62b1d5cabc19c6b5812709c7a0e250e1a0b49e19",
+      "journal.json": "4b120bebe703e760acc94359076c1420184ed0498495e5aa4d1d23c35300653b"
+    },
+    "producer": "old Android domain code (exportFile / RecipeFile and JournalStore, BeanStore, WaterStore, GrinderStore), synthetic inputs, that tag's Gradle"
+  },
+  {
+    "tag": "v1.12.0",
+    "commit": "be107e2bb38953b7b783616232c3da5c30f2dca4",
+    "command": "cd /private/tmp/dial-tags/v1.12.0/android && ./gradlew --no-configuration-cache :app:testDebugUnitTest --tests app.coffeecalc.LegacyAndroidAuditTest",
+    "exit": 0,
+    "files": {
+      "beans.json": "ccb7d6046f3c3e798d5c6885677999ee873690a2ee4a4381dd72240aff320b27",
+      "coffee-recipes.json": "05f775ee6d5a1dbfa0da6859e70edb1ef092eaf25f4e5353ce642a665d7207e9",
+      "journal.json": "73a0d51ec406793e754adc39cc467007b8e921f8a4459ca7a8b4c57f542a1ffb"
+    },
+    "producer": "old Android domain code (exportFile / RecipeFile and JournalStore, BeanStore, WaterStore, GrinderStore), synthetic inputs, that tag's Gradle"
+  },
+  {
+    "tag": "v1.12.2",
+    "commit": "2941039ac28e6aa7028eb03131c6eae646118ec6",
+    "command": "cd /private/tmp/dial-tags/v1.12.2/android && ./gradlew --no-configuration-cache :app:testDebugUnitTest --tests app.coffeecalc.LegacyAndroidAuditTest",
+    "exit": 0,
+    "files": {
+      "beans.json": "ccb7d6046f3c3e798d5c6885677999ee873690a2ee4a4381dd72240aff320b27",
+      "coffee-recipes.json": "2122ee689321290718ebc87cef5a0bc6d80e665abfecc8d513af471ad6ab8819",
+      "journal.json": "dedf183b0af025f22643191fc91fe3fba3fe659dc7a1cb4009c3dbb211e898b1"
+    },
+    "producer": "old Android domain code (exportFile / RecipeFile and JournalStore, BeanStore, WaterStore, GrinderStore), synthetic inputs, that tag's Gradle"
+  },
+  {
+    "tag": "v1.14.0",
+    "commit": "8f98b28206676d8123995765cfe1f64e7a36aa1a",
+    "command": "cd /private/tmp/dial-tags/v1.14.0/android && ./gradlew --no-configuration-cache :app:testPlayDebugUnitTest --tests app.coffeecalc.LegacyAndroidAuditTest",
+    "exit": 0,
+    "files": {
+      "beans.json": "5c41d5a91e87b4405aeea6c40f0835730cb9474d8f1cd9009b73d18cd6addd4e",
+      "coffee-recipes.json": "56ffd2528fdcbbdee1193a9248c9b301b5622455be76e0be291a63c82d9d10fd",
+      "journal.json": "dedf183b0af025f22643191fc91fe3fba3fe659dc7a1cb4009c3dbb211e898b1"
+    },
+    "producer": "old Android domain code (exportFile / RecipeFile and JournalStore, BeanStore, WaterStore, GrinderStore), synthetic inputs, that tag's Gradle"
+  },
+  {
+    "tag": "v1.15.0",
+    "commit": "fb9810742901f840be3ccf7ce24d929291cb4f78",
+    "command": "cd /private/tmp/dial-tags/v1.15.0/android && ./gradlew --no-configuration-cache :app:testPlayDebugUnitTest --tests app.coffeecalc.LegacyAndroidAuditTest",
+    "exit": 0,
+    "files": {
+      "beans.json": "5c41d5a91e87b4405aeea6c40f0835730cb9474d8f1cd9009b73d18cd6addd4e",
+      "coffee-recipes.json": "47e0b78a2cc22df7cec8fd84a34f7ccbbd51f8e0cc5a8878947f214d5c268d9f",
+      "journal.json": "468b8d1f436febc463fef81e5aa9ac0777c8b1d2efba413c7ddf77c06013743e",
+      "water-profiles.json": "cbfc17cca9bc22564594fa92d8e71940834275cbab509247ab17648196692676"
+    },
+    "producer": "old Android domain code (exportFile / RecipeFile and JournalStore, BeanStore, WaterStore, GrinderStore), synthetic inputs, that tag's Gradle"
+  },
+  {
+    "tag": "v1.16.0",
+    "commit": "b4e835826af10b8fcf687366145a050ba0f5d9b1",
+    "command": "cd /private/tmp/dial-tags/v1.16.0/android && ./gradlew --no-configuration-cache :app:testPlayDebugUnitTest --tests app.coffeecalc.LegacyAndroidAuditTest",
+    "exit": 0,
+    "files": {
+      "beans.json": "5c41d5a91e87b4405aeea6c40f0835730cb9474d8f1cd9009b73d18cd6addd4e",
+      "coffee-recipes.json": "ca65f361f51234059b371084821de1a867b41bbfa87e81ff96354ef9024b68c5",
+      "grinders.json": "a4e11641b647d60637cde4ffd0aa6c75742f1aaa4d5ef8f491ec24d9458bf28a",
+      "journal.json": "34c97fe4c4f64a9121a619d1914f8dd1e0131d5e77c3b567289923e11a5cd17f",
+      "water-profiles.json": "cbfc17cca9bc22564594fa92d8e71940834275cbab509247ab17648196692676"
+    },
+    "producer": "old Android domain code (exportFile / RecipeFile and JournalStore, BeanStore, WaterStore, GrinderStore), synthetic inputs, that tag's Gradle"
+  },
+  {
+    "tag": "v1.17.0",
+    "commit": "0b175d8526c9cbc65ee43f812e83b08a75530554",
+    "command": "cd /private/tmp/dial-tags/v1.17.0/android && ./gradlew --no-configuration-cache :app:testPlayDebugUnitTest --tests app.coffeecalc.LegacyAndroidAuditTest",
+    "exit": 0,
+    "files": {
+      "beans.json": "5c41d5a91e87b4405aeea6c40f0835730cb9474d8f1cd9009b73d18cd6addd4e",
+      "coffee-recipes.json": "3ca35af94fd384ee2f4eecad1e4a8f12f15e28875b4818ee41cb266f99fd666e",
+      "grinders.json": "a4e11641b647d60637cde4ffd0aa6c75742f1aaa4d5ef8f491ec24d9458bf28a",
+      "journal.json": "01a8a311004a9c0f0ff6f1e9a919e059577926908d5eda26e0c3513669b2937c",
+      "water-profiles.json": "cbfc17cca9bc22564594fa92d8e71940834275cbab509247ab17648196692676"
+    },
+    "producer": "old Android domain code (exportFile / RecipeFile and JournalStore, BeanStore, WaterStore, GrinderStore), synthetic inputs, that tag's Gradle"
+  }
+]

@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package app.coffeecalc.ui
 
+import androidx.annotation.VisibleForTesting
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -8,6 +10,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -17,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import app.coffeecalc.AppState
@@ -48,12 +53,29 @@ private fun ratedText(avg: Double, n: Int, l: String) = stringResource(R.string.
  * STATS-001…006: statistics in the Journal tab (hidden with the journal module). Everything is recomputed from the stored data on open;
  * nothing here is stored except the chosen period (pref stats.period).
  */
+/** How often a visible statistics screen rechecks the local day and time zone; instrumentation shortens it instead of waiting 30 s (T-157). */
+@VisibleForTesting internal var statsPollMs = 30_000L
+
 @Composable
 fun StatsScreen(state: AppState, list: LazyListState, onBack: () -> Unit) {
     val c = LocalSwiss.current
     val l = lang()
-    val tz = remember { ZoneId.systemDefault().id }
-    val now = remember { System.currentTimeMillis() }
+    var tz by remember { mutableStateOf(ZoneId.systemDefault().id) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val today = localDate(now, tz)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            tz = ZoneId.systemDefault().id
+            now = System.currentTimeMillis()
+            while (true) {
+                delay(statsPollMs)
+                val zone = ZoneId.systemDefault().id
+                val at = System.currentTimeMillis()
+                if (zone != tz || localDate(at, zone) != localDate(now, tz)) { tz = zone; now = at }
+            }
+        }
+    }
     val entries = state.journal.toList()
     val beans = state.beans.toList()
     val grinders = state.catalog.grind.grinders
@@ -64,11 +86,10 @@ fun StatsScreen(state: AppState, list: LazyListState, onBack: () -> Unit) {
     // An invalid custom range keeps the last valid one and shows the error inline.
     LaunchedEffect(customTry?.range) { customTry?.range?.let { if (it != state.statsCustom) state.updateStatsCustom(it) } }
     val range = if (kind == "custom") customTry?.range ?: state.statsCustom ?: period("30d", now, tz).range!! else period(kind, now, tz).range!!
-    val ov = remember(entries, beans, range) { overview(entries, beans, range, tz) }
-    val tr = remember(entries, beans, range) { trends(entries, range, tz, now, grinders, beans) }
-    val ins = remember(entries, beans, range) { insights(entries, beans, range, tz, grinders) }
-    val today = localDate(now, tz)
-    val year = remember(entries, beans) { listOf(today.year, today.year - 1).map { yearSummary(entries, beans, it, tz, now) }.firstOrNull { it.available } }
+    val ov = remember(entries, beans, range, today, tz, now) { overview(entries, beans, range, tz) }
+    val tr = remember(entries, beans, range, today, tz, now) { trends(entries, range, tz, now, grinders, beans) }
+    val ins = remember(entries, beans, range, today, tz, now) { insights(entries, beans, range, tz, grinders) }
+    val year = remember(entries, beans, today, tz, now) { listOf(today.year, today.year - 1).map { yearSummary(entries, beans, it, tz, now) }.firstOrNull { it.available } }
 
     SubScreen(stringResource(R.string.stats), onBack, list) {
         year?.let { y -> item { YearSection(state, y, l) } }
@@ -146,12 +167,13 @@ private fun OverviewSection(state: AppState, ov: Overview, l: String) {
         Hair()
         Kv(stringResource(R.string.stats_rating), ov.avgRating?.let { ratedText(it, ov.rated, l) } ?: "—")
         Kv(stringResource(R.string.stats_coffee), stockMass(ov.coffeeGrams, state.units))
-        for (s in ov.spend) WideKv(stringResource(R.string.stats_spend),
+        // The per-brew estimate is a full line under the row, not a right-aligned wrap (A15, web F13).
+        for (s in ov.spend) Kv(stringResource(R.string.stats_spend),
             stringResource(R.string.stats_spend_value, money(s.amount, l), s.currency.orEmpty()).trim(),
-            note = stringResource(R.string.stats_per_brew, money(s.perBrew, l), s.currency.orEmpty()).trim() + " · " + brews(s.brews, l))
+            footnote = stringResource(R.string.stats_per_brew, money(s.perBrew, l), s.currency.orEmpty()).trim() + " · " + brews(s.brews, l))
         if (ov.unpriced > 0) Text(stringResource(R.string.stats_priced, ov.brews - ov.unpriced, ov.brews), Modifier.padding(vertical = 8.dp), style = Swiss.caption, color = c.secondary)
-        if (ov.methods.isNotEmpty()) WideKv(stringResource(R.string.stats_c_methods), ov.methods.map { "${methodName(state, it.method, l)} ${percent(it.share)}" }.joinToString(", "))
-        ov.grinder?.let { Kv(stringResource(R.string.stats_grinder), "${(it.name ?: it.grinderId ?: it.key).showName()} · ${brews(it.brews, l)}") }
+        if (ov.methods.isNotEmpty()) Kv(stringResource(R.string.stats_c_methods), ov.methods.map { "${methodName(state, it.method, l)} ${percent(it.share)}" }.joinToString(", "))
+        ov.grinder?.let { Kv(stringResource(R.string.stats_grinder), "${(it.name ?: it.grinderId ?: it.key).showName()}${if (legacyRevKey(it.key)) " · ${LEGACY_REV_NAME.of(l)}" else ""} · ${brews(it.brews, l)}") }
         ov.bean?.let { Kv(stringResource(R.string.stats_bean), "${it.name ?: it.beanId} · ${brews(it.brews, l)}") }
         Kv(stringResource(R.string.stats_best_bean), ov.bestBean?.let { "${it.name ?: it.beanId} · ${ratedText(it.avgRating, it.rated, l)}" } ?: stringResource(R.string.stats_best_none))
         Label(stringResource(R.string.stats_best_recipes), Modifier.padding(top = 16.dp, bottom = 4.dp))
@@ -290,7 +312,8 @@ private fun TrendsSection(state: AppState, tr: Trends, entries: List<JournalEntr
             val model = newest?.entryGrinder(grinders)
             val (a, b) = bounds(s)
             val lo = maxOf(0.0, a - 1); val hi = (b + 1).let { h -> model?.let(::maxStep)?.let { minOf(h, it.toDouble()) } ?: h }
-            SeriesView("${methodName(state, method, l)} · ${(newest?.grinderName ?: model?.name ?: key).showName()}", s, g, lo, hi, { num(it, 1) }, few(s, false))
+            SeriesView("${methodName(state, method, l)} · ${(newest?.grinderName ?: model?.name ?: key).showName()}${if (legacyRevKey(key)) " · ${LEGACY_REV_NAME.of(l)}" else ""}", s, g, lo, hi, { num(it, 1) }, few(s, false))
+            Text(stringResource(if ('#' in key) R.string.cmp_instance_scope else R.string.cmp_legacy_model), style = Swiss.caption, color = c.secondary)
             var across by rememberSaveable(s.key) { mutableStateOf(false) }
             TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = { across = !across }) { Text(stringResource(R.string.stats_across_settings)) }
             if (across) GroupCompareView(state, groupCompare(entries, "methodAcrossGrind", listOf(method, key), grinders), l) { it }
@@ -310,8 +333,9 @@ private fun TrendsSection(state: AppState, tr: Trends, entries: List<JournalEntr
 
         ChartTitle(stringResource(R.string.stats_c_changes))
         Text(stringResource(R.string.stats_changes_count, tr.changes.n), style = Swiss.body, color = c.secondary)
+        if (tr.changes.events.any { it.beanScope == "unidentified" }) Text(stringResource(R.string.cmp_unidentified), style = Swiss.caption, color = c.secondary)
         if (tr.changes.shown) {
-            val rows = tr.changes.bars.map { Triple(PARAM_NAMES.getValue(it.param).of(l), it.n.toDouble(), "${it.n}") }
+            val rows = tr.changes.bars.map { Triple(CHANGE_NAMES.getValue(it.param).of(l), it.n.toDouble(), "${it.n}") }
             BarList(rows)
         }
 
@@ -338,6 +362,7 @@ private fun TrendsSection(state: AppState, tr: Trends, entries: List<JournalEntr
 
         if (state.waterEnabled && tr.water.groups.isNotEmpty()) {
             ChartTitle(stringResource(R.string.stats_c_water))
+            Text(stringResource(R.string.cmp_water_basis), style = Swiss.caption, color = c.secondary)
             for (w in tr.water.groups) Kv("${w.name ?: w.key} (${w.key})",
                 if (w.enough && w.avgRating != null) ratedText(w.avgRating, w.rated, l) else stringResource(R.string.stats_group_few, w.rated))
             if (tr.water.shown && tr.water.confounders.isNotEmpty())
@@ -403,6 +428,7 @@ private fun YearSection(state: AppState, y: YearSummary, l: String) {
 internal fun GroupCompareView(state: AppState, r: GroupCompare, l: String, name: (String) -> String) {
     val c = LocalSwiss.current
     if (!r.shown) { Text(stringResource(R.string.stats_group_one), style = Swiss.body, color = c.secondary); return }
+    if (r.basis == "similarRecordedGhKh") Text(stringResource(R.string.cmp_water_basis), style = Swiss.caption, color = c.secondary)
     for (g in r.groups) {
         val label = when (val n = g.name) {
             is kotlinx.serialization.json.JsonObject -> json.decodeFromJsonElement(Txt.serializer(), n).of(l)
@@ -419,10 +445,8 @@ internal fun GroupCompareView(state: AppState, r: GroupCompare, l: String, name:
 /** A pair: the confounded warning above the table, the outcome rows (labelled Outcome) last. */
 @Composable
 internal fun PairCompareView(state: AppState, a: JournalEntry, b: JournalEntry) {
-    val c = LocalSwiss.current
     val l = lang()
     val p = comparePair(a, b, state.catalog.grind.grinders)
-    if (p.confounded) Text(stringResource(R.string.stats_confounded), Modifier.padding(vertical = 8.dp), style = Swiss.body, color = c.accent)
     val (first, second) = if (p.older == a.id) a to b else b to a
     JournalComparison(state, first, second, manual = true, skip = OUTCOME_FIELDS)
     if (p.outcomes.isNotEmpty()) {
@@ -459,18 +483,3 @@ internal fun CompareWithBest(state: AppState, entry: JournalEntry) {
     }
 }
 
-/** Kv whose long value wraps beside its label instead of pushing the label out of the row. */
-@Composable
-private fun WideKv(name: String, value: String, note: String? = null) {
-    val c = LocalSwiss.current
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.hit).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(name, style = Swiss.row, color = c.ink)
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text(value, style = Swiss.row, color = c.ink, textAlign = TextAlign.End)
-                if (note != null) Text(note, style = Swiss.caption, color = c.secondary, textAlign = TextAlign.End)
-            }
-        }
-        Hair()
-    }
-}

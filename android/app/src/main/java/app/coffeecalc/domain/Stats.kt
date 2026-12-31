@@ -31,7 +31,7 @@ data class Period(val range: StatsRange?, val error: String? = null)
 fun localDate(at: Long, tz: String): LocalDate = Instant.ofEpochMilli(at).atZone(ZoneId.of(tz)).toLocalDate()
 
 private val ISO_DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
-private fun realDate(s: String?): LocalDate? = s?.takeIf { ISO_DAY.matches(it) }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+private fun realDate(s: String?): LocalDate? = s?.takeIf { ISO_DAY.matches(it) }?.let { runCatching { LocalDate.parse(it).takeIf { d -> d.year in 1970..9999 } }.getOrNull() }
 
 /** Calendar days in [tz], never now − N × 24 h, so a DST day is still one day. */
 fun period(kind: String, now: Long, tz: String, custom: StatsRange? = null): Period {
@@ -79,7 +79,29 @@ fun bucketStart(date: LocalDate, g: String): LocalDate = when (g) {
 
 // ---- keys ----
 
-fun grinderKey(e: JournalEntry): String? = e.grinderInstanceId?.let { "$it#${e.calibrationRev ?: 1}" } ?: e.grinderId
+/** Hardware key: instance + calibration revision; an instance without a revision is its own labelled legacy group, never revision 1. */
+fun grinderKey(e: JournalEntry): String? = e.grinderInstanceId?.let { "$it#${e.calibrationRev?.toString() ?: "legacy"}" } ?: e.grinderId
+fun legacyRevKey(key: String?) = key?.endsWith("#legacy") == true
+val LEGACY_REV_NAME = Txt("bez rewizji kalibracji", "no calibration revision")
+
+/**
+ * D-32 equipment of consecutive entries (comparison h9Equipment and equipment): "same", "other" for a known different model,
+ * instance, calibration revision or burrs, else "unknown" (e.g. model-only next to an instance: it may be the same device).
+ */
+private fun equipmentOf(a: JournalEntry, b: JournalEntry): String {
+    if (a.grinderId.isNullOrEmpty() && b.grinderId.isNullOrEmpty() && a.grinderInstanceId.isNullOrEmpty() && b.grinderInstanceId.isNullOrEmpty() || h9Equipment(a, b)) return "same"
+    if (equipment(a, b).different) return "other"
+    // One instance without a revision on both sides is the same labelled legacy group (F11).
+    val k = grinderKey(a)
+    return if (legacyRevKey(k) && k == grinderKey(b) && a.grinderId == b.grinderId) "same" else "unknown"
+}
+
+/** D-32: another recorded recipe definition beyond the shown levers (comparison details); a legacy entry without a snapshot is unknown, not other. */
+private fun otherDefinition(a: JournalEntry, b: JournalEntry) = a.recipeId != b.recipeId ||
+    a.brewSnapshot != null && b.brewSnapshot != null && comparisonDetails(a, b).any { it.field == "recipe" || it.field == "recipeDefinition" }
+
+/** Consecutive entries are compared only on the same physical grinder and the same recipe definition. */
+private fun sameSetup(a: JournalEntry, b: JournalEntry) = equipmentOf(a, b) == "same" && !otherDefinition(a, b)
 
 fun statsStep(e: JournalEntry, grinders: List<Grinder>): Int? = e.entryGrinder(grinders)?.let { parseSetting(it, e.grind) }
 
@@ -107,6 +129,8 @@ private fun grindValue(e: JournalEntry, grinders: List<Grinder>): String =
     "${e.grinderId}|${statsStep(e, grinders)?.toString() ?: ("t:" + e.grind.orEmpty().trim())}"
 
 val PARAMS = listOf("recipe", "bean", "grinder", "grind", "tempC", "ratio", "dose", "water")
+/** Changes-chart parameters: PARAMS plus the unknown-equipment event (D-32). */
+val CHANGE_PARAMS = listOf("recipe", "bean", "grinder", "grinderUnknown", "grind", "tempC", "ratio", "dose", "water")
 
 private fun paramValue(p: String, e: JournalEntry, grinders: List<Grinder>): Any? = when (p) {
     "recipe" -> e.recipeId
@@ -161,28 +185,48 @@ private fun best(groups: Map<String, List<JournalEntry>>): List<Pair<String, Lis
             ?: a.first.compareTo(b.first)
     }
 
-fun beanName(beanId: String, beans: List<Bean>, es: List<JournalEntry>): String? =
-    beans.firstOrNull { it.id == beanId }?.name ?: sortJournal(es.filter { it.beanId == beanId }).firstOrNull()?.bean
+private fun beanNames(beans: List<Bean>, es: List<JournalEntry>): Map<String, String?> {
+    val latest = mutableMapOf<String, JournalEntry>()
+    for (e in es) e.beanId?.let { id ->
+        val prev = latest[id]
+        if (prev == null || e.brewedAt > prev.brewedAt || e.brewedAt == prev.brewedAt && e.id < prev.id) latest[id] = e
+    }
+    val names = latest.mapValues { it.value.bean }.toMutableMap()
+    for (b in beans.asReversed()) names[b.id] = b.name
+    return names
+}
+
+fun beanName(beanId: String, beans: List<Bean>, es: List<JournalEntry>): String? = beanNames(beans, es)[beanId]
 
 // ---- cost (an estimate) ----
 
 data class Cost(val amount: Double, val currency: String?)
 
-/** The bag in force at brewedAt: the newest active bag event with at ≤ brewedAt, else the first bag. */
-fun entryCost(e: JournalEntry, beans: List<Bean>): Cost? {
-    val bean = beans.firstOrNull { it.id == e.beanId } ?: return null
-    val bag = bean.stock?.let { s -> activeEvents(s).filterIsInstance<BagEvent>().lastOrNull { it.at <= e.brewedAt } }
-    val price = if (bag != null) bag.price else bean.price
-    val grams = if (bag != null) bag.grams else bean.stock?.grams
-    val currency = if (bag != null) bag.currency else bean.currency
-    if (price == null || grams == null || !(grams > 0)) return null
-    return Cost(e.dose * price / grams, currency)
+private fun entryCosts(beans: List<Bean>): (JournalEntry) -> Cost? {
+    val byId = beans.asReversed().associateBy { it.id }
+    val bags = mutableMapOf<String, List<BagEvent>>()
+    return cost@{ e ->
+        val bean = byId[e.beanId] ?: return@cost null
+        val list = bags.getOrPut(bean.id) { bean.stock?.let { activeEvents(it).filterIsInstance<BagEvent>() }.orEmpty() }
+        var lo = 0; var hi = list.size
+        while (lo < hi) { val mid = (lo + hi) ushr 1; if (list[mid].at <= e.brewedAt) lo = mid + 1 else hi = mid }
+        val bag = list.getOrNull(lo - 1)
+        val price = if (bag != null) bag.price else bean.price
+        val grams = if (bag != null) bag.grams else bean.stock?.grams
+        val currency = if (bag != null) bag.currency else bean.currency
+        if (price == null || grams == null || !(grams > 0)) return@cost null
+        Cost(e.dose * price / grams, currency)
+    }
 }
+
+/** The newest active bag at brewedAt, else the first bag; a bag never borrows a missing price. */
+fun entryCost(e: JournalEntry, beans: List<Bean>): Cost? = entryCosts(beans)(e)
 
 @Serializable data class Spend(val currency: String?, val amount: Double, val brews: Int, val perBrew: Double)
 
 private fun spendOf(es: List<JournalEntry>, beans: List<Bean>): Pair<List<Spend>, Int> {
-    val costs = chrono(es).map { entryCost(it, beans) }
+    val costOf = entryCosts(beans)
+    val costs = chrono(es).map(costOf)
     val priced = costs.filterNotNull()
     val spend = priced.groupBy { it.currency }.map { (c, xs) -> val sum = xs.sumOf { it.amount }; Spend(c, sum, xs.size, sum / xs.size) }
         .sortedWith { a, b -> nullLast(a.currency, b.currency) }
@@ -204,20 +248,21 @@ data class Overview(val brews: Int, val rated: Int, val avgRating: Double?, val 
 private fun methodShares(es: List<JournalEntry>) =
     byCount(es.groupBy { it.method }).map { (m, xs) -> MethodShare(m!!, xs.size, xs.size.toDouble() / es.size) }
 
-private fun bestBeanOf(es: List<JournalEntry>, beans: List<Bean>) = best(es.filter { it.beanId != null }.groupBy { it.beanId!! }).firstOrNull()
-    ?.let { (id, xs) -> BestBean(id, beanName(id, beans, es), mean(ratings(xs))!!, ratings(xs).size, xs.size) }
+private fun bestBeanOf(es: List<JournalEntry>, names: Map<String, String?>) = best(es.filter { it.beanId != null }.groupBy { it.beanId!! }).firstOrNull()
+    ?.let { (id, xs) -> BestBean(id, names[id], mean(ratings(xs))!!, ratings(xs).size, xs.size) }
 
 /** [entries] are all stored entries; only those inside [range] count. */
 fun overview(entries: List<JournalEntry>, beans: List<Bean>, range: StatsRange, tz: String): Overview {
     val es = entriesIn(entries, range, tz)
+    val names = beanNames(beans, es)
     val (spend, unpriced) = spendOf(es, beans)
     val grinder = byCount(es.filter { grinderKey(it) != null }.groupBy { grinderKey(it) }).firstOrNull()?.let { (k, xs) ->
         val n = newest(xs); TopGrinder(k!!, n.grinderId, n.grinderInstanceId, n.grinderName, xs.size)
     }
-    val bean = byCount(es.filter { it.beanId != null }.groupBy { it.beanId }).firstOrNull()?.let { (id, xs) -> TopBean(id!!, beanName(id, beans, es), xs.size) }
+    val bean = byCount(es.filter { it.beanId != null }.groupBy { it.beanId }).firstOrNull()?.let { (id, xs) -> TopBean(id!!, names[id], xs.size) }
     val recipes = best(es.groupBy { it.recipeId }).take(3).map { (id, xs) -> BestRecipe(id, newest(xs).recipeName, mean(ratings(xs))!!, ratings(xs).size, xs.size) }
     return Overview(es.size, ratings(es).size, mean(ratings(es)), grams(es), spend, unpriced, methodShares(es).take(3), grinder, bean,
-        bestBeanOf(es, beans), recipes)
+        bestBeanOf(es, names), recipes)
 }
 
 // ---- STATS-002 trends ----
@@ -225,7 +270,8 @@ fun overview(entries: List<JournalEntry>, beans: List<Bean>, range: StatsRange, 
 @Serializable data class Bucket(val start: String, val n: Int, val mean: Double, val min: Double, val max: Double)
 @Serializable data class Series(val key: String, val n: Int, val buckets: List<Bucket>, val shown: Boolean, val reason: String?, val value: Double? = null)
 @Serializable data class NumericChart(val id: String, val series: List<Series>)
-@Serializable data class ChangeEvent(val entryId: String, val previousId: String, val params: List<String>)
+/** [beanScope] "unidentified": a predecessor by chronology without a beanId; descriptive, never a learning trial. */
+@Serializable data class ChangeEvent(val entryId: String, val previousId: String, val params: List<String>, val beanScope: String? = null)
 @Serializable data class ParamBar(val param: String, val n: Int)
 @Serializable data class ChangesChart(val id: String, val n: Int, val shown: Boolean, val events: List<ChangeEvent>, val bars: List<ParamBar>)
 @Serializable data class GramBucket(val start: String, val grams: Double, val n: Int)
@@ -236,7 +282,11 @@ fun overview(entries: List<JournalEntry>, beans: List<Bean>, range: StatsRange, 
 @Serializable data class TasteChart(val id: String, val n: Int, val shown: Boolean, val bars: List<TagCount>)
 @Serializable data class WaterGroup(val key: String, val name: String?, val gh: Double, val kh: Double, val n: Int, val rated: Int,
     val avgRating: Double?, val enough: Boolean)
-@Serializable data class WaterChart(val id: String, val n: Int, val shown: Boolean, val groups: List<WaterGroup>, val confounders: List<String>)
+/** [basis]: the groups are approximate recorded GH/KH bins, never exact composition or learning equality. */
+@Serializable data class WaterChart(val id: String, val n: Int, val shown: Boolean, val groups: List<WaterGroup>, val confounders: List<String>,
+    val basis: String = WATER_BASIS)
+
+const val WATER_BASIS = "similarRecordedGhKh"
 
 @Serializable
 data class Trends(val granularity: String?, val rating: NumericChart, val grind: NumericChart, val time: NumericChart, val temp: NumericChart,
@@ -285,6 +335,7 @@ internal fun previousIndex(entries: List<JournalEntry>): (JournalEntry) -> Journ
 
 fun trends(entries: List<JournalEntry>, range: StatsRange, tz: String, now: Long, grinders: List<Grinder>, beans: List<Bean> = emptyList()): Trends {
     val es = entriesIn(entries, range, tz)
+    val names = beanNames(beans, es)
     val g = granularity(range, es.map { localDate(it.brewedAt, tz) }, now, tz) ?: "day"
     val rating = NumericChart("rating", listOf(series("all", chrono(es).mapNotNull { e -> e.rating?.let { Point(localDate(e.brewedAt, tz), it.toDouble()) } }, g)))
     val grind = NumericChart("grind", seriesBy(es, tz, g, { e -> grinderKey(e)?.let { "${e.method}|$it" } }, { statsStep(it, grinders)?.toDouble() }))
@@ -293,16 +344,22 @@ fun trends(entries: List<JournalEntry>, range: StatsRange, tz: String, now: Long
 
     val previousOf = previousIndex(entries)
     val events = chrono(es).mapNotNull { e ->
-        previousOf(e)?.let { p -> differences(p, e, grinders).filter { it != "recipe" && it != "bean" }.takeIf { it.isNotEmpty() }?.let { ChangeEvent(e.id, p.id, it) } }
+        previousOf(e)?.let { p ->
+            // D-32: other equipment or another recipe definition is its own labelled event, never a grind (or other parameter) change.
+            val eq = equipmentOf(p, e)
+            val own = listOfNotNull("recipe".takeIf { otherDefinition(p, e) }, when (eq) { "other" -> "grinder"; "unknown" -> "grinderUnknown"; else -> null })
+            (own.ifEmpty { differences(p, e, grinders).filter { it != "recipe" && it != "bean" } }).takeIf { it.isNotEmpty() }
+                ?.let { ChangeEvent(e.id, p.id, it, if (e.beanId == null) "unidentified" else null) }
+        }
     }
-    val bars = PARAMS.map { p -> ParamBar(p, events.count { p in it.params }) }.filter { it.n > 0 }
+    val bars = CHANGE_PARAMS.map { p -> ParamBar(p, events.count { p in it.params }) }.filter { it.n > 0 }
     val changes = ChangesChart("changes", events.size, events.size >= 3, events, bars)
 
     val gramBuckets = es.groupBy { bucketStart(localDate(it.brewedAt, tz), g) }.toSortedMap().map { (s, xs) -> GramBucket(s.toString(), grams(xs), xs.size) }
     val beanGrams = es.groupBy { it.beanId }.map { (id, xs) -> Triple(id, xs, tenths(grams(xs))) }.sortedWith { a, b ->
         b.third.compareTo(a.third).takeIf { it != 0 } ?: (if ((a.first == null) != (b.first == null)) (if (a.first == null) 1 else -1) else 0).takeIf { it != 0 }
             ?: b.second.size.compareTo(a.second.size).takeIf { it != 0 } ?: nullLast(a.first, b.first)
-    }.map { (id, xs, _) -> BeanGrams(id, id?.let { beanName(it, beans, es) }, grams(xs), xs.size) }
+    }.map { (id, xs, _) -> BeanGrams(id, names[id], grams(xs), xs.size) }
     val beansChart = BeansChart("beans", es.size, es.size >= 5 && gramBuckets.size >= 2, gramBuckets, beanGrams)
 
     val shares = methodShares(es)
@@ -354,21 +411,23 @@ private fun run(xs: List<JournalEntry>) = InsightRun(mean(ratings(xs)) ?: 0.0, r
 
 fun insights(entries: List<JournalEntry>, beans: List<Bean>, range: StatsRange, tz: String, grinders: List<Grinder>): List<StatsInsight> {
     val es = entriesIn(entries, range, tz)
+    val names = beanNames(beans, es)
     val out = mutableListOf<Pair<String, StatsInsight>>()
+    fun same(a: JournalEntry, b: JournalEntry) = differences(a, b, grinders).isEmpty() && sameSetup(a, b)
 
     for ((key, chain0) in es.filter { it.beanId != null }.groupBy { "${it.recipeId}|${it.beanId}" }) {
         val c = chrono(chain0)
-        val k = (c.size - 1 downTo 1).firstOrNull { differences(c[it - 1], c[it], grinders) == listOf("grind") } ?: continue
+        val k = (c.size - 1 downTo 1).firstOrNull { differences(c[it - 1], c[it], grinders) == listOf("grind") && sameSetup(c[it - 1], c[it]) } ?: continue
         val after = c.drop(k)
-        if (after.any { differences(c[k], it, grinders).isNotEmpty() }) continue
+        if (after.any { !same(c[k], it) }) continue
         var j = k - 1
-        while (j > 0 && differences(c[k - 1], c[j - 1], grinders).isEmpty()) j--
+        while (j > 0 && same(c[j - 1], c[k - 1])) j--
         val before = c.subList(j, k)
         val b = run(before); val a = run(after)
         if (b.rated < 2 || a.rated < 3 || abs(a.avgRating - b.avgRating) < 0.5) continue
         val n = a.rated + b.rated
         out += key to StatsInsight("grindChange", n, n < 10, recipeId = c[k].recipeId, recipeName = newest(c).recipeName, beanId = c[k].beanId,
-            beanName = beanName(c[k].beanId!!, beans, entries), grinderId = c[k].grinderId, from = grindText(c[k - 1], grinders),
+            beanName = names[c[k].beanId], grinderId = c[k].grinderId, from = grindText(c[k - 1], grinders),
             to = grindText(c[k], grinders), direction = if (a.avgRating > b.avgRating) "higher" else "lower", before = b, after = a)
     }
 
@@ -382,7 +441,7 @@ fun insights(entries: List<JournalEntry>, beans: List<Bean>, range: StatsRange, 
         if (hi.first.avgRating!! - lo.first.avgRating!! < 0.5) continue
         fun side(w: WaterGroup) = WaterSide(w.name, w.gh, w.kh, w.avgRating!!, w.rated)
         val n = hi.first.rated + lo.first.rated
-        out += beanId to StatsInsight("waterBean", n, n < 10, beanId = beanId, beanName = beanName(beanId, beans, entries),
+        out += beanId to StatsInsight("waterBean", n, n < 10, beanId = beanId, beanName = names[beanId],
             better = side(hi.first), other = side(lo.first),
             hardness = if (hi.first.gh < lo.first.gh) "softer" else if (hi.first.gh > lo.first.gh) "harder" else null,
             confounders = confounders(hi.second + lo.second, RECIPE_PARAMS - "bean", grinders))
@@ -433,6 +492,10 @@ val PARAM_NAMES = mapOf(
     "dose" to Txt("dawka", "dose"), "water" to Txt("woda", "water"),
 )
 
+/** Changes-chart labels: equipment and recipe-definition events are their own events (D-32). */
+val CHANGE_NAMES = PARAM_NAMES + mapOf("recipe" to Txt("inna definicja przepisu", "other recipe definition"), "grinder" to Txt("inny młynek", "other grinder"),
+    "grinderUnknown" to Txt("nie da się porównać młynka", "grinder not comparable"))
+
 /** Descriptive wording only: what the records show together, never a cause (bannedWords in stats-insights.json). */
 fun insightText(i: StatsInsight, lang: String, methodName: (String) -> String): String {
     val pl = lang == "pl"
@@ -460,8 +523,9 @@ fun insightText(i: StatsInsight, lang: String, methodName: (String) -> String): 
         }
         "grindRange" -> {
             val r = if (i.from == i.to) i.from else "${i.from}–${i.to}"
-            if (pl) "Twoje parzenia ${methodName(i.method!!)} ocenione na 4–5 miały ustawienie $r (${i.grinderName}). ${i.n} ${brewsWord(i.n, lang)}."
-            else "Your ${methodName(i.method!!)} brews rated 4–5 used setting $r (${i.grinderName}). ${i.n} ${brewsWord(i.n, lang)}."
+            val name = i.grinderName.orEmpty() + if (legacyRevKey(i.grinderKey)) ", ${LEGACY_REV_NAME.of(lang)}" else ""
+            if (pl) "Twoje parzenia ${methodName(i.method!!)} ocenione na 4–5 miały ustawienie $r ($name). ${i.n} ${brewsWord(i.n, lang)}."
+            else "Your ${methodName(i.method!!)} brews rated 4–5 used setting $r ($name). ${i.n} ${brewsWord(i.n, lang)}."
         }
         else -> if (pl) "Najczęściej powtarzany przepis: ${i.recipeName!!.pl} (${i.brews} z ${i.total} parzeń)."
             else "Most repeated recipe: ${i.recipeName!!.en} (${i.brews} of ${i.total} brews)."
@@ -472,24 +536,40 @@ fun insightText(i: StatsInsight, lang: String, methodName: (String) -> String): 
 // ---- STATS-004 comparisons ----
 
 @Serializable data class Outcome(val field: String, val a: JsonElement, val b: JsonElement)
-@Serializable data class PairCompare(val older: String, val newer: String, val changed: List<String>, val confounded: Boolean, val outcomes: List<Outcome>)
+/** [unknownInputs]: controls the pair cannot show as equal or different (recipeDefinition, bean, grinder, water); [grinderScope]
+ *  instance, legacyModel (model only on both sides) or mixed. A short diff never implies an isolated trial. */
+@Serializable data class PairCompare(val older: String, val newer: String, val changed: List<String>, val confounded: Boolean, val outcomes: List<Outcome>,
+    val unknownInputs: List<String> = emptyList(), val grinderScope: String? = null)
 
 private fun tags(e: JournalEntry) = (e.taste.orEmpty() + e.tasteDetail.orEmpty()).distinct().sorted()
 private fun intEl(x: Int?): JsonElement = x?.let { JsonPrimitive(it) } ?: JsonNull
 
 fun comparePair(a: JournalEntry, b: JournalEntry, grinders: List<Grinder>): PairCompare {
     val (o, n) = if (older.compare(a, b) <= 0) a to b else b to a
-    val changed = differences(o, n, grinders)
+    val c = controls(o, n, null, grinders)
+    val changed = differences(o, n, grinders).filter { it !in listOf("tempC", "ratio", "dose", "water") }.toMutableSet()
+    for (p in listOf("grind", "tempC", "ratio", "dose")) if (p in c.different) changed += p
+    // Derived masses never count; a captured input edit counts once: "dose" in dose mode, else "input" (water/beverage amount).
+    val lever = inputLever(o, n)
+    if (lever != null) changed -= "dose"
+    if (lever == true) changed += if (n.brewSnapshot!!.input.brewMode == Mode.DOSE) "dose" else "input"
+    if ("water" in c.different) changed += "water"
+    val pairChanges = PARAMS.filter { it in changed } + listOf("input").filter { it in changed } + comparisonDetails(o, n).map { it.field }
+        .filter { it !in listOf("recipe", "waterPlan", "grindStart") && !(it == "timeSec" && "recipe" in changed) }
     val outcomes = buildList {
         if (o.actualSec != n.actualSec) add(Outcome("actualSec", intEl(o.actualSec), intEl(n.actualSec)))
         if (o.rating != n.rating) add(Outcome("rating", intEl(o.rating), intEl(n.rating)))
         if (tags(o) != tags(n)) add(Outcome("taste", JsonArray(tags(o).map(::JsonPrimitive)), JsonArray(tags(n).map(::JsonPrimitive))))
     }
-    return PairCompare(o.id, n.id, changed, changed.size >= 2, outcomes)
+    val u = c.unknown
+    val hardware = if (grinderScope(o, n) == "legacyModel") emptyList() else listOf("grinderInstance" to "grinderInstance", "calibrationRev" to "calibration")
+    val unknown = (listOf("recipeDefinition" to "recipeDefinition", "bean" to "bean", "grinder" to "grinderModel") + hardware + listOf("water" to "water"))
+        .filter { it.second in u }.map { it.first }
+    return PairCompare(o.id, n.id, pairChanges, pairChanges.size >= 2, outcomes, unknown, grinderScope(o, n))
 }
 
 @Serializable data class LastVsBest(val last: String, val best: String?, val reason: String?, val changed: List<String>? = null,
-    val confounded: Boolean? = null, val outcomes: List<Outcome>? = null)
+    val confounded: Boolean? = null, val outcomes: List<Outcome>? = null, val unknownInputs: List<String>? = null, val grinderScope: String? = null)
 
 /** [entryId] null = the newest entry; null with no entries. */
 fun lastVsBest(entries: List<JournalEntry>, entryId: String?, grinders: List<Grinder>): LastVsBest? {
@@ -498,12 +578,13 @@ fun lastVsBest(entries: List<JournalEntry>, entryId: String?, grinders: List<Gri
     val best = bestFor(entries, last.recipeId, last.beanId) ?: return LastVsBest(last.id, null, "noRated")
     if (best.id == last.id) return LastVsBest(last.id, best.id, "same")
     val p = comparePair(best, last, grinders)
-    return LastVsBest(last.id, best.id, null, p.changed, p.confounded, p.outcomes)
+    return LastVsBest(last.id, best.id, null, p.changed, p.confounded, p.outcomes, p.unknownInputs, p.grinderScope)
 }
 
 @Serializable data class CompareGroup(val key: String, val n: Int, val rated: Int, val avgRating: Double?, val enough: Boolean, val newest: String,
     val name: JsonElement? = null)
-@Serializable data class GroupCompare(val shown: Boolean, val groups: List<CompareGroup>, val confounders: List<String>)
+/** [basis] WATER_BASIS for recipeAcrossWater (approximate GH/KH bins), else null. */
+@Serializable data class GroupCompare(val shown: Boolean, val groups: List<CompareGroup>, val confounders: List<String>, val basis: String? = null)
 
 private fun group(key: String, xs: List<JournalEntry>, name: JsonElement?): CompareGroup {
     val r = ratings(xs)
@@ -527,7 +608,8 @@ fun groupCompare(entries: List<JournalEntry>, mode: String, arg: List<String>, g
             listOf("recipe", "bean", "tempC", "ratio", "dose", "water")
     }
     val shown = groups.size >= 2
-    return GroupCompare(shown, groups.map { it.first }, if (shown) confounders(groups.flatMap { it.second }, params, grinders) else emptyList())
+    return GroupCompare(shown, groups.map { it.first }, if (shown) confounders(groups.flatMap { it.second }, params, grinders) else emptyList(),
+        WATER_BASIS.takeIf { mode == "recipeAcrossWater" })
 }
 
 // ---- STATS-005 CSV ----
@@ -591,34 +673,43 @@ fun journalCsv(entries: List<JournalEntry>, tz: String) = csv(JOURNAL_CSV, chron
         n(e.waterSnapshot?.result?.kh, 1), t(e.note))
 })
 
-fun historyCsv(entries: List<JournalEntry>, beans: List<Bean>, grinders: List<Grinder>, tz: String) = csv(HISTORY_CSV, chrono(entries).map { e ->
-    val z = zoned(e.brewedAt, tz)
-    val cost = entryCost(e, beans)
-    listOf(t(e.id), t(z.toLocalDate().toString()), t(z.format(HOUR_MINUTE)), n(z.dayOfWeek.value, 0), t(e.method), t(e.recipeId), t(e.beanId),
-        n(e.dose, 1), n(e.water, 0), n(e.ratio, 2), n(e.tempC, 1), n(e.timeSec, 0), n(e.actualSec, 0),
-        n(if (e.actualSec != null && e.timeSec != null) e.actualSec - e.timeSec else null, 0), t(e.grinderId), n(statsStep(e, grinders), 0),
-        n(e.waterSnapshot?.result?.gh, 1), n(e.waterSnapshot?.result?.kh, 1), n(e.rating, 0), n(cost?.amount, 2), t(cost?.currency))
-})
+fun historyCsv(entries: List<JournalEntry>, beans: List<Bean>, grinders: List<Grinder>, tz: String): String {
+    val costOf = entryCosts(beans)
+    return csv(HISTORY_CSV, chrono(entries).map { e ->
+        val z = zoned(e.brewedAt, tz)
+        val cost = costOf(e)
+        listOf(t(e.id), t(z.toLocalDate().toString()), t(z.format(HOUR_MINUTE)), n(z.dayOfWeek.value, 0), t(e.method), t(e.recipeId), t(e.beanId),
+            n(e.dose, 1), n(e.water, 0), n(e.ratio, 2), n(e.tempC, 1), n(e.timeSec, 0), n(e.actualSec, 0),
+            n(if (e.actualSec != null && e.timeSec != null) e.actualSec - e.timeSec else null, 0), t(e.grinderId), n(statsStep(e, grinders), 0),
+            n(e.waterSnapshot?.result?.gh, 1), n(e.waterSnapshot?.result?.kh, 1), n(e.rating, 0), n(cost?.amount, 2), t(cost?.currency))
+    })
+}
 
-fun beansCsv(beans: List<Bean>, entries: List<JournalEntry>) = csv(BEANS_CSV, beans.sortedBy { it.id }.map { b ->
-    val bag = currentBag(b)
-    val ledger = beanLedger(b, entries)
-    listOf(t(b.id), t(b.name), t(b.roaster), t(b.roast), t(b.origin), t(b.region), t(b.producer), t(b.variety), t(b.process),
-        t(b.flavorNotes?.joinToString("; ")), t(bag.roastedOn), t(bag.openedOn), t(bag.purchasedOn), n(bag.price, 2), t(bag.currency),
-        B(ledger.tracked), n(b.stock?.grams, 1), n(ledger.remaining, 1), B(if (ledger.tracked) ledger.negative else null),
-        n(entries.count { it.beanId == b.id }, 0), B(b.finished ?: false), B(b.archived ?: false))
-})
+fun beansCsv(beans: List<Bean>, entries: List<JournalEntry>): String {
+    val ledgers = beanLedgers(entries, beans)
+    val counts = entries.groupingBy { it.beanId }.eachCount()
+    return csv(BEANS_CSV, beans.sortedBy { it.id }.map { b ->
+        val bag = currentBag(b)
+        val ledger = ledgers.getValue(b.id)
+        listOf(t(b.id), t(b.name), t(b.roaster), t(b.roast), t(b.origin), t(b.region), t(b.producer), t(b.variety), t(b.process),
+            t(b.flavorNotes?.joinToString("; ")), t(bag.roastedOn), t(bag.openedOn), t(bag.purchasedOn), n(bag.price, 2), t(bag.currency),
+            B(ledger.tracked), n(b.stock?.grams, 1), n(ledger.remaining, 1), B(if (ledger.tracked) ledger.negative else null),
+            n(counts[b.id] ?: 0, 0), B(b.finished ?: false), B(b.archived ?: false))
+    })
+}
 
-fun grinderCsv(entries: List<JournalEntry>, beans: List<Bean>, grinders: List<Grinder>, instances: List<GrinderInstance>, tz: String) =
-    csv(GRINDER_CSV, chrono(entries).filter { (it.grinderId != null || it.grinderInstanceId != null) && !it.grind.isNullOrBlank() }.map { e ->
+fun grinderCsv(entries: List<JournalEntry>, beans: List<Bean>, grinders: List<Grinder>, instances: List<GrinderInstance>, tz: String): String {
+    val byId = beans.asReversed().associateBy { it.id }
+    return csv(GRINDER_CSV, chrono(entries).filter { (it.grinderId != null || it.grinderInstanceId != null) && !it.grind.isNullOrBlank() }.map { e ->
         val g = e.entryGrinder(grinders)
         val step = statsStep(e, grinders)
         val cal = instances.firstOrNull { it.id == e.grinderInstanceId }?.calibration(e.calibrationRev ?: 1)
         val um = if (g == null || step == null) null else if (cal != null) calibratedUm(g, cal, step.toDouble())?.um else umAt(g, step.toDouble())
-        listOf(t(e.id), t(localDate(e.brewedAt, tz).toString()), t(e.method), t(e.recipeId), t(e.beanId), t(beans.firstOrNull { it.id == e.beanId }?.roast),
+        listOf(t(e.id), t(localDate(e.brewedAt, tz).toString()), t(e.method), t(e.recipeId), t(e.beanId), t(byId[e.beanId]?.roast),
             t(e.grinderId), t(e.grinderName), t(e.grinderInstanceId), n(e.calibrationRev, 0), t(e.grind), n(step, 0), n(um, 0), n(e.dose, 1),
             n(e.rating, 0), n(e.actualSec, 0))
     })
+}
 
 fun csvName(kind: String, now: Long, tz: String) = "dial-$kind-${localDate(now, tz)}.csv"
 
@@ -642,12 +733,13 @@ fun yearSummary(entries: List<JournalEntry>, beans: List<Bean>, year: Int, tz: S
     val dates = es.map { localDate(it.brewedAt, tz) }
     val months = dates.map { it.monthValue }.distinct().size
     if (es.size < 30 || months < 3) return YearSummary(false, "few", brews = es.size, needed = 30, months = JsonPrimitive(months), monthsNeeded = 3)
+    val names = beanNames(beans, es)
     val (spend, unpriced) = spendOf(es, beans)
     val top = byCount(es.groupBy { it.recipeId }).first()
     val perMonth = (1..12).map { m -> MonthCount("%04d-%02d".format(year, m), dates.count { it.monthValue == m }) }
     return YearSummary(true, null, year, es.size, days = dates.distinct().size, coffeeGrams = grams(es), beans = es.mapNotNull { it.beanId }.distinct().size,
         recipes = es.map { it.recipeId }.distinct().size, methods = methodShares(es).take(3),
-        topRecipe = TopRecipe(top.first!!, newest(top.second).recipeName, top.second.size), bestBean = bestBeanOf(es, beans),
+        topRecipe = TopRecipe(top.first!!, newest(top.second).recipeName, top.second.size), bestBean = bestBeanOf(es, names),
         rated = ratings(es).size, avgRating = mean(ratings(es)), spend = spend, unpriced = unpriced,
         months = json.encodeToJsonElement(perMonth), first = dates.min().toString())
 }

@@ -30,15 +30,15 @@ import app.coffeecalc.domain.TimerPatterns
  * Android adapters for domain/Feedback.kt, on the application context so the timer service signals without an
  * activity. UI haptics go through the composable's semantic HapticFeedback (the system touch setting applies);
  * timer waveforms through VibratorManager. Two SoundPools: interface sounds (media sonification: Dial's switches and
- * the media volume decide, never Android's touch sounds setting) and brew sounds (notification event). Neither plays
- * in silent/vibrate mode, under Do Not Disturb or at volume 0 (AudioPolicy), neither takes audio focus or changes a
+ * the media volume decide, never Android's touch sounds setting) and brew sounds (also media sonification, so they
+ * play in vibrate mode). Neither plays in silent mode, under Do Not Disturb or at media volume 0 (AudioPolicy), neither takes audio focus or changes a
  * volume. A sample that is not loaded yet is skipped, never queued.
  */
 object Sensory {
     private var app: Context? = null
-    // Interface: media sonification, so the user's media volume rules and Android's touch sounds setting does not.
+    // Media sonification, so the user's media volume rules; Android's touch sounds setting and vibrate mode do not.
     private val ui = pool(AudioAttributes.USAGE_MEDIA, 2)
-    private val brew = pool(AudioAttributes.USAGE_NOTIFICATION_EVENT, 1)
+    private val brew = pool(AudioAttributes.USAGE_MEDIA, 1)
     /** The composable's haptic handle for the event being decided; null outside a UI action. */
     private var touch: HapticFeedback? = null
 
@@ -85,7 +85,7 @@ object Sensory {
         val c = app ?: return "not attached"
         val am = c.getSystemService(AudioManager::class.java) ?: return "no audio service"
         val filter = c.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_ALL
-        val stream = if (e.timer) AudioPolicy.BREW_STREAM else AudioPolicy.UI_STREAM
+        val stream = AudioPolicy.STREAM
         return AudioPolicy.block(am.ringerMode, filter, am.getStreamVolume(stream)).also { r ->
             debug { "policy ${e.id}: ${r ?: "play"} (ringer ${am.ringerMode}, filter $filter, stream $stream volume ${am.getStreamVolume(stream)}/${am.getStreamMaxVolume(stream)})" }
         }

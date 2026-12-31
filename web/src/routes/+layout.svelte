@@ -45,6 +45,7 @@
   const current = (href: string) => page.url.pathname === resolve(href as '/');
 
   // The brew view is a shallow history entry: Back (or Escape) returns to the app, the session keeps running.
+  let navH = $state(72);
   let pushed = false;
   $effect(() => {
     if (brew.visible && (brew.s || brew.pending) && !page.state.brew && !pushed) { pushed = true; pushState('', { brew: true }); }
@@ -58,11 +59,11 @@
 
 <!-- First-run setup covers the app, except a recipe or a share link opened by link (it shows again on the next screen). -->
 {#if !settings.onboarded && !recipe && !shared}<Onboarding />{:else}
-<div class="app" class:covered={brew.visible && (brew.s || brew.pending)} inert={brew.visible && !!(brew.s || brew.pending) ? true : undefined}>
+<div class="app" style:--nav-height="{navH}px" class:covered={brew.visible && (brew.s || brew.pending)} inert={brew.visible && !!(brew.s || brew.pending) ? true : undefined}>
   {#if !recipe && !shared}
     <header class="bar wrap">
       <a class="logo" href={resolve('/')}><svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="26 26 56 56"><path d="M74.785,66.0 A24,24 0 1,1 54.0,30.0" fill="none" stroke="currentColor" stroke-width="8"/><path d="M54.0,30.0 A24,24 0 0,1 74.785,66.0" fill="none" stroke="var(--accent)" stroke-width="8"/><path d="M50,54 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0z" fill="currentColor"/></svg><span>Dial</span></a>
-      <nav class="tabs" aria-label="Dial">
+      <nav class="tabs" aria-label="Dial" bind:offsetHeight={navH}>
         {#each nav.filter(([href]) => (href !== '/water' || settings.water) && (href !== '/journal' || settings.journal)) as [href, key, icon]}
           <a href={resolve(href as '/')} aria-current={current(href) ? 'page' : undefined}><Icon name={icon} filled={current(href) && icon === 'brew'} /><span>{tr(L, key)}</span></a>
         {/each}
@@ -91,26 +92,31 @@
 
 <style>
   .app { min-height: 100vh; min-height: 100dvh; }
-  .bar { display: flex; align-items: center; gap: 8px; height: var(--bar); padding-top: env(safe-area-inset-top); box-sizing: content-box; }
+  .bar { display: flex; align-items: center; gap: 8px; height: var(--bar); padding-top: env(safe-area-inset-top); box-sizing: border-box; }
   .logo { display: inline-flex; align-items: center; gap: 8px; font-size: 1.625rem; font-weight: 800; letter-spacing: -0.035em; margin-right: auto; min-height: var(--hit); }
   .logo :global(.mark) { width: 28px; height: 28px; }
   .search { margin-right: -12px; }
-  main { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 24px); }
+  main { padding-bottom: calc(var(--nav-height) + 24px); }
   main.recipe { padding-bottom: 24px; }
   .alert { margin: 8px 0; color: var(--accent); font-weight: 600; }
   /* Phone: fixed bottom tabs, at least 72 px plus the bottom inset. */
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     min-height: calc(var(--nav) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--bg); border-top: 2px solid var(--line); }
   .tabs a { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 4px; min-height: var(--hit); font-size: 0.75rem; line-height: 1rem; font-weight: 700; }
-  /* Large text: a long label is cut inside its column instead of widening the page. */
-  .tabs a span { max-width: 100%; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Full labels wrap as text grows; the measured bar reserves their height. */
+  .tabs a span { max-width: 100%; padding: 0 2px; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
   .tabs a[aria-current='page'] { color: var(--accent); }
   .tabs a[aria-current='page'] :global(svg) { stroke-width: 2.2; }
   /* The fixed bar never covers the on-screen keyboard. */
   :global(body:has(input:focus, select:focus)) .tabs { display: none; }
-  @media (min-width: 840px) {
-    .tabs { position: static; display: flex; gap: 24px; min-height: 0; padding: 0; border: 0; background: none; margin-right: 16px; }
-    .tabs a { grid-template-columns: none; grid-auto-flow: column; gap: 8px; font-size: 0.9375rem; }
+  @media (max-width: 16em) {
+    .tabs { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tabs a { padding: 8px 0; }
+  }
+  @media (min-width: 52.5em) {
+    .tabs { position: static; display: flex; gap: 8px; min-height: 0; padding: 0; border: 0; background: none; margin-right: 0; }
+    .tabs a { grid-template-columns: none; grid-auto-flow: column; align-items: center; gap: 8px; font-size: 0.9375rem; }
+    .tabs a span { max-width: none; overflow: visible; padding: 0; }
     main { padding-bottom: 64px; }
   }
   .resume { width: 100%; text-align: left; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; padding: 8px 0; margin-top: 8px; }

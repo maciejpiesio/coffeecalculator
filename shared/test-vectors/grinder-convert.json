@@ -555,6 +555,99 @@
      "unverified"
     ]
    }
+  },
+  {
+   "name": "one-point target is extrapolated, with low confidence",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 30
+   },
+   "to": {
+    "grinderId": "t-gap",
+    "calibration": {
+     "rev": 1,
+     "at": 1,
+     "points": [
+      {
+       "step": 10,
+       "um": 200
+      }
+     ]
+    }
+   },
+   "expect": {
+    "result": {
+     "um": [
+      472,
+      732
+     ],
+     "steps": [
+      24,
+      37
+     ],
+     "labels": [
+      "24",
+      "37"
+     ],
+     "confidence": "low"
+    },
+    "reasons": [
+     "burr-geometry",
+     "extrapolated"
+    ]
+   }
+  },
+  {
+   "name": "one-point source below its positive domain gives no estimate",
+   "from": {
+    "grinderId": "c40",
+    "step": 15,
+    "calibration": {
+     "rev": 1,
+     "at": 1,
+     "points": [
+      {
+       "step": 20,
+       "um": 120
+      }
+     ]
+    }
+   },
+   "to": {
+    "grinderId": "t-gap"
+   },
+   "expect": {
+    "result": null,
+    "reasons": [
+     "no-estimate"
+    ]
+   }
+  },
+  {
+   "name": "target reference outside the model domain gives no estimate",
+   "from": {
+    "grinderId": "t-gap",
+    "step": 30
+   },
+   "to": {
+    "grinderId": "t-gap",
+    "calibration": {
+     "rev": 1,
+     "at": 1,
+     "points": [
+      {
+       "step": 100,
+       "um": 600
+      }
+     ]
+    }
+   },
+   "expect": {
+    "result": null,
+    "reasons": [
+     "no-estimate"
+    ]
+   }
   }
  ]
 }

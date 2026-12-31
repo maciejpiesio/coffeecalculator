@@ -206,6 +206,86 @@
      "zeroOffset": 1
     }
    ]
+  },
+  {
+   "id": "grinder-negative",
+   "model": "c40",
+   "name": "Low reference",
+   "revision": 1,
+   "createdAt": 1,
+   "updatedAt": 1,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1,
+     "points": [
+      {
+       "step": 20,
+       "um": 120
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grinder-burrs",
+   "model": "c40",
+   "name": "C40 dom",
+   "revision": 4,
+   "createdAt": 1000,
+   "updatedAt": 1002,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1000,
+     "zeroOffset": 0
+    },
+    {
+     "rev": 2,
+     "at": 5000,
+     "zeroOffset": 2,
+     "note": "after cleaning"
+    },
+    {
+     "rev": 3,
+     "at": 6000,
+     "zeroOffset": 2,
+     "reason": "burrs"
+    },
+    {
+     "rev": 4,
+     "at": 7000,
+     "zeroOffset": 3
+    }
+   ],
+   "burrs": null
+  },
+  {
+   "id": "grinder-same",
+   "model": "c40",
+   "name": "Same content, distinct revisions",
+   "revision": 2,
+   "createdAt": 1,
+   "updatedAt": 1,
+   "calibrations": [
+    {
+     "rev": 1,
+     "at": 1,
+     "zeroOffset": 0
+    },
+    {
+     "rev": 2,
+     "at": 1,
+     "zeroOffset": 0
+    }
+   ],
+   "preferred": [
+    {
+     "method": "v60",
+     "step": 20,
+     "rev": 2
+    }
+   ]
   }
  ],
  "um": [
@@ -338,7 +418,7 @@
    "expect": {
     "um": 728.5,
     "basis": "personal",
-    "extrapolated": false,
+    "extrapolated": true,
     "confidence": "low"
    }
   },
@@ -349,7 +429,7 @@
    "expect": {
     "um": 315.5,
     "basis": "personal",
-    "extrapolated": false,
+    "extrapolated": true,
     "confidence": "low"
    }
   },
@@ -385,6 +465,46 @@
    "instance": "grinder-note",
    "rev": 3,
    "step": 10,
+   "expect": null
+  },
+  {
+   "instance": "grinder-negative",
+   "rev": 1,
+   "step": 15,
+   "expect": null
+  },
+  {
+   "instance": "grinder-negative",
+   "rev": 1,
+   "step": 16,
+   "expect": null
+  },
+  {
+   "instance": "grinder-negative",
+   "rev": 1,
+   "step": 17,
+   "expect": {
+    "um": 30,
+    "basis": "personal",
+    "extrapolated": true,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-negative",
+   "rev": 1,
+   "step": 20,
+   "expect": {
+    "um": 120,
+    "basis": "personal",
+    "extrapolated": false,
+    "confidence": "low"
+   }
+  },
+  {
+   "instance": "grinder-home",
+   "rev": 1,
+   "step": 0,
    "expect": null
   }
  ],
@@ -446,7 +566,7 @@
    "expect": {
     "step": 10,
     "clamped": null,
-    "extrapolated": false
+    "extrapolated": true
    }
   },
   {
@@ -464,6 +584,18 @@
     "clamped": null,
     "extrapolated": false
    }
+  },
+  {
+   "instance": "grinder-negative",
+   "rev": 1,
+   "um": 0,
+   "expect": null
+  },
+  {
+   "instance": "grinder-negative",
+   "rev": 1,
+   "um": -30,
+   "expect": null
   }
  ],
  "carry": [
@@ -541,6 +673,28 @@
    "expect": {
     "step": 30,
     "label": "11",
+    "exact": true,
+    "clamped": null
+   }
+  },
+  {
+   "instance": "grinder-burrs",
+   "fromRev": 1,
+   "step": 20,
+   "expect": {
+    "step": 23,
+    "label": "23",
+    "exact": false,
+    "clamped": null
+   }
+  },
+  {
+   "instance": "grinder-burrs",
+   "fromRev": 3,
+   "step": 20,
+   "expect": {
+    "step": 21,
+    "label": "21",
     "exact": true,
     "clamped": null
    }
@@ -1152,7 +1306,8 @@
     "legacyCleared": [
      "grinder-new"
     ],
-    "conflicts": []
+    "conflicts": [],
+    "remapped": []
    }
   },
   {
@@ -1209,7 +1364,8 @@
     ],
     "rejected": 0,
     "legacyCleared": [],
-    "conflicts": []
+    "conflicts": [],
+    "remapped": []
    }
   },
   {
@@ -1266,11 +1422,12 @@
     ],
     "rejected": 0,
     "legacyCleared": [],
-    "conflicts": []
+    "conflicts": [],
+    "remapped": []
    }
   },
   {
-   "name": "same revision, other content: existing kept, conflict counted, later revision kept",
+   "name": "conflicting calibration retained as a new revision; following imported revisions remapped",
    "existing": [
     "grinder-pts"
    ],
@@ -1334,6 +1491,11 @@
        },
        {
         "rev": 3,
+        "at": 6500,
+        "zeroOffset": 1
+       },
+       {
+        "rev": 4,
         "at": 7000,
         "zeroOffset": 1,
         "note": "laptop"
@@ -1347,6 +1509,18 @@
      {
       "id": "grinder-pts",
       "rev": 2
+     }
+    ],
+    "remapped": [
+     {
+      "id": "grinder-pts",
+      "fromRev": 2,
+      "toRev": 3
+     },
+     {
+      "id": "grinder-pts",
+      "fromRev": 3,
+      "toRev": 4
      }
     ]
    }
@@ -1423,7 +1597,78 @@
     ],
     "rejected": 0,
     "legacyCleared": [],
-    "conflicts": []
+    "conflicts": [],
+    "remapped": []
+   }
+  },
+  {
+   "name": "an unchanged numbered revision retains its identity even when another has the same content",
+   "existing": [
+    "grinder-same"
+   ],
+   "imported": [
+    {
+     "id": "grinder-same",
+     "model": "c40",
+     "name": "Same content, distinct revisions",
+     "revision": 2,
+     "createdAt": 1,
+     "updatedAt": 1,
+     "calibrations": [
+      {
+       "rev": 1,
+       "at": 1,
+       "zeroOffset": 0
+      },
+      {
+       "rev": 2,
+       "at": 1,
+       "zeroOffset": 0
+      }
+     ],
+     "preferred": [
+      {
+       "method": "v60",
+       "step": 20,
+       "rev": 2
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "instances": [
+     {
+      "id": "grinder-same",
+      "model": "c40",
+      "name": "Same content, distinct revisions",
+      "revision": 2,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "calibrations": [
+       {
+        "rev": 1,
+        "at": 1,
+        "zeroOffset": 0
+       },
+       {
+        "rev": 2,
+        "at": 1,
+        "zeroOffset": 0
+       }
+      ],
+      "preferred": [
+       {
+        "method": "v60",
+        "step": 20,
+        "rev": 2
+       }
+      ]
+     }
+    ],
+    "rejected": 0,
+    "legacyCleared": [],
+    "conflicts": [],
+    "remapped": []
    }
   }
  ]

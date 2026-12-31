@@ -108,6 +108,22 @@ class SessionTest {
         assertEquals("restored just before a boundary: not muted", Signal.STEP, before.tick(60_000).second)
     }
 
+    @Test fun longClockAndRecoveryVectors() {
+        for (c in v.getValue("clocks").jsonArray.map { it.jsonObject })
+            assertEquals(c.getValue("text").jsonPrimitive.content, fmtClock(c.getValue("ms").jsonPrimitive.long))
+        for (c in v.getValue("recovery").jsonArray.map { it.jsonObject }) {
+            val name = c.getValue("name").jsonPrimitive.content
+            val now = c.getValue("now").jsonPrimitive.long
+            val original = Session.begin(catalog.brew.recipes.first(), 0, name).copy(active = c.getValue("active").jsonPrimitive.long)
+            val stored = app.coffeecalc.domain.StoredSession(original, c.getValue("savedBoot").jsonPrimitive.int)
+            val (restored, recovered) = app.coffeecalc.domain.restoreSession(stored, c.getValue("boot").jsonPrimitive.int, now)
+            assertEquals(name, c.getValue("expectedStatus").jsonPrimitive.content.uppercase(), restored.status.name)
+            assertEquals(name, c.getValue("recovered").jsonPrimitive.content.toBoolean(), recovered)
+            assertEquals(name, c.getValue("expectedActive").jsonPrimitive.long, restored.activeMs(now))
+            assertEquals(name, c.getValue("actualSec").jsonPrimitive.int, restored.finish(now).journalSnapshot(200.0, 0).actualSec)
+        }
+    }
+
     @Test fun frames() {
         for (g in v.getValue("frames").jsonArray.map { it.jsonObject }) {
             val r = g.getValue("recipe").jsonObject
@@ -252,6 +268,16 @@ class SessionTest {
         assertEquals(20.0, g, 1e-9)
     }
 
+    @Test fun kasuyaLastRoundTrip() {
+        for (strength in listOf(1, 4)) {
+            val last = app.coffeecalc.domain.Last("v60-kasuya-46", "dose", 20.0, null, app.coffeecalc.domain.Kasuya(60, strength, 93))
+            val json = app.coffeecalc.domain.json
+            val back = json.decodeFromString<app.coffeecalc.domain.Last>(json.encodeToString(last))
+            assertTrue(back.valid())
+            assertEquals(last, back)
+        }
+    }
+
     @Test fun restoreAfterRebootPausesAndAsks() {
         val s = Session.begin(catalog.brew.recipes[0], 1_000, "x")
         val same = app.coffeecalc.domain.restoreSession(app.coffeecalc.domain.StoredSession(s, 5), 5, 60_000)
@@ -372,5 +398,14 @@ class SessionTest {
         }
         for (c in g.getValue("move").jsonArray.map { it.jsonObject })
             assertEquals(c["id"].toString(), ids(c.getValue("expect")), moveGear(ids(c.getValue("ids")), c.getValue("move").jsonPrimitive.content, c.getValue("by").jsonPrimitive.int))
+    }
+
+    @Test fun stepMarkerGlidesBetweenRows() {
+        assertEquals(null, app.coffeecalc.ui.stepMarker(0 to 40, null, 0.5f)) // the new row is off screen: no rule
+        assertEquals(100f to 60f, app.coffeecalc.ui.stepMarker(null, 100 to 60, 0f)) // the old row is off screen: jump
+        assertEquals(0f to 40f, app.coffeecalc.ui.stepMarker(0 to 40, 100 to 60, 0f))
+        assertEquals(50f to 50f, app.coffeecalc.ui.stepMarker(0 to 40, 100 to 60, 0.5f))
+        assertEquals(100f to 60f, app.coffeecalc.ui.stepMarker(0 to 40, 100 to 60, 1f))
+        assertEquals(100f to 60f, app.coffeecalc.ui.stepMarker(0 to 40, 100 to 60, 2f))
     }
 }

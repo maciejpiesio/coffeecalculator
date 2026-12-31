@@ -213,13 +213,19 @@ fun beanLedger(bean: Bean, entries: List<JournalEntry>): Ledger {
     val stock = bean.stock ?: return Ledger(false, null, false, 0.0, emptyList(), emptyList(), emptyList())
     val active = activeEvents(stock)
     val skips = active.filterIsInstance<SkipEvent>().map { it.entryId }.toSet()
-    val mine = sortJournal(entries.distinctBy { it.id }).filter { it.beanId == bean.id && it.brewedAt >= stock.since }
+    val mine = sortJournal(entries.distinctBy { it.id }.filter { it.beanId == bean.id && it.brewedAt >= stock.since })
     val (skipped, counted) = mine.partition { it.id in skips }
     val used = counted.sumOf { tenths(it.dose) }
     val total = tenths(stock.grams) - used + active.sumOf { e -> when (e) {
         is BagEvent -> tenths(e.grams); is AdjustEvent -> tenths(e.grams); is WasteEvent -> -tenths(e.grams); else -> 0L
     } }
     return Ledger(true, total / 10.0, total < 0, used / 10.0, counted.map { it.id }, skipped.map { it.id }, undoneEvents(stock.events).sorted())
+}
+
+/** Deduplicate before grouping: the first occurrence of an entry id wins even across beans. */
+fun beanLedgers(entries: List<JournalEntry>, beans: List<Bean>): Map<String, Ledger> {
+    val groups = entries.distinctBy { it.id }.groupBy { it.beanId }
+    return beans.associate { it.id to beanLedger(it, groups[it.id].orEmpty()) }
 }
 
 /** The ledger as it will be once [draft] is saved: the warning in the journal form. */
@@ -268,7 +274,7 @@ fun beanStats(bean: Bean, entries: List<JournalEntry>, today: java.time.LocalDat
 /** Entries without a bean are not one coffee: no best for them. */
 fun bestFor(entries: List<JournalEntry>, recipeId: String, beanId: String?): JournalEntry? = if (beanId == null) null else
     entries.filter { it.recipeId == recipeId && it.beanId == beanId && it.rating != null }
-        .maxWithOrNull(compareBy<JournalEntry> { it.rating }.thenBy { it.brewedAt })
+        .maxWithOrNull(compareBy<JournalEntry> { it.rating }.thenBy { it.brewedAt }.thenByDescending { it.id })
 
 /** Picker choices: neither finished nor archived. */
 fun unfinishedBeans(beans: List<Bean>) = beans.filter { it.finished != true && it.archived != true }

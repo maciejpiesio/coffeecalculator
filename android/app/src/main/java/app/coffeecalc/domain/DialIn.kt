@@ -180,7 +180,7 @@ data class Recommendation(
     val observations: List<Observation>, val constraints: List<RecConstraint>,
     val equipment: RecEquipment, val inputs: RecInputs, val events: List<RecEvent> = emptyList(),
 ) {
-    val change get() = NextChange(kind, delta, reason, rating?.takeIf { reason == "best" })
+    val change get() = NextChange(kind, delta, reason, rating?.takeIf { reason == "best" || reason == "revert" })
 }
 
 fun validRecommendation(r: Recommendation): Boolean = r.version == 1 && r.id.startsWith("rec-") && r.id.length > 4 &&
@@ -382,16 +382,14 @@ private class Engine(val entry: JournalEntry, val history: List<JournalEntry>, v
     fun value(kind: String, e: JournalEntry): Double? = when (kind) {
         "grind" -> grinder?.let { g -> grindStep(e.grind, g)?.toDouble() }
         "temp" -> e.tempC
-        "ratio" -> Math.round(e.ratio * 10) / 10.0
+        "ratio" -> e.ratio
         "steep" -> e.timeSec?.toDouble()
         "bypass" -> e.brewSnapshot?.recipe?.let { it.bypass ?: 0.0 }
         "ice" -> e.brewSnapshot?.recipe?.let { it.ice ?: 0.0 }
         else -> null
     }
 
-    fun target(c: Cand): Double? = value(c.kind, entry)?.let { if (c.kind == "ratio") Math.round((entry.ratio + c.delta) * 10) / 10.0 else it + c.delta }
-
-    private val param = mapOf("grind" to "grind", "temp" to "tempC", "ratio" to "ratio")
+    fun target(c: Cand): Double? = value(c.kind, entry)?.let { it + c.delta }
 
     /** L1: the earlier comparable, rated brew of this coffee at the target that rated lower or swapped the extraction defect. */
     fun blocker(c: Cand): Pair<JournalEntry, String>? {
@@ -401,7 +399,7 @@ private class Engine(val entry: JournalEntry, val history: List<JournalEntry>, v
             val r = e.rating ?: continue
             val v = value(c.kind, e) ?: continue
             if (Math.abs(v - t) > EPS) continue
-            if (comparable(entry, e, grinders).any { it != param[c.kind] }) continue
+            if (!learningComparable(e, entry, c.kind, grinders)) continue
             val theirs = tasteModel(e.taste, e.tasteDetail).extraction
             if (r < own) return e to "tried"
             if (r == own && setOf(model.extraction, theirs) == setOf("under", "over")) return e to "oscillation"
@@ -437,16 +435,21 @@ private class Engine(val entry: JournalEntry, val history: List<JournalEntry>, v
         return none("explored", "L3", "repeat")
     }
 
-    /** Rule 9 (H9): the highest-rated earlier brew of this coffee with this grinder, when its setting lies in the same direction. */
+    /**
+     * Rule 9 (H9): the highest-rated earlier brew of this coffee on the same grinder model, instance and revision (or both model-only,
+     * labelled legacy scope) with the same recorded water and recipe, when its setting lies in the same direction and in range.
+     */
     fun best(delta: Double): Decision? {
         val g = grinder ?: return null
         val s = step ?: return null
         val own = entry.rating ?: 0
-        val top = earlier.filter { (it.rating ?: 0) > own && (it.grinderId == null || it.grinderId == g.id) }
+        val top = earlier.filter { (it.rating ?: 0) > own && learningComparable(it, entry, "grind", grinders, legacyGrinder = true) }
             .mapNotNull { e -> grindStep(e.grind, g)?.let { e to it } }
-            .maxByOrNull { it.first.rating ?: 0 } ?: return null
+            .filter { (_, target) -> val d = target - s; d != 0 && (d > 0) == (delta > 0) && check(Cand("grind", d.toDouble(), "best")) == null }
+            .sortedWith(compareByDescending<Pair<JournalEntry, Int>> { it.first.rating }.thenByDescending { it.first.brewedAt }.thenBy { it.first.id })
+            .firstOrNull() ?: return null
         val diff = top.second - s
-        if (diff == 0 || (diff > 0) != (delta > 0)) return null
+        if (diff == 0 || (diff > 0) != (delta > 0) || check(Cand("grind", diff.toDouble(), "best")) != null) return null
         found += Observation("history", "best", top.first.rating!!.toDouble(), top.first.id)
         return Decision("grind", diff.toDouble(), "best", "H9", rating = top.first.rating)
     }
@@ -543,7 +546,8 @@ fun recommendationStatus(record: Recommendation, entries: List<JournalEntry>, gr
     val o = suggestionOutcome(follow, source, record.change, grinders)
     val status = when (o.applied) {
         "applied" -> if (o.result == "unknown") "applied" else o.result
-        "partial", "mixed" -> "inconclusive"
+        // Unknown application is inconclusive, never a failure (D-29).
+        "partial", "mixed", "unknown" -> "inconclusive"
         "ignored" -> "ignored"
         else -> "superseded"
     }
@@ -582,6 +586,16 @@ fun parseRuleRationale(text: String): Map<String, Txt> =
 private fun steepSpan(s: Int) = if (s >= 3600 && s % 3600 == 0) "${s / 3600} h" else if (s >= 60 && s % 60 == 0) "${s / 60} min" else "$s s"
 
 /** "N klik / kliki / klików", "N click(s)" (web countN). */
+/** The unit after a setting: "1 klik", "22 kliki", "25 klików" by the last whole number (grinders revision 5); other labels keep unit. */
+fun unitAfter(g: Grinder, last: String, l: String): String {
+    val forms = g.unitCount ?: return g.unit.l(l)
+    val n = last.takeIf { it.all(Char::isDigit) }?.toIntOrNull() ?: return g.unit.l(l)
+    return countN(l, n, forms.pl, forms.en).substringAfter(' ')
+}
+
+/** "22–24 kliki", or "21 klików" for one setting. */
+fun grindSpan(g: Grinder, lo: String, hi: String, l: String, dash: String = "–") = "${if (lo == hi) lo else "$lo$dash$hi"} ${unitAfter(g, hi, l)}"
+
 private fun countN(l: String, n: Int, pl: List<String>, en: List<String>): String {
     val a = Math.abs(n)
     if (l != "pl") return "$n ${if (a == 1) en[0] else en[1]}"
@@ -671,7 +685,7 @@ fun recommendationText(r: Recommendation, l: String, units: Units = Units.METRIC
     // A recognised step on a known grinder shows its label and unit, else the saved text in quotes (web grindText).
     fun grindValue(v: JsonElement?): String? {
         val step = v.grindStepOf()
-        if (step != null && grinder != null) return "${grindLabel(step, grinder)} ${grinder.unit.l(l)}"
+        if (step != null && grinder != null) return "${grindLabel(step, grinder)} ${unitAfter(grinder, grindLabel(step, grinder), l)}"
         return (v.grindTextOf() ?: step?.toString())?.let { t("„$it”", "“$it”") }
     }
     fun seconds(s: Double) = "${dot(Math.abs(s), 0)} s"

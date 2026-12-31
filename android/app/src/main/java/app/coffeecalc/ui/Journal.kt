@@ -28,9 +28,12 @@ internal fun journalDate(at: Long): String {
     return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale).format(Date(at))
 }
 
-/** Used by session, manual creation and editing; only annotations can change. */
+/**
+ * Used by session, manual creation and editing; only annotations can change.
+ * With [saveAction] the caller draws Save/Skip itself (brew end bar) and calls the save stored there.
+ */
 @Composable
-fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = false, onClose: () -> Unit) {
+fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = false, saveAction: MutableState<(() -> Unit)?>? = null, onClose: () -> Unit) {
     val c = LocalSwiss.current
     val fb = rememberFeedback()
     var beanId by rememberSaveable(entry.id) { mutableStateOf(entry.beanId) }
@@ -104,7 +107,7 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         if (suggestions.isNotEmpty() && grinder != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (value in suggestions) {
-                    val text = "${grindLabel(value, grinder)} ${grinder.unit.of(l)}"
+                    val text = grindSpan(grinder, grindLabel(value, grinder), grindLabel(value, grinder), l)
                     OutlinedButton(onClick = { grind = text }, shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
                         border = BorderStroke(1.dp, c.ink),
@@ -116,13 +119,15 @@ fun JournalForm(state: AppState, entry: JournalEntry, sessionEnd: Boolean = fals
         OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.journal_note)) },
             minLines = 3, modifier = Modifier.fillMaxWidth(), textStyle = Swiss.body)
         if (failed) Text(stringResource(R.string.journal_write_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.accent)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(shapes = ButtonDefaults.shapes(), onClick = {
-                if (state.saveJournal(entry.copy(bean = bean, beanId = beanId, rating = rating, note = note, taste = taste.takeIf { it.isNotEmpty() }, tasteDetail = detail.takeIf { it.isNotEmpty() }, grind = grind.takeIf { it.isNotEmpty() }))) {
-                    fb(FeedbackEvent.SAVE)
-                    onClose()
-                } else failed = true
-            }) { Text(stringResource(if (sessionEnd) R.string.journal_save_finish else R.string.journal_save)) }
+        val save = {
+            if (state.saveJournal(entry.copy(bean = bean, beanId = beanId, rating = rating, note = note, taste = taste.takeIf { it.isNotEmpty() }, tasteDetail = detail.takeIf { it.isNotEmpty() }, grind = grind.takeIf { it.isNotEmpty() }))) {
+                fb(FeedbackEvent.SAVE)
+                onClose()
+            } else failed = true
+        }
+        if (saveAction != null) SideEffect { saveAction.value = save }
+        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(shapes = ButtonDefaults.shapes(), onClick = save) { Text(stringResource(if (sessionEnd) R.string.journal_save_finish else R.string.journal_save)) }
             TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = onClose) { Text(stringResource(if (sessionEnd) R.string.skip else R.string.close)) }
         }
     }
@@ -150,8 +155,8 @@ private fun JournalParameters(state: AppState, entry: JournalEntry) {
         val grinder = entry.entryGrinder(state.catalog.grind.grinders)
         val descriptor = state.catalog.descriptor(((range[0] + range[1]) / 2).toInt()).text.of(l)
         val advice = grinder?.let { grindAdvice(it, entry.calibrationRev?.let { r -> instance?.calibration(r) }, range) }
-        // The setting is primary; µm only as a labelled burr travel estimate, never for a notation-only grinder.
-        Kv(stringResource(R.string.grind), advice?.let { a -> "${if (a.lo == a.hi) grindLabel(a.lo, grinder) else "${grindLabel(a.lo, grinder)}–${grindLabel(a.hi, grinder)}"} ${grinder.unit.of(l)}" } ?: descriptor,
+        // The setting is primary; µm only as a labelled estimated grind size, never for a notation-only grinder.
+        Kv(stringResource(R.string.grind), advice?.let { a -> grindSpan(grinder, grindLabel(a.lo, grinder), grindLabel(a.hi, grinder), l) } ?: descriptor,
             note = listOfNotNull(advice?.let { descriptor }, advice?.um?.let { um ->
                 stringResource(R.string.grind_estimate, "${Math.round(um[0])}–${Math.round(um[1])}", confidenceText(advice.confidence!!)) }).joinToString(" · ").ifEmpty { null })
     }

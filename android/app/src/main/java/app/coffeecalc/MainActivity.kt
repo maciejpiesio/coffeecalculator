@@ -75,6 +75,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.coffeecalc.ui.BrewScreen
@@ -143,6 +145,11 @@ class MainActivity : ComponentActivity() {
         setContent { CoffeeTheme(dynamic = state.dynamicColor, palette = state.palette) { Root(state) } }
         // A watch with an older Dial gets this version over the Data Layer (once per version).
         if (savedInstanceState == null && BuildConfig.SIDELOAD) lifecycleScope.launch { WearUpdate.autoSync(applicationContext) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        AppState.get(this).flushJournal()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -228,6 +235,8 @@ fun App(state: AppState, onOnboarding: () -> Unit) {
     val c = LocalSwiss.current
     CompositionLocalProvider(LocalOpenSearch provides { if (stack.last() != Dest.Search) { if (stack.first() != Dest.Brew) tab(Dest.Brew); open(Dest.Search) } }) {
     Scaffold(
+        // The brew screen covers the app: TalkBack must not swipe into the screen under it (A4).
+        modifier = Modifier.semantics { if (session) hideFromAccessibility() },
         containerColor = c.bg,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {

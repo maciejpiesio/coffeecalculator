@@ -245,7 +245,7 @@ class AuditTest {
             val doc = Json.parseToJsonElement(link.payload).jsonObject
             assertEquals(1, doc.getValue("v").jsonPrimitive.int)
             val back = json.decodeFromJsonElement(Recipe.serializer(), JsonObject(doc.getValue("recipe").jsonObject + ("id" to JsonPrimitive(r.id)) + ("verified" to JsonPrimitive(r.verified))))
-            assertEquals(r.id, r.copy(verification = null), back)
+            assertEquals(r.id, r.copy(verification = null, scalingPolicy = null), back)
         }
     }
 }

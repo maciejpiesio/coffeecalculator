@@ -55,6 +55,35 @@ import app.coffeecalc.domain.SwissPrefs
 import app.coffeecalc.domain.restoreSession
 import app.coffeecalc.timer.TimerState
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** FIFO for journal I/O, including import barriers; failures do not stop later writes. */
+internal class JournalIoQueue {
+    private val work = Channel<() -> Unit>(Channel.UNLIMITED)
+    init {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            for (operation in work) operation()
+        }
+    }
+    fun <T> submit(operation: () -> T): CompletableDeferred<T> {
+        val result = CompletableDeferred<T>()
+        check(work.trySend {
+            try { result.complete(operation()) }
+            catch (failure: Throwable) { result.completeExceptionally(failure) }
+        }.isSuccess)
+        return result
+    }
+    /** Waits until everything queued before this call has run; false when [timeoutMs] passes first. */
+    fun flush(timeoutMs: Long): Boolean = runBlocking { withTimeoutOrNull(timeoutMs) { submit {}.await() } != null }
+}
+
 enum class Hardness { PPM, DH, GPG }
 /** Appearance mode; LIGHT/DARK are applied with UiModeManager.setApplicationNightMode, so the splash and system bars follow too. */
 enum class ThemeMode(val night: Int) { SYSTEM(android.app.UiModeManager.MODE_NIGHT_AUTO), LIGHT(android.app.UiModeManager.MODE_NIGHT_NO), DARK(android.app.UiModeManager.MODE_NIGHT_YES) }
@@ -174,6 +203,8 @@ class AppState(private val context: Context) {
         if (!blocked && runCatching { prefs.edit().putBoolean("whatsnew", v).commit() }.getOrDefault(false)) whatsNewEnabled = v else storageError = true
     }
     fun markWhatsNewSeen() { if (saveSetting("whatsnew.seen", version)) seenVersion = version }
+    private val journalIo = JournalIoQueue()
+    private val journalScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val journalStore = JournalStore(java.io.File(context.filesDir, "journal.json"))
     private val beanStore = BeanStore(java.io.File(context.filesDir, "beans.json"))
     private val importStore = ImportStore(java.io.File(context.filesDir, "import.json"))
@@ -182,14 +213,14 @@ class AppState(private val context: Context) {
     private fun applyImport(data: ImportedData) {
         require(data.recipes.all { it.valid(catalog.brew.methods) })
         require(data.journal.all(::validEntry))
-        journalStore.write(data.journal)
+        journalStore.writeRecords(data.journalRecords ?: app.coffeecalc.domain.journalRecords(journalStore.loadRecords().first, data.journal))
         beanStore.write(data.beans)
         data.water?.let(waterStore::write)
         data.grinders?.let(grinderStore::write)
         check(prefs.edit().putString("mine", json.encodeToString(data.recipes)).commit())
     }
     init {
-        try { importStore.recover(::applyImport) }
+        try { if (importStore.pending) runBlocking { journalIo.submit { importStore.recover(::applyImport) }.await() } }
         catch (_: Exception) { storageError = true; blocked = true }
     }
     val mine = mutableStateListOf<Recipe>().apply {
@@ -203,20 +234,39 @@ class AppState(private val context: Context) {
         }
     }
 
-    private var journalBlocked = importStore.pending
-    val journal = mutableStateListOf<JournalEntry>().apply {
-        try {
-            val (entries, damaged) = journalStore.load()
-            addAll(entries)
-            if (damaged) storageError = true
-        } catch (_: Exception) { storageError = true; journalBlocked = true }
+    private var journalBlocked = true
+    private var journalRecords = emptyList<app.coffeecalc.domain.JournalRecord>()
+    val journal = mutableStateListOf<JournalEntry>()
+    init {
+        val loaded = journalIo.submit {
+            val (records, damaged) = journalStore.loadRecords()
+            Triple(records, sortJournal(records.mapNotNull { it.entry }), damaged)
+        }
+        journalScope.launch {
+            try {
+                val (records, entries, damaged) = loaded.await()
+                journalRecords = records
+                journal.addAll(entries)
+                journalBlocked = importStore.pending
+                if (damaged) storageError = true
+            } catch (_: Exception) { storageError = true }
+        }
     }
-    fun replaceJournal(entries: List<JournalEntry>): Boolean {
-        val ok = !journalBlocked && runCatching { journalStore.write(entries) }.isSuccess
-        if (ok) { journal.clear(); journal.addAll(sortJournal(entries)) } else storageError = true
-        return ok
+    /** Called when the activity stops: an acknowledged save reaches disk before Android may kill the cached process. */
+    fun flushJournal(timeoutMs: Long = 2000) = journalIo.flush(timeoutMs)
+    private fun replaceJournal(entries: List<JournalEntry>): Boolean {
+        if (journalBlocked) { storageError = true; return false }
+        val records = app.coffeecalc.domain.journalRecordsForValidatedEntries(journalRecords, entries)
+        val written = journalIo.submit { journalStore.writeValidatedRecords(records) }
+        journalRecords = records
+        journal.clear(); journal.addAll(sortJournal(records.mapNotNull { it.entry }))
+        journalScope.launch {
+            try { written.await() } catch (_: Exception) { storageError = true }
+        }
+        return true
     }
     fun saveJournal(entry: JournalEntry): Boolean {
+        if (journalRecords.any { it.id == entry.id && it.entry == null }) return false
         val bean = entry.beanId?.let(::bean)
         val before = bean?.let { beanLedger(it, journal.toList()) }
         // upsertJournal checks the entry it stores (an update keeps the stored snapshot), and refuses an invalid one.
@@ -384,6 +434,7 @@ class AppState(private val context: Context) {
         val beforeGrinders = grinderInstances.toList()
         val beforeWater = waterProfiles.toList()
         val beforeJournal = journal.toList()
+        val afterJournal = runCatching { app.coffeecalc.domain.journalRecords(journalRecords, entries) }.getOrElse { return false }
         val beforeBeans = beanRecords
         // Image files first: an unreferenced file after a failed import is harmless, a bean without its file is not.
         // One image that cannot be stored is skipped: its bean comes in without the picture, the rest of the import goes on.
@@ -394,7 +445,10 @@ class AppState(private val context: Context) {
         val records = beanRecords.map { r -> merged[r.id]?.takeIf { r.bean != null && it != r.bean }?.let { BeanRecord(r.id, r.revision + 1, it) } ?: r } +
             importedBeans.filter { bean -> beanRecords.none { it.id == bean.id } }.map { BeanRecord(it.id, 1, it) }
         val ok = runCatching {
-            importStore.commit(ImportedData(mine.toList(), beforeJournal, beforeBeans, beforeWater, beforeGrinders), ImportedData(recipes, entries, records, water, grinderList), ::applyImport)
+            val before = ImportedData(mine.toList(), beforeJournal, beforeBeans, beforeWater, beforeGrinders, journalRecords)
+            val after = ImportedData(recipes, afterJournal.mapNotNull { it.entry }, records, water, grinderList, afterJournal)
+            // Wait behind queued saves so an older snapshot cannot overwrite the imported journal.
+            runBlocking { journalIo.submit { importStore.commit(before, after, ::applyImport) }.await() }
         }.isSuccess
         if (!ok) {
             if (importStore.pending) { blocked = true; journalBlocked = true; beansBlocked = true; waterBlocked = true; grindersBlocked = true }
@@ -402,7 +456,8 @@ class AppState(private val context: Context) {
             return false
         }
         mine.clear(); mine.addAll(recipes)
-        journal.clear(); journal.addAll(sortJournal(entries))
+        journalRecords = afterJournal
+        journal.clear(); journal.addAll(sortJournal(afterJournal.mapNotNull { it.entry }))
         publishBeans(records)
         waterProfiles.clear(); waterProfiles.addAll(water)
         grinderInstances.clear(); grinderInstances.addAll(grinderList)
@@ -585,8 +640,12 @@ class AppState(private val context: Context) {
 
     companion object {
         @Volatile private var instance: AppState? = null
-        fun get(context: Context) = instance ?: synchronized(this) {
-            instance ?: AppState(context.applicationContext).also { instance = it }
+        fun get(context: Context): AppState {
+            instance?.let { return it }
+            var created = false
+            val s = synchronized(this) { instance ?: AppState(context.applicationContext).also { instance = it; created = true } }
+            if (created) TimerState.publish() // after init: the restored, settled session replaces the watch's last frame
+            return s
         }
     }
 }

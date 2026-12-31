@@ -15,7 +15,7 @@ import java.math.RoundingMode
 
 // Grinder Lab (1.16.0): mechanisms, personal calibration, observed ranges, converter.
 // Contract docs/superpowers/specs/2026-12-28-grinder-lab.md; vectors grinder-model.json, grinder-calibration.json,
-// grinder-observed.json, grinder-convert.json. Every µm value is an estimate of burr travel, never a particle size.
+// grinder-observed.json, grinder-convert.json. Every µm value is an estimated grind size, a catalog particle-size estimate.
 
 val MECHANISMS = listOf("linear", "dial", "rotation", "stepless")
 private val CONFIDENCE = listOf("low", "medium", "high")
@@ -99,7 +99,7 @@ private fun interpolate(points: List<CalPoint>, x: Double): Double? {
     return a.um + (x - a.step) * (b.um - a.um) / (b.step - a.step)
 }
 
-/** µm of burr travel at a (fractional) step; null outside 0..maxStep, outside a table, or for a notation-only model. */
+/** Estimated grind size in µm at a (fractional) step; null outside 0..maxStep, outside a table, or for a notation-only model. */
 fun umAt(g: Grinder, step: Double): Double? {
     if (step < 0 || maxStep(g)?.let { step > it } == true) return null
     g.points?.let { return interpolate(it, step) }
@@ -204,16 +204,17 @@ data class PreferredSetting(val method: String, val step: Int, val rev: Int, val
 data class GrinderInstance(val id: String, val model: String, val name: String, val burrs: String? = null, val notes: String? = null,
     val legacy: Boolean? = null, val revision: Int, val createdAt: Long, val updatedAt: Long, val archived: Boolean? = null,
     val calibrations: List<Calibration>, val preferred: List<PreferredSetting>? = null) {
-    val current get() = calibrations.last()
+    /** The calibration with the newest `at` (ties: higher rev); an imported older revision appended later never becomes current. */
+    val current get() = calibrations.maxWith(compareBy<Calibration>({ it.at }, { it.rev }))
     fun calibration(rev: Int) = calibrations.firstOrNull { it.rev == rev }
 }
 
-/** An estimate of burr travel. basis model (the catalog curve) or personal (the user's points). */
+/** An estimated grind size. basis model (the catalog curve) or personal (the user's points). */
 data class Estimate(val um: Double, val basis: String, val extrapolated: Boolean, val confidence: String)
 
 /** µm behind a physical [reading] on calibration [c]; null outside the range, below the model's zero or with no curve. */
 fun calibratedUm(g: Grinder, c: Calibration, reading: Double): Estimate? {
-    if (reading < 0 || maxStep(g)?.let { reading > it } == true) return null
+    if (!reading.isFinite() || reading < 0 || maxStep(g)?.let { reading > it } == true) return null
     val pts = c.points.orEmpty()
     val off = c.zeroOffset ?: 0
     if (pts.size >= 2) {
@@ -226,15 +227,18 @@ fun calibratedUm(g: Grinder, c: Calibration, reading: Double): Estimate? {
     val um = umAt(g, reading - off) ?: return null
     if (pts.size == 1) {
         val at = umAt(g, (pts[0].step - off).toDouble()) ?: return null
-        return Estimate(um + pts[0].um - at, "personal", false, minConfidence(model, "medium"))
+        val shifted = um + pts[0].um - at
+        val extrapolated = reading != pts[0].step.toDouble()
+        return if (shifted <= 0) null else Estimate(shifted, "personal", extrapolated, if (extrapolated) "low" else minConfidence(model, "medium"))
     }
-    return Estimate(um, "model", false, model)
+    return if (um <= 0) null else Estimate(um, "model", false, model)
 }
 
 data class CalStep(val step: Int, val clamped: String?, val extrapolated: Boolean)
 
 /** The reading for a µm value on calibration [c], half-up, clamped to 0..maxStep; null with no curve. */
 fun calibratedStep(g: Grinder, c: Calibration, um: Double): CalStep? {
+    if (!um.isFinite() || um <= 0) return null
     val max = maxStep(g)
     val pts = c.points.orEmpty()
     val off = c.zeroOffset ?: 0
@@ -255,7 +259,7 @@ fun calibratedStep(g: Grinder, c: Calibration, um: Double): CalStep? {
     if (modelConfidence(g) == null) return null
     val shift = if (pts.size == 1) pts[0].um - (umAt(g, (pts[0].step - off).toDouble()) ?: return null) else 0.0
     val model = stepFor(g, um - shift) ?: return null
-    return clamp(model.step + off, model.clamped, false)
+    return clamp(model.step + off, model.clamped, pts.size == 1 && um != pts[0].um)
 }
 
 data class Carry(val step: Int, val label: String, val exact: Boolean, val clamped: String?)
@@ -264,7 +268,8 @@ data class Carry(val step: Int, val label: String, val exact: Boolean, val clamp
 fun carry(g: Grinder, instance: GrinderInstance, fromRev: Int, step: Int): Carry? {
     val old = instance.calibration(fromRev) ?: return null
     val now = instance.current
-    if (old.points.isNullOrEmpty() && now.points.isNullOrEmpty()) {
+    if (old.points.isNullOrEmpty() && now.points.isNullOrEmpty() &&
+        instance.calibrations.none { it.rev > fromRev && (it.reason == "burrs" || !it.points.isNullOrEmpty()) }) {
         val raw = step - (old.zeroOffset ?: 0) + (now.zeroOffset ?: 0)
         val max = maxStep(g)
         val s = when { raw < 0 -> StepFor(0, "low"); max != null && raw > max -> StepFor(max, "high"); else -> StepFor(raw, null) }
@@ -286,14 +291,14 @@ fun newGrinderInstance(id: String, model: Grinder, name: String, now: Long, lega
 /** Appends rev = last + 1; earlier revisions never change. */
 fun recalibrate(i: GrinderInstance, zeroOffset: Int?, points: List<CalPoint>?, note: String?, now: Long) =
     i.copy(revision = i.revision + 1, updatedAt = now,
-        calibrations = i.calibrations + Calibration(i.current.rev + 1, now, zeroOffset, points?.ifEmpty { null }, note = note?.ifBlank { null }))
+        calibrations = i.calibrations + Calibration(i.calibrations.size + 1, now, zeroOffset, points?.ifEmpty { null }, note = note?.ifBlank { null }))
 
 /** Changes revision/updatedAt only when a field changes; other burrs append a revision (last zeroOffset, no points, reason burrs). */
 fun editGrinder(i: GrinderInstance, now: Long, name: String = i.name, burrs: String? = i.burrs, notes: String? = i.notes,
     legacy: Boolean? = i.legacy, preferred: List<PreferredSetting>? = i.preferred): GrinderInstance {
     val next = i.copy(name = name, burrs = burrs, notes = notes, legacy = legacy, preferred = preferred)
     if (next == i) return i
-    val cals = if (burrs != i.burrs) i.calibrations + Calibration(i.current.rev + 1, now, i.current.zeroOffset, reason = "burrs") else i.calibrations
+    val cals = if (burrs != i.burrs) i.calibrations + Calibration(i.calibrations.size + 1, now, i.current.zeroOffset, reason = "burrs") else i.calibrations
     return next.copy(revision = i.revision + 1, updatedAt = now, calibrations = cals)
 }
 
@@ -326,15 +331,17 @@ fun validGrinderInstance(i: GrinderInstance): List<String> {
 }
 
 data class RevConflict(val id: String, val rev: Int)
+data class CalibrationRemap(val id: String, val fromRev: Int, val toRev: Int)
 data class GrinderMerge(val instances: List<GrinderInstance>, val rejected: Int, val legacyCleared: List<String>, val conflicts: List<RevConflict>,
-    val added: Int = 0)
+    val added: Int = 0, val remapped: List<CalibrationRemap> = emptyList())
 
-/** Winner by revision then updatedAt for every field; calibrations are the union by rev (a revision is never dropped). */
+/** Winner by revision then updatedAt for metadata; conflicting imported calibrations are appended and references remapped. */
 fun mergeGrinderInstances(existing: List<GrinderInstance>, imported: List<JsonElement>): GrinderMerge {
     val out = existing.associateByTo(linkedMapOf()) { it.id }
     var rejected = 0
     var added = 0
     val conflicts = mutableListOf<RevConflict>()
+    val remapped = mutableListOf<CalibrationRemap>()
     for (raw in imported) {
         val i = readGrinderInstance(raw)?.takeIf { validGrinderInstance(it).isEmpty() }
         val old = i?.let { out[it.id] }
@@ -343,14 +350,21 @@ fun mergeGrinderInstances(existing: List<GrinderInstance>, imported: List<JsonEl
             old == null -> { out[i.id] = i; added++ }
             else -> {
                 val winner = if (i.revision > old.revision || i.revision == old.revision && i.updatedAt > old.updatedAt) i else old
-                val union = old.calibrations.associateByTo(sortedMapOf()) { it.rev }
+                val cals = old.calibrations.toMutableList()
+                val revisions = mutableMapOf<Int, Int>()
                 for (c in i.calibrations) {
-                    val mine = union[c.rev]
-                    if (mine == null) union[c.rev] = c else if (mine != c) conflicts += RevConflict(i.id, c.rev)
+                    val same = cals.firstOrNull { it == c } ?: cals.firstOrNull { it.copy(rev = 0) == c.copy(rev = 0) }
+                    val rev = same?.rev ?: (cals.size + 1)
+                    if (same == null) {
+                        if (old.calibrations.any { it.rev == c.rev }) conflicts += RevConflict(i.id, c.rev)
+                        cals += c.copy(rev = rev)
+                    }
+                    revisions[c.rev] = rev
+                    if (rev != c.rev) remapped += CalibrationRemap(i.id, c.rev, rev)
                 }
-                val cals = union.values.toList()
-                out[i.id] = if (cals == winner.calibrations) winner
-                    else winner.copy(calibrations = cals, revision = maxOf(i.revision, old.revision) + 1, updatedAt = maxOf(i.updatedAt, old.updatedAt))
+                val preferred = if (winner === i) i.preferred?.map { it.copy(rev = revisions.getValue(it.rev)) } else winner.preferred
+                out[i.id] = if (cals == winner.calibrations && preferred == winner.preferred) winner
+                    else winner.copy(calibrations = cals, preferred = preferred, revision = maxOf(i.revision, old.revision) + 1, updatedAt = maxOf(i.updatedAt, old.updatedAt))
             }
         }
     }
@@ -361,7 +375,13 @@ fun mergeGrinderInstances(existing: List<GrinderInstance>, imported: List<JsonEl
         else if (legacyModels.add(i.model)) i
         else { cleared += i.id; i.copy(legacy = false) }
     }
-    return GrinderMerge(instances, rejected, cleared, conflicts, added)
+    return GrinderMerge(instances, rejected, cleared, conflicts, added, remapped)
+}
+
+/** Only new imported entries are remapped; an existing journal id always keeps its calibration. */
+fun GrinderMerge.remapJournal(entries: List<JournalEntry>, existingIds: Set<String>): List<JournalEntry> = entries.map { e ->
+    val r = remapped.firstOrNull { it.id == e.grinderInstanceId && it.fromRev == e.calibrationRev }
+    if (e.id in existingIds || r == null) e else e.copy(calibrationRev = r.toRev)
 }
 
 /** Called after recipe validation, before any store is changed. */
@@ -410,11 +430,17 @@ fun grinderRef(grinders: List<Grinder>, instances: List<GrinderInstance>, id: St
     return GrinderRef(g.id, g.name)
 }
 
+/** The burrs a new entry records: the instance's text, only while its current revision is the entry's (a burrs edit appends a revision). */
+fun JournalEntry.withBurrs(instances: List<GrinderInstance>): JournalEntry {
+    val i = instances.firstOrNull { it.id == grinderInstanceId } ?: return this
+    return if (grinderBurrs == null && calibrationRev == i.current.rev) copy(grinderBurrs = i.burrs?.takeIf { it.isNotBlank() }) else this
+}
+
 /** The model behind an owned id (catalog id or instance id); null for an unknown id or an unknown model. */
 fun modelOf(grinders: List<Grinder>, instances: List<GrinderInstance>, id: String?): Grinder? =
     grinders.firstOrNull { it.id == id } ?: instances.firstOrNull { it.id == id }?.let { i -> grinders.firstOrNull { it.id == i.model } }
 
-/** A recipe's grindUm as settings on [g] read through calibration [cal] (null = the model), with the burr travel estimate behind them. */
+/** A recipe's grindUm as settings on [g] read through calibration [cal] (null = the model), with the estimated grind size behind them. */
 data class GrindAdvice(val lo: Int, val hi: Int, val um: List<Double>?, val basis: String?, val confidence: String?, val extrapolated: Boolean)
 
 fun grindAdvice(g: Grinder, cal: Calibration?, grindUm: List<Number>): GrindAdvice? {
@@ -493,7 +519,7 @@ private fun curveConfidence(g: Grinder, c: Calibration?): String? {
     val n = c?.points.orEmpty().size
     return when {
         n >= 2 -> "medium"
-        n == 1 -> modelConfidence(g)?.let { minConfidence(it, "medium") }
+        n == 1 -> modelConfidence(g)?.let { "low" }
         else -> modelConfidence(g)
     }
 }
@@ -517,7 +543,10 @@ fun convertGrind(grinders: List<Grinder>, fromId: String, step: Int, fromCal: Ca
     val w = when (confidence) { "high" -> 0.05; "medium" -> 0.10; else -> 0.20 }
     val ends = listOf(a.um * (1 - w), b.um * (1 + w))
     val steps = ends.map { um ->
-        if (toCal != null) calibratedStep(dst, toCal, um)?.let { StepFor(it.step, it.clamped) } else stepFor(dst, um)
+        if (toCal != null) calibratedStep(dst, toCal, um)?.let {
+            if (it.extrapolated) reasons += "extrapolated"
+            StepFor(it.step, it.clamped)
+        } else stepFor(dst, um)
     }
     if (steps.any { it == null }) return NO_ESTIMATE
     if (steps.any { it!!.clamped != null }) reasons += "clamped"

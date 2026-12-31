@@ -1,6 +1,7 @@
 package app.coffeecalc
 
 import app.coffeecalc.domain.*
+import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -9,6 +10,31 @@ import java.nio.file.Files
 class ImportStoreTest {
     private val before = ImportedData(emptyList(), emptyList(), emptyList())
     private val after = before.copy(beans = listOf(BeanRecord("bean-a", 1, Bean("bean-a", "Kenya"))))
+
+    @Test fun journalRollbackAndReplayKeepLocalTombstonesExactly() {
+        val dir = Files.createTempDirectory("import-journal").toFile()
+        try {
+            val entry = readJournalEntry(json.parseToJsonElement(File("../../shared/test-vectors/journal.json").readText())
+                .jsonObject.getValue("sort").jsonObject.getValue("input").jsonArray.first())!!
+            val journal = JournalStore(File(dir, "journal.json"))
+            val tombstone = JournalRecord("journal-deleted", 2)
+            val original = before.copy(journalRecords = listOf(tombstone))
+            val imported = original.copy(journal = listOf(entry), journalRecords = listOf(tombstone, JournalRecord(entry.id, 1, entry)))
+            journal.writeRecords(original.journalRecords!!)
+            val pending = File(dir, "import.json")
+            val store = ImportStore(pending)
+            assertTrue(runCatching {
+                store.commit(original, imported) { data ->
+                    journal.writeRecords(data.journalRecords!!)
+                    if (data == imported) error("later store failed")
+                }
+            }.isFailure)
+            assertEquals(original.journalRecords, journal.loadRecords().first)
+            pending.writeText(json.encodeToString(imported))
+            store.recover { journal.writeRecords(it.journalRecords!!) }
+            assertEquals(imported.journalRecords, JournalStore(File(dir, "journal.json")).loadRecords().first)
+        } finally { dir.deleteRecursively() }
+    }
 
     @Test fun commitAndInterruptedCommitRecoverAllStoresTogether() {
         val dir = Files.createTempDirectory("import").toFile()

@@ -7,7 +7,7 @@ import { makeValidator } from './jsonschema';
 import { blendFor, blendWater, DEFAULT_CONCENTRATES, DEFAULT_SALTS, prepareWater, waterErrors, type Concentrates, type Hardness, type Plan, type Salts, type Source } from './water';
 import type { JournalEntry } from './journal';
 
-export type Blend = { with: Source; fractionBase?: number | null };
+type Blend = { with: Source; fractionBase?: number | null };
 export type WaterProfile = {
   id: string; name: string; revision: number; createdAt: number; updatedAt: number;
   archived?: boolean | null; from?: string | null; notes?: string | null;
@@ -17,6 +17,7 @@ export type WaterProfile = {
 export type WaterSnapshot = {
   version: 1; profileId: string; builtin: boolean; revision: number; name: string; method?: WaterProfile['method'] | null;
   base: Source; target: Hardness; result: Hardness; blend?: Blend | null;
+  composition?: { base: Source; baseGramsPerLitre: number; salts?: Salts | null; concentrates?: Concentrates | null; gramsPerLitre?: Concentrates | null } | null;
 };
 
 const validate = makeValidator({ 'water-profile.schema.json': profileSchema, 'common.schema.json': commonSchema });
@@ -41,7 +42,26 @@ export function waterProfileErrors(p: unknown): { layer: 'schema' | 'semantic' |
   return { layer: errors.length ? 'semantic' : null, errors };
 }
 export const validWaterProfile = (p: unknown): p is WaterProfile => waterProfileErrors(p).layer === null;
-export const validWaterSnapshot = (s: unknown): s is WaterSnapshot => schemaOk(s, 'snapshot');
+export function validWaterSnapshot(s: unknown): s is WaterSnapshot {
+  if (!schemaOk(s, 'snapshot')) return false;
+  const w = s as WaterSnapshot, c = w.composition;
+  if (!c) return true;
+  if (c.base.kind !== w.base.kind || (c.base.basis ?? null) !== (w.base.basis ?? null)
+    || (['gh', 'kh', 'tds'] as const).some(k => {
+      const a = c.base[k] ?? null, b = w.base[k] ?? null;
+      return a == null || b == null ? a !== b : Math.abs(a - b) > 1e-9;
+    })) return false;
+  const g = c.gramsPerLitre;
+  if (w.method === 'blend') {
+    const f = w.blend?.fractionBase;
+    return f != null && f <= 1 && c.salts == null && c.concentrates == null && g == null
+      && Math.abs(c.baseGramsPerLitre - 1000 * f) <= 1e-9;
+  }
+  return c.salts != null && g != null && (w.method === 'direct' ? c.concentrates == null : c.concentrates != null)
+    && (w.method === 'direct'
+      ? c.baseGramsPerLitre <= 1000 + 1e-9 && g.hardness + g.buffer <= 50
+      : c.baseGramsPerLitre + g.hardness + g.buffer <= 1000 + 1e-9);
+}
 const defs = profileSchema.$defs as any;
 const keep = (o: unknown, keys: string[]): unknown => (o && typeof o === 'object' && !Array.isArray(o)
   ? Object.fromEntries(Object.entries(o).filter(([k, v]) => keys.includes(k) && v != null)) : o);
@@ -52,6 +72,15 @@ export function normalizeWaterSnapshot(v: unknown): unknown {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return s;
   for (const k of ['target', 'result']) if (k in s) s[k] = keep(s[k], props(defs.hardness));
   if ('base' in s) s.base = keep(s.base, props(defs.source));
+  if ('composition' in s) {
+    const c = s.composition = keep(s.composition, props(defs.composition)) as any;
+    if (c && typeof c === 'object' && !Array.isArray(c)) {
+      if ('base' in c) c.base = keep(c.base, props(defs.source));
+      if ('gramsPerLitre' in c) c.gramsPerLitre = keep(c.gramsPerLitre, ['hardness', 'buffer']);
+      if ('salts' in c) c.salts = keep(c.salts, ['hardness', 'buffer']);
+      if ('concentrates' in c) c.concentrates = keep(c.concentrates, ['hardness', 'buffer']);
+    }
+  }
   if ('blend' in s) {
     s.blend = keep(s.blend, props(defs.snapshot.properties.blend.anyOf[0]));
     if (s.blend && typeof s.blend === 'object' && 'with' in s.blend) s.blend.with = keep(s.blend.with, props(defs.source));
@@ -132,17 +161,32 @@ export function profileResult(p: WaterProfile): Hardness | null {
 
 /** Plain deep copy; works on Svelte $state proxies, which structuredClone refuses. */
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
-/** The immutable copy a brew records. A built-in has revision 0, a distilled base and no method. */
+type Composition = NonNullable<WaterSnapshot['composition']>;
+/** The recorded preparation per litre (comparison.md "Water"), from the resolved plan before display rounding; inactive salts left out. */
+function compositionOf(p: WaterProfile): Composition | null {
+  const r = planProfile(p), L = p.liters;
+  if (r.kind === 'blend') return { base: clone(p.base), baseGramsPerLitre: r.blend.aG / L };
+  const plan = r.plan;
+  if (plan.status === 'invalid') return null;
+  const per = (c: Concentrates) => ({ hardness: c.hardness / L, buffer: c.buffer / L });
+  return plan.method === 'direct'
+    ? { base: clone(p.base), baseGramsPerLitre: plan.baseG / L, salts: { ...p.salts }, gramsPerLitre: per(plan.saltG!) }
+    : { base: clone(p.base), baseGramsPerLitre: plan.baseG / L, salts: { ...p.salts }, concentrates: { ...p.concentrates }, gramsPerLitre: per(plan.concentrateG!) };
+}
+/** The immutable copy a brew records. A built-in has revision 0, a distilled base and no method (made as 1000 ppm concentrates). */
 export function waterSnapshot(src: WaterProfile | WaterRecipe): WaterSnapshot | null {
   if (!('revision' in src)) {
     return { version: 1, profileId: src.id, builtin: true, revision: 0, name: src.name, base: { kind: 'distilled', gh: 0, kh: 0 },
-      target: { gh: src.gh, kh: src.kh }, result: { gh: src.gh, kh: src.kh } };
+      target: { gh: src.gh, kh: src.kh }, result: { gh: src.gh, kh: src.kh },
+      composition: { base: { kind: 'distilled', gh: 0, kh: 0 }, baseGramsPerLitre: 1000 - src.gh - src.kh, salts: { ...DEFAULT_SALTS },
+        concentrates: { ...DEFAULT_CONCENTRATES }, gramsPerLitre: { hardness: src.gh, buffer: src.kh } } };
   }
-  const result = profileResult(src);
+  const result = profileResult(src), composition = compositionOf(src);
   if (!result) return null;
   const s: WaterSnapshot = { version: 1, profileId: src.id, builtin: false, revision: src.revision, name: src.name, method: src.method,
     base: clone(src.base), target: { ...src.target }, result };
-  if (src.method === 'blend' && src.blend) s.blend = clone(src.blend);
+  if (src.method === 'blend' && src.blend) s.blend = { ...clone(src.blend), fractionBase: composition!.baseGramsPerLitre / 1000 };
+  if (composition) s.composition = composition;
   return s;
 }
 /** The snapshot for a picked id (built-in or profile), or null for None / an unknown id. */
@@ -163,7 +207,7 @@ export function repeatWater(s: WaterSnapshot | null | undefined, profiles: Water
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
-export const WATER_FIELDS = ['waterProfile', 'waterGh', 'waterKh'] as const;
+const WATER_FIELDS = ['waterProfile', 'waterGh', 'waterKh'] as const;
 export type WaterField = typeof WATER_FIELDS[number];
 /** The rows diffEntries appends: profile when (id, revision) differ; GH/KH when the 0.1 ppm result differs. */
 export function waterDiff(a: WaterSnapshot | null | undefined, b: WaterSnapshot | null | undefined) {

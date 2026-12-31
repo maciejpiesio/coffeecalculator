@@ -90,14 +90,14 @@
    "grind": "1",
    "delta": -1,
    "lang": "en",
-   "expect": "1 on the dial"
+   "expect": "1 on the outer dial (inner ring excluded)"
   },
   {
    "grinderId": "fellow-opus",
    "grind": "11 on the dial",
    "delta": 1,
    "lang": "en",
-   "expect": "11 on the dial"
+   "expect": "11 on the outer dial (inner ring excluded)"
   },
   {
    "grinderId": "fellow-opus",

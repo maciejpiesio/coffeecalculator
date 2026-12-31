@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/journal.schema.json",
-  "$comment": "Schema revision 9: optional tasteDetail and recommendation (1.17.0 dial-in engine; FILE_VERSION stays 1).",
+  "$comment": "Schema revision 11: brewedAt is bounded to UTC years 1970..9999; optional revision 10 fields unchanged (FILE_VERSION stays 1).",
   "title": "Brew journal entry (web IndexedDB dial / journal, Android journal, export file journal[])",
   "description": "One brew as it was made. Brew scalars and optional brewSnapshot never change when the recipe is edited or deleted. bean, beanId, grind, rating, taste, tasteDetail and note are editable observations; recommendation only gains events; brewSnapshot preserves the separate immutable start configuration. Legacy entries have no fabricated brewSnapshot.",
   "type": "object",
@@ -13,7 +13,8 @@
     "brewedAt": {
       "description": "Unix time in milliseconds when the brew was made (session start, or the moment of a manual entry).",
       "type": "integer",
-      "minimum": 0
+      "minimum": 0,
+      "maximum": 253402300799999
     },
     "origin": {
       "description": "session: saved from the end of a brew session; manual: added from the recipe screen without the timer.",
@@ -100,7 +101,7 @@
       ]
     },
     "calibrationRev": {
-      "description": "The instance's calibration revision at brew start. Kept when the grinder is recalibrated later; personal ranges never mix revisions. null or absent: none (legacy entries of a legacy instance count as revision 1).",
+      "description": "The instance calibration revision at brew start; never rewritten. Absent/null is unknown for comparison and learning, never silently revision 1. Descriptive legacy grouping may label its own fallback explicitly.",
       "anyOf": [
         {
           "type": "integer",
@@ -306,6 +307,13 @@
         {
           "type": "null"
         }
+      ]
+    },
+    "grinderBurrs": {
+      "description": "Immutable burr description copied from the selected grinder instance at capture, alongside grinderInstanceId and calibrationRev. Absent/null means unknown historical burrs, never today's instance value. Display text is not a calibration curve.",
+      "type": [
+        "string",
+        "null"
       ]
     }
   },

@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Kasuya(val balance: Int, val strength: Int, val roast: Int) {
-    fun valid() = balance in setOf(50, 60, 70) && strength in 2..4 && roast in setOf(83, 88, 93)
+    fun valid() = balance in setOf(50, 60, 70) && strength in 1..4 && roast in setOf(83, 88, 93)
 }
 
 /** Last started configuration. value: canonical grams of the controlled field; ratio null = the recipe's own exact ratio. */

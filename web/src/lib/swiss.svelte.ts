@@ -2,19 +2,19 @@
 // Own versioned keys: damage here never touches cc.mine or cc.settings; old clients ignore them.
 import { beanLedger, eventId, mergeBeans, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
 import { listBeans, saveBean, deleteBean, addBeanEvents, getImage, listWater, saveWater, listGrinders, saveGrinder, deleteGrinder, type ImportResult } from './db';
-import { journalGrinder, mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
+import { journalGrinder, remapGrinderJournal, mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
 import { mergeWaterProfiles, validWaterProfile, validWaterSnapshot, type WaterProfile, type WaterSnapshot } from './waterProfiles';
 import { grinders, methods, type Recipe } from './data';
 import { brewCup, ratioOf, type Mode } from './brew';
 import { withEvent, type RecEvent, type Recommendation, type Suggestion } from './insight';
 import { journalSnapshot, mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
-import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, listJournal, saveJournal, saveRecommendation, deleteJournal, importRecipeFile } from './db';
+import { getFavorites, migrateFavorites, setFavorite, type FavoritesRec, type JournalChange, journalRevision, listJournal, saveJournal, saveRecommendation, deleteJournal, importRecipeFile } from './db';
 import { validRecipe } from './recipes';
 import { copySnapshot, normalizeSnapshot, validSnapshot, type BrewSnapshot } from './snapshot';
-import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, useRecipeDb } from './settings.svelte';
+import { app, addMine, legacyMine, mergeLegacyMine, mine, refreshMine, storageStatus, storageDamage, useRecipeDb } from './settings.svelte';
 import { claimClock, getSession, migrate, openDb, releaseClock, updateSession, type SessionRec } from './db';
 import { applyCommand, command, type Kind } from './commands';
-import { begin, next as nextStep, tick, validSession, type Session, type Signal } from './session';
+import { activeMs, begin, next as nextStep, tick, validSession, type Session, type Signal } from './session';
 import { feedback } from './sensory';
 
 const KEY = 'cc.swiss.v1';
@@ -28,7 +28,7 @@ const pos = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0
 export function validLast(v: any): v is Last {
   return !!v && typeof v.recipeId === 'string' && ['dose', 'water', 'beverage'].includes(v.mode) && pos(v.value) &&
     (v.ratio === null || pos(v.ratio)) &&
-    (v.kasuya === null || !!v.kasuya && [50, 60, 70].includes(v.kasuya.balance) && [2, 3, 4].includes(v.kasuya.strength) && [83, 88, 93].includes(v.kasuya.roast));
+    (v.kasuya === null || !!v.kasuya && [50, 60, 70].includes(v.kasuya.balance) && [1, 2, 3, 4].includes(v.kasuya.strength) && [83, 88, 93].includes(v.kasuya.roast));
 }
 function read<T>(key: string, fallback: T, valid: (v: any) => T | null): T {
   let raw: string | null = null;
@@ -103,9 +103,23 @@ let db: IDBDatabase | null = null;
 let channel: BroadcastChannel | null = null;
 const notify = (kind: 'session' | 'recipes' | 'journal' | 'beans' | 'favorites' | 'water' | 'grinders') => { try { channel?.postMessage(kind); } catch { /* closed */ } };
 
+// A live tab measures deltas monotonically; only wall anchors cross storage/tab boundaries.
+let live: { s: Session; wall: number; mono: number } | null = null;
+const sameClock = (s: Session | null) => !!s && !!live && s.id === live.s.id && s.status === live.s.status && s.anchor === live.s.anchor && s.active === live.s.active;
+function sessionNow(s: Session | null = brew.s): number {
+  return s?.status === 'running' && sameClock(s) ? live!.wall + performance.now() - live!.mono : Date.now();
+}
+async function correctClock(): Promise<void> {
+  const s = brew.s, now = sessionNow(s), wall = Date.now();
+  if (s?.status !== 'running' || Math.abs(wall - now) <= 2000) return;
+  await apply(cur => cur && sameClock(cur) ? { ...cur, active: activeMs(cur, sessionNow(cur)), anchor: Date.now() } : undefined);
+  if (reconcileAt !== null) reconcileAt = sessionNow();
+}
+
 function show(rec: SessionRec) {
   if (rec.rev < brew.rev) return; // an older read finished late
-  brew.s = rec.s; brew.rev = rec.rev; brew.now = Date.now();
+  if (!sameClock(rec.s)) live = rec.s ? { s: rec.s, wall: Date.now(), mono: performance.now() } : null;
+  brew.s = rec.s; brew.rev = rec.rev; brew.now = sessionNow();
   syncTicker(); void syncLock();
 }
 async function refreshSession() {
@@ -128,10 +142,11 @@ async function apply(fn: (cur: Session | null, rev: number) => Session | null | 
   } catch { storageStatus.failed = true; return false; }
 }
 /** A command for the session, revision and step this tab shows (commands.ts). */
-function send(kind: Kind): Promise<boolean> {
-  if (!brew.s) return Promise.resolve(false);
-  const c = command(kind, brew.s, brew.rev, Date.now());
-  return apply((cur, rev) => applyCommand({ rev, s: cur }, c, Date.now()));
+async function send(kind: Kind): Promise<boolean> {
+  if (!brew.s) return false;
+  const c = command(kind, brew.s, brew.rev, sessionNow());
+  await correctClock();
+  return apply((cur, rev) => applyCommand({ rev, s: cur }, c, sessionNow(cur)));
 }
 
 /** A boundary's identity for the signal: session id + target index, or done. */
@@ -188,7 +203,7 @@ export function resumeBrew() { return send('resume').then(changed => { if (chang
 /** Next step; on the last one it moves to the planned end (overtime). Always false: no confirmation any more (kept for callers). */
 export function nextBrew(): boolean {
   if (!brew.s) return false;
-  const signal = nextStep(brew.s, Date.now()).signal;
+  const signal = nextStep(brew.s, sessionNow()).signal;
   void send('next').then(changed => { if (changed) feedback(signal === 'end' ? 'finish' : 'step', 'user', true, boundary(brew.s)); });
   return false;
 }
@@ -209,10 +224,10 @@ let owner = false;
 let claimedAt = 0;
 async function claim(steal: boolean) {
   if (!db) { owner = true; return; } // temporary mode: this tab only
-  claimedAt = Date.now();
+  claimedAt = performance.now();
   const was = owner;
   try { owner = await claimClock(db, tabId, Date.now(), steal); } catch { owner = false; }
-  if (owner && !was) reconcileAt = claimedAt; // became the owner (restore or takeover): what passed before is history
+  if (owner && !was) reconcileAt = sessionNow(); // became the owner (restore or takeover): what passed before is history
 }
 /** Tests and diagnostics: whether this tab runs the clock. */
 export const ownsClock = () => owner;
@@ -226,27 +241,34 @@ let busy = false;
 let reconcileAt: number | null = null;
 function syncTicker() {
   const run = brew.s?.status === 'running';
-  if (run && !timer) { lastStep = Date.now(); reconcileAt ??= lastStep; timer = setInterval(step, 250); }
+  if (run && !timer) { lastStep = performance.now(); reconcileAt ??= sessionNow(); timer = setInterval(step, 250); }
   if (!run && timer) { clearInterval(timer); timer = null; }
 }
 function step() {
-  const now = Date.now();
-  const awake = now - lastStep < 2500; // false after sleep or a throttled background tab
-  lastStep = now;
+  const now = sessionNow(), mono = performance.now();
+  const awake = mono - lastStep < 2500; // false after sleep or a throttled background tab
+  lastStep = mono;
   brew.now = now;
-  if (now - claimedAt >= 1000) void claim(false); // renew, or take an expired lease
+  if (mono - claimedAt >= 1000) void claim(false); // renew, or take an expired lease
   const s = brew.s;
   if (!s || s.status !== 'running' || !owner || busy) return;
+  if (Math.abs(Date.now() - now) > 2000) {
+    busy = true;
+    void correctClock().then(() => { if (!awake) reconcileAt = sessionNow(); }).finally(() => { busy = false; });
+    return;
+  }
   if (reconcileAt !== null) {
     const at = Math.min(reconcileAt, now);
-    if (tick(s, at).s === s) { reconcileAt = null; return step(); }
-    busy = true;
-    void apply(cur => {
-      if (!cur || cur.id !== s.id || cur.status !== 'running') return undefined;
-      const r = tick(cur, at);
-      return r.s === cur ? undefined : r.s; // history: no signal
-    }).then(() => { reconcileAt = null; }).finally(() => { busy = false; });
-    return;
+    if (tick(s, at).s === s) reconcileAt = null;
+    else {
+      busy = true;
+      void apply(cur => {
+        if (!cur || cur.id !== s.id || cur.status !== 'running') return undefined;
+        const r = tick(cur, at);
+        return r.s === cur ? undefined : r.s; // history: no signal
+      }).then(() => { reconcileAt = null; }).finally(() => { busy = false; });
+      return;
+    }
   }
   if (tick(s, now).s === s) return;
   busy = true;
@@ -254,7 +276,7 @@ function step() {
   let key = '';
   void apply(cur => {
     if (!cur || cur.id !== s.id) return undefined;
-    const r = tick(cur, Date.now());
+    const r = tick(cur, sessionNow(cur));
     signal = r.signal; key = boundary(r.s);
     return r.s === cur ? undefined : r.s;
   }).then(changed => { if (changed && signal && awake) feedback(signal === 'end' ? 'finish' : 'step', 'timer', true, key); }).finally(() => { busy = false; });
@@ -287,7 +309,7 @@ export async function initStorage() {
   }
   if (!db && !storageStatus.reload) storageStatus.temporary = true;
   channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dial');
-  channel?.addEventListener('message', e => { if (e.data === 'water') void refreshWater(); if (e.data === 'grinders') void refreshGrinders(); if (e.data === 'beans') void refreshBeans(); if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(); });
+  channel?.addEventListener('message', e => { if (e.data === 'water') void refreshWater(); if (e.data === 'grinders') void refreshGrinders(); if (e.data === 'beans') void refreshBeans(); if (e.data === 'favorites') void refreshFavorites(); if (e.data === 'session') void refreshSession(); if (e.data === 'recipes') void refreshMine(); if (e.data === 'journal') void refreshJournal(undefined, true); });
   useRecipeDb(db, () => notify('recipes'));
   if (db) { await refreshFavorites(); await refreshMine(); await refreshSession(); await refreshJournal(); await refreshBeans(); await refreshWater(); await refreshGrinders(); }
   else {
@@ -323,10 +345,29 @@ export function closeTab() {
 }
 
 // Journal shares the dial connection and notifications with recipes and the session.
-export const journal = $state({ list: [] as JournalEntry[] });
-async function refreshJournal() {
-  if (!db) return;
-  try { journal.list = await listJournal(db); } catch { storageStatus.failed = true; }
+let journalList = $state.raw<JournalEntry[]>([]);
+export const journal = { get list() { return journalList; }, set list(entries: JournalEntry[]) { journalList = entries; } };
+let journalRev = -1;
+let journalRefresh = Promise.resolve();
+function refreshJournal(change?: JournalChange, force = false): Promise<void> {
+  // Serialize broadcasts and own commits so an older read cannot overwrite a newer update.
+  journalRefresh = journalRefresh.then(async () => {
+    if (!db) return;
+    try {
+      if (change && change.rev === journalRev + 1) {
+        journal.list = sortJournal([...journal.list.filter(e => e.id !== change.id), ...(change.entry ? [change.entry] : [])]);
+        journalRev = change.rev;
+        return;
+      }
+      const rev = await journalRevision(db);
+      // Older app versions broadcast writes without bumping the store revision.
+      if (!force && rev === journalRev) return;
+      journal.list = await listJournal(db, count => storageDamage('journal', count));
+      // A write between these reads is detected by the next refresh, never skipped.
+      journalRev = rev;
+    } catch { storageStatus.failed = true; }
+  });
+  return journalRefresh;
 }
 export async function saveJournalEntry(entry: JournalEntry, notes: JournalNotes): Promise<boolean> {
   if (storageStatus.reload) return false;
@@ -339,8 +380,9 @@ export async function saveJournalEntry(entry: JournalEntry, notes: JournalNotes)
   }
   const before = journal.list;
   try {
-    const ok = await saveJournal(db, entry, notes);
-    if (ok) { await refreshJournal(); notify('journal'); feedback('save'); deduction(entry.id, before); }
+    let change: JournalChange | undefined;
+    const ok = await saveJournal(db, entry, notes, value => change = value);
+    if (ok) { await refreshJournal(change); notify('journal'); feedback('save'); deduction(entry.id, before); }
     return ok;
   } catch { storageStatus.failed = true; return false; }
 }
@@ -354,25 +396,31 @@ export async function recommendationEvent(fresh: Recommendation, status: RecEven
     return false;
   }
   try {
-    const ok = await saveRecommendation(db, fresh, event);
-    if (ok) { await refreshJournal(); notify('journal'); }
+    let change: JournalChange | undefined;
+    const ok = await saveRecommendation(db, fresh, event, value => change = value);
+    if (ok) { await refreshJournal(change); notify('journal'); }
     return ok;
   } catch { storageStatus.failed = true; return false; }
 }
 export async function removeJournalEntry(id: string): Promise<boolean> {
   if (storageStatus.reload) return false;
   if (!db) { journal.list = journal.list.filter(e => e.id !== id); return false; }
-  try { await deleteJournal(db, id); await refreshJournal(); notify('journal'); return true; }
+  try {
+    let change: JournalChange | undefined;
+    await deleteJournal(db, id, value => change = value);
+    await refreshJournal(change); notify('journal'); return true;
+  }
   catch { storageStatus.failed = true; return false; }
 }
 export async function importRecipeEntries(recipes: Recipe[], imported: unknown[], importedBeans: unknown[] = [], images: FileImages = null, importedWater: unknown[] = [], importedGrinders: unknown[] = []): Promise<ImportResult | null> {
   if (storageStatus.reload) return null;
   if (!db) {
     await addMine(...recipes);
-    const result = mergeJournal(journal.list, imported); journal.list = result.entries;
+    const grinders = mergeGrinderInstances(myGrinders.list, importedGrinders);
+    const result = mergeJournal(journal.list, remapGrinderJournal(imported, grinders.remapped)); journal.list = result.entries;
     beans.list = mergeBeans(beans.list, importedBeans).beans;
     waters.list = mergeWaterProfiles(waters.list, importedWater).profiles;
-    myGrinders.list = mergeGrinderInstances(myGrinders.list, importedGrinders).instances;
+    myGrinders.list = grinders.instances;
     return null;
   }
   try {
@@ -387,7 +435,7 @@ export async function importRecipeEntries(recipes: Recipe[], imported: unknown[]
 export const waters = $state({ list: [] as WaterProfile[] });
 async function refreshWater() {
   if (!db) return;
-  try { waters.list = await listWater(db); } catch { storageStatus.failed = true; }
+  try { waters.list = await listWater(db, count => storageDamage('water', count)); } catch { storageStatus.failed = true; }
 }
 /** Saves a new profile (base null) or a change of the copy the form started from; a stale copy is refused. */
 export async function saveWaterEntry(profile: WaterProfile, base: WaterProfile | null): Promise<boolean> {
@@ -405,7 +453,7 @@ export async function saveWaterEntry(profile: WaterProfile, base: WaterProfile |
 export const myGrinders = $state({ list: [] as GrinderInstance[] });
 async function refreshGrinders() {
   if (!db) return;
-  try { myGrinders.list = await listGrinders(db); } catch { storageStatus.failed = true; }
+  try { myGrinders.list = await listGrinders(db, count => storageDamage('grinders', count)); } catch { storageStatus.failed = true; }
 }
 /** Saves a new grinder (base null) or a change of the copy the form started from; a stale copy is refused. */
 export async function saveGrinderEntry(instance: GrinderInstance, base: GrinderInstance | null): Promise<boolean> {
@@ -428,7 +476,7 @@ export async function removeGrinderEntry(id: string): Promise<boolean> {
 export const beans = $state({ list: [] as Bean[] });
 async function refreshBeans() {
   if (!db) return;
-  try { beans.list = await listBeans(db); } catch { storageStatus.failed = true; }
+  try { beans.list = await listBeans(db, count => storageDamage('beans', count)); } catch { storageStatus.failed = true; }
 }
 /**
  * Saves a profile edit. image: a new picture (stored under bean.image.id, the old one removed) or 'remove'.

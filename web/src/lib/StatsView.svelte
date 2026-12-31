@@ -1,12 +1,13 @@
 <script lang="ts">
   // Statistics (spec docs/superpowers/specs/2026-12-30-insights.md): computed on the device from the journal, beans and grinders; nothing is stored.
+  import { onMount, untrack } from 'svelte';
   import { grinders, methodById } from '#lib/data.ts';
   import { beans, journal } from '#lib/swiss.svelte.ts';
   import { settings } from '#lib/settings.svelte.ts';
   import { countN, tr, trf, type Key } from '#lib/i18n.ts';
   import { showName } from '#lib/grinder-copy.ts';
   import { maxStep } from '#lib/grinder.ts';
-  import { addDays, grinderKey, insights, insightText, localDate, overview, PARAM_NAMES, period, PERIODS, trends, yearSummary,
+  import { addDays, CHANGE_NAMES, grinderKey, insights, insightText, LEGACY_REV_NAME, legacyRevKey, localDate, overview, PARAM_NAMES, period, PERIODS, trends, yearSummary,
     type Granularity, type PeriodKind, type Range, type Series } from '#lib/stats.ts';
   import { dateLabel, fixed, grams1, money2, percent, rating1, secs, slots } from '#lib/stats-copy.ts';
   import StatsFigure from '#lib/StatsFigure.svelte';
@@ -15,13 +16,36 @@
   import GroupCompare from '#lib/GroupCompare.svelte';
 
   const L = $derived(settings.lang);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const now = Date.now(), today = localDate(now, tz);
-  let draft = $state({ from: addDays(today, -29), to: today }), custom = $state({ from: addDays(today, -29), to: today });
+  let tz = $state(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  let now = $state(Date.now());
+  const today = $derived(localDate(now, tz));
+  onMount(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      now = Date.now();
+    };
+    const timer = setInterval(() => {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (zone !== tz || localDate(Date.now(), zone) !== today) refresh();
+    }, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('focus', refresh);
+    refresh();
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  });
+  const initialDates = untrack(() => ({ from: addDays(today, -29), to: today }));
+  let draft = $state({ ...initialDates }), custom = $state({ ...initialDates });
   const draftCheck = $derived(period('custom', now, tz, draft));
-  $effect(() => { if (!('error' in draftCheck)) custom = { from: draft.from, to: draft.to }; }); // the picker keeps its last valid range
+  $effect(() => { if (!('error' in draftCheck) && (custom.from !== draft.from || custom.to !== draft.to)) custom = { from: draft.from, to: draft.to }; }); // the picker keeps its last valid range
   const range = $derived(period(settings.statsPeriod, now, tz, custom) as Range);
-  const list = $derived(journal.list), beanList = $derived(beans.list);
+  const list = $derived(journal.list), beanList = $derived($state.snapshot(beans.list));
   const o = $derived(overview(list, beanList, range, tz));
   const t = $derived(trends(list, beanList, range, tz, now, grinders));
   const found = $derived(insights(list, beanList, range, tz, grinders));
@@ -35,7 +59,7 @@
   const brewsN = (n: number) => countN(L, n, ['parzenie', 'parzenia', 'parzeń'], ['brew', 'brews']);
   const ratingsN = (n: number) => countN(L, n, ['ocena', 'oceny', 'ocen'], ['rating', 'ratings']);
   const method = (id: string) => methodById(id)?.name[L] ?? id;
-  const grinderLabel = (key: string) => showName(list.find(e => grinderKey(e) === key)?.grinderName ?? key);
+  const grinderLabel = (key: string) => showName(list.find(e => grinderKey(e) === key)?.grinderName ?? key) + (legacyRevKey(key) ? ` · ${LEGACY_REV_NAME[L]}` : '');
   const chart = <I extends string>(id: I) => t.charts.find(c => c.id === id) as Extract<(typeof t.charts)[number], { id: I }>;
 
   type NumId = 'rating' | 'grind' | 'time' | 'temp';
@@ -56,11 +80,7 @@
     }
     return [Math.floor(lo * 0.95), Math.ceil(hi * 1.05)];
   }
-  function fewText(id: NumId, s: Series) {
-    if (s.reason === 'flat') return trf(L, 'stFlat', { value: valueText(id, s.value!), count: id === 'rating' ? ratingsN(s.n) : brewsN(s.n) });
-    if (s.n < 5) return trf(L, 'stChartFew', { need: id === 'rating' ? ratingsN(5) : brewsN(5), now: s.n });
-    return trf(L, 'stChartSpan', { now: s.buckets.length });
-  }
+  const insufficient = $derived((['rating', 'grind', 'time', 'temp'] as const).filter(id => chart(id).series.some(s => !s.shown && s.reason !== 'flat')).map(id => tr(L, TITLE[id])));
   const gran = $derived(t.granularity as Granularity);
   const bucketRow = (id: NumId, b: Series['buckets'][number]) => [dateLabel(L, b.start, gran), String(b.n), valueText(id, b.mean, true), valueText(id, b.min), valueText(id, b.max)];
 </script>
@@ -82,11 +102,12 @@
       </StatsFigure>
       {#if id === 'grind'}
         {@const arg = s.key.split('|') as [string, string]}
+        <p class="t-caption muted">{tr(L, arg[1].includes('#') ? 'cmpInstanceScope' : 'cmpLegacyModel')}</p>
         <button onclick={() => (across = across === s.key ? null : s.key)} aria-expanded={across === s.key}>{tr(L, 'stAcrossGrind')}</button>
         {#if across === s.key}<GroupCompare mode="methodAcrossGrind" {arg} title={`${tr(L, 'stAcrossGrind')} · ${method(arg[0])}`} />{/if}
       {/if}
-    {:else}
-      <div class="kv few"><span>{seriesTitle(id, s)}</span><span>{fewText(id, s)}</span></div>
+    {:else if s.reason === 'flat'}
+      <div class="kv few"><span>{seriesTitle(id, s)}</span><span>{trf(L, 'stFlat', { value: valueText(id, s.value!), count: id === 'rating' ? ratingsN(s.n) : brewsN(s.n) })}</span></div>
     {/if}
   {/each}
 {/snippet}
@@ -117,10 +138,10 @@
       <div class="kv"><span>{tr(L, 'stRating')}</span><span>{o.avgRating != null ? `${rating1(L, o.avgRating)} · ${ratingsN(o.rated)}` : '—'}</span></div>
       <div class="kv"><span>{tr(L, 'stCoffee')}</span><span>{grams1(L, o.coffeeGrams)}</span></div>
       {#each o.spend as x}
-        <div class="kv"><span>{tr(L, 'stSpend')}</span><span>{trf(L, 'stSpendLine', { amount: money2(L, x.amount), cur: x.currency ?? tr(L, 'stNoCurrency'), n: x.brews, total: o.brews })}<br /><span class="t-caption muted">{trf(L, 'stPerBrew', { amount: money2(L, x.perBrew), cur: x.currency ?? '' })}</span></span></div>
+        <div class="kv"><span>{tr(L, 'stSpend')}</span><span>{trf(L, 'stSpendAmount', { amount: money2(L, x.amount), cur: x.currency ?? tr(L, 'stNoCurrency') })}<br /><span class="t-caption muted">{trf(L, 'stPriceSample', { n: x.brews, total: o.brews })}</span><br /><span class="t-caption muted">{trf(L, 'stPerBrew', { amount: money2(L, x.perBrew), cur: x.currency ?? '' })}</span></span></div>
       {:else}<div class="kv"><span>{tr(L, 'stSpend')}</span><span class="muted">{trf(L, 'stNoPrice', { n: o.unpriced, total: o.brews })}</span></div>{/each}
       <div class="kv"><span>{tr(L, 'stMethods')}</span><span>{o.methods.map(m => `${method(m.method)} ${percent(m.share)}`).join(', ')}</span></div>
-      <div class="kv"><span>{tr(L, 'stGrinder')}</span><span>{o.grinder ? `${showName(o.grinder.name ?? o.grinder.key)} · ${brewsN(o.grinder.brews)}` : tr(L, 'stFew')}</span></div>
+      <div class="kv"><span>{tr(L, 'stGrinder')}</span><span>{o.grinder ? `${showName(o.grinder.name ?? o.grinder.key)}${legacyRevKey(o.grinder.key) ? ` · ${LEGACY_REV_NAME[L]}` : ''} · ${brewsN(o.grinder.brews)}` : tr(L, 'stFew')}</span></div>
       <div class="kv"><span>{tr(L, 'stBean')}</span><span>{o.bean ? `${o.bean.name ?? ''} · ${brewsN(o.bean.brews)}` : tr(L, 'stFew')}</span></div>
       <div class="kv"><span>{tr(L, 'stBestBean')}</span><span>{o.bestBean ? `${o.bestBean.name ?? ''} · ${rating1(L, o.bestBean.avgRating)} · ${ratingsN(o.bestBean.rated)}` : tr(L, 'stFewBest')}</span></div>
       <div class="kv"><span>{tr(L, 'stBestRecipes')}</span><span>{#each o.recipes as r}{r.name[L]} · {rating1(L, r.avgRating)} · {ratingsN(r.rated)}<br />{:else}{tr(L, 'stFewBest')}{/each}</span></div>
@@ -138,15 +159,17 @@
 
     <section class="section rule" aria-labelledby="st-trends">
       <h2 id="st-trends">{tr(L, 'stTrends')}</h2>
+      {#if insufficient.length}<p class="t-caption muted">{trf(L, 'stFewMetrics', { list: insufficient.join(', ') })}</p>{/if}
       {@render numeric('rating')}
       {@render numeric('grind')}
       {@render numeric('time')}
       {@render numeric('temp')}
 
       {#each [chart('changes')] as ch}
+      {#if ch.events.some(e => e.beanScope === 'unidentified')}<p class="t-caption muted">{tr(L, 'cmpUnidentified')}</p>{/if}
       {#if ch.shown}
-        <StatsFigure title={tr(L, 'stChartChanges')} caption={String(ch.n)} head={[tr(L, 'stColItem'), tr(L, 'stColCount')]} rows={ch.bars.map(b => [PARAM_NAMES[b.param][L], String(b.n)])}>
-          {@render bars(ch.bars.map(b => ({ label: PARAM_NAMES[b.param][L], value: b.n, text: String(b.n) })))}
+        <StatsFigure title={tr(L, 'stChartChanges')} caption={String(ch.n)} head={[tr(L, 'stColItem'), tr(L, 'stColCount')]} rows={ch.bars.map(b => [CHANGE_NAMES[b.param][L], String(b.n)])}>
+          {@render bars(ch.bars.map(b => ({ label: CHANGE_NAMES[b.param][L], value: b.n, text: String(b.n) })))}
         </StatsFigure>
       {:else}<div class="kv few"><span>{tr(L, 'stChartChanges')}</span><span>{ch.n}</span></div>{/if}
 
@@ -180,7 +203,7 @@
       {#each [chart('water')] as wt}
       {#if settings.water && wt.groups.length}
         {#if wt.shown}
-          <StatsFigure title={tr(L, 'stChartWater')} caption={wt.confounders.length ? trf(L, 'stWaterIndicative', { list: wt.confounders.map(p => PARAM_NAMES[p][L]).join(', ') }) : ''}
+          <StatsFigure title={tr(L, 'stChartWater')} caption={tr(L, 'cmpWaterBasis') + (wt.confounders.length ? ' · ' + trf(L, 'stWaterIndicative', { list: wt.confounders.map(p => PARAM_NAMES[p][L]).join(', ') }) : '')}
             head={[tr(L, 'stColItem'), 'n', tr(L, 'stColMean')]} rows={wt.groups.map(g => [`${g.name} (${g.key})`, String(g.rated), g.avgRating != null ? rating1(L, g.avgRating) : '—'])}>
             {@render bars(wt.groups.filter(g => g.enough).map(g => ({ label: `${g.name} (${g.key})`, value: g.avgRating!, text: `${rating1(L, g.avgRating!)} · ${ratingsN(g.rated)}` })))}
           </StatsFigure>
@@ -196,7 +219,7 @@
   .periods { display: flex; flex-wrap: wrap; gap: 8px; }
   .periods button { min-height: var(--hit); padding: 0 12px; }
   .periods button[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
-  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 16px; margin-top: 16px; }
   .dates label { display: grid; gap: 4px; font-weight: 700; }
   .error { color: var(--accent); }
   .hero { display: grid; margin: 16px 0 8px; }

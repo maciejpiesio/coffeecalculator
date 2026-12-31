@@ -13,6 +13,9 @@ android {
     defaultConfig {
         // Public id; never change it after the first release, or installs cannot update.
         applicationId = "app.dial.coffee"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Each test runs in its own process with cleared app data (AppState and TimerState are process singletons).
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
         minSdk = 36
         targetSdk = 36
         // Shared with :wear, see gradle.properties.
@@ -62,6 +65,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
+    testOptions { execution = "ANDROIDX_TEST_ORCHESTRATOR"; animationsDisabled = true }
     // Kadb's BouncyCastle and coroutines jars each carry the same licence files.
     packaging { resources { excludes += setOf("META-INF/LICENSE.md", "META-INF/LICENSE-notice.md", "META-INF/versions/9/OSGI-INF/MANIFEST.MF") } }
 }
@@ -123,6 +127,13 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
     "githubImplementation"("com.flyfishxu:kadb:2.1.5")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestUtil("androidx.test:orchestrator:1.6.1")
+    androidTestUtil("androidx.test.services:test-services:1.6.0")
     testImplementation("junit:junit:4.13.2")
 }
 

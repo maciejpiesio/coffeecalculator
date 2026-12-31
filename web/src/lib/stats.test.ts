@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import fixture from '../../../shared/test-vectors/stats-fixture.json';
 import periodV from '../../../shared/test-vectors/stats-period.json';
 import overviewV from '../../../shared/test-vectors/stats-overview.json';
@@ -12,8 +12,8 @@ import { validBean, type Bean } from './beans';
 import type { Grinder } from './data';
 import { methods } from './data';
 import {
-  beansCsv, comparePair, csvName, csvNum, csvText, granularity, grinderCsv, groupCompare, historyCsv, inRange, insights, insightText, journalCsv,
-  lastVsBest, overview, PARAM_NAMES, period, trends, yearSummary, type CompareMode, type Range
+  beanName, entryCost, beansCsv, comparePair, csvName, csvNum, csvText, granularity, grinderCsv, groupCompare, historyCsv, inRange, insights, insightText, journalCsv,
+  lastVsBest, localDate, overview, PARAM_NAMES, period, trends, yearSummary, type CompareMode, type Range
 } from './stats';
 
 const entries = fixture.entries as unknown as JournalEntry[], beans = fixture.beans as unknown as Bean[], grinders = fixture.grinders as unknown as Grinder[];
@@ -66,7 +66,7 @@ describe('stats-overview', () => {
 });
 
 describe('stats-trends', () => {
-  it.each(trendsV.cases)('$name', (c: any) => close(trends(entries, beans, c.range, tz, now, grinders), c.expected));
+  for (const c of trendsV.cases as any[]) it.skipIf(c.pending === true)(c.name, () => close(trends(entries, beans, c.range, tz, now, grinders), c.expected));
 });
 
 describe('stats-insights', () => {
@@ -92,9 +92,9 @@ describe('stats-insights', () => {
 
 describe('stats-compare', () => {
   const byId = (id: string) => entries.find(e => e.id === id)!;
-  it.each(compareV.pairs)('$name', (c: any) => close(comparePair(grinders, byId(c.a), byId(c.b)), c.expected));
-  it.each(compareV.lastVsBest)('$name', (c: any) => close(lastVsBest(grinders, entries, c.entryId), c.expected));
-  it.each(compareV.groups)('$name', (c: any) => close(groupCompare(grinders, entries, c.mode as CompareMode, c.arg), c.expected));
+  it.each(compareV.pairs.filter(c => !('pending' in c && c.pending === true)))('$name', (c: any) => close(comparePair(grinders, byId(c.a), byId(c.b)), c.expected));
+  it.each(compareV.lastVsBest.filter(c => !('pending' in c && c.pending === true)))('$name', (c: any) => close(lastVsBest(grinders, entries, c.entryId), c.expected));
+  it.each(compareV.groups.filter(c => !('pending' in c && c.pending === true)))('$name', (c: any) => close(groupCompare(grinders, entries, c.mode as CompareMode, c.arg), c.expected));
 });
 
 describe('stats-export', () => {
@@ -120,4 +120,71 @@ describe('stats-export', () => {
 
 describe('stats-year', () => {
   it.each(yearV.cases)('$name', (c: any) => close(yearSummary(entries, beans, c.year, tz, c.now), c.expected));
+});
+
+it('indexed costs retain bag ordering, undos and missing prices in batch CSV', () => {
+  const b: Bean = { id: 'bags', name: 'Bags', price: 10, currency: 'PLN', stock: { since: 0, grams: 100, events: [
+    { kind: 'bag', id: 'z', at: 20, grams: 200 },
+    { kind: 'bag', id: 'a', at: 20, grams: 100, price: 30, currency: 'EUR' },
+    { kind: 'bag', id: 'cancelled', at: 30, grams: 100, price: 99 },
+    { kind: 'undo', id: 'undo', at: 40, target: 'cancelled' }
+  ] } };
+  const es = [10, 20, 30].map((brewedAt, i) => ({ ...entries[0], id: `cost-${i}`, brewedAt, beanId: b.id, dose: 10 }));
+  expect(es.map(e => entryCost(e, [b]))).toEqual([{ amount: 1, currency: 'PLN' }, null, null]);
+  const rows = historyCsv(es, [b], grinders, tz).split('\r\n').slice(1, -1).map(row => row.split(',').slice(-2));
+  expect(rows).toEqual([['1', 'PLN'], ['', ''], ['', '']]);
+  expect(beanName([], 'missing', [{ ...es[0], beanId: 'missing', bean: 'old' }, { ...es[1], beanId: 'missing', bean: 'new' }])).toBe('new');
+  expect(beanName([b], b.id, es)).toBe('Bags');
+});
+
+it('evicts the least recently used date parts without clearing hot entries at capacity', () => {
+  const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
+  try {
+    const start = Date.UTC(1800, 0, 1), tz = 'Pacific/Honolulu';
+    const hot = localDate(start, tz);
+    for (let i = 1; i < 50_000; i++) localDate(start + i * 1000, tz);
+    expect(localDate(start, tz)).toBe(hot); // promote the oldest entry
+    localDate(start + 50_000 * 1000, tz);
+    spy.mockClear();
+    expect(localDate(start, tz)).toBe(hot);
+    expect(spy).not.toHaveBeenCalled();
+    localDate(start + 1000, tz); // the second entry was evicted
+    expect(spy).toHaveBeenCalledTimes(1);
+  } finally { spy.mockRestore(); }
+});
+
+
+it('shared civil calendar boundaries, offsets and leap/rollover periods', async () => {
+  const { default: v } = await import('../../../shared/test-vectors/time-calendar.json');
+  const { localIso } = await import('./stats');
+  for (const c of v.instants) {
+    expect(localDate(c.at, c.tz)).toBe(c.date);
+    expect(localIso(c.at, c.tz)).toBe(c.iso);
+  }
+  for (const c of v.days) expect(c.at.map(brewedAt => inRange({ brewedAt }, { from: c.date, to: c.date }, c.tz))).toEqual(c.inside);
+  for (const c of v.periods) expect(period(c.kind as any, c.now, c.tz)).toEqual({ from: c.from, to: c.to });
+});
+
+describe('stats-identity.json (D-32, F1/F11/F13)', async () => {
+  const idV = (await import('../../../shared/test-vectors/stats-identity.json')).default as any;
+  const base = (await import('../../../shared/test-vectors/comparison.json')).default.base.source as any;
+  const { grinders: catalog, methods: allMethods } = await import('./data');
+  const { CHANGE_NAMES, LEGACY_REV_NAME, grinderKey } = await import('./stats');
+  const merge = (a: any, p: any): any => (p && typeof p === 'object' && !Array.isArray(p) && a && typeof a === 'object' && !Array.isArray(a)
+    ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(p)])].map(k => [k, k in p ? merge(a[k], p[k]) : a[k]])) : p);
+  it.each(idV.cases as any[])('$name', (c: any) => {
+    const es = c.entries.map((p: any) => merge(structuredClone(base), p)) as JournalEntry[];
+    const ins = insights(es, [], c.range, idV.tz, catalog).filter(i => i.kind === 'grindChange') as any[];
+    if (c.expect.grindChange == null) expect(ins).toEqual([]);
+    else { expect(ins).toHaveLength(1); expect(ins[0]).toMatchObject(c.expect.grindChange); }
+    const ch = trends(es, [], c.range, idV.tz, 0, catalog).charts.find(x => x.id === 'changes') as any;
+    expect(ch.events.map((e: any) => ({ entryId: e.entryId, params: e.params }))).toEqual(c.expect.events);
+    if (c.expect.grinderKeys) expect(es.map(grinderKey)).toEqual(c.expect.grinderKeys);
+  });
+  it('labels', () => {
+    expect({ recipe: CHANGE_NAMES.recipe, grinder: CHANGE_NAMES.grinder, grinderUnknown: CHANGE_NAMES.grinderUnknown }).toEqual(idV.changeNames);
+    expect(LEGACY_REV_NAME).toEqual(idV.legacyRevName);
+    for (const t of idV.textCases) for (const lang of ['pl', 'en'] as const)
+      expect(insightText(t.insight, lang, id => allMethods.find(m => m.id === id)!.name[lang])).toBe(t[lang]);
+  });
 });

@@ -2,14 +2,16 @@
   import { untrack } from 'svelte';
   import SettingControl from '#lib/SettingControl.svelte';
   import { grinders } from '#lib/data.ts';
+  import { grindSpan, settingRange, unitAfter } from '#lib/grinder-copy.ts';
+  import { calibrationOf } from '#lib/grinder.ts';
   import { grindLabel } from '#lib/brew.ts';
   import { TASTE_DETAILS, type Taste, type TasteDetail, grindSuggestions } from '#lib/journal.ts';
   import type { JournalEntry } from '#lib/journal.ts';
-  import { beans, journal, saveJournalEntry } from '#lib/swiss.svelte.ts';
+  import { beans, journal, myGrinders, saveJournalEntry } from '#lib/swiss.svelte.ts';
   import { remainingAfter } from '#lib/beans.ts';
   import { settings, storageStatus } from '#lib/settings.svelte.ts';
   import { gramsText, tr, trf } from '#lib/i18n.ts';
-  let { entry, onclose, onsaved = () => {}, finish = false }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void; finish?: boolean } = $props();
+  let { entry, onclose, onsaved = () => {}, finish = false, formId, externalActions = false, busy = $bindable(false) }: { entry: JournalEntry; onclose: () => void; onsaved?: () => void; finish?: boolean; formId?: string; externalActions?: boolean; busy?: boolean } = $props();
   const grinder = $derived(grinders.find(g => g.id === entry.grinderId));
   const L = $derived(settings.lang);
   let bean = $state(untrack(() => entry.bean ?? ''));
@@ -22,8 +24,14 @@
     const ledger = remainingAfter(b, journal.list, { ...entry, beanId: b.id });
     return ledger.counted.includes(entry.id) ? ledger : null;
   });
-  let grind = $state(untrack(() => entry.grind ?? ''));
-  const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder).map(n => `${grindLabel(n, grinder)} ${grinder.unit[L]}`) : []);
+  let grind = $state(untrack(() => {
+    if (entry.grind != null) return entry.grind;
+    if (!finish || !entry.grindUm || !grinder) return '';
+    const instance = myGrinders.list.find(g => g.id === entry.grinderInstanceId);
+    const range = settingRange(grinder, instance && entry.calibrationRev != null ? calibrationOf(instance, entry.calibrationRev) : null, entry.grindUm);
+    return range ? `${range.labels[0]}–${range.labels[1]} ${unitAfter(grinder, range.labels[1], L)}` : '';
+  }));
+  const suggestions = $derived(entry.grindUm && grinder ? grindSuggestions(entry.grindUm, grinder).map(n => grindSpan(grinder, grindLabel(n, grinder), grindLabel(n, grinder), L)) : []);
   let note = $state(untrack(() => entry.note ?? ''));
   let rating = $state<number | null>(untrack(() => entry.rating ?? null));
   let taste = $state<Taste[]>(untrack(() => [...(entry.taste ?? [])]));
@@ -41,7 +49,7 @@
     if (on && t === 'sour') detail = detail.filter(x => x !== 'acidity');
     if (on && t === 'acidity') taste = taste.filter(x => x !== 'sour');
   }
-  let busy = $state(false), message = $state('');
+  let message = $state('');
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (busy) return;
@@ -53,7 +61,7 @@
   }
 </script>
 
-<form onsubmit={save}>
+<form id={formId} onsubmit={save}>
   <fieldset disabled={busy}>
     <legend class="t-label">{tr(L, 'rating')}</legend>
     <div class="ratings">
@@ -74,17 +82,17 @@
       </div>
     {/if}
     {#if after}<p class="t-caption" class:accent={after.negative} role="status">{after.negative ? trf(L, 'beanShortfall', { g: gramsText(L, -after.remaining!) }) : trf(L, 'beanLeftAfter', { g: gramsText(L, after.remaining!) })}</p>{/if}
-    <SettingControl grinder={grinder ?? null} bind:value={grind} id="journal-grind" labelText={tr(L, 'grind')} />
+    <div class="grind-field"><SettingControl grinder={grinder ?? null} bind:value={grind} id="journal-grind" labelText={tr(L, 'grind')} /></div>
     {#if suggestions.length}
       <div class="suggestions">
         {#each suggestions as text}<button type="button" onclick={() => grind = text}>{text}</button>{/each}
       </div>
     {/if}
     <label>{tr(L, 'journalNote')}<textarea rows="3" bind:value={note}></textarea></label>
-    <div class="buttons">
+    {#if !externalActions}<div class="buttons">
       <button type="button" onclick={onclose}>{tr(L, finish ? 'skip' : 'close')}</button>
       <button type="submit" class="primary">{tr(L, finish ? 'saveAndFinish' : 'saveJournal')}</button>
-    </div>
+    </div>{/if}
   </fieldset>
   {#if message}<p role="status">{message}</p>{/if}
 </form>
@@ -102,5 +110,6 @@
   .taste-chips button, .suggestions button { min-height: 48px; padding: 8px 12px; color: var(--fg); border: 1px solid var(--fg); border-radius: 0; }
   .taste-chips button[aria-pressed="true"] { background: var(--button); color: var(--on-button); }
   .bean-choices button[aria-pressed='true'] { background: var(--button); color: var(--on-button); border-color: var(--button); }
+  .grind-field { margin-top: 16px; }
   .buttons { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 </style>

@@ -6,7 +6,7 @@ import { label, stepFor } from './grinder';
  * shown result, and regenerate shared/test-vectors/properties.json. Separate from file versions (recipe-file version) and
  * schema revisions (shared/schema).
  */
-export const ENGINE = 1;
+export const ENGINE = 2;
 
 export type Mode = 'dose' | 'water' | 'beverage';
 export type BrewResult = { dose: number; water: number; beverage: number };
@@ -58,12 +58,25 @@ export const grindSetting = (um: number, grinder: Grinder): number | null => ste
 export const grindLabel = (step: number, grinder: Grinder): string => label(grinder, step);
 
 /** OXO's ~160 ml chamber fill line is a nominal 160 g warning a recipe may lower but never raise; other methods use maxWater. Not a server capacity or a safety bound. */
-export const OXO_LIMIT = 160;
+const OXO_LIMIT = 160;
 export const capacityLimit = (r: Recipe): number | null =>
   r.method === 'oxo' ? Math.min(r.maxWater ?? OXO_LIMIT, OXO_LIMIT) : r.maxWater ?? null;
 
 /** Planned extraction water (not bypass, ice or cup) above capacityLimit only warns. Never blocks Start or Save. */
 export const exceedsCapacity = (r: Recipe, water: number) => { const l = capacityLimit(r); return l != null && water > l; };
+
+/** Context never changes amounts, times or whether a brew is valid. Mirrors Brew.kt. */
+export type ScalingContext = 'scalingRange' | 'scalingFixed' | 'scalingEquipment' | 'scalingOxo' | 'scalingMoka' | 'scalingTimes';
+export function scalingContext(r: Recipe, dose: number, water: number): ScalingContext | null {
+  if (![dose, water].every(Number.isFinite) || dose <= 0 || water <= 0) return null;
+  if (r.method === 'oxo') return 'scalingOxo';
+  if (r.method === 'moka') return 'scalingMoka';
+  if (dose < (r.minDose ?? 0) || dose > (r.maxDose ?? Infinity)) return 'scalingRange';
+  if (r.scalingPolicy === 'fixed-dose') return 'scalingFixed';
+  if (r.scalingPolicy === 'equipment-limited') return 'scalingEquipment';
+  if (r.scalingPolicy === 'experimental' && (dose !== r.dose || water !== r.water)) return 'scalingTimes';
+  return null;
+}
 
 /** A typed decimal with a comma or a dot; empty or malformed text is null (never 0). */
 export function parseDecimal(text: string): number | null {
@@ -115,12 +128,13 @@ export const ratioShown = (base: Recipe, restored: number | null) => restored ??
 
 export function kasuya(base: Recipe, balance: number, strength: number, tempC: number): Recipe {
   if (base.id !== 'v60-kasuya-46') return base;
+  if (strength === 4) strength = 3; // Legacy saved option; the source has at most three final pours.
   const count = 2 + strength;
   const steps = Array.from({ length: count }, (_, i) => ({
-    at: i * 45,
+    at: i === 4 ? 165 : i * 45,
     to: r0(base.water * (i === 0 ? balance / 300 : 0.4 + (i - 1) * 0.6 / strength)),
     text: { pl: 'Nalewanie ' + (i + 1), en: 'Pour ' + (i + 1) }
   }));
-  const timeSec = (count - 1) * 45 + 30;
+  const timeSec = 210;
   return { ...base, tempC, timeSec, steps: [...steps, { at: timeSec, text: { pl: 'Zdejmij dripper', en: 'Remove dripper' } }] };
 }

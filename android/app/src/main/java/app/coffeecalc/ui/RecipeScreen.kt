@@ -115,6 +115,8 @@ import app.coffeecalc.domain.restoreGrinder
 import app.coffeecalc.domain.restoreBrew
 import app.coffeecalc.domain.recorded
 import app.coffeecalc.domain.repeatGrindFor
+import app.coffeecalc.domain.repeatStart
+import app.coffeecalc.domain.withBurrs
 import app.coffeecalc.domain.forJournalRepeat
 import app.coffeecalc.domain.entryGrinder
 import app.coffeecalc.domain.Last
@@ -143,6 +145,8 @@ import androidx.compose.ui.text.font.FontFamily
 import app.coffeecalc.domain.toGrams
 import app.coffeecalc.domain.capacityLimit
 import app.coffeecalc.domain.exceedsCapacity
+import app.coffeecalc.domain.scalingContext
+import app.coffeecalc.domain.verificationOf
 import app.coffeecalc.domain.planBrew
 import app.coffeecalc.domain.Entry
 import app.coffeecalc.domain.fieldValue
@@ -167,8 +171,9 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val l = lang()
     // A ratio change plans again through the edit path below, so an invalid result keeps Start and Save disabled.
     val ratioChange = snap != null && change?.kind == "ratio"
-    val (start, applied) = remember(snap, change, l) {
-        if (snap == null) null to false else if (ratioChange) snap to true else snap.repeat(change, state.catalog.grind.grinders, l)
+    val (start, applied, unavailable) = remember(snap, change, l) {
+        if (snap == null) Triple(null, false, null) else if (ratioChange) Triple(snap, true, null)
+        else journalEntry?.repeatStart(change, state.catalog.grind.grinders, l) ?: snap.repeat(change, state.catalog.grind.grinders, l).let { Triple(it.first, it.second, null) }
     }
     // "Recent" restores the last started configuration; a plain open starts from the recipe.
     // A brew on one of the user's grinders restores that grinder (while it is in use); the snapshot itself records its model.
@@ -193,11 +198,11 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     // Any dial, ratio or bean edit of a snapshot preview: plan again from the captured recipe. Switching the shown field is not an edit.
     var edited by rememberSaveable(id) { mutableStateOf(ratioChange) }
     var balance by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.balance ?: 60) }
-    var strength by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.strength ?: 3) }
+    var strength by rememberSaveable(id) { mutableIntStateOf((last?.kasuya?.strength ?: 3).coerceAtMost(3)) }
     var roast by rememberSaveable(id) { mutableIntStateOf(last?.kasuya?.roast ?: 93) }
     val kasuyaNow = if (original.id == "v60-kasuya-46") Kasuya(balance, strength, roast) else null
     // Kasuya options of a snapshot are kept for the controls; its timeline is regenerated only when they are changed.
-    val kasuyaEdited = start?.kasuya != null && kasuyaNow != start.kasuya
+    val kasuyaEdited = start?.kasuya != null && kasuyaNow != start.kasuya.copy(strength = start.kasuya.strength.coerceAtMost(3))
     val base = when {
         start != null -> if (kasuyaEdited) kasuya(start.recipe, balance, strength, roast) else start.recipe
         else -> kasuya(original, balance, strength, roast).let { cfg -> journalEntry?.let { cfg.forJournalRepeat(it, change) } ?: cfg }
@@ -246,7 +251,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
     val res = plan.res
     val valid = !badText && plan.ok
     val overCapacity = valid && exceedsCapacity(base, res.water)
-    val outOfRange = valid && (res.dose < (base.minDose ?: 0.0) || res.dose > (base.maxDose ?: Double.MAX_VALUE))
+    val scalingNote = if (valid) scalingContext(base, res.dose, res.water) else null
     // Capacity and dose range only warn; only invalid input blocks start and save.
     val canStart = valid
     val scaled = if (valid) plan.recipe else base
@@ -361,10 +366,10 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             if (journalEntry != null && snap == null) Text(stringResource(R.string.journal_rebuilt), Modifier.padding(top = 4.dp), style = Swiss.caption, color = c.secondary)
             // The base recipe's catalog description, in full; none for own or community recipes.
             state.descriptions.of(original.id, l)?.let { Column(Modifier.onSizeChanged { s -> descPx = s.height }.padding(top = 8.dp)) { Description(it, id) } }
-            if (!base.verified) FlowRow(Modifier.padding(top = 8.dp),
+            FlowRow(Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Badge(stringResource(R.string.unverified))
-                Text(stringResource(R.string.unverified_long),
+                RecipeBadge(base)
+                if (verificationOf(base) == "unverified") Text(stringResource(R.string.unverified_long),
                     Modifier.weight(1f).widthIn(min = 160.dp * density.fontScale), style = Swiss.caption, color = c.secondary)
             }
 
@@ -373,7 +378,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     Label(if (l == "pl") "Smak (pierwsze 40%)" else "Taste (first 40%)", color = c.secondary)
                     Choice(listOf(70 to (if (l == "pl") "Kwaskowa" else "Bright"), 60 to (if (l == "pl") "Balans" else "Balanced"), 50 to (if (l == "pl") "Słodka" else "Sweet")), balance, { if (it != balance) { balance = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                     Label(if (l == "pl") "Moc (ostatnie 60%)" else "Strength (last 60%)", color = c.secondary)
-                    Choice(listOf(2 to (if (l == "pl") "Lekka" else "Light"), 3 to (if (l == "pl") "Średnia" else "Medium"), 4 to (if (l == "pl") "Mocna" else "Strong")), strength, { if (it != strength) { strength = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
+                    Choice(listOf(1 to stringResource(R.string.kasuya_light), 2 to stringResource(R.string.kasuya_medium), 3 to stringResource(R.string.kasuya_strong)), strength, { if (it != strength) { strength = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                     Label(if (l == "pl") "Palenie" else "Roast", color = c.secondary)
                     Choice(listOf(93 to (if (l == "pl") "Jasne" else "Light roast"), 88 to (if (l == "pl") "Średnie" else "Medium roast"), 83 to (if (l == "pl") "Ciemne" else "Dark roast")), roast, { if (it != roast) { roast = it; fb(FeedbackEvent.SELECT) } }, enabled = !active)
                 }
@@ -402,13 +407,23 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Column(Modifier.onSizeChanged { sumPx = it.height }) {
             val msg = when {
                 !valid -> stringResource(R.string.invalid)
-                overCapacity -> stringResource(R.string.capacity, fmtMass(capacityLimit(base)!!, u)) + if (outOfRange) "\n" + stringResource(R.string.out_of_range) else ""
-                outOfRange -> stringResource(R.string.out_of_range)
+                overCapacity -> stringResource(R.string.capacity, fmtMass(capacityLimit(base)!!, u))
                 else -> null
             }
             if (msg != null) Text(msg, Modifier.padding(bottom = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 style = Swiss.caption, color = if (!valid) c.accent else c.ink)
 
+            scalingNote?.let { note ->
+                val text = when (note) {
+                    "scalingRange" -> R.string.scaling_range
+                    "scalingFixed" -> R.string.scaling_fixed
+                    "scalingEquipment" -> R.string.scaling_equipment
+                    "scalingOxo" -> R.string.scaling_oxo
+                    "scalingMoka" -> R.string.scaling_moka
+                    else -> R.string.scaling_times
+                }
+                Text(stringResource(text), Modifier.padding(bottom = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = Swiss.caption, color = c.secondary)
+            }
             Rule()
             val dash = "—"
             if (mode != Mode.DOSE) SumRow(stringResource(R.string.coffee), if (valid) fmtMass(res.dose, u) else dash)
@@ -516,6 +531,13 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             }
             if (change?.kind == "grind" && !beanPicked) Text(
                 nextChangeText(journalEntry, change, journalEntry.entryGrinder(state.catalog.grind.grinders), u, l), style = Swiss.body)
+            if (!beanPicked && !grinderChanged) unavailable?.let { reason ->
+                Text(stringResource(when (reason) {
+                    "noGrind" -> R.string.change_unavailable_no_grind
+                    "grinder" -> R.string.change_unavailable_grinder
+                    else -> R.string.change_unavailable_range
+                }), style = Swiss.body)
+            }
             val was = snap?.grinder?.settingText ?: journalEntry?.grind
             GrindPanel(state, selectedGrinder, base, selectedBeanId, repeatGrind,
                 repeatGrind?.takeIf { change?.kind == "grind" && it != was }?.let { if (l == "pl") "było $was" else "was $was" },
@@ -526,7 +548,7 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                     val s = snapshotNow()
                     val ref = state.grinderRef(selectedGrinder).takeIf { it.grinderId == s.grinder?.id }
                     journalDraft = json.encodeToString(s.journal("manual", System.currentTimeMillis(), "journal-${java.util.UUID.randomUUID()}", suggestion = suggestion)
-                        .copy(waterSnapshot = state.waterSnapshot(brewWaterId), grinderInstanceId = ref?.grinderInstanceId, calibrationRev = ref?.calibrationRev)) }) {
+                        .copy(waterSnapshot = state.waterSnapshot(brewWaterId), grinderInstanceId = ref?.grinderInstanceId, calibrationRev = ref?.calibrationRev).withBurrs(state.grinderInstances)) }) {
                 Text(stringResource(R.string.journal_add))
             }
             if (state.journalEnabled) journalDraft?.let { raw ->
@@ -536,10 +558,18 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
             Section(stringResource(R.string.steps)) {
                 // Columns grow with the system font size, so times and masses never wrap at 200 %.
                 val fs = LocalDensity.current.fontScale
+                // From 130 % the instruction goes under time and mass at full width, so it never wraps one syllable per line (A2).
+                val stacked = fs >= 1.3f
                 scaled.steps.forEach { s ->
-                    Row(Modifier.padding(vertical = 12.dp)) {
+                    val numbers = @Composable {
                         Text(fmtTime(s.at), Modifier.width(56.dp * fs), style = Swiss.row, color = c.ink, softWrap = false)
                         Text(s.to?.let { fmtMass(it, u) } ?: "", Modifier.width(80.dp * fs), style = Swiss.row, color = c.ink, softWrap = false)
+                    }
+                    if (stacked) Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row { numbers() }
+                        Text(instruction(s), style = Swiss.body, color = c.ink)
+                    } else Row(Modifier.padding(vertical = 12.dp)) {
+                        numbers()
                         Text(instruction(s), style = Swiss.body, color = c.ink)
                     }
                     Hair()
@@ -548,11 +578,13 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
 
             Section(stringResource(R.string.source)) {
                 if (state.storageError) Text(if (l == "pl") "Błąd odczytu lub zapisu danych" else "Data read or write failed", color = c.accent)
-                base.verification?.let { v ->
-                    val label = mapOf("primary" to ("źródło pierwotne" to "primary source"), "secondary" to ("źródło wtórne" to "secondary source"),
-                        "adapted" to ("adaptacja" to "adaptation"), "generic" to ("Punkt startowy Dial" to "Dial starting point"), "unverified" to ("niesprawdzone" to "unverified"))[v]
-                    Badge(label?.let { if (l == "pl") it.first else it.second } ?: v)
-                }
+                RecipeBadge(base)
+                if (verificationOf(base) == "verified-core") Text(stringResource(when (base.id) {
+                    "iced-hoffmann" -> R.string.recipe_core_pours
+                    "v60-hedrick-121" -> R.string.recipe_core_dose
+                    "oxo-soupacano" -> R.string.recipe_core_bypass
+                    else -> R.string.recipe_core_estimates
+                }), Modifier.padding(top = 8.dp), style = Swiss.caption, color = c.secondary)
                 Text("${base.source.author} — ${base.source.title}", Modifier.padding(top = 8.dp), style = Swiss.body, color = c.ink)
                 if (base.source.url.startsWith("https://")) TextButton(colors = inkText(), shapes = ButtonDefaults.shapes(), onClick = {
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(base.source.url)))
@@ -572,7 +604,8 @@ fun RecipeScreen(state: AppState, id: String, restore: Boolean, onBack: () -> Un
                                 }
                             },
                         )
-                        DropdownMenu(saveMenu, onDismissRequest = { saveMenu = false }) {
+                        DropdownMenu(saveMenu, onDismissRequest = { saveMenu = false }, containerColor = c.bg,
+                            shadowElevation = 0.dp, tonalElevation = 0.dp, border = androidx.compose.foundation.BorderStroke(1.dp, c.ink)) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.save_stay)) }, onClick = { save(open = false) })
                             DropdownMenuItem(text = { Text(stringResource(R.string.save_open)) }, onClick = { save(open = true) })
                         }

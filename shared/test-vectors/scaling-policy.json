@@ -1,0 +1,143 @@
+{
+  "_comment": "Advisory context only; both clients run these cases. No timing or mass calculation changes.",
+  "cases": [
+    {
+      "name": "scalable default",
+      "id": "v60-hoffmann-ultimate",
+      "dose": 30,
+      "water": 500,
+      "expected": null
+    },
+    {
+      "name": "scalable larger batch",
+      "id": "v60-hoffmann-ultimate",
+      "dose": 33,
+      "water": 550,
+      "expected": null
+    },
+    {
+      "name": "range lower boundary",
+      "id": "v60-hedrick-double",
+      "dose": 15,
+      "water": 250,
+      "expected": null,
+      "patch": {
+        "minDose": 15,
+        "maxDose": 30
+      }
+    },
+    {
+      "name": "range upper boundary",
+      "id": "v60-hedrick-double",
+      "dose": 30,
+      "water": 500,
+      "expected": null,
+      "patch": {
+        "minDose": 15,
+        "maxDose": 30
+      }
+    },
+    {
+      "name": "below range",
+      "id": "v60-hedrick-double",
+      "dose": 14.9,
+      "water": 248,
+      "expected": "scalingRange",
+      "patch": {
+        "minDose": 15,
+        "maxDose": 30
+      }
+    },
+    {
+      "name": "above range",
+      "id": "v60-hedrick-double",
+      "dose": 30.1,
+      "water": 502,
+      "expected": "scalingRange",
+      "patch": {
+        "minDose": 15,
+        "maxDose": 30
+      }
+    },
+    {
+      "name": "fixed dose at default",
+      "id": "v60-hedrick-two",
+      "dose": 15,
+      "water": 250,
+      "expected": "scalingFixed"
+    },
+    {
+      "name": "fixed dose changed",
+      "id": "v60-hedrick-two",
+      "dose": 20,
+      "water": 333,
+      "expected": "scalingFixed"
+    },
+    {
+      "name": "equipment at default",
+      "id": "aeropress-hoffmann",
+      "dose": 11,
+      "water": 200,
+      "expected": "scalingEquipment"
+    },
+    {
+      "name": "OXO total differs from chamber",
+      "id": "oxo-soupacano",
+      "dose": 15,
+      "water": 150,
+      "expected": "scalingOxo"
+    },
+    {
+      "name": "OXO above chamber remains advisory",
+      "id": "oxo-soupacano",
+      "dose": 20,
+      "water": 200,
+      "expected": "scalingOxo"
+    },
+    {
+      "name": "moka boiler wins",
+      "id": "moka-hoffmann",
+      "dose": 16,
+      "water": 150,
+      "expected": "scalingMoka"
+    },
+    {
+      "name": "yield based",
+      "id": "espresso-classic",
+      "dose": 18,
+      "water": 36,
+      "expected": null
+    },
+    {
+      "name": "concentrate dilution",
+      "id": "aeropress-wac-2019",
+      "dose": 30,
+      "water": 120,
+      "expected": null
+    },
+    {
+      "name": "cold brew unchanged",
+      "id": "coldbrew-rtd",
+      "dose": 60,
+      "water": 900,
+      "expected": null
+    },
+    {
+      "name": "experimental scaled",
+      "id": "espresso-sprover",
+      "dose": 25,
+      "water": 150,
+      "expected": "scalingTimes"
+    },
+    {
+      "name": "legacy without policy",
+      "id": "v60-hoffmann-ultimate",
+      "dose": 33,
+      "water": 550,
+      "expected": null,
+      "patch": {
+        "scalingPolicy": null
+      }
+    }
+  ]
+}

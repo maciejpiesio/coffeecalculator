@@ -1,5 +1,10 @@
 # Decisions already made
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
+Current overrides: OXO Zuppa Lunga is source-checked at 220 g extraction water with a warn-only 160 g chamber fill line; never remove `maxWater` or scale it down to fit. Timemore C2/C3 are present as notation-only models, excluded from µm conversion. Water Lab supports four salts with separate stocks. Phone minSdk is 36 and watch minSdk is 33. These supersede conflicting historical decisions below; identity/signing constraints remain.
+
 Constraints every task inherits. Source in brackets. Change one only with the owner's explicit decision, and record it here.
 
 | ID | Decision | Source |

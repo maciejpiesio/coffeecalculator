@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/grinder-instance.schema.json",
-  "$comment": "Schema revision 1 (1.16.0 Grinder Lab).",
+  "$comment": "Schema revision 2: calibration domain, physical configuration changes and lossless import revision remapping; no shape change.",
   "title": "My grinder (web IndexedDB dial / grinders, Android filesDir/grinders.json, export file grinders[])",
   "description": "One physical grinder the user owns: a catalog model plus a name, burrs, notes and an append-only list of calibration revisions. Several instances may share a model. Readings stay in the model's notation (grinders.schema.json); the calibration only changes the µm estimate behind them. Rules no schema can state (validGrinderInstance, docs/superpowers/specs/2026-12-28-grinder-lab.md, vectors grinder-calibration.json): trimmed name not empty; calibrations numbered 1, 2, 3… in order (at may go back: a merge joins two devices' clocks); points in one calibration with step and um strictly increasing; every preferred.rev exists. An unknown model is kept (shown by name, no µm).",
   "type": "object",
@@ -41,7 +41,7 @@
       ]
     },
     "revision": {
-      "description": "1 when created; +1 on every saved change (name, burrs, notes, legacy, preferred, a new calibration). Import merge: higher revision wins, then newer updatedAt, for every field but calibrations, which are the union of both sides by rev (same rev, other content: the existing one is kept and counted as a conflict); a record whose union differs from the winner gets max(both) + 1.",
+      "description": "1 when created; +1 on every saved change. Import: higher revision then newer updatedAt wins metadata; local calibrations retain their numbers, differing imported calibrations are appended under new numbers and imported journal and preferred revision references are remapped. Equal content (ignoring rev) is reused, making repeated imports idempotent. A merged record differing from the winner gets max(both) + 1.",
       "type": "integer",
       "minimum": 1
     },
@@ -63,7 +63,7 @@
       ]
     },
     "calibrations": {
-      "description": "Append-only; the last one is current. A journal entry records the revision it was brewed with; editing a revision in place is not allowed.",
+      "description": "Append-only, numbered 1..n; the current one has the newest at (ties: higher rev), so an older imported revision appended under a new number never becomes current; a new revision gets n + 1. A journal entry records the revision it was brewed with; editing a revision in place is not allowed.",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -113,7 +113,7 @@
           "type": "integer"
         },
         "points": {
-          "description": "The user's reference points: a reading and the µm they stand behind (feeler gauge, a known match). Two or more replace the model curve (piecewise, extrapolated at the ends with low confidence), also on a notation-only model; one shifts the model curve through it (none on a notation-only model: no estimate).",
+          "description": "A reading and estimated grind size in µm from particle measurement or a known match. Two or more replace the model curve; one shifts it. Outside the reference points estimates are extrapolated with low confidence. Nonpositive sizes and readings outside the valid domain give no estimate. One point on a notation-only model gives no estimate.",
           "anyOf": [
             {
               "type": "array",
@@ -127,7 +127,7 @@
           ]
         },
         "reason": {
-          "description": "Why the revision was made: calibration (absent: the user recalibrated) or burrs (the burr set changed).",
+          "description": "calibration (absent: recalibrated), or burrs (burr set or drivetrain changed). Carry across any such physical configuration change is never exact.",
           "anyOf": [
             {
               "enum": [

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/brew-snapshot.schema.json",
-  "$comment": "Schema revision 1. Snapshot version 1; semantic invariants and vectors: docs/superpowers/specs/2026-12-26-brew-snapshot.md.",
+  "$comment": "Schema revision 2. Kasuya accepts strength 1 and legacy 4 via config revision 2; recorded timelines stay unchanged. Snapshot version 1; semantic invariants and vectors: docs/superpowers/specs/2026-12-26-brew-snapshot.md.",
   "title": "Immutable brew start configuration",
   "description": "Captured at manual draft creation or session start. The resolved recipe, exact ratio and cup are authoritative for unchanged Repeat; never re-plan from rounded dose or today's recipe. Optional null and absent values are equivalent. Semantic checks are required in addition to this schema.",
   "type": "object",

@@ -56,3 +56,10 @@ fun homeSections(i: HomeInput): List<HomeSection> {
     if (i.personal) out += HomeSection("catalog")
     return out
 }
+
+/** A method's recipe list: the favourites first, then the rest, each part in the list's own order (web favoritesFirst). */
+fun <T> favoritesFirst(list: List<T>, favorites: Collection<String>, id: (T) -> String): List<T> {
+    val fav = favorites.toSet()
+    val (first, rest) = list.partition { id(it) in fav }
+    return first + rest
+}

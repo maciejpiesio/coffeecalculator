@@ -14,6 +14,7 @@ export type Recipe = {
   dose: number;
   water: number;
   verification?: string;
+  scalingPolicy?: string | null;
   bypass?: number;
   targetYield?: number;
   minDose?: number;
@@ -33,6 +34,8 @@ export type Method = { id: string; group: string; name: Text; icon: string; abso
 /** grinders.schema.json revision 3 (Grinder Lab, grinder.ts). Neither umPerStep nor points: a notation-only model (no µm anywhere). */
 export type Grinder = {
   id: string; name: string; unit: Text; verified: boolean; source?: string;
+  /** Revision 5: plural forms of a counted unit (pl one/few/many, en one/other); absent = unit shown as is. */
+  unitCount?: { pl: string[]; en: string[] };
   manufacturer?: string | null; model?: string | null; variant?: string | null;
   mechanism?: 'linear' | 'dial' | 'rotation' | 'stepless'; adjustment?: 'external' | 'internal' | null;
   maxStep?: number; zero?: 'burrs-touch' | 'dial-start' | 'scale-start' | null;
@@ -64,3 +67,11 @@ export const water = waterJson;
 export const waterRecipes: WaterRecipe[] = waterJson.recipes;
 
 export const methodById = (id: string) => methods.find((m) => m.id === id);
+
+export const VERIFICATIONS = ['primary', 'verified-core', 'secondary', 'adapted', 'generic', 'experimental', 'unverified'] as const;
+/** Legacy verified flags still work; an unknown supplied state never claims verification. */
+export function verificationOf(r: Recipe): typeof VERIFICATIONS[number] | 'community' {
+  if (r.id.startsWith('community-')) return 'community';
+  if (r.verification == null) return r.verified ? 'primary' : 'unverified';
+  return VERIFICATIONS.find(v => v === r.verification) ?? 'unverified';
+}

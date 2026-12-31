@@ -48,7 +48,7 @@ a:hover { color: var(--accent); }
 h1, h2, h3, p { margin: 0; overflow-wrap: break-word; } /* a word wider than the screen (200 % text) breaks instead of scrolling the page */
 
 /* Type scale: [size, line height, weight]; titles −0.035 em, labels +0.06 em. */
-.t-title, h1 { font-size: 2.5rem; line-height: 2.75rem; font-weight: 800; letter-spacing: -0.035em; }
+.t-title, h1 { font-size: min(2.5rem, 12vw + 0.5rem); line-height: 1.1; hyphens: auto; font-weight: 800; letter-spacing: -0.035em; }
 .t-recipe { font-size: 2.125rem; line-height: 2.5rem; font-weight: 800; letter-spacing: -0.035em; }
 .t-action { font-size: 1.75rem; line-height: 2.125rem; font-weight: 700; letter-spacing: -0.02em; }
 .t-row { font-size: 1.125rem; line-height: 1.5rem; font-weight: 700; }

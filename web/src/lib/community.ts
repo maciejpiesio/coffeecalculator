@@ -27,8 +27,8 @@ const clock = (sec: number) => {
 export const LINK_BUDGET = 8000;
 /** "Recipe data (JSON)": the whole recipe except id and trust (the issue sets the id; a submission never verifies itself). */
 export function recipePayload(r: Recipe): string {
-  const { id, verified, verification, submittedBy, ...rest } = r;
-  void id; void verified; void verification; void submittedBy;
+  const { id, verified, verification, scalingPolicy, submittedBy, ...rest } = r;
+  void id; void verified; void verification; void scalingPolicy; void submittedBy;
   return JSON.stringify({ v: 1, recipe: rest });
 }
 /** Fields that may be left out of a link that is too long: the user pastes the data and the bot reads them from it. */

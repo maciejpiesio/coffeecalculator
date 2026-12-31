@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -87,6 +88,7 @@ private val FORMAT_LABELS = mapOf(ShareFormat.PORTRAIT to R.string.share_format_
 @Composable
 fun ShareSheet(state: AppState, source: ShareSource, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val c = LocalSwiss.current
     val l = lang()
     val fb = rememberFeedback()
@@ -168,7 +170,7 @@ fun ShareSheet(state: AppState, source: ShareSource, onDismiss: () -> Unit) {
                 if (url != null) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = { done(ShareOut.copy(ctx, url)) }) { Text(stringResource(R.string.share_copy_link)) }
                 if (bitmap != null) OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = {
                     val ok = ShareOut.savePicture(ctx, bitmap, cardFileName(card.title, format))
-                    done(ok, ctx.getString(if (ok) R.string.share_image_saved else R.string.share_save_failed))
+                    done(ok, resources.getString(if (ok) R.string.share_image_saved else R.string.share_save_failed))
                 }) { Text(stringResource(R.string.share_save_image)) }
                 // Past the budget a recipe goes as the recipe file of the existing export (the recipe only).
                 if (link?.fits == false && doc.kind != "brew") OutlinedButton(colors = inkOutlined(), shapes = ButtonDefaults.shapes(), onClick = {

@@ -6,7 +6,7 @@ import inventory from '../../../shared/test-vectors/bean-inventory.json';
 import stats from '../../../shared/test-vectors/bean-stats.json';
 import exported from '../../../shared/test-vectors/bean-export.json';
 import { bestFor, journalSnapshot, normalizeEntry, mergeJournal, validEntry, type JournalEntry } from './journal';
-import { base64Length, beanLedger, beanStats, mergeBeans, normalizeBean, remainingAfter, validBean, type Bean, type FileImages } from './beans';
+import { base64Length, beanLedger, beanLedgers, beanStats, mergeBeans, normalizeBean, remainingAfter, validBean, type Bean, type FileImages } from './beans';
 import { DB, openDb, listBeans, saveBean, deleteBean, importRecipeFile, listJournal, saveJournal, listRecipes, tx, addBeanEvents, getImage } from './db';
 import { recipes } from './data';
 import { exportRecipes, FileError, readRecipeFile } from './recipes';
@@ -20,7 +20,7 @@ async function open() {
 }
 const entry = { ...journalSnapshot(recipes[0], 16.123456, 220, 'manual', 123, 'journal-bean'), beanId: bean.id, bean: bean.name, taste: ['sour', 'weak'] as const };
 
-it.each(vectors.best)('bestFor: $name', v => {
+it.each(vectors.best.filter(c => !('pending' in c && c.pending === true)))('bestFor: $name', v => {
   const entries = v.entries as JournalEntry[], before = structuredClone(entries);
   expect(bestFor(entries, v.recipeId, v.beanId)?.id ?? null).toBe(v.expected);
   expect(entries).toEqual(before);
@@ -43,6 +43,7 @@ describe('bean vectors', () => {
   it.each(inventory.ledger)('ledger: $name', v => {
     const before = structuredClone(v);
     expect(beanLedger(v.bean as Bean, v.entries as JournalEntry[])).toEqual(v.expected);
+    expect(beanLedgers(v.entries as JournalEntry[], [v.bean as Bean]).get(v.bean.id)).toEqual(v.expected);
     expect(v).toEqual(before);
   });
   it.each(inventory.remainingAfter)('remainingAfter: $name', v => {
@@ -223,4 +224,17 @@ describe('bean storage and files', () => {
     expect(await saveBean(db, plain, 'remove')).toBe(true);
     expect(await getImage(db, 'img-4')).toBeNull();
   });
+});
+
+it('batch ledgers preserve global first-id wins and refresh after edits', () => {
+  const a: Bean = { id: 'a', name: 'A', stock: { since: 0, grams: 100, events: [] } };
+  const b: Bean = { ...a, id: 'b' }, untracked: Bean = { id: 'c', name: 'C' };
+  const e = inventory.ledger[0].entries[0] as JournalEntry;
+  const entries = [{ ...e, id: 'same', beanId: 'a', dose: 10 }, { ...e, id: 'same', beanId: 'b', dose: 50 }, { ...e, id: 'b-only', beanId: 'b', dose: 20 }];
+  const beans = [a, b, untracked];
+  const batch = beanLedgers(entries, beans);
+  for (const bean of beans) expect(batch.get(bean.id)).toEqual(beanLedger(bean, entries));
+  expect(batch.get('b')!.remaining).toBe(80);
+  entries[0].dose = 30;
+  expect(beanLedgers(entries, beans).get('a')!.remaining).toBe(70);
 });

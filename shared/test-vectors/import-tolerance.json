@@ -1,0 +1,342 @@
+{
+  "file": {
+    "version": 1,
+    "recipes": [
+      {
+        "id": "mine-audit-0",
+        "method": "v60",
+        "verified": true,
+        "name": {
+          "pl": "Ultimate V60",
+          "en": "Ultimate V60"
+        },
+        "dose": 30,
+        "water": 500,
+        "tempC": 100,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 210,
+        "verification": "primary",
+        "maxWater": 600,
+        "steps": [
+          {
+            "at": 0,
+            "to": 60,
+            "text": {
+              "pl": "Bloom, zamieszaj okrężnie",
+              "en": "Bloom, swirl"
+            }
+          },
+          {
+            "at": 45,
+            "to": 300,
+            "text": {
+              "pl": "Nalewaj do 60% w 30 s",
+              "en": "Pour to 60% within 30 s"
+            }
+          },
+          {
+            "at": 75,
+            "to": 500,
+            "text": {
+              "pl": "Nalewaj do 100% w 30 s",
+              "en": "Pour to 100% within 30 s"
+            }
+          },
+          {
+            "at": 105,
+            "text": {
+              "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+              "en": "Gently stir with a spoon, then swirl"
+            }
+          },
+          {
+            "at": 210,
+            "text": {
+              "pl": "Koniec spływu",
+              "en": "Drawdown finished"
+            }
+          }
+        ],
+        "source": {
+          "author": "James Hoffmann",
+          "title": "The Ultimate V60 Technique",
+          "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+        }
+      }
+    ],
+    "journal": [
+      {
+        "id": "journal-audit-0",
+        "brewedAt": 1798282800000,
+        "origin": "session",
+        "recipeId": "mine-water",
+        "recipeName": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "method": "v60",
+        "dose": 15.1,
+        "water": 251,
+        "ratio": 16.666666666666668,
+        "cup": 221,
+        "tempC": 96,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 180,
+        "bean": "Kenya at start",
+        "beanId": "bean-kenya",
+        "grind": "20 clicks",
+        "grinderId": "c40",
+        "grinderName": "Comandante C40"
+      },
+      {},
+      {
+        "id": "journal-audit-0",
+        "brewedAt": 1798282800000,
+        "origin": "session",
+        "recipeId": "mine-water",
+        "recipeName": {
+          "pl": "Plan testowy",
+          "en": "Contract fixture"
+        },
+        "method": "v60",
+        "dose": 0,
+        "water": 251,
+        "ratio": 16.666666666666668,
+        "cup": 221,
+        "tempC": 96,
+        "grindUm": [
+          500,
+          700
+        ],
+        "timeSec": 180,
+        "bean": "Kenya at start",
+        "beanId": "bean-kenya",
+        "grind": "20 clicks",
+        "grinderId": "c40",
+        "grinderName": "Comandante C40"
+      }
+    ],
+    "beans": [
+      {
+        "id": "bean-a",
+        "name": "Etiopia",
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "adjust",
+              "grams": -3.5,
+              "note": "scale check"
+            },
+            {
+              "id": "ev-2",
+              "at": 1766793600000,
+              "kind": "waste",
+              "grams": 1
+            },
+            {
+              "id": "ev-3",
+              "at": 1766793600000,
+              "kind": "bag",
+              "grams": 1000,
+              "roastedOn": "2026-12-20",
+              "price": 199,
+              "currency": "PLN"
+            },
+            {
+              "id": "ev-4",
+              "at": 1766793600000,
+              "kind": "skip",
+              "entryId": "journal-x"
+            },
+            {
+              "id": "ev-5",
+              "at": 1766793600000,
+              "kind": "undo",
+              "target": "ev-2"
+            }
+          ]
+        },
+        "image": {
+          "id": "img-tolerance",
+          "type": "image/webp",
+          "bytes": 4,
+          "width": 1,
+          "height": 1
+        }
+      },
+      {},
+      {
+        "id": "bean-a",
+        "name": 123,
+        "stock": {
+          "since": 1766793600000,
+          "grams": 250,
+          "events": [
+            {
+              "id": "ev-1",
+              "at": 1766793600000,
+              "kind": "adjust",
+              "grams": -3.5,
+              "note": "scale check"
+            },
+            {
+              "id": "ev-2",
+              "at": 1766793600000,
+              "kind": "waste",
+              "grams": 1
+            },
+            {
+              "id": "ev-3",
+              "at": 1766793600000,
+              "kind": "bag",
+              "grams": 1000,
+              "roastedOn": "2026-12-20",
+              "price": 199,
+              "currency": "PLN"
+            },
+            {
+              "id": "ev-4",
+              "at": 1766793600000,
+              "kind": "skip",
+              "entryId": "journal-x"
+            },
+            {
+              "id": "ev-5",
+              "at": 1766793600000,
+              "kind": "undo",
+              "target": "ev-2"
+            }
+          ]
+        }
+      }
+    ],
+    "water": [
+      {
+        "id": "water-a",
+        "name": "Holy na RO",
+        "revision": 1,
+        "createdAt": 1000,
+        "updatedAt": 1000,
+        "base": {
+          "kind": "ro",
+          "gh": 5,
+          "kh": 3
+        },
+        "target": {
+          "gh": 60,
+          "kh": 23
+        },
+        "method": "concentrate",
+        "salts": {
+          "hardness": "MgSO4_7H2O",
+          "buffer": "NaHCO3"
+        },
+        "concentrates": {
+          "hardness": 1000,
+          "buffer": 1000
+        },
+        "liters": 1,
+        "notes": "RO z kuchni"
+      },
+      {},
+      {
+        "id": "water-a",
+        "name": 123,
+        "revision": 1,
+        "createdAt": 1000,
+        "updatedAt": 1000,
+        "base": {
+          "kind": "ro",
+          "gh": 5,
+          "kh": 3
+        },
+        "target": {
+          "gh": 60,
+          "kh": 23
+        },
+        "method": "concentrate",
+        "salts": {
+          "hardness": "MgSO4_7H2O",
+          "buffer": "NaHCO3"
+        },
+        "concentrates": {
+          "hardness": 1000,
+          "buffer": 1000
+        },
+        "liters": 1,
+        "notes": "RO z kuchni"
+      }
+    ],
+    "grinders": [
+      {
+        "id": "grinder-home",
+        "model": "c40",
+        "name": "C40 dom",
+        "revision": 2,
+        "createdAt": 1000,
+        "updatedAt": 1002,
+        "calibrations": [
+          {
+            "rev": 1,
+            "at": 1000,
+            "zeroOffset": 0
+          },
+          {
+            "rev": 2,
+            "at": 5000,
+            "zeroOffset": 2,
+            "note": "after cleaning"
+          }
+        ],
+        "burrs": null,
+        "legacy": true
+      },
+      {},
+      {
+        "id": "grinder-home",
+        "model": "c40",
+        "name": 123,
+        "revision": 2,
+        "createdAt": 1000,
+        "updatedAt": 1002,
+        "calibrations": [
+          {
+            "rev": 1,
+            "at": 1000,
+            "zeroOffset": 0
+          },
+          {
+            "rev": 2,
+            "at": 5000,
+            "zeroOffset": 2,
+            "note": "after cleaning"
+          }
+        ],
+        "burrs": null,
+        "legacy": true
+      }
+    ],
+    "images": {
+      "included": true,
+      "items": [
+        {
+          "id": "img-tolerance",
+          "type": "image/webp",
+          "bytes": 4,
+          "data": "dGVzdA=="
+        }
+      ]
+    }
+  },
+  "rejectedPerSection": 2
+}

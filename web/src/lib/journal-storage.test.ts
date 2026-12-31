@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
-import { DB, DB_VERSION, addRecipe, deleteRecipe, deleteJournal, getSession, importRecipeFile, importJournal, listJournal, listRecipes, migrate, openDb, saveJournal } from './db';
+import { tx, DB, DB_VERSION, addRecipe, deleteRecipe, deleteJournal, getSession, importRecipeFile, importJournal, journalRevision, listJournal, listRecipes, migrate, openDb, saveJournal } from './db';
 import { grinders, recipes } from './data';
 import { begin } from './session';
 import { journalSnapshot, normalizeEntry } from './journal';
@@ -42,6 +42,19 @@ describe('journal storage', () => {
     expect(await saveJournal(b, e, { note: 'stale' })).toBe(false);
     expect(await importJournal(b, [e])).toEqual({ added: 0, rejected: 0 });
     expect(await listJournal(a)).toEqual([]);
+  });
+  it('keeps a delete after closing the database and importing an old export', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    const db = await open(), e = entry();
+    await saveJournal(db, e, {});
+    const old = exportRecipes([], await listJournal(db));
+    await deleteJournal(db, e.id);
+    db.close();
+    const restarted = await open();
+    const file = readRecipeFile(old);
+    expect(await importRecipeFile(restarted, [], file.journal!)).toEqual({ added: 0, rejected: 0 });
+    expect(await saveJournal(restarted, e, { note: 'stale' })).toBe(false);
+    expect(await listJournal(restarted)).toEqual([]);
   });
   it('imports against stored ids, rejects invalid entries, and does not store malformed saves', async () => {
     vi.stubGlobal('indexedDB', new IDBFactory());
@@ -142,4 +155,35 @@ it('persists taste toggles and rejects unknown or duplicate tags', async () => {
   expect(await saveJournal(db, e, { taste: ['invalid'] as never })).toBe(false);
   expect(await saveJournal(db, e, { taste: [] })).toBe(true);
   expect((await listJournal(db))[0].taste).toEqual([]);
+});
+
+it('journal data and its revision roll back together and report only committed changes', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const db = await open(), changed = vi.fn(), put = IDBObjectStore.prototype.put;
+  const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+    if (this.name === 'kv' && args[1] === 'journalRevision') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    return put.apply(this, args);
+  });
+  try { await expect(saveJournal(db, entry(), {}, changed)).rejects.toThrow('Quota exceeded'); }
+  finally { spy.mockRestore(); }
+  expect(changed).not.toHaveBeenCalled();
+  expect(await listJournal(db)).toEqual([]);
+  expect(await journalRevision(db)).toBe(0);
+  await saveJournal(db, entry(), {}, changed);
+  expect(changed).toHaveBeenCalledWith({ rev: 1, id: entry().id, entry: expect.objectContaining({ id: entry().id }) });
+});
+
+
+it('rejects unsupported timestamps on import and read without deleting stored records', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const db = await open(), good = entry(), bad = { ...good, id: 'journal-future', brewedAt: 253402300800000 };
+  const merged = await importJournal(db, [good, bad]);
+  expect(merged).toMatchObject({ added: 1, rejected: 1 });
+  await tx(db, ['journal'], 'readwrite', async t => { t.objectStore('journal').put({ id: bad.id, rev: 1, deleted: false, entry: bad }); });
+  const invalid = vi.fn();
+  expect(await listJournal(db, invalid)).toEqual([normalizeEntry(good)]);
+  expect(invalid).toHaveBeenLastCalledWith(1);
+  expect(await tx(db, ['journal'], 'readonly', t => new Promise(resolve => {
+    const request = t.objectStore('journal').count(); request.onsuccess = () => resolve(request.result);
+  }))).toBe(2);
 });

@@ -6,7 +6,7 @@ import { ratioInUse } from './brew';
 export type HomeKasuya = { balance: number; strength: number; roast: number };
 export type HomeStart = { mode: 'dose' | 'water' | 'beverage'; value: number; ratio: number; kasuya?: HomeKasuya | null };
 /** A journal entry as the home needs it: exact = has a brew snapshot, available = its recipe still exists, start = the snapshot's input and ratio. */
-export type HomeEntry = { id: string; recipeId: string; brewedAt: number; beanId?: string | null; rating?: number | null; exact: boolean; available: boolean; start?: HomeStart | null };
+type HomeEntry = { id: string; recipeId: string; brewedAt: number; beanId?: string | null; rating?: number | null; exact: boolean; available: boolean; start?: HomeStart | null };
 export type HomeInput = {
   active: boolean; journal: boolean; entries: HomeEntry[];
   /** Recent: the last started configuration's recipe id, only when that recipe is available. */
@@ -63,4 +63,10 @@ export function homeSections(i: HomeInput): HomeSection[] {
   out.push({ kind: 'gear' });
   if (i.personal) out.push({ kind: 'catalog' });
   return out;
+}
+
+/** A method's recipe list: the favourites first, then the rest, each part in the list's own order (Android favoritesFirst). */
+export function favoritesFirst<T extends { id: string }>(list: T[], favorites: readonly string[]): T[] {
+  const fav = new Set(favorites);
+  return [...list.filter(r => fav.has(r.id)), ...list.filter(r => !fav.has(r.id))];
 }

@@ -78,3 +78,12 @@ it('hides the bean row without unfinished beans, and defaults to none when avail
   expect(body).not.toContain('Old bag');
   expect(body).not.toContain('No rated brew');
 });
+
+it('restores 4:6 strength 1 and maps legacy strength 4 to Strong (3 pours)', () => {
+  for (const strength of [1, 4]) {
+    swiss.last = { recipeId: 'v60-kasuya-46', mode: 'dose', value: 20, ratio: null, kasuya: { balance: 60, strength, roast: 93 } };
+    const body = screen('v60-kasuya-46', true);
+    expect(body).toMatch(new RegExp('aria-pressed="true"[^>]*>' + (strength === 1 ? 'Light' : 'Strong') + '</button>'));
+    expect(body).toContain('3:30');
+  }
+});

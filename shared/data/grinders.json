@@ -1,5 +1,5 @@
 {
-  "_note": "Schema revision 3 (grinders.schema.json, docs/superpowers/specs/2026-12-28-grinder-lab.md). Linear model: setting = round(um / umPerStep), for hand grinders. Dial model (firstUm, numbers, subLabels) for stepped grinders with a numbered dial. Every µm figure is burr travel as the source states it (measure gap), not a particle size. verified=true only for figures read on the manufacturer's page (source); dial coefficients are derived by Dial from Honest Coffee Guide ranges (basis estimate). Notation-only entries (no umPerStep, no points: Timemore C2/C3/C3S, Sculptor, DF64/DF54, Baratza Encore/Virtuoso) carry the setting notation and range read on Honest Coffee Guide and no µm; their HCG µm ranges are not stored.",
+  "_note": "Schema revision 4 (grinders.schema.json). Displayed µm are catalog estimated grind size, never measured burr gap or travel. Source measure describes adjustment increments (gap) or grind-size/particle-resolution estimates (particle). C40 and Red Clix are separate models with a documented 2x click relation. The Ode 1, Ode 2, Opus and Uniform coefficients are interpolated from Honest Coffee Guide recommended grind ranges (basis estimate, unverified). Opus covers the outer dial only; inner-ring adjustments are not modelled. Notation-only models have no µm curve. Sculptor 078: stepped per the TIMEMORE FAQ, stored as clicks from 0; the maker's click count was not read, so maxStep is unknown; 064S and 078S are stepless (078S is not in this catalog). C2/C3/C3S: source warns against grinding below 6 clicks; no minimum-setting field exists and no upper bound is established.",
   "grinders": [
     {
       "id": "c40",
@@ -14,11 +14,22 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": false,
       "source": "https://www.idrinkcoffee.com/products/comandante-red-clix-rx-35",
       "basis": "community",
       "confidence": "low",
-      "measure": "gap"
+      "measure": "particle"
     },
     {
       "id": "c40-redclix",
@@ -34,11 +45,22 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": false,
       "source": "https://www.maxicoffee.com/en-eu/comandante-red-clix-rx35-kit-p-73551.html",
       "basis": "community",
       "confidence": "low",
-      "measure": "gap"
+      "measure": "particle"
     },
     {
       "id": "jultra",
@@ -52,6 +74,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
@@ -72,6 +105,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
       "basis": "manufacturer",
@@ -90,6 +134,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
@@ -110,6 +165,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
       "basis": "manufacturer",
@@ -128,6 +194,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
@@ -148,6 +225,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
       "basis": "manufacturer",
@@ -166,6 +254,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
@@ -186,6 +285,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
       "basis": "manufacturer",
@@ -204,6 +314,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
@@ -224,6 +345,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
       "basis": "manufacturer",
@@ -242,6 +374,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
@@ -262,6 +405,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
       "basis": "manufacturer",
@@ -280,6 +434,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
@@ -300,6 +465,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
       "basis": "manufacturer",
@@ -318,6 +494,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": true,
       "source": "https://1zpresso.coffee/grind-setting/",
@@ -338,6 +525,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": true,
       "source": "https://www.kingrinder.com/exterior-adjustment",
       "basis": "manufacturer",
@@ -357,6 +555,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": false,
       "source": "https://honestcoffeeguide.com/kingrinder-k4-grind-settings",
       "basis": "community",
@@ -375,6 +584,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": false,
       "source": "https://www.corvuscoffee.com/products/timemore-hand-grinder",
@@ -407,7 +627,7 @@
       "source": "https://honestcoffeeguide.com/fellow-ode-brew-grinder-gen-1-grind-settings/",
       "basis": "estimate",
       "confidence": "low",
-      "measure": "gap"
+      "measure": "particle"
     },
     {
       "id": "fellow-ode2",
@@ -434,7 +654,7 @@
       "source": "https://honestcoffeeguide.com/fellow-ode-brew-grinder-gen-2-grind-settings/",
       "basis": "estimate",
       "confidence": "low",
-      "measure": "gap"
+      "measure": "particle"
     },
     {
       "id": "fellow-opus",
@@ -454,14 +674,14 @@
         ".75"
       ],
       "unit": {
-        "pl": "na tarczy",
-        "en": "on the dial"
+        "pl": "na tarczy zewnętrznej (bez regulacji wewnętrznej)",
+        "en": "on the outer dial (inner ring excluded)"
       },
       "verified": false,
       "source": "https://honestcoffeeguide.com/fellow-opus-grind-settings",
       "basis": "estimate",
       "confidence": "low",
-      "measure": "gap"
+      "measure": "particle"
     },
     {
       "id": "wilfa-uniform",
@@ -485,7 +705,7 @@
       "source": "https://honestcoffeeguide.com/wilfa-uniform-grind-settings/",
       "basis": "estimate",
       "confidence": "low",
-      "measure": "gap"
+      "measure": "particle"
     },
     {
       "id": "timemore-c2",
@@ -497,6 +717,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": false,
       "source": "https://honestcoffeeguide.com/timemore-c2-grind-settings/"
@@ -512,6 +743,17 @@
         "pl": "klików",
         "en": "clicks"
       },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
+      },
       "verified": false,
       "source": "https://honestcoffeeguide.com/timemore-c3-grind-settings/"
     },
@@ -525,6 +767,17 @@
       "unit": {
         "pl": "klików",
         "en": "clicks"
+      },
+      "unitCount": {
+        "pl": [
+          "klik",
+          "kliki",
+          "klików"
+        ],
+        "en": [
+          "click",
+          "clicks"
+        ]
       },
       "verified": false,
       "source": "https://honestcoffeeguide.com/timemore-c3s-grind-settings/"
@@ -550,16 +803,25 @@
       "name": "Timemore Sculptor 078",
       "manufacturer": "Timemore",
       "model": "Sculptor 078",
-      "mechanism": "stepless",
-      "increment": 0.1,
-      "maxStep": 180,
+      "mechanism": "linear",
       "zero": "scale-start",
       "unit": {
-        "pl": "na tarczy",
-        "en": "on the dial"
+        "pl": "klików od 0",
+        "en": "clicks from 0"
+      },
+      "unitCount": {
+        "pl": [
+          "klik od 0",
+          "kliki od 0",
+          "klików od 0"
+        ],
+        "en": [
+          "click from 0",
+          "clicks from 0"
+        ]
       },
       "verified": false,
-      "source": "https://honestcoffeeguide.com/timemore-sculptor-078-grind-settings/"
+      "source": "https://www.timemore.com/pages/sculptor-related-faq"
     },
     {
       "id": "df64-gen2",

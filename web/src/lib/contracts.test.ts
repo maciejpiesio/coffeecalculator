@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { methods, recipes, type Recipe } from './data';
 import { importRecipes, planBrew } from './recipes';
 import { ratioOf } from './brew';
+import equality from '../../../shared/test-vectors/recipe-equality.json';
 
 const methodOf = (r: Recipe) => methods.find(m => m.id === r.method)!;
 const OPTIONAL = ['ice', 'verification', 'submittedBy', 'bypass', 'targetYield', 'minDose', 'maxDose', 'maxWater'];
@@ -50,4 +51,12 @@ describe('file versions', () => {
     expect(() => importRecipes('not json', [])).toThrow(expect.objectContaining({ reason: 'invalid' }));
     expect(() => importRecipes('{"version":0,"recipes":[]}', [])).toThrow(expect.objectContaining({ reason: 'invalid' }));
   });
+});
+
+for (const c of equality.cases) it(c.name, () => {
+  const base = equality.base as Recipe;
+  const raw = JSON.stringify({ version: 1, recipes: [{ ...base, id: 'mine-other', ...c.patch }] });
+  const existing = structuredClone([base]);
+  expect(importRecipes(raw, existing)).toHaveLength(c.expectedCount);
+  expect(existing).toEqual([base]);
 });

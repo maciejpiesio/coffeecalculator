@@ -39,4 +39,18 @@ class BuzzTest {
     /** An older phone sends no session and no boundary: the title/step key still works. */
     @Test fun olderPhoneWithoutNewFields() = assertEquals(listOf(Buzz.STEP, Buzz.STEP, Buzz.FINISH),
         play(run("running", "V60", "1/4"), run("running", "V60", "1/4"), run("running", "V60", "2/4"), run("done", "V60", "")))
+
+    private fun over(s: String, b: Int, quiet: Boolean = false) = Frame(s, "V60", "", "Drawdown", 0, 0, 0, "u1", b, over = true, quiet = quiet)
+    private fun done(quiet: Boolean = false) = Frame("done", "V60", "", "", 0, 0, 0, "u1", quiet = quiet)
+
+    /** W6: the planned end gives the two-pulse FINISH once (not STEP); pause/resume in overtime stay quiet; a manual finish buzzes. */
+    @Test fun plannedEndThenManualFinish() = assertEquals(listOf(Buzz.STEP, Buzz.FINISH, Buzz.FINISH),
+        play(run("running", "V60", "4/4", "u1", 4), over("running", 6), over("paused", 6), over("running", 6), done()))
+
+    /** W6: the silent 30-minute cap and restored history move the key without a haptic; the next live boundary still buzzes. */
+    @Test fun quietFramesNeverBuzz() {
+        assertEquals(listOf(Buzz.FINISH), play(over("running", 6), done(quiet = true)))
+        assertEquals(listOf(Buzz.STEP), play(Frame("paused", "V60", "2/4", "t", 0, 0, 1000, "u1", 2, quiet = true), run("running", "V60", "2/4", "u1", 2), run("running", "V60", "3/4", "u1", 3)))
+        assertEquals(emptyList<Buzz>(), play(done(quiet = true), done()))
+    }
 }

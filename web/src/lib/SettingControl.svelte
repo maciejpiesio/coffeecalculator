@@ -3,6 +3,7 @@
   // stays for precise manual entry (free text that names no setting is kept as typed). Signals follow the dial policy.
   import type { Grinder } from './data';
   import { label, maxStep, parseSetting } from './grinder';
+  import { unitAfter } from './grinder-copy';
   import { dialEvent } from './feedback';
   import { feedback } from './sensory';
   import { settings } from './settings.svelte';
@@ -18,7 +19,7 @@
     const to = Math.max(0, Math.min(from + d, max ?? Infinity));
     if (to === step) return;
     base ??= step ?? to;
-    value = `${label(grinder, to)} ${grinder.unit[L]}`;
+    value = `${label(grinder, to)} ${unitAfter(grinder, label(grinder, to), L)}`;
     const e = step == null ? 'tick' : dialEvent(step, to, base);
     if (e) feedback(e);
   }

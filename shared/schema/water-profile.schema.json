@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/water-profile.schema.json",
-  "$comment": "Schema revision 1 (1.15.0 Water Lab).",
+  "$comment": "Schema revision 2: optional immutable snapshot composition/preparation per litre; profile shape and snapshot version 1 unchanged.",
   "title": "Water profile (web IndexedDB dial / water, Android filesDir/water-profiles.json, export file water[])",
   "description": "A user's named water: the base water, the target GH/KH, how it is made and the batch. Every hardness number is ppm as CaCO3 (= mg/L as CaCO3); other units exist only on screen. The built-in recipes of water.json are not stored as profiles: they are shown first, read-only, and become a profile only through duplicate. Rules no schema can state (validWaterProfile, docs/superpowers/specs/2026-12-28-water-lab.md, vectors water-profile.json): trimmed name not empty; every ppm value at most 1000; distilled base has gh = kh = 0; liters 0.05 to 100; concentrate strengths 100 to 10000 ppm; concentrate method: target.gh/hardness + target.kh/buffer <= 1 and base.gh/hardness + base.kh/buffer < 1; blend present exactly when method is blend; fractionBase 0 to 1.",
   "type": "object",
@@ -81,6 +81,69 @@
       "required": ["kind", "gh", "kh"],
       "additionalProperties": false
     },
+    "composition": {
+      "description": "Recorded preparation per litre of finished water, not inferred complete ions. base is the captured source (unknown source ions remain unknown); baseGramsPerLitre is the actual share used. For direct: salts and gramsPerLitre are required semantically and amounts are dry salt grams/L. For concentrate: salts, concentrates and gramsPerLitre are required semantically; concentrates is bottle strength in ppm as CaCO3 and amounts are solution grams/L. For blend: salt fields are absent/null and the outer snapshot.blend supplies source B and its resolved fraction. Inactive profile salt/bottle settings are not composition. Never backfill from a current profile.",
+      "type": "object",
+      "properties": {
+        "base": {
+          "$ref": "#/$defs/source"
+        },
+        "baseGramsPerLitre": {
+          "type": "number",
+          "minimum": 0
+        },
+        "salts": {
+          "anyOf": [
+            {
+              "$ref": "#/properties/salts"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "concentrates": {
+          "anyOf": [
+            {
+              "$ref": "#/properties/concentrates"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gramsPerLitre": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "hardness": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "buffer": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "hardness",
+                "buffer"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "base",
+        "baseGramsPerLitre"
+      ],
+      "additionalProperties": false
+    },
     "snapshot": {
       "description": "Immutable copy of the water a brew used (JournalEntry.waterSnapshot), version 1. Taken when the brew is planned; editing, archiving or losing the profile never changes it. builtin: a water.json recipe (revision 0, distilled base, no method). result: the GH/KH the plan reaches.",
       "type": "object",
@@ -94,6 +157,7 @@
         "base": { "$ref": "#/$defs/source" },
         "target": { "$ref": "#/$defs/hardness" },
         "result": { "$ref": "#/$defs/hardness" },
+        "composition": {"description": "Optional captured preparation evidence; absent/null is unknown composition, including old entries. Equal GH/KH never fills it. See docs/architecture/comparison.md.", "anyOf": [{"$ref": "#/$defs/composition"}, {"type": "null"}]},
         "blend": {
           "anyOf": [
             {

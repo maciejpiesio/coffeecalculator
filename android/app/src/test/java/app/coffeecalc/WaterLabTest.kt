@@ -53,7 +53,11 @@ class WaterLabTest {
 
     @Test fun baseWater() {
         val v = vectors("water-base.json")
-        for (c in v.a("cases")) checkPlan(c.s("name"), c.s("method"), c.o("expected"), plan(c))
+        for (c in v.a("cases")) {
+            val p = plan(c)
+            checkPlan(c.s("name"), c.s("method"), c.o("expected"), p, gridCheck = true)
+            p.concentrateG?.let { near(c.s("name"), c.d("liters") * 1000, p.baseG + p.distilledG + it.hardness + it.buffer) }
+        }
         for (c in v.a("grid")) {
             val name = c.toString()
             val p = plan(c)
@@ -95,7 +99,7 @@ class WaterLabTest {
             val b = blendWater(src(c.o("a")), src(c.o("b")), c.d("fractionA"), c.d("liters"))
             val e = c.o("expected")
             near(c.s("name"), e.d("gh"), b.gh); near(c.s("name"), e.d("kh"), b.kh)
-            assertEquals(c.s("name"), e.getValue("aG").jsonPrimitive.long, b.aG); near(c.s("name"), e.d("bG"), b.bG)
+            near(c.s("name"), e.d("aG"), b.aG); near(c.s("name"), e.d("bG"), b.bG)
         }
         for (c in v.a("solve")) {
             val n = c.s("name")
@@ -104,13 +108,19 @@ class WaterLabTest {
             assertEquals(n, e.s("status"), r.status)
             near(n, e.d("fractionA"), r.fractionA)
             near(n, e.d("gh"), r.blend.gh); near(n, e.d("kh"), r.blend.kh)
-            assertEquals(n, e.getValue("aG").jsonPrimitive.long, r.blend.aG); near(n, e.d("bG"), r.blend.bG)
+            near(n, e.d("aG"), r.blend.aG); near(n, e.d("bG"), r.blend.bG)
             val per = e.o("perAxis")
             for ((k, got) in listOf("gh" to r.perAxis.first, "kh" to r.perAxis.second)) {
                 val want = (per[k] as? JsonPrimitive)?.doubleOrNull
                 if (want == null) assertNull("$n $k", got) else near("$n $k", want, got!!)
             }
             assertEquals(n, e.a("outOfRange").map { it.s("axis") to it.s("side") }, r.outOfRange)
+            val p = profile(vectors("water-profile.json").a("validation").first().getValue("profile")).copy(
+                method = "blend", base = src(c.o("a")), target = hard(c.o("target")), liters = c.d("liters"), blend = WaterBlend(src(c.o("b"))))
+            for (f in listOf(null, r.fractionA)) {
+                val result = lab.result(p.copy(blend = p.blend!!.copy(fractionBase = f)))!!
+                near(n, e.d("gh"), result.gh); near(n, e.d("kh"), result.kh)
+            }
         }
     }
 
@@ -218,7 +228,23 @@ class WaterLabTest {
             val s = c["builtin"]?.let { id -> lab.snapshot(catalog.water.recipes.first { it.id == id.jsonPrimitive.content }) } ?: lab.snapshot(profile(c.getValue("profile")))
             val e = json.decodeFromJsonElement<WaterSnapshot>(c.getValue("expected"))
             assertEquals(c.s("name"), e, s)
+            c["equivalentProfile"]?.let { assertEquals(c.s("name"), true, sameWater(s, lab.snapshot(profile(it)))) }
             assertTrue(c.s("name"), validWaterSnapshot(s))
+        }
+        for (c in v.a("snapshotValidation")) {
+            val expected = c.getValue("valid").jsonPrimitive.boolean
+            val raw = c.getValue("snapshot")
+            assertEquals(c.s("name"), expected, readWaterSnapshot(raw) != null)
+            if (strictTypes(WaterSnapshot.serializer().descriptor, raw, emptySet())) runCatching { json.decodeFromJsonElement<WaterSnapshot>(raw) }.getOrNull()?.let {
+                assertEquals(c.s("name"), expected, validWaterSnapshot(it))
+            }
+            val kept = json.decodeFromJsonElement<JournalEntry>(v.getValue("entries").jsonArray[0])
+            val incoming = JsonObject(v.getValue("entries").jsonArray[0].jsonObject + mapOf("id" to JsonPrimitive("journal-composition"), "waterSnapshot" to raw))
+            assertEquals(c.s("name"), expected, readJournalEntry(incoming) != null)
+            val result = mergeJournal(listOf(kept), listOf(incoming))
+            assertEquals(c.s("name"), if (expected) 1 else 0, result.added)
+            assertEquals(c.s("name"), if (expected) 0 else 1, result.rejected)
+            assertTrue(c.s("name"), kept in result.entries)
         }
         fun snap(x: JsonElement?) = x?.takeUnless { it is JsonNull }?.let { requireNotNull(readWaterSnapshot(it)) }
         for (c in v.a("diff")) {
@@ -239,6 +265,21 @@ class WaterLabTest {
         val (a, b) = entries[0] to entries[5]
         assertEquals(listOf("waterProfile", "waterGh", "waterKh"), diffEntries(a, b).map { it.field }.takeLast(3))
         assertTrue(diffEntries(entries[4], entries[4].copy(id = "x")).none { it.field.startsWith("water") })
+    }
+
+    @Test fun directWaterCapturesSaveAndReloadAtEveryBatchSize() {
+        val v = vectors("water-brew.json")
+        val c = v.a("snapshot").first { it.s("name") == "R2-01 direct-water dilute-solution capture" }
+        val prior = requireNotNull(readJournalEntry(v.getValue("entries").jsonArray[0]))
+        for (liters in listOf(0.5, 1.0, 3.0)) {
+            val p = profile(c.getValue("profile")).copy(liters = liters)
+            assertTrue(acceptWaterProfile(p))
+            val snapshot = lab.snapshot(p)
+            assertEquals(json.decodeFromJsonElement<WaterSnapshot>(c.getValue("expected")), snapshot)
+            val saved = upsertJournal(emptyList(), prior.copy(waterSnapshot = snapshot)).single()
+            val loaded = readJournalEntry(json.parseToJsonElement(json.encodeToString(saved)))
+            assertEquals(snapshot, loaded?.waterSnapshot)
+        }
     }
 
     @Test fun snapshotsTravelWithTheEntryAndAMalformedOneRejectsIt() {

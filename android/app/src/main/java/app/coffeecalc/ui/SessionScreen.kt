@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import app.coffeecalc.domain.withBurrs
 import app.coffeecalc.domain.boundaries
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -53,7 +55,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -71,6 +78,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -170,8 +178,8 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
     ).joinToString(" · ")
 
     Column(Modifier.fillMaxSize().background(c.bg).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = edge())) {
-        Row(Modifier.fillMaxWidth().height(Swiss.bar), verticalAlignment = Alignment.CenterVertically) {
-            Text("${method.name.of(l)} · ${recipe.name.of(l)}", Modifier.weight(1f), style = Swiss.row, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth().heightIn(min = Swiss.bar), verticalAlignment = Alignment.CenterVertically) {
+            Text("${method.name.of(l)} · ${recipe.name.of(l)}", Modifier.weight(1f), style = Swiss.row, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             IconButton(onClick = { when {
                 pending != null -> { count = null; TimerState.cancelPending(); TimerState.visible = false } // never fall back to an older finished session
                 status == Status.DONE -> { TimerState.end(); onDone() }
@@ -181,36 +189,55 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
             }
         }
         if (s != null && status == Status.DONE) {
+            val entryId = "journal-${s.id}"
+            val entry = if (state.journalEnabled) state.journal.firstOrNull { it.id == entryId } ?: s.journalSnapshot(
+                brewCup(recipe, Mode.DOSE, recipe.dose, recipe.ratio, method.absorption).beverage, legacyStart).withBurrs(state.grinderInstances) else null
+            val save = remember(entryId) { mutableStateOf<(() -> Unit)?>(null) }
+            fun repeat() { val id = recipe.id; val snap = s.brewSnapshot; val water = s.brewWater; TimerState.end(); onRepeat(id, snap, water) }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Label(stringResource(R.string.brew_done), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = c.accent)
+                // The recipe is the title; the terminal step ("Drawdown done") is detail, not a heading (A5).
+                Text(recipe.name.of(l), Modifier.semantics { heading() }, style = Swiss.action, color = c.ink)
                 recipe.steps.filter { it.at * 1000L >= s.end }.forEach { x ->
                     val t = stepTarget(recipe.steps, listOf(x))
-                    Text(t?.let { targetText(it, l, u, yieldBased) } ?: x.text.of(l), style = Swiss.action, color = c.ink)
-                    if (t != null) Text(x.text.of(l), style = Swiss.body, color = c.secondary)
+                    Text(t?.let { targetText(it, l, u, yieldBased) } ?: x.text.of(l), style = Swiss.body, color = c.ink)
+                    if (t != null) Text(x.text.of(l), style = Swiss.caption, color = c.secondary)
                     details(x).takeIf { it.isNotEmpty() }?.let { Text(it, style = Swiss.caption, color = c.secondary) }
                 }
-                recipe.bypass?.let { Text("Bypass · ${fmtMass(it, u)}", style = Swiss.action, color = c.ink) }
+                recipe.bypass?.let { Text("Bypass · ${fmtMass(it, u)}", style = Swiss.body, color = c.ink) }
                 Rule(Modifier.padding(top = 12.dp))
                 Label(stringResource(R.string.total_time), color = c.secondary)
                 Text(fmtClock(s.activeMs(now)), style = Swiss.clock, color = c.ink)
-                if (state.journalEnabled) {
-                    val entryId = "journal-${s.id}"
-                    val entry = state.journal.firstOrNull { it.id == entryId } ?: s.journalSnapshot(
-                        brewCup(recipe, Mode.DOSE, recipe.dose, recipe.ratio, method.absorption).beverage, legacyStart)
-                    JournalForm(state, entry, sessionEnd = true) { TimerState.end(); onDone() }
-                    // Brew Passport of this brew: the saved entry when there is one, else the session's own record.
+                if (entry != null) {
+                    JournalForm(state, entry, sessionEnd = true, saveAction = save) { TimerState.end(); onDone() }
+                    // Save and finish ends the session, so Repeat and the Brew Passport stay here, under the form.
                     var sharing by remember { mutableStateOf(false) }
-                    OutlinedButton(colors = inkOutlined(), onClick = { sharing = true }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.share_brew)) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(colors = inkOutlined(), onClick = ::repeat, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = Swiss.hit)) { Text(stringResource(R.string.repeat)) }
+                        OutlinedButton(colors = inkOutlined(), onClick = { sharing = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = Swiss.hit)) { Text(stringResource(R.string.share_brew)) }
+                    }
                     if (sharing) ShareSheet(state, entryShareSource(state, entry)) { sharing = false }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedButton(colors = inkOutlined(), onClick = { val id = recipe.id; val snap = s.brewSnapshot; val water = s.brewWater; TimerState.end(); onRepeat(id, snap, water) }, shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight), border = androidx.compose.foundation.BorderStroke(2.dp, c.ink)) {
-                    Text(stringResource(R.string.repeat), style = Swiss.row, color = c.ink)
-                }
-                if (!state.journalEnabled) Button(onClick = { TimerState.end(); onDone() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight)) {
-                    Icon(painterResource(R.drawable.ic_sp_check), null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.done), style = Swiss.row)
+                val wide = Modifier.weight(1f).heightIn(min = Swiss.primaryHeight)
+                val outline = androidx.compose.foundation.BorderStroke(2.dp, c.ink)
+                if (entry != null) {
+                    // The form's primary action sits in the fixed bar, not three swipes down (A5, web F7).
+                    // Skip takes its own width, so "Zapisz i zakończ" stays on one line at 360 dp.
+                    OutlinedButton(colors = inkOutlined(), onClick = { TimerState.end(); onDone() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = Swiss.primaryHeight), border = outline) {
+                        Text(stringResource(R.string.skip), style = Swiss.row, color = c.ink)
+                    }
+                    Button(onClick = { save.value?.invoke() }, shapes = ButtonDefaults.shapes(), modifier = wide) {
+                        Text(stringResource(R.string.journal_save_finish), style = Swiss.row, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                } else {
+                    OutlinedButton(colors = inkOutlined(), onClick = ::repeat, shapes = ButtonDefaults.shapes(), modifier = wide, border = outline) {
+                        Text(stringResource(R.string.repeat), style = Swiss.row, color = c.ink)
+                    }
+                    Button(onClick = { TimerState.end(); onDone() }, shapes = ButtonDefaults.shapes(), modifier = wide) {
+                        Icon(painterResource(R.drawable.ic_sp_check), null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.done), style = Swiss.row)
+                    }
                 }
             }
             return@Column
@@ -251,6 +278,8 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
                 Text("${stringResource(R.string.total)} ${fmtClock(s?.activeMs(now) ?: 0L)}", style = Swiss.meta, color = c.secondary)
             }
         }
+        // The cumulative target of the running pour, the number to stop at, right under the ring (A9, web F9).
+        val activeTarget = stepT?.let { targetText(it, l, u) }
         val bar = @Composable { PlanBar(if (over) 1f else plan.toFloat() / maxOf(1L, endMs), segments.map { it.first }.filter { it in 1 until endMs }.map { it.toFloat() / endMs },
             fmtClock(maxOf(0L, endMs - plan))) }
         val rows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
@@ -274,33 +303,71 @@ fun SessionScreen(state: AppState, onRepeat: (String, BrewSnapshot?, WaterSnapsh
         BoxWithConstraints(Modifier.weight(1f)) {
             val wide = maxWidth >= 640.dp && maxWidth > maxHeight
             val density = LocalDensity.current
-            // Floor: 160, grown with the font scale so the clock never ends up smaller than the text around it (200 % scrolls instead).
+            // Head above the ring and target + bar under it, measured (first frame: an estimate from the font scale).
+            var headH by remember { mutableStateOf(24.dp * density.fontScale) }
+            var footH by remember { mutableStateOf(80.dp * density.fontScale) }
+            // Floor: 160, grown with the font scale so the clock never ends up smaller than the text around it.
             val floor = minOf(160.dp * density.fontScale, maxWidth)
-            val d = maxOf(floor, if (wide) minOf(maxWidth * 0.36f, RING_MAX, maxHeight - 96.dp)
-                else minOf(with(density) { LocalWindowInfo.current.containerSize.width.toDp() } * RING_FRACTION, RING_MAX, maxWidth))
-            // The ring and bar stay put above the list while at least 160 dp of list is left; otherwise everything scrolls.
-            val fixed = wide || maxHeight - d - 120.dp * density.fontScale >= 160.dp
+            // Ring, clock and bar never scroll (A3, A6). Landscape: head + ring on the left, target + bar above the list
+            // on the right. Portrait: head, ring, target and bar above at least 160 dp of list.
+            val d = if (wide) minOf(maxWidth * 0.36f, RING_MAX, maxHeight - headH - 16.dp).coerceAtLeast(96.dp)
+                else minOf(maxOf(floor, minOf(with(density) { LocalWindowInfo.current.containerSize.width.toDp() } * RING_FRACTION, RING_MAX, maxWidth)), maxHeight - headH - footH - 16.dp - 160.dp)
+            // shortcut: a portrait window too short even for a 112 dp ring (split screen) scrolls everything, as before 1.21.
+            val fixed = wide || d >= 112.dp
             val first = if (fixed) 0 else 3
             // The current step comes into view on every change; the user may scroll freely in between.
+            // One red rule glides from the previous current row to the new one (300 ms, standard easing); it jumps when animations are off.
+            var from by remember { mutableIntStateOf(-1) }
+            var to by remember { mutableIntStateOf(current) }
+            val glide = remember { Animatable(1f) }
+            LaunchedEffect(current) {
+                if (current == to) return@LaunchedEffect
+                from = to; to = current
+                if (android.animation.ValueAnimator.areAnimatorsEnabled() && from >= 0 && current >= 0) {
+                    glide.snapTo(0f); glide.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+                } else glide.snapTo(1f)
+            }
+            val hair = with(density) { Swiss.hairline.toPx() }
+            val ruleW = with(density) { 4.dp.toPx() }
+            val accent = c.accent
+            val marker = Modifier.clipToBounds().drawWithContent {
+                drawContent()
+                val seen = listState.layoutInfo.visibleItemsInfo
+                fun span(i: Int) = seen.firstOrNull { it.key == "step-$i" }?.let { it.offset to it.size - hair.toInt() }
+                stepMarker(span(from), span(to), glide.value)?.let { (y, h) -> drawRect(accent, Offset(0f, y), Size(ruleW, h)) }
+            }
             LaunchedEffect(current) {
                 if (current < 0) return@LaunchedEffect
                 val target = first + current // the current row at the top, never pushed out by a long previous one
                 if (android.animation.ValueAnimator.areAnimatorsEnabled()) listState.animateScrollToItem(target) else listState.scrollToItem(target)
             }
-            val dial = @Composable { Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) { TimerDial(d, ring.first, ring.second, ring.third, paused || pending != null && count == null) } }
+            val dd = if (fixed) d else floor
+            val top = @Composable { Box(Modifier.onSizeChanged { headH = with(density) { it.height.toDp() } }) { head() } }
+            val dial = @Composable { Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) { TimerDial(dd, ring.first, ring.second, ring.third, paused || pending != null && count == null) } }
+            val foot = @Composable {
+                Column(Modifier.onSizeChanged { footH = with(density) { it.height.toDp() } }) {
+                    // Always one line tall (also pending), so the ring keeps its size on rows without a target.
+                    // Already 34 sp: it grows only to 130 % so large text leaves room for the ring and the list.
+                    val k = minOf(density.fontScale, 1.3f) / density.fontScale
+                    Text(activeTarget.orEmpty(), Modifier.fillMaxWidth().padding(top = 4.dp).then(if (activeTarget == null) Modifier.clearAndSetSemantics {} else Modifier),
+                        style = Swiss.activeTarget.copy(fontSize = Swiss.activeTarget.fontSize * k, lineHeight = Swiss.activeTarget.lineHeight * k), color = c.ink,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    bar()
+                }
+            }
             when {
                 wide -> Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    Column(Modifier.width(d).verticalScroll(rememberScrollState())) { head(); dial(); bar() }
-                    LazyColumn(Modifier.weight(1f), listState) { rows() }
+                    Column(Modifier.width(maxOf(d, 200.dp))) { top(); dial() }
+                    Column(Modifier.weight(1f)) { foot(); LazyColumn(Modifier.weight(1f).padding(top = 8.dp).then(marker), listState) { rows() } }
                 }
                 fixed -> Column {
-                    head(); dial(); bar()
-                    LazyColumn(Modifier.weight(1f).padding(top = 8.dp), listState) { rows() }
+                    top(); dial(); foot()
+                    LazyColumn(Modifier.weight(1f).padding(top = 8.dp).then(marker), listState) { rows() }
                 }
-                else -> LazyColumn(Modifier.fillMaxSize(), listState) {
-                    item(key = "head") { head() }
+                else -> LazyColumn(Modifier.fillMaxSize().then(marker), listState) {
+                    item(key = "head") { top() }
                     item(key = "dial") { dial() }
-                    item(key = "bar") { Column(Modifier.padding(bottom = 8.dp)) { bar() } }
+                    item(key = "bar") { Column(Modifier.padding(bottom = 8.dp)) { foot() } }
                     rows()
                 }
             }
@@ -361,9 +428,9 @@ private fun StepRow(at: String, target: String?, increment: String?, texts: List
     val stateText = when (state) { RowState.CURRENT -> stringResource(R.string.step_current); RowState.DONE -> stringResource(R.string.step_completed); RowState.NEXT -> "" }
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { if (stateText.isNotEmpty()) stateDescription = stateText }) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            // The current step carries the one red rule on the left.
-            Box(Modifier.width(4.dp).fillMaxHeight().background(if (bold) c.accent else c.bg))
-            Text(at, Modifier.width(64.dp).padding(start = 12.dp, top = 12.dp), style = Swiss.meta, color = if (bold) c.ink else c.secondary, maxLines = 1, softWrap = false)
+            // Room for the one red rule, drawn over the list by SessionScreen so it can glide between rows.
+            Box(Modifier.width(4.dp).fillMaxHeight().background(c.bg))
+            Text(at, Modifier.widthIn(min = 64.dp).padding(start = 12.dp, top = 12.dp, end = 12.dp), style = Swiss.meta, color = if (bold) c.ink else c.secondary, maxLines = 1, softWrap = false)
             Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
                 target?.let { Text(it, style = if (bold) Swiss.nextTarget.copy(fontWeight = FontWeight.Bold) else Swiss.row.copy(fontWeight = FontWeight.SemiBold), color = ink) }
                 increment?.let { Text(it, style = Swiss.meta, color = c.secondary) }
@@ -375,6 +442,14 @@ private fun StepRow(at: String, target: String?, increment: String?, texts: List
         }
         Hair()
     }
+}
+
+/** The red rule's top and height in the list: [to] (offset, size) eased from [from] by [t]; [to] alone if [from] is off screen; none if [to] is. */
+internal fun stepMarker(from: Pair<Int, Int>?, to: Pair<Int, Int>?, t: Float): Pair<Float, Float>? {
+    to ?: return null
+    val (y0, h0) = from ?: to
+    val k = t.coerceIn(0f, 1f)
+    return (y0 + (to.first - y0) * k) to (h0 + (to.second - h0) * k)
 }
 
 /** Planned elapsed over the plan, one gap per step boundary; "NN %" and the time left under it. */

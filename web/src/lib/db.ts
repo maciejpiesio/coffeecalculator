@@ -5,16 +5,29 @@ import type { Recipe } from './data';
 import type { Session } from './session';
 import { withEvent, type RecEvent, type Recommendation } from './insight';
 import { mergeJournal, sortJournal, validEntry, type JournalEntry, type JournalNotes } from './journal';
-import { mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
+import { remapGrinderJournal, mergeGrinderInstances, validGrinderInstance, type GrinderInstance } from './grinder';
 import { mergeWaterProfiles, validWaterProfile, type WaterProfile } from './waterProfiles';
 import { matchingImage, mergeBeans, normalizeBean, validBean, withEvents, type Bean, type FileImages, type StockEvent } from './beans';
+
+import { validRecipe } from './recipes';
+import { makeValidator } from './jsonschema';
+import storedSchema0 from '../../../shared/schema/recipe.schema.json';
+import storedSchema1 from '../../../shared/schema/journal.schema.json';
+import storedSchema2 from '../../../shared/schema/bean.schema.json';
+import storedSchema3 from '../../../shared/schema/water-profile.schema.json';
+import storedSchema4 from '../../../shared/schema/grinder-instance.schema.json';
+import storedSchema5 from '../../../shared/schema/grinders.schema.json';
+import storedSchema6 from '../../../shared/schema/common.schema.json';
+import storedSchema7 from '../../../shared/schema/brew-snapshot.schema.json';
+import storedSchema8 from '../../../shared/schema/recommendation.schema.json';
+import storedSchema9 from '../../../shared/schema/config.schema.json';
 
 export const DB = 'dial';
 export const DB_VERSION = 6;
 /** id + monotonic revision; a deleted recipe keeps a tombstone so a late write cannot bring it back. */
-export type RecipeRec = { id: string; rev: number; deleted: boolean; recipe: Recipe | null };
+type RecipeRec = { id: string; rev: number; deleted: boolean; recipe: Recipe | null };
 export type SessionRec = { rev: number; s: Session | null };
-export type Migration = { v: 1; recipes: number; session: boolean; at: number };
+type Migration = { v: 1; recipes: number; session: boolean; at: number };
 
 const req = <T>(r: IDBRequest<T>) => new Promise<T>((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 
@@ -88,9 +101,49 @@ export async function migrate(db: IDBDatabase, legacy: { recipes: Recipe[]; sess
   return true;
 }
 
-export async function listRecipes(db: IDBDatabase): Promise<Recipe[]> {
-  const all = await tx(db, ['recipes'], 'readonly', (t) => req(t.objectStore('recipes').getAll() as IDBRequest<RecipeRec[]>));
-  return all.filter((x) => !x.deleted && x.recipe).map((x) => x.recipe!);
+
+const storedSchemas: Record<string, any> = { 'recipe.schema.json': storedSchema0, 'journal.schema.json': storedSchema1, 'bean.schema.json': storedSchema2, 'water-profile.schema.json': storedSchema3, 'grinder-instance.schema.json': storedSchema4, 'grinders.schema.json': storedSchema5, 'common.schema.json': storedSchema6, 'brew-snapshot.schema.json': storedSchema7, 'recommendation.schema.json': storedSchema8, 'config.schema.json': storedSchema9 };
+const storedValidator = makeValidator(storedSchemas);
+/** Drop unknown fields recursively, without coercing types or repairing invalid recognized values. */
+function normalizeStored(value: any, file: string, schema = storedSchemas[file]): any {
+  if (schema.$ref) {
+    const [target, source] = storedValidator.resolve(schema.$ref, file);
+    return normalizeStored(value, source, target);
+  }
+  if (schema.anyOf) {
+    for (const branch of schema.anyOf) {
+      const candidate = normalizeStored(value, file, branch);
+      if (!storedValidator(branch, candidate, file).length) return candidate;
+    }
+    return value;
+  }
+  if (Array.isArray(value) && schema.items) return value.map(v => normalizeStored(v, file, schema.items));
+  if (value && typeof value === 'object' && !Array.isArray(value) && schema.properties) {
+    return Object.fromEntries(Object.entries(value).filter(([k]) => Object.hasOwn(schema.properties, k))
+      .map(([k, v]) => [k, normalizeStored(v, file, schema.properties[k])]));
+  }
+  return value;
+}
+
+/** Originals stay untouched in IndexedDB for recovery; only live, recognized content enters normal export. */
+async function readRecords<T extends { id: string }>(db: IDBDatabase, store: string, field: string, schema: string,
+  valid: (value: any) => value is T, onInvalid?: (count: number) => void): Promise<T[]> {
+  const records = await tx(db, [store], 'readonly', t => req(t.objectStore(store).getAll()));
+  const live: T[] = [];
+  let invalid = 0;
+  for (const r of records) {
+    if (!r || typeof r.id !== 'string' || !r.id || !Number.isInteger(r.rev) || r.rev < 1 ||
+      (store !== 'water' && typeof r.deleted !== 'boolean')) { invalid++; continue; }
+    if (store !== 'water' && r.deleted) { if (r[field] !== null) invalid++; continue; }
+    const value = normalizeStored(r[field], schema);
+    if (valid(value) && value.id === r.id) live.push(value); else invalid++;
+  }
+  onInvalid?.(invalid);
+  return live;
+}
+
+export function listRecipes(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<Recipe[]> {
+  return readRecords(db, 'recipes', 'recipe', 'recipe.schema.json', validRecipe, onInvalid);
 }
 
 export type Write = 'added' | 'same' | 'deleted' | 'conflict';
@@ -160,8 +213,8 @@ export function updateSession(db: IDBDatabase, fn: (cur: Session | null, rev: nu
 }
 
 /** The tab that runs the brew clock: a lease in IndexedDB, so no Web Locks are needed. */
-export type Lease = { tab: string; until: number };
-export const LEASE_MS = 3000;
+type Lease = { tab: string; until: number };
+const LEASE_MS = 3000;
 /**
  * Takes or renews the clock lease in one transaction: when it is this tab's, free, or expired, or when steal is set
  * (the tab the user looks at). Resolves true when this tab holds it.
@@ -170,7 +223,7 @@ export function claimClock(db: IDBDatabase, tab: string, now: number, steal: boo
   return tx(db, ['kv'], 'readwrite', async (t) => {
     const kv = t.objectStore('kv');
     const cur = (await req(kv.get('clock'))) as Lease | undefined;
-    if (!steal && cur && cur.tab !== tab && cur.until > now) return false;
+    if (!steal && cur && cur.tab !== tab && cur.until > now && cur.until - now <= LEASE_MS) return false;
     await req(kv.put({ tab, until: now + LEASE_MS } satisfies Lease, 'clock'));
     return true;
   });
@@ -184,14 +237,22 @@ export function releaseClock(db: IDBDatabase, tab: string): Promise<void> {
   });
 }
 
-export type JournalRec = { id: string; rev: number; deleted: boolean; entry: JournalEntry | null };
-export async function listJournal(db: IDBDatabase): Promise<JournalEntry[]> {
-  const all = await tx(db, ['journal'], 'readonly', t => req(t.objectStore('journal').getAll() as IDBRequest<JournalRec[]>));
-  return sortJournal(all.filter(r => !r.deleted && validEntry(r.entry)).map(r => r.entry!));
+export type JournalChange = { rev: number; id: string; entry: JournalEntry | null };
+export async function journalRevision(db: IDBDatabase): Promise<number> {
+  return (await tx(db, ['kv'], 'readonly', t => req(t.objectStore('kv').get('journalRevision')))) ?? 0;
+}
+async function bumpJournal(t: IDBTransaction): Promise<number> {
+  const kv = t.objectStore('kv'), rev = ((await req(kv.get('journalRevision'))) ?? 0) + 1;
+  await req(kv.put(rev, 'journalRevision'));
+  return rev;
+}
+type JournalRec = { id: string; rev: number; deleted: boolean; entry: JournalEntry | null };
+export async function listJournal(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<JournalEntry[]> {
+  return sortJournal(await readRecords(db, 'journal', 'entry', 'journal.schema.json', validEntry, onInvalid));
 }
 /** Only annotations can change; a stale form never changes the snapshot or revives a deleted entry. */
-export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: JournalNotes): Promise<boolean> {
-  return tx(db, ['journal'], 'readwrite', async t => {
+export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: JournalNotes, onChange?: (change: JournalChange) => void): Promise<boolean> {
+  return tx(db, ['journal', 'kv'], 'readwrite', async t => {
     const store = t.objectStore('journal');
     const cur = await req(store.get(entry.id)) as JournalRec | undefined;
     if (cur?.deleted) return false;
@@ -200,43 +261,45 @@ export function saveJournal(db: IDBDatabase, entry: JournalEntry, notes: Journal
       taste: 'taste' in notes ? notes.taste : snapshot.taste, tasteDetail: 'tasteDetail' in notes ? notes.tasteDetail : snapshot.tasteDetail };
     if (!validEntry(next)) return false;
     await req(store.put({ id: entry.id, rev: (cur?.rev ?? 0) + 1, deleted: false, entry: next } satisfies JournalRec));
-    return true;
-  });
+    return { rev: await bumpJournal(t), id: next.id, entry: next };
+  }).then(change => { if (change) onChange?.(change); return !!change; });
 }
 /**
  * Accept or dismiss a recommendation (ENGINE-001): the event goes on the stored record while its inputs still hold,
  * else on the fresh one; the entry's brew values never change.
  */
-export function saveRecommendation(db: IDBDatabase, fresh: Recommendation, event: RecEvent): Promise<boolean> {
-  return tx(db, ['journal'], 'readwrite', async t => {
+export function saveRecommendation(db: IDBDatabase, fresh: Recommendation, event: RecEvent, onChange?: (change: JournalChange) => void): Promise<boolean> {
+  return tx(db, ['journal', 'kv'], 'readwrite', async t => {
     const store = t.objectStore('journal');
     const cur = await req(store.get(fresh.from)) as JournalRec | undefined;
     if (!cur?.entry || cur.deleted) return false;
     const next = { ...cur.entry, recommendation: withEvent(cur.entry, fresh, event) };
     if (!validEntry(next)) return false;
     await req(store.put({ id: cur.id, rev: cur.rev + 1, deleted: false, entry: next } satisfies JournalRec));
-    return true;
-  });
+    return { rev: await bumpJournal(t), id: next.id, entry: next };
+  }).then(change => { if (change) onChange?.(change); return !!change; });
 }
-export function deleteJournal(db: IDBDatabase, id: string): Promise<void> {
-  return tx(db, ['journal'], 'readwrite', async t => {
+export function deleteJournal(db: IDBDatabase, id: string, onChange?: (change: JournalChange) => void): Promise<void> {
+  return tx(db, ['journal', 'kv'], 'readwrite', async t => {
     const store = t.objectStore('journal');
     const cur = await req(store.get(id)) as JournalRec | undefined;
     await req(store.put({ id, rev: (cur?.rev ?? 0) + 1, deleted: true, entry: null } satisfies JournalRec));
-  });
+    return { rev: await bumpJournal(t), id, entry: null };
+  }).then(change => { onChange?.(change); });
 }
 export function importJournal(db: IDBDatabase, imported: unknown[]): Promise<{ added: number; rejected: number }> {
-  return tx(db, ['journal'], 'readwrite', t => importJournalIn(t.objectStore('journal'), imported));
+  return tx(db, ['journal', 'kv'], 'readwrite', t => importJournalIn(t.objectStore('journal'), imported));
 }
 async function importJournalIn(store: IDBObjectStore, imported: unknown[]): Promise<{ added: number; rejected: number }> {
-  const all = await req(store.getAll()) as JournalRec[];
+  const ids = new Set(await req(store.getAllKeys()));
   const result = mergeJournal([], imported);
   let added = 0;
   for (const entry of result.entries) {
-    if (all.some(r => r.id === entry.id)) continue;
+    if (ids.has(entry.id)) continue;
     await req(store.put({ id: entry.id, rev: 1, deleted: false, entry } satisfies JournalRec));
     added++;
   }
+  if (added) await bumpJournal(store.transaction);
   return { added, rejected: result.rejected };
 }
 export type ImportResult = { added: number; rejected: number; beansAdded?: number; beansRejected?: number; eventsAdded?: number; imagesMissing?: number;
@@ -244,25 +307,25 @@ export type ImportResult = { added: number; rejected: number; beansAdded?: numbe
   grindersAdded?: number; grindersRejected?: number; grinderConflicts?: { id: string; name: string; rev: number }[] };
 /** All file sections commit together; a failed write leaves every section unchanged. */
 export function importRecipeFile(db: IDBDatabase, recipes: Recipe[], imported: unknown[], beans: unknown[] = [], images: FileImages = null, water: unknown[] = [], grinders: unknown[] = []): Promise<ImportResult> {
-  return tx(db, ['recipes', 'journal', 'beans', 'images', 'water', 'grinders'], 'readwrite', async t => {
+  return tx(db, ['recipes', 'journal', 'beans', 'images', 'water', 'grinders', 'kv'], 'readwrite', async t => {
     const store = t.objectStore('recipes');
     for (const r of recipes) {
       const w = await addRecipeIn(store, r);
       if (w === 'conflict' || w === 'deleted') await addRecipeIn(store, { ...r, id: 'mine-' + crypto.randomUUID() });
     }
-    const journal = await importJournalIn(t.objectStore('journal'), imported);
+    const g = grinders.length ? await importGrindersIn(t.objectStore('grinders'), grinders) : null;
+    const journal = await importJournalIn(t.objectStore('journal'), remapGrinderJournal(imported, g?.remapped ?? []));
     const r = await importBeansIn(t.objectStore('beans'), t.objectStore('images'), beans, images);
     const w = water.length ? await importWaterIn(t.objectStore('water'), water) : null;
-    const g = grinders.length ? await importGrindersIn(t.objectStore('grinders'), grinders) : null;
-    return { ...(g ?? {}), ...journal, ...(beans.length ? { beansAdded: r.added, beansRejected: r.rejected, eventsAdded: r.eventsAdded, imagesMissing: r.imagesMissing } : {}),
+    const { remapped, ...grinderSummary } = g ?? {};
+    return { ...grinderSummary, ...journal, ...(beans.length ? { beansAdded: r.added, beansRejected: r.rejected, eventsAdded: r.eventsAdded, imagesMissing: r.imagesMissing } : {}),
       ...(w ? { waterAdded: w.added, waterReplaced: w.replaced, waterRejected: w.rejected } : {}) };
   });
 }
 
-export type WaterRec = { id: string; rev: number; profile: WaterProfile };
-export async function listWater(db: IDBDatabase): Promise<WaterProfile[]> {
-  const all = await tx(db, ['water'], 'readonly', t => req(t.objectStore('water').getAll() as IDBRequest<WaterRec[]>));
-  return all.map(r => r.profile).filter(validWaterProfile);
+type WaterRec = { id: string; rev: number; profile: WaterProfile };
+export function listWater(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<WaterProfile[]> {
+  return readRecords(db, 'water', 'profile', 'water-profile.schema.json', validWaterProfile, onInvalid);
 }
 /**
  * Saves a new profile (base null) or a change of `base`, the copy the form started from. Refused when the stored profile
@@ -290,10 +353,9 @@ async function importWaterIn(store: IDBObjectStore, imported: unknown[]) {
   return result;
 }
 
-export type BeanRec = { id: string; rev: number; deleted: boolean; bean: Bean | null };
-export async function listBeans(db: IDBDatabase): Promise<Bean[]> {
-  const all = await tx(db, ['beans'], 'readonly', t => req(t.objectStore('beans').getAll() as IDBRequest<BeanRec[]>));
-  return all.filter(r => !r.deleted).map(r => normalizeBean(r.bean)).filter(validBean);
+type BeanRec = { id: string; rev: number; deleted: boolean; bean: Bean | null };
+export function listBeans(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<Bean[]> {
+  return readRecords(db, 'beans', 'bean', 'bean.schema.json', validBean, onInvalid);
 }
 /**
  * Saves a profile edit. The ledger is append-only: events stored by another tab are kept (union by id), and a bean saved
@@ -374,10 +436,9 @@ export async function getImage(db: IDBDatabase, id: string): Promise<Blob | null
   return (await tx(db, ['images'], 'readonly', t => req(t.objectStore('images').get(id)))) ?? null;
 }
 
-export type GrinderRec = { id: string; rev: number; deleted: boolean; instance: GrinderInstance | null };
-export async function listGrinders(db: IDBDatabase): Promise<GrinderInstance[]> {
-  const all = await tx(db, ['grinders'], 'readonly', t => req(t.objectStore('grinders').getAll() as IDBRequest<GrinderRec[]>));
-  return all.filter(r => !r.deleted).map(r => r.instance).filter(validGrinderInstance).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+type GrinderRec = { id: string; rev: number; deleted: boolean; instance: GrinderInstance | null };
+export function listGrinders(db: IDBDatabase, onInvalid?: (count: number) => void): Promise<GrinderInstance[]> {
+  return readRecords(db, 'grinders', 'instance', 'grinder-instance.schema.json', validGrinderInstance, onInvalid);
 }
 /**
  * Saves a new grinder (base null) or a change of `base`, the copy the form started from. Refused when the stored record is
@@ -402,7 +463,7 @@ export function deleteGrinder(db: IDBDatabase, id: string): Promise<void> {
     await req(store.put({ id, rev: (cur?.rev ?? 0) + 1, deleted: true, instance: null } satisfies GrinderRec));
   });
 }
-/** Union merge (mergeGrinderInstances): a calibration revision is never dropped; a deleted grinder is never revived. */
+/** Lossless merge: conflicting calibration revisions are remapped; a deleted grinder is never revived. */
 async function importGrindersIn(store: IDBObjectStore, imported: unknown[]) {
   const records = await req(store.getAll()) as GrinderRec[];
   const gone = new Set(records.filter(r => r.deleted).map(r => r.id));
@@ -416,6 +477,6 @@ async function importGrindersIn(store: IDBObjectStore, imported: unknown[]) {
     if (!cur) added++;
     await req(store.put({ id: x.id, rev: (cur?.rev ?? 0) + 1, deleted: false, instance: x } satisfies GrinderRec));
   }
-  return { grindersAdded: added, grindersRejected: result.rejected,
+  return { remapped: result.remapped, grindersAdded: added, grindersRejected: result.rejected,
     grinderConflicts: result.conflicts.map(c => ({ ...c, name: result.instances.find(x => x.id === c.id)?.name ?? c.id })) };
 }

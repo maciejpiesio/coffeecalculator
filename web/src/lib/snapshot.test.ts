@@ -5,7 +5,7 @@ import { kasuya } from './brew';
 import { journalSnapshot, mergeJournal, normalizeEntry, validEntry, type JournalEntry } from './journal';
 import { exportRecipes, planBrew, readRecipeFile } from './recipes';
 import { methodById, recipes } from './data';
-import { retention } from './brew';
+import { ENGINE, retention } from './brew';
 import { applyChange, captureSnapshot, directPlan, replanSnapshot, repeatMode, snapshotSummary, validSnapshot, type BrewSnapshot } from './snapshot';
 
 const V: any = vectors;
@@ -57,9 +57,9 @@ describe('capture: manual and session give one snapshot', () => {
   for (const c of V.capture) it(c.name, () => {
     const s = snap(c.snapshot);
     const capture = () => captureSnapshot({ recipe: s.recipe, ratio: s.ratio, input: s.input, method: s.method, cup: s.cup, retention: s.retention,
-      kasuya: s.kasuya, grinder: s.grinder, bean: s.bean, engine: s.engine });
+      kasuya: s.kasuya, grinder: s.grinder, bean: s.bean });
     const [manual, session] = c.origins.map(() => capture());
-    expect(manual).toEqual(V.snapshots[c.expectedSnapshot]);
+    expect(manual).toEqual({ ...V.snapshots[c.expectedSnapshot], engine: ENGINE });
     expect(session).toEqual(manual);
     manual.recipe.steps[0].text.en = 'mutated';
     expect(session.recipe.steps[0].text.en).not.toBe('mutated'); // no shared objects
@@ -119,6 +119,16 @@ describe('observation edits keep the start', () => {
 });
 
 describe('Kasuya: captured options and pours replay without defaults', () => {
+  it('reads strength 1 and legacy 4 without rewriting a saved timeline', () => {
+    for (const strength of [1, 4]) {
+      const s = snap('kasuya');
+      s.kasuya = { balance: 60, strength, roast: 93 };
+      const loaded = JSON.parse(JSON.stringify(s));
+      expect(validSnapshot(loaded)).toBe(true);
+      expect(applyChange(loaded, null).snapshot).toEqual(s);
+    }
+  });
+
   for (const c of V.kasuya) it(JSON.stringify(c.options), () => {
     const { balance, strength, roast } = c.options;
     const base = kasuya(snap('kasuya').recipe, balance, strength, roast);

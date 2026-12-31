@@ -1,5 +1,8 @@
 # FIX-007 regression checklist (1.12.2)
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 One row per FIX-007 item from the roadmap program. "Covered by" names automated tests (web `web/src/lib/*.test.ts`, Android `android/app/src/test/java/app/coffeecalc/*.kt`). New sweeps for this release are in `regression-1122.test.ts` and `Regression1122Test.kt`. "Needs device/browser" says what is still left to do by hand.
 
 Automated state on 2026-12-26: web `npm test` 2176 passed; Android `./gradlew testDebugUnitTest` 151 passed (`:app` + `:wear`), 0 skipped, 0 failed.

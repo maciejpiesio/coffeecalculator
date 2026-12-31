@@ -1,0 +1,351 @@
+{
+  "existing": [
+    {
+      "id": "grinder-A",
+      "model": "c40",
+      "name": "A",
+      "revision": 2,
+      "createdAt": 1,
+      "updatedAt": 2,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1,
+          "zeroOffset": 0
+        },
+        {
+          "rev": 2,
+          "at": 2,
+          "zeroOffset": 2
+        }
+      ],
+      "preferred": [
+        {
+          "method": "v60",
+          "step": 20,
+          "rev": 2
+        }
+      ]
+    }
+  ],
+  "imported": [
+    {
+      "id": "grinder-A",
+      "model": "c40",
+      "name": "A",
+      "revision": 3,
+      "createdAt": 1,
+      "updatedAt": 3,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1,
+          "zeroOffset": 0
+        },
+        {
+          "rev": 2,
+          "at": 3,
+          "zeroOffset": 4
+        }
+      ],
+      "preferred": [
+        {
+          "method": "v60",
+          "step": 20,
+          "rev": 2
+        }
+      ]
+    }
+  ],
+  "journal": [
+    {
+      "id": "journal-import",
+      "brewedAt": 2000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "grinderId": "c40",
+      "grind": "20 clicks",
+      "grinderInstanceId": "grinder-A",
+      "calibrationRev": 2
+    },
+    {
+      "id": "journal-kept",
+      "brewedAt": 2000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "grinderId": "c40",
+      "grind": "20 clicks",
+      "grinderInstanceId": "grinder-A",
+      "calibrationRev": 2
+    },
+    {
+      "id": "journal-model",
+      "brewedAt": 2000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "grinderId": "c40",
+      "grind": "20 clicks",
+      "grinderInstanceId": null,
+      "calibrationRev": null
+    }
+  ],
+  "existingJournal": [
+    {
+      "id": "journal-kept",
+      "brewedAt": 2000,
+      "origin": "session",
+      "recipeId": "v60-hoffmann-1cup",
+      "recipeName": {
+        "pl": "V60",
+        "en": "V60"
+      },
+      "method": "v60",
+      "dose": 15,
+      "water": 250,
+      "ratio": 16.666666666666668,
+      "grinderId": "c40",
+      "grind": "20 clicks",
+      "grinderInstanceId": "grinder-A",
+      "calibrationRev": 2
+    }
+  ],
+  "expect": {
+    "instances": [
+      {
+        "id": "grinder-A",
+        "model": "c40",
+        "name": "A",
+        "revision": 4,
+        "createdAt": 1,
+        "updatedAt": 3,
+        "calibrations": [
+          {
+            "rev": 1,
+            "at": 1,
+            "zeroOffset": 0
+          },
+          {
+            "rev": 2,
+            "at": 2,
+            "zeroOffset": 2
+          },
+          {
+            "rev": 3,
+            "at": 3,
+            "zeroOffset": 4
+          }
+        ],
+        "preferred": [
+          {
+            "method": "v60",
+            "step": 20,
+            "rev": 3
+          }
+        ]
+      }
+    ],
+    "remapped": [
+      {
+        "id": "grinder-A",
+        "fromRev": 2,
+        "toRev": 3
+      }
+    ],
+    "journal": [
+      {
+        "id": "journal-import",
+        "brewedAt": 2000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "grinderId": "c40",
+        "grind": "20 clicks",
+        "grinderInstanceId": "grinder-A",
+        "calibrationRev": 3
+      },
+      {
+        "id": "journal-kept",
+        "brewedAt": 2000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "grinderId": "c40",
+        "grind": "20 clicks",
+        "grinderInstanceId": "grinder-A",
+        "calibrationRev": 2
+      },
+      {
+        "id": "journal-model",
+        "brewedAt": 2000,
+        "origin": "session",
+        "recipeId": "v60-hoffmann-1cup",
+        "recipeName": {
+          "pl": "V60",
+          "en": "V60"
+        },
+        "method": "v60",
+        "dose": 15,
+        "water": 250,
+        "ratio": 16.666666666666668,
+        "grinderId": "c40",
+        "grind": "20 clicks",
+        "grinderInstanceId": null,
+        "calibrationRev": null
+      }
+    ]
+  },
+  "localWins": {
+    "$comment": "The local instance has the newer revision: the older conflicting imported calibration is kept as rev 3 but the current calibration stays local rev 2 (newest at); the next recalibration is rev 4; an imported brew at rev 3 reading 20 carries exactly to 18.",
+    "existing": [
+      {
+        "id": "grinder-A",
+        "model": "c40",
+        "name": "A",
+        "createdAt": 1,
+        "revision": 3,
+        "updatedAt": 5,
+        "calibrations": [
+          {
+            "rev": 1,
+            "at": 1,
+            "zeroOffset": 0
+          },
+          {
+            "rev": 2,
+            "at": 5,
+            "zeroOffset": 2
+          }
+        ],
+        "preferred": [
+          {
+            "method": "v60",
+            "step": 22,
+            "rev": 2
+          }
+        ]
+      }
+    ],
+    "imported": [
+      {
+        "id": "grinder-A",
+        "model": "c40",
+        "name": "A",
+        "createdAt": 1,
+        "revision": 2,
+        "updatedAt": 3,
+        "calibrations": [
+          {
+            "rev": 1,
+            "at": 1,
+            "zeroOffset": 0
+          },
+          {
+            "rev": 2,
+            "at": 3,
+            "zeroOffset": 4
+          }
+        ],
+        "preferred": [
+          {
+            "method": "v60",
+            "step": 24,
+            "rev": 2
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "instances": [
+        {
+          "id": "grinder-A",
+          "model": "c40",
+          "name": "A",
+          "createdAt": 1,
+          "revision": 4,
+          "updatedAt": 5,
+          "calibrations": [
+            {
+              "rev": 1,
+              "at": 1,
+              "zeroOffset": 0
+            },
+            {
+              "rev": 2,
+              "at": 5,
+              "zeroOffset": 2
+            },
+            {
+              "rev": 3,
+              "at": 3,
+              "zeroOffset": 4
+            }
+          ],
+          "preferred": [
+            {
+              "method": "v60",
+              "step": 22,
+              "rev": 2
+            }
+          ]
+        }
+      ],
+      "remapped": [
+        {
+          "id": "grinder-A",
+          "fromRev": 2,
+          "toRev": 3
+        }
+      ],
+      "currentRev": 2,
+      "nextRev": 4,
+      "carry": {
+        "fromRev": 3,
+        "step": 20,
+        "expect": {
+          "step": 18,
+          "label": "18",
+          "exact": true,
+          "clamped": null
+        }
+      }
+    }
+  }
+}

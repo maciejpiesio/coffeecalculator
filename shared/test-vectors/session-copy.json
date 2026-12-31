@@ -30,13 +30,13 @@
   ],
   "screens": [
     { "id": "v60-hoffmann-1cup", "ms": 2000, "pl": { "step": "1 / 5", "title": "Bloom", "clock": "0:02", "of": "0:45", "target": "Zalej do 50 g", "text": "Nalewaj przez 15 s, następnie zawiruj.", "next": "Dolej do 100 g", "nextNote": "" } },
-    { "id": "v60-hoffmann-1cup", "ms": 46000, "pl": { "step": "2 / 5", "title": "Nalewanie", "clock": "0:01", "of": "0:25", "target": "Dolej do 100 g", "text": "Nalewaj przez 10 s.", "next": "Dolej do 150 g", "nextNote": "" } },
+    { "id": "v60-hoffmann-1cup", "ms": 46000, "pl": { "step": "2 / 5", "title": "Nalewanie", "clock": "0:01", "of": "0:25", "target": "Dolej do 100 g", "text": "Nalewaj przez 15 s.", "next": "Dolej do 150 g", "nextNote": "" } },
     { "id": "v60-hoffmann-1cup", "ms": 110000, "pl": { "step": "5 / 5", "title": "Nalewanie", "clock": "0:00", "of": "1:10", "target": "Dolej do 250 g", "text": "Nalewanie 5, potem delikatnie zawiruj", "next": "Koniec spływu", "nextNote": "" } }
   ],
   "changes": [
     {"id": "switch-hybrid-first-valve", "recipe": "switch-kasuya-hybrid", "ms": 0, "expect": {"pl": {"current": ["Otwórz zawór"], "next": []}, "en": {"current": ["Open the valve"], "next": []}}},
-    {"id": "switch-hybrid-cooler-closed", "recipe": "switch-kasuya-hybrid", "ms": 80000, "expect": {"pl": {"current": ["Woda 70 °C", "Zamknij zawór"], "next": ["Otwórz zawór"]}, "en": {"current": ["Water 70 °C", "Close the valve"], "next": ["Open the valve"]}}},
-    {"id": "switch-hybrid-before-change", "recipe": "switch-kasuya-hybrid", "ms": 40000, "expect": {"pl": {"current": [], "next": ["Woda 70 °C", "Zamknij zawór"]}, "en": {"current": [], "next": ["Water 70 °C", "Close the valve"]}}},
+    {"id": "switch-hybrid-cooler-closed", "recipe": "switch-kasuya-hybrid", "ms": 80000, "expect": {"pl": {"current": ["Woda 75 °C", "Zamknij zawór"], "next": ["Otwórz zawór"]}, "en": {"current": ["Water 75 °C", "Close the valve"], "next": ["Open the valve"]}}},
+    {"id": "switch-hybrid-before-change", "recipe": "switch-kasuya-hybrid", "ms": 40000, "expect": {"pl": {"current": [], "next": ["Woda 75 °C", "Zamknij zawór"]}, "en": {"current": [], "next": ["Water 75 °C", "Close the valve"]}}},
     {"id": "switch-chronicler-close", "recipe": "switch-chronicler", "ms": 50000, "expect": {"pl": {"current": ["Zamknij zawór"], "next": ["Otwórz zawór"]}, "en": {"current": ["Close the valve"], "next": ["Open the valve"]}}},
     {"id": "no-temp-or-valve", "recipe": "v60-hoffmann-1cup", "ms": 2000, "expect": {"pl": {"current": [], "next": []}, "en": {"current": [], "next": []}}}
   ],

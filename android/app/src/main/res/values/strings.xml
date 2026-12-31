@@ -33,11 +33,7 @@
     <string name="volume">Volume (L)</string>
     <string name="concentrates">Concentrates</string>
     <string name="direct_salts">Direct salts</string>
-    <string name="distilled">Distilled / RO water</string>
-    <string name="prepare">Preparing concentrates (1000 ppm)</string>
-    <string name="per_litre">per 1 L distilled water</string>
-    <string name="small_dose">Below 0.1 g: you need a 0.01 g scale, or use concentrates.</string>
-    <string name="ppm_note">GH and KH in ppm as CaCO3</string>
+    <string name="distilled">Distilled water (GH 0 / KH 0)</string>
     <string name="hardness_conc">Hardness (Epsom salt)</string>
     <string name="buffer_conc">Buffer (baking soda)</string>
     <string name="timer_channel">Brew timer</string>
@@ -47,18 +43,12 @@
     <string name="methods">Brew methods</string>
     <string name="methods_hint">Hidden methods disappear from the Brew list.</string>
     <string name="show_onboarding">Show introduction</string>
-    <string name="ob_welcome_title">Coffee,\nmeasured.</string>
-    <string name="ob_welcome_body">Brew ratios from well-known recipes and DIY water for your coffee. Set up the essentials in four steps.</string>
-    <string name="ob_basics">Language and units</string>
     <string name="ob_grinder">Your grinder</string>
     <string name="ob_grinder_body">Choose the grinders you own. Recipes show their grind settings in clicks or steps.</string>
     <string name="ob_methods">What do you brew with?</string>
     <string name="ob_methods_body">Turn off the methods you don\'t use. You can change this later in Settings.</string>
-    <string name="ob_done_title">Ready.</string>
-    <string name="ob_done_body">Pick a recipe, set your dose, start the timer.</string>
     <string name="next">Next</string>
     <string name="skip">Skip</string>
-    <string name="start_brewing">Start brewing</string>
     <string name="share">Share</string>
     <string name="save_more">More save options</string>
     <string name="save_stay">Save and stay here</string>
@@ -100,7 +90,6 @@
     <string name="find_recipe">Find a recipe</string>
     <string name="start_brew">Start brewing</string>
     <string name="step">Step</string>
-    <string name="then">Then</string>
     <string name="next_step">Next step</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
@@ -116,7 +105,6 @@
     <string name="total">Total</string>
     <string name="of">of</string>
     <string name="close">Close</string>
-    <string name="at_the_end">Finally</string>
     <string name="waiting">Wait</string>
     <string name="recovered">The brew was interrupted (restart or clock change). It is paused at the last saved time.</string>
     <string name="discard">Discard</string>
@@ -207,7 +195,6 @@
     <string name="journal">Journal</string>
     <string name="journal_empty">No brews saved yet.</string>
     <string name="journal_add">Add to journal</string>
-    <string name="journal_save_session">Save to journal</string>
     <string name="journal_rating">Rating (optional)</string>
     <string name="journal_rating_value">Rating %1$d of 5</string>
     <string name="journal_bean">Coffee name (optional)</string>
@@ -224,7 +211,6 @@
     <string name="modules">Modules</string>
     <string name="module_journal">Brew journal</string>
     <string name="module_water">Water calculator</string>
-    <string name="ob_features">Features</string>
     <string name="grinders">Grinders</string>
     <string name="my_grinders">My grinders</string>
     <string name="grinder_last_one">You need at least one grinder</string>
@@ -268,16 +254,14 @@
     <string name="bean_save">Save coffee</string>
     <string name="journal_taste">Taste (optional)</string>
     <string name="journal_next_time">Next time</string>
-    <string name="journal_repeat_change">Brew again with this change</string>
     <string name="journal_changes">Changes since last time</string>
     <string name="journal_compare">Compare</string>
     <string name="journal_cancel_compare">Cancel</string>
     <string name="journal_select_two">Select two entries (%1$d/2)</string>
     <string name="journal_rating_short">Rating</string>
     <string name="journal_taste_short">Taste</string>
-    <string name="grinder_per_step">≈ %1$s µm per step · burr travel estimate</string>
+    <string name="grinder_per_step">≈ %1$s µm per step · estimated grind size</string>
     <string name="time_left">left</string>
-    <string name="in_time">in</string>
     <string name="ob_prefs">Modules and preferences</string>
     <string name="ob_finish">Finish</string>
     <string name="ob_open_app">Go to the app</string>
@@ -327,7 +311,6 @@
     <string name="bean_dismiss">Dismiss</string>
     <string name="bean_stock">Stock</string>
     <string name="bean_current_bag">Current bag</string>
-    <string name="bean_untracked">Not tracked</string>
     <string name="bean_estimate">≈ %1$d brews (estimate)</string>
     <string name="bean_estimate_basis">Estimate: average of your last 5 brews.</string>
     <string name="bean_days_roast">%1$d days since roast</string>
@@ -353,7 +336,6 @@
     <string name="bean_photo_remove">Remove photo</string>
     <string name="bean_photo">Package photo</string>
     <string name="bean_photo_failed">The photo could not be read.</string>
-    <string name="bean_open">Open coffee</string>
     <string name="bean_more_actions">Show all</string>
     <string name="export_images_off">Package images are not included.</string>
     <string name="export_images_on">Include images (+%1$s)</string>
@@ -362,7 +344,6 @@
     <string name="beans_events_added">%1$d stock events added</string>
     <string name="water_gh">General hardness (GH)</string>
     <string name="water_kh">Alkalinity (KH)</string>
-    <string name="water_mine">My waters</string>
     <string name="water_archived">Archived</string>
     <string name="water_save_profile">Save as profile</string>
     <string name="water_new">New profile</string>
@@ -386,12 +367,12 @@
     <string name="water_basis_measured">Measured (test kit)</string>
     <string name="water_basis_label">From a label (an average)</string>
     <string name="water_basis_estimate">Estimate</string>
-    <string name="water_tds">TDS (meter reading)</string>
-    <string name="water_tds_note">TDS is a meter reading, shown only. GH and KH are never derived from it.</string>
+    <string name="water_tds">TDS (optional)</string>
+    <string name="water_tds_note">A meter estimates TDS from conductivity; dried residue at 180 °C is a laboratory TDS method. Neither result determines GH or KH.</string>
     <string name="water_ro_hint">RO water often keeps a few ppm. Measure it with a test kit; Dial assumes nothing.</string>
     <string name="water_label_title">From a bottle label (mg/L)</string>
     <string name="water_label_apply">Use these values</string>
-    <string name="water_label_note">Dry residue at 180 °C is not TDS: leave it out.</string>
+    <string name="water_label_note">Enter individual ions from the label; dried residue (laboratory TDS) does not determine GH or KH.</string>
     <string name="water_label_invalid">Ion values must be numbers of 0 or more.</string>
     <string name="water_method">Preparation</string>
     <string name="water_method_blend">Blend</string>
@@ -413,7 +394,7 @@
     <string name="water_water_a">Water A</string>
     <string name="water_water_b">Water B</string>
     <string name="water_blend_ok">%1$s g of A and %2$s g of B give GH %3$s, KH %4$s.</string>
-    <string name="water_blend_conflict">One ratio cannot meet both: GH needs %1$s %% of A, KH needs %2$s %%. The closest mix (%3$s %%) gives %4$s/%5$s.</string>
+    <string name="water_blend_conflict">Target shares: GH needs %1$s %% of A, KH needs %2$s %%. The weighed mix (%3$s %% A) gives %4$s/%5$s.</string>
     <string name="water_blend_above">No mix of these two reaches %1$s %2$s: add salts (concentrate or direct profile).</string>
     <string name="water_blend_below">Both waters have more %1$s than %2$s: dilute with distilled water (base water).</string>
     <string name="water_dilute">Your base water has more %1$s (%2$s) than the target (%3$s). Use %4$s g of it and %5$s g of distilled water, %6$s.</string>
@@ -426,13 +407,13 @@
     <string name="water_never_mix">Never mix the calcium bottle with a bicarbonate bottle: calcium carbonate comes out of solution and the water no longer matches the numbers.</string>
     <string name="water_bicarb_note">Keep it closed and cold; make a new one when it turns cloudy or after about a month.</string>
     <string name="water_one_bottle">One bottle per salt, made with distilled water</string>
-    <string name="water_bottle_line">%1$s: %2$s g per %3$s L for %4$s ppm</string>
+    <string name="water_bottle_line">%1$s: dissolve %2$s g and top up with distilled water to %3$s g of finished concentrate (%4$s ppm).</string>
     <string name="water_added_ions">Added by the salts (mg/L)</string>
     <string name="water_added_ions_note">Only what the salts add. The base water\'s own sodium, chloride and sulfate are unknown.</string>
     <string name="water_unmeasurable">Below one step of your %1$s g scale.</string>
-    <string name="water_coarse">Under 10 steps of your %1$s g scale: the error can exceed 5 %%.</string>
+    <string name="water_coarse">Under 10 steps of your %1$s g scale: rounding alone can exceed 5 %%.</string>
     <string name="water_offer_conc">Too fine for your scale. The same water from 1000 ppm concentrates:</string>
-    <string name="water_min_bottle">Smallest %1$s bottle your scale weighs well: %2$s L</string>
+    <string name="water_min_bottle">Smallest %1$s bottle with at least 10 scale steps of salt: about %2$s L</string>
     <string name="water_scale">Scale resolution</string>
     <string name="water_machine">My machine\'s water spec</string>
     <string name="water_machine_hint">Optional. Type the numbers from your machine\'s manual (GH and KH in ppm as CaCO3, chloride in mg/L). Never exported.</string>
@@ -461,9 +442,8 @@
     <string name="water_other">Same coffee, other water</string>
     <string name="water_profile_short">Water profile</string>
     <string name="water_revision">rev. %1$d</string>
-    <string name="water_builtin">Built-in</string>
     <string name="water_method_direct">Direct</string>
-    <!-- Grinder Lab (1.16.0): µm are always a burr travel estimate, never a particle size. -->
+    <!-- Grinder Lab (1.16.0): µm are always estimated grind size (catalog particle-size estimates). -->
     <string name="save">Save</string>
     <string name="confidence_low">low confidence</string>
     <string name="confidence_medium">medium confidence</string>
@@ -471,12 +451,12 @@
     <string name="basis_manufacturer">manufacturer\'s table</string>
     <string name="basis_measured">documented measurement</string>
     <string name="basis_community">community guide</string>
-    <string name="basis_estimate">Dial\'s estimate</string>
+    <string name="basis_estimate">interpolated from recommended grind ranges</string>
     <string name="basis_personal">your reference points</string>
     <string name="basis_unknown">source not stated</string>
-    <string name="grind_estimate">≈ %1$s µm · burr travel estimate (%2$s)</string>
+    <string name="grind_estimate">≈ %1$s µm · estimated grind size (%2$s)</string>
     <string name="grind_estimate_title">What these µm mean</string>
-    <string name="grind_estimate_body">Makers advertise how far the burrs move per click. On conical burrs the particle size changes by only about 30–55 % of that travel (Honest Coffee Guide), so this number is an estimate of burr travel, not a particle size. The setting is what to dial in; taste decides.</string>
+    <string name="grind_estimate_body">µm are catalog grind-size estimates based on guides and manufacturer adjustment data. They are not measurements of particles or burr gap. Different grinders produce different particle distributions; the setting is a starting point, taste decides.</string>
     <string name="grind_basis">Basis</string>
     <string name="grind_extrapolated">Outside your reference points: extended from the nearest ones.</string>
     <string name="grind_unverified">The figure for this grinder was not checked at its source.</string>
@@ -501,8 +481,8 @@
     <string name="grinder_add">Add as my grinder</string>
     <string name="grinder_model">Model</string>
     <string name="grinder_name">Name</string>
-    <string name="grinder_burrs">Burrs</string>
-    <string name="grinder_burrs_hint">Other burrs start a new calibration; your ranges start again.</string>
+    <string name="grinder_burrs">Burrs / adjustment mechanism</string>
+    <string name="grinder_burrs_hint">A burr or drivetrain change starts a new calibration; carrying old settings is an estimate. Choose the separate model for Red Clix.</string>
     <string name="grinder_notes">Notes</string>
     <string name="grinder_archive">Archive</string>
     <string name="grinder_restore">Restore</string>
@@ -513,9 +493,9 @@
     <string name="calibration_note">Note for the new calibration</string>
     <string name="calibration_burrs">burrs changed</string>
     <string name="zero_offset">Reading at the model\'s zero</string>
-    <string name="zero_offset_hint">What your grinder shows where the model counts 0 (e.g. 2 if it reads 2 with the burrs touching).</string>
+    <string name="zero_offset_hint">Reading at the model zero (e.g. burrs touching or the dial start). Example: 2, then reading 22 = model step 20.</string>
     <string name="zero_offset_short">zero %1$d</string>
-    <string name="reference_points_hint">Reference points (optional): a reading and the µm behind it, from a feeler gauge or a known match. Two replace the model curve.</string>
+    <string name="reference_points_hint">A reading and estimated grind size in µm from particle measurement or a known match. Two points replace the model curve, one shifts it; other readings are extrapolated.</string>
     <string name="reference_reading">Reading</string>
     <string name="reference_points_bad">A reference point needs a valid reading and µm; two points must rise together.</string>
     <plurals name="reference_points">
@@ -530,14 +510,14 @@
     <string name="convert_result">≈ %1$s %2$s · %3$s</string>
     <string name="convert_note">A starting point to taste from, not an exact equivalent.</string>
     <string name="convert_unparsed">Not a setting on this grinder.</string>
-    <string name="reason_burr_geometry">Different burrs, alignment and speed give a different particle distribution at the same gap, so an exact equivalent may not exist.</string>
+    <string name="reason_burr_geometry">Different burrs, alignment and speed give different particle distributions at the same estimated grind size. The conversion is a starting point to taste from.</string>
     <string name="reason_measure_unknown">What one source\'s figures stand for is not stated.</string>
-    <string name="reason_measure_differs">One source gives burr travel, the other a particle size: they do not compare.</string>
+    <string name="reason_measure_differs">The sources describe different quantities: burr adjustment and particle size. The conversion has low confidence.</string>
     <string name="reason_unverified">A figure was not checked at its source.</string>
     <string name="reason_extrapolated">Outside your reference points.</string>
     <string name="reason_clamped">The target grinder\'s range ends here.</string>
     <string name="reason_no_estimate">No estimate: one of the grinders has no µm figures.</string>
-    <string name="import_grinder_conflict">%1$s: calibration %2$d differs between the devices, this device\'s is kept</string>
+    <string name="import_grinder_conflict">%1$s: calibration %2$d differs between devices; both kept, the imported one under a new number</string>
     <string name="grinders_imported">Grinders: %1$d added or updated, %2$d skipped</string>
     <string name="grind_pin">Pin on %1$s for %2$s</string>
     <string name="grind_pinned">Pinned: %1$s</string>
@@ -616,7 +596,6 @@
     <string name="share_revision">Revision %1$d</string>
     <string name="share_cup">Cup</string>
     <string name="share_rating">Rating</string>
-    <string name="share_note">Note</string>
     <string name="share_taste">Taste</string>
     <string name="share_water_profile">Water profile</string>
     <string name="share_roaster">Roaster</string>
@@ -693,7 +672,7 @@
     <string name="stats_best_same">This is your best brew of this coffee in this recipe</string>
     <string name="stats_confounded">Several things changed at once: the result cannot tell which one mattered.</string>
     <string name="stats_outcome">Outcome</string>
-    <string name="stats_export_backup">Backup (JSON): recipes, journal, coffees, water and grinders.</string>
+    <string name="stats_export_backup">Portable data (JSON): own recipes, journal, coffees, water profiles and grinders. Settings, favourites and deletion history are not included.</string>
     <string name="stats_export_sheets">Spreadsheets (CSV)</string>
     <string name="stats_export_readonly">Read-only: they cannot be imported back.</string>
     <string name="csv_journal">Journal</string>
@@ -711,4 +690,57 @@
     <string name="step_completed">Completed</string>
     <string name="plan_progress">%1$d %% of the plan, %2$s left</string>
     <string name="countdown_left">Starting in %1$d</string>
+    <!-- Water correctness (D-21). -->
+    <string name="water_blend_weighing">Amounts rounded to 0.1 g below 1 L, otherwise 1 g. Result uses these masses; target tolerance: ±1 ppm GH and KH.</string>
+    <string name="water_potability">Use drinking-quality water; Dial does not assess potability, and minerals do not make industrial demineralised water safe.</string>
+    <string name="water_mass_model">The model assumes 1 kg ≈ 1 L; 1 g of 1000 ppm concentrate per 1 L of finished water adds 1 ppm. Volumes and direct salt doses are approximate; scale resolution does not guarantee accuracy.</string>
+
+    <!-- Recorded comparison: unavailable grind change (BUG-008). -->
+    <string name="change_unavailable_no_grind">Grind change unavailable: the entry has no recognised grinder setting. The settings are those of the recorded brew.</string>
+    <string name="change_unavailable_grinder">Grind change unavailable: the recorded grinder does not match this brew. The settings are those of the recorded brew.</string>
+    <string name="change_unavailable_range">Change unavailable: it would leave the grinder range. The settings are those of the recorded brew.</string>
+    <!-- Kasuya 4:6 strength (D-23). -->
+    <string name="kasuya_light">Light</string>
+    <string name="kasuya_medium">Medium</string>
+    <string name="kasuya_strong">Strong</string>
+    <!-- Recipe verification and scaling (RECIPE-004/005). -->
+    <string name="recipe_primary">Original verified</string>
+    <string name="recipe_core">Verified core · Dial adjustments</string>
+    <string name="recipe_secondary">Secondary source</string>
+    <string name="recipe_adapted">Dial adaptation</string>
+    <string name="recipe_generic">Dial starting point</string>
+    <string name="recipe_experimental">Experimental</string>
+    <string name="recipe_unverified">Unconfirmed source</string>
+    <string name="recipe_core_estimates">Dial: temperature, grind and timer cues are estimates where the source gives no numbers.</string>
+    <string name="recipe_core_pours">Dial: temperature and the split into pours.</string>
+    <string name="recipe_core_dose">Dial: coffee and water scaled from the creator’s dose.</string>
+    <string name="recipe_core_bypass">Dial: the dilution amount.</string>
+    <string name="scaling_range">Outside the recipe’s dose range; times may need adjusting.</string>
+    <string name="scaling_fixed">This recipe uses a fixed dose; scaled times may need adjusting.</string>
+    <string name="scaling_equipment">Brewer capacity limits the batch; times may need adjusting.</string>
+    <string name="scaling_oxo">OXO: the limit is chamber water, excluding dilution water; times may need adjusting.</string>
+    <string name="scaling_moka">Moka: boiler capacity and the level below the valve take priority over ratio; times may need adjusting.</string>
+    <string name="scaling_times">Experimental scaling; times may need adjusting.</string>
+    <!-- Recorded comparison disclosures (review 1). -->
+    <string name="cmp_unknown">Unknown inputs</string>
+    <string name="cmp_recipe_plan">Recipe plan</string>
+    <string name="cmp_grinder_unit">Grinder unit</string>
+    <string name="cmp_calibration">Calibration</string>
+    <string name="cmp_burrs">Burrs</string>
+    <string name="cmp_planned_time">Planned time</string>
+    <string name="cmp_start_grind">Start grind</string>
+    <string name="cmp_bypass">Bypass water</string>
+    <string name="cmp_water_plan">Water preparation</string>
+    <string name="cmp_recorded">Recorded</string>
+    <string name="cmp_different">Different</string>
+    <string name="cmp_legacy_model">Grinder model only (legacy)</string>
+    <string name="cmp_instance_scope">Recorded grinder unit</string>
+    <string name="cmp_mixed_scope">Mixed grinder scope</string>
+    <string name="cmp_unidentified">Unidentified coffee</string>
+    <string name="cmp_bean_profile">Same coffee profile; bag unknown</string>
+    <string name="cmp_different_beans">Different coffee profiles</string>
+    <string name="cmp_water_basis">Similar recorded GH/KH</string>
+    <!-- Captured-input control of a pair, labelled by the newer entry's input mode (R4-01). -->
+    <string name="cmp_input_water">Water amount</string>
+    <string name="cmp_input_cup">Cup</string>
 </resources>

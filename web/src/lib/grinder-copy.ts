@@ -1,15 +1,23 @@
-// Grinder Lab copy: every µm carries "≈" and "burr travel estimate", never a particle size; the setting is the primary value.
+// Grinder Lab copy: every µm carries "≈" and "estimated grind size", a catalog particle-size estimate; the setting is the primary value.
 import { grinders, type Grinder, type Lang } from './data';
 import { tr, trf, countN, type Key } from './i18n';
-import { confidence, current, curveConfidence, label, notationOnly, readingFor, stepFor, type Calibration, type Confidence, type ConvertReason, type GrinderInstance, type ObservedRange, type RangeLevel } from './grinder';
+import { confidence, curveConfidence, label, notationOnly, readingFor, stepFor, type Calibration, type Confidence, type ConvertReason, type GrinderInstance, type ObservedRange, type RangeLevel } from './grinder';
 
+/** The unit after a setting: "1 klik", "22 kliki", "25 klików" by the last whole number (grinders revision 5); other labels keep unit. */
+export function unitAfter(g: Grinder, last: string, L: Lang): string {
+  const forms = g.unitCount?.[L];
+  if (!forms || !/^\d+$/.test(last)) return g.unit[L];
+  return countN(L, Number(last), forms as [string, string, string], forms as [string, string]).replace(/^\d+ /, '');
+}
+/** "22–24 kliki", or "21 klików" for one setting. */
+export const grindSpan = (g: Grinder, lo: string, hi: string, L: Lang) => `${lo === hi ? lo : `${lo}–${hi}`} ${unitAfter(g, hi, L)}`;
 export const confText = (L: Lang, c: Confidence) => tr(L, c === 'high' ? 'confHigh' : c === 'medium' ? 'confMedium' : 'confLow');
 const BASIS: Record<string, Key> = { manufacturer: 'gBasisManufacturer', measured: 'gBasisMeasured', community: 'gBasisCommunity', estimate: 'gBasisEstimate' };
 export const basisText = (L: Lang, g: Grinder) => tr(L, BASIS[g.basis ?? ''] ?? 'gBasisUnknown');
 /** "źródło: tabela producenta", or "źródło nie podane" when the basis is unknown. */
 export const sourceText = (L: Lang, g: Grinder, personal = false) =>
   personal ? trf(L, 'sourceIs', { basis: tr(L, 'gBasisPersonal') }) : g.basis && BASIS[g.basis] ? trf(L, 'sourceIs', { basis: basisText(L, g) }) : tr(L, 'gBasisUnknown');
-/** "≈ 600–690 µm · szacowany ruch żaren (niska pewność)". */
+/** "≈ 600–690 µm · szacowana wielkość mielenia (niska pewność)". */
 export function estimateText(L: Lang, um: readonly number[], c: Confidence | null, perStep = false): string {
   const [a, b] = um.map(u => Math.round(u));
   return `≈ ${a === b ? a : `${a}–${b}`} µm${perStep ? ' ' + tr(L, 'perStep') : ''} · ${tr(L, 'grinderEstimate')}${c ? ` (${confText(L, c)})` : ''}`;
@@ -49,6 +57,5 @@ export function settingRange(g: Grinder, cal: Calibration | null, um: readonly n
   if (a == null || b == null) return null;
   return { steps: [a, b], labels: [label(g, a), label(g, b)], confidence: cal ? curveConfidence(g, cal) : confidence(g) };
 }
-export const currentCal = (x: GrinderInstance | null) => (x ? current(x) : null);
 /** No µm line at all: a notation-only model without a personal curve of 2+ points. */
 export const showsUm = (g: Grinder, cal: Calibration | null) => !notationOnly(g) || (cal?.points?.length ?? 0) >= 2;

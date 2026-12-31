@@ -2,7 +2,7 @@
 // so a schema cannot rely on a rule nothing checks. schema.test.ts checks every shipped and written file with it;
 // the apps use it where a contract says "the schema first" (validWaterProfile).
 export const KEYWORDS = new Set(['$schema', '$id', '$comment', '$defs', '$ref', 'title', 'description', 'type', 'properties', 'required',
-  'additionalProperties', 'items', 'enum', 'const', 'anyOf', 'minimum', 'exclusiveMinimum', 'minItems', 'maxItems', 'minLength', 'pattern']);
+  'additionalProperties', 'items', 'enum', 'const', 'anyOf', 'minimum', 'maximum', 'exclusiveMinimum', 'minItems', 'maxItems', 'minLength', 'pattern']);
 
 function typeOf(v: unknown) {
   if (v === null) return 'null';
@@ -36,6 +36,7 @@ export function makeValidator(schemas: Record<string, any>) {
     if (schema.anyOf && !schema.anyOf.some((s: any) => validate(s, value, file, path).length === 0)) errs.push(`${path}: matches no anyOf branch`);
     if (typeof value === 'number') {
       if (schema.minimum != null && !(value >= schema.minimum)) errs.push(`${path}: below ${schema.minimum}`);
+      if (schema.maximum != null && !(value <= schema.maximum)) errs.push(`${path}: above ${schema.maximum}`);
       if (schema.exclusiveMinimum != null && !(value > schema.exclusiveMinimum)) errs.push(`${path}: not above ${schema.exclusiveMinimum}`);
     }
     if (typeof value === 'string') {

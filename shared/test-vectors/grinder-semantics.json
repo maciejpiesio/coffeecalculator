@@ -1,0 +1,69 @@
+{
+  "measure": [
+    {
+      "id": "c40",
+      "measure": "particle"
+    },
+    {
+      "id": "c40-redclix",
+      "measure": "particle"
+    },
+    {
+      "id": "fellow-ode1",
+      "measure": "particle"
+    },
+    {
+      "id": "fellow-ode2",
+      "measure": "particle"
+    },
+    {
+      "id": "fellow-opus",
+      "measure": "particle"
+    },
+    {
+      "id": "wilfa-uniform",
+      "measure": "particle"
+    }
+  ],
+  "dialEstimates": [
+    "fellow-ode1",
+    "fellow-ode2",
+    "fellow-opus",
+    "wilfa-uniform"
+  ],
+  "relation": {
+    "from": "c40",
+    "to": "c40-redclix",
+    "step": 20,
+    "targetStep": 40
+  },
+  "copy": {
+    "pl": "szacowana wielkość mielenia",
+    "en": "estimated grind size"
+  },
+  "notation": [
+    {
+      "id": "sculptor-078",
+      "mechanism": "linear",
+      "maxStep": null,
+      "parse": [
+        {
+          "text": "17",
+          "step": 17
+        },
+        {
+          "text": "17.5",
+          "step": null
+        },
+        {
+          "text": "35",
+          "step": 35
+        },
+        {
+          "text": "36",
+          "step": 36
+        }
+      ]
+    }
+  ]
+}

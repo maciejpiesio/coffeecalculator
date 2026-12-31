@@ -1,0 +1,707 @@
+{
+  "$comment": "Statistics identity (lead decision D-32, final review F1/F11/F13). Entries are comparison.json base.source deep-merged with each patch (objects merge, arrays and scalars replace). grindChange and the Changes chart compare consecutive entries only on the same physical grinder tuple (comparison sameGrinder: model, instance, calibration revision, burrs) and the same recipe definition (comparisonDetails 'recipe'/'recipeDefinition'); otherwise the event is its own labelled event: ['recipe'] for another recipe definition, ['grinder'] for a known different model, instance, calibration revision or burrs, ['grinderUnknown'] when the equipment cannot be compared (model-only next to an instance, or a missing next to a known revision: it may be the same device), never 'grind'. grinderKey: an instance without calibrationRev is the labelled legacy group '<instance>#legacy', never revision 1. Bean names in insights come from the entries in the range on both platforms. expect.grindChange: null or the listed fields of the single grindChange insight; expect.events: the changes chart events (entryId, params); expect.grinderKeys: grinderKey per entry in order.",
+  "tz": "Europe/Warsaw",
+  "changeNames": {
+    "recipe": {
+      "pl": "inna definicja przepisu",
+      "en": "other recipe definition"
+    },
+    "grinder": {
+      "pl": "inny młynek",
+      "en": "other grinder"
+    },
+    "grinderUnknown": {
+      "pl": "nie da się porównać młynka",
+      "en": "grinder not comparable"
+    }
+  },
+  "legacyRevName": {
+    "pl": "bez rewizji kalibracji",
+    "en": "no calibration revision"
+  },
+  "cases": [
+    {
+      "name": "same physical grinder: only the grind changed (control)",
+      "range": {
+        "from": null,
+        "to": null
+      },
+      "entries": [
+        {
+          "id": "s0",
+          "brewedAt": 3600000,
+          "rating": 3
+        },
+        {
+          "id": "s1",
+          "brewedAt": 7200000,
+          "rating": 3
+        },
+        {
+          "id": "s2",
+          "brewedAt": 10800000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "s3",
+          "brewedAt": 14400000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "s4",
+          "brewedAt": 18000000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        }
+      ],
+      "expect": {
+        "grindChange": {
+          "from": "20",
+          "to": "19",
+          "direction": "higher",
+          "n": 5,
+          "beanName": "Kenya"
+        },
+        "events": [
+          {
+            "entryId": "s2",
+            "params": [
+              "grind"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "F1 another instance with another setting is other equipment, not a grind change",
+      "range": {
+        "from": null,
+        "to": null
+      },
+      "entries": [
+        {
+          "id": "i0",
+          "brewedAt": 3600000,
+          "rating": 3
+        },
+        {
+          "id": "i1",
+          "brewedAt": 7200000,
+          "rating": 3
+        },
+        {
+          "id": "i2",
+          "brewedAt": 10800000,
+          "grinderInstanceId": "grinder-b",
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "i3",
+          "brewedAt": 14400000,
+          "grinderInstanceId": "grinder-b",
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "i4",
+          "brewedAt": 18000000,
+          "grinderInstanceId": "grinder-b",
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        }
+      ],
+      "expect": {
+        "grindChange": null,
+        "events": [
+          {
+            "entryId": "i2",
+            "params": [
+              "grinder"
+            ]
+          }
+        ],
+        "grinderKeys": [
+          "grinder-a#1",
+          "grinder-a#1",
+          "grinder-b#1",
+          "grinder-b#1",
+          "grinder-b#1"
+        ]
+      }
+    },
+    {
+      "name": "F1 a calibration revision change is other equipment",
+      "range": {
+        "from": null,
+        "to": null
+      },
+      "entries": [
+        {
+          "id": "r0",
+          "brewedAt": 3600000,
+          "rating": 3
+        },
+        {
+          "id": "r1",
+          "brewedAt": 7200000,
+          "rating": 3
+        },
+        {
+          "id": "r2",
+          "brewedAt": 10800000,
+          "calibrationRev": 2,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "r3",
+          "brewedAt": 14400000,
+          "calibrationRev": 2,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "r4",
+          "brewedAt": 18000000,
+          "calibrationRev": 2,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        }
+      ],
+      "expect": {
+        "grindChange": null,
+        "events": [
+          {
+            "entryId": "r2",
+            "params": [
+              "grinder"
+            ]
+          }
+        ],
+        "grinderKeys": [
+          "grinder-a#1",
+          "grinder-a#1",
+          "grinder-a#2",
+          "grinder-a#2",
+          "grinder-a#2"
+        ]
+      }
+    },
+    {
+      "name": "F1 a burrs change on one instance and revision is other equipment",
+      "range": {
+        "from": null,
+        "to": null
+      },
+      "entries": [
+        {
+          "id": "b0",
+          "brewedAt": 3600000,
+          "rating": 3
+        },
+        {
+          "id": "b1",
+          "brewedAt": 7200000,
+          "rating": 3
+        },
+        {
+          "id": "b2",
+          "brewedAt": 10800000,
+          "grinderBurrs": "Red Clix",
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "b3",
+          "brewedAt": 14400000,
+          "grinderBurrs": "Red Clix",
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "b4",
+          "brewedAt": 18000000,
+          "grinderBurrs": "Red Clix",
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        }
+      ],
+      "expect": {
+        "grindChange": null,
+        "events": [
+          {
+            "entryId": "b2",
+            "params": [
+              "grinder"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "F1 another recipe definition (edited step) is its own event, not a grind change",
+      "range": {
+        "from": null,
+        "to": null
+      },
+      "entries": [
+        {
+          "id": "d0",
+          "brewedAt": 3600000,
+          "rating": 3
+        },
+        {
+          "id": "d1",
+          "brewedAt": 7200000,
+          "rating": 3
+        },
+        {
+          "id": "d2",
+          "brewedAt": 10800000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            },
+            "recipe": {
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 45,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "d3",
+          "brewedAt": 14400000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            },
+            "recipe": {
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 45,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "d4",
+          "brewedAt": 18000000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            },
+            "recipe": {
+              "steps": [
+                {
+                  "at": 0,
+                  "to": 60,
+                  "tempC": 94,
+                  "valve": "closed",
+                  "durationSec": 15,
+                  "text": {
+                    "pl": "Bloom",
+                    "en": "Bloom"
+                  }
+                },
+                {
+                  "at": 45,
+                  "to": 240,
+                  "text": {
+                    "pl": "Pour",
+                    "en": "Pour"
+                  }
+                },
+                {
+                  "at": 180,
+                  "to": 240,
+                  "text": {
+                    "pl": "Finish",
+                    "en": "Finish"
+                  }
+                }
+              ]
+            }
+          },
+          "rating": 5
+        }
+      ],
+      "expect": {
+        "grindChange": null,
+        "events": [
+          {
+            "entryId": "d2",
+            "params": [
+              "recipe"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "F11 a missing calibration revision is its own legacy group; next to revision 1 the grinder is not comparable",
+      "range": {
+        "from": null,
+        "to": null
+      },
+      "entries": [
+        {
+          "id": "l0",
+          "brewedAt": 3600000,
+          "calibrationRev": null,
+          "rating": 3
+        },
+        {
+          "id": "l1",
+          "brewedAt": 7200000,
+          "calibrationRev": null,
+          "rating": 3
+        },
+        {
+          "id": "l2",
+          "brewedAt": 10800000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "l3",
+          "brewedAt": 14400000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "l4",
+          "brewedAt": 18000000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        }
+      ],
+      "expect": {
+        "grindChange": null,
+        "events": [
+          {
+            "entryId": "l2",
+            "params": [
+              "grinderUnknown"
+            ]
+          }
+        ],
+        "grinderKeys": [
+          "grinder-a#legacy",
+          "grinder-a#legacy",
+          "grinder-a#1",
+          "grinder-a#1",
+          "grinder-a#1"
+        ]
+      }
+    },
+    {
+      "name": "mixed scope: model-only then an instance of the same model is not comparable, not other grinder or a grind change",
+      "range": {
+        "from": null,
+        "to": null
+      },
+      "entries": [
+        {
+          "id": "m0",
+          "brewedAt": 3600000,
+          "grinderInstanceId": null,
+          "calibrationRev": null,
+          "rating": 3
+        },
+        {
+          "id": "m1",
+          "brewedAt": 7200000,
+          "grinderInstanceId": null,
+          "calibrationRev": null,
+          "rating": 3
+        },
+        {
+          "id": "m2",
+          "brewedAt": 10800000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "m3",
+          "brewedAt": 14400000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "m4",
+          "brewedAt": 18000000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        }
+      ],
+      "expect": {
+        "grindChange": null,
+        "events": [
+          {
+            "entryId": "m2",
+            "params": [
+              "grinderUnknown"
+            ]
+          }
+        ],
+        "grinderKeys": [
+          "c40",
+          "c40",
+          "grinder-a#1",
+          "grinder-a#1",
+          "grinder-a#1"
+        ]
+      }
+    },
+    {
+      "name": "F13 a deleted bean's insight name comes from the entries in the range, not a later rename",
+      "range": {
+        "from": null,
+        "to": "1970-01-01"
+      },
+      "entries": [
+        {
+          "id": "n0",
+          "brewedAt": 3600000,
+          "rating": 3
+        },
+        {
+          "id": "n1",
+          "brewedAt": 7200000,
+          "rating": 3
+        },
+        {
+          "id": "n2",
+          "brewedAt": 10800000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "n3",
+          "brewedAt": 14400000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "n4",
+          "brewedAt": 18000000,
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        },
+        {
+          "id": "n5",
+          "brewedAt": 864000000,
+          "bean": "Kenya AA renamed",
+          "grind": "19 clicks",
+          "brewSnapshot": {
+            "grinder": {
+              "settingText": "19 clicks"
+            }
+          },
+          "rating": 5
+        }
+      ],
+      "expect": {
+        "grindChange": {
+          "from": "20",
+          "to": "19",
+          "direction": "higher",
+          "n": 5,
+          "beanName": "Kenya"
+        },
+        "events": [
+          {
+            "entryId": "n2",
+            "params": [
+              "grind"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "textCases": [
+    {
+      "name": "F11 grindRange on the legacy revision group names it",
+      "insight": {
+        "kind": "grindRange",
+        "method": "v60",
+        "grinderKey": "grinder-a#legacy",
+        "grinderId": "c40",
+        "grinderName": "C40",
+        "from": "19",
+        "to": "20",
+        "n": 5,
+        "rated": 5,
+        "small": true
+      },
+      "pl": "Twoje parzenia Hario V60 ocenione na 4–5 miały ustawienie 19–20 (C40, bez rewizji kalibracji). 5 parzeń. Mała próba.",
+      "en": "Your Hario V60 brews rated 4–5 used setting 19–20 (C40, no calibration revision). 5 brews. Small sample."
+    }
+  ]
+}

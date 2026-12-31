@@ -9,7 +9,7 @@ import { normalizeWaterSnapshot, validWaterSnapshot, type WaterSnapshot } from '
 import schema from '../../../shared/schema/brew-snapshot.schema.json';
 import recipeSchema from '../../../shared/schema/recipe.schema.json';
 
-export type Kasuya = { balance: number; strength: number; roast: number };
+type Kasuya = { balance: number; strength: number; roast: number };
 export type BrewSnapshot = {
   version: 1; engine: number; recipe: Recipe; ratio: number; input: { mode: Mode; value: number };
   method: { id: string; absorption: number; yieldBased: boolean }; cup: number; retention: number;
@@ -42,7 +42,7 @@ export function validSnapshot(s: any): s is BrewSnapshot {
   if (!obj(m) || !only(m, ['id', 'absorption', 'yieldBased']) || typeof m.id !== 'string' || !m.id || !finite(m.absorption) || m.absorption < 0 || typeof m.yieldBased !== 'boolean') return false;
   if (!finite(s.ratio) || s.ratio <= 0 || !finite(s.retention) || s.retention < 0 || !Number.isInteger(s.cup) || s.cup <= 0) return false;
   const k = s.kasuya;
-  if (k != null && !(obj(k) && only(k, ['balance', 'strength', 'roast']) && [50, 60, 70].includes(k.balance) && [2, 3, 4].includes(k.strength) && [83, 88, 93].includes(k.roast))) return false;
+  if (k != null && !(obj(k) && only(k, ['balance', 'strength', 'roast']) && [50, 60, 70].includes(k.balance) && [1, 2, 3, 4].includes(k.strength) && [83, 88, 93].includes(k.roast))) return false;
   const g = s.grinder;
   if (g != null && !(obj(g) && only(g, ['id', 'name', 'settingText']) && optId(g.id) && optStr(g.name) && optStr(g.settingText))) return false;
   const b = s.bean;
@@ -182,6 +182,24 @@ export function applyChange(s: BrewSnapshot, change: SnapshotChange | null, lang
   const plan = replanSnapshot(s, s.input.mode, s.input.value, ratio);
   if (!plan.ok) return { snapshot: out, applied: false };
   return { snapshot: copySnapshot({ ...s, engine: ENGINE, recipe: plan.recipe, ratio, cup: plan.res.beverage }), applied: true };
+}
+
+export type Unavailable = 'noGrind' | 'grinder' | 'range';
+/**
+ * Journal "Brew again with this change" (BUG-008): a grind change starts from the recorded actual JournalEntry.grind, parsed on
+ * the entry's own grinder, never from the start text alone. The start snapshot is cloned; the entry and its snapshot never change.
+ * Missing or unparseable actual grind, other recorded equipment or a clamped target: not applied, with the reason.
+ */
+export function applyEntryChange(e: JournalEntry & { brewSnapshot: BrewSnapshot }, change: SnapshotChange | null, lang: keyof Text = 'en'): { snapshot: BrewSnapshot; applied: boolean; unavailable?: Unavailable } {
+  if (change?.kind !== 'grind' || !change.delta) return applyChange(e.brewSnapshot, change, lang);
+  const out = copySnapshot(e.brewSnapshot), g = out.grinder;
+  if (!g || !g.id || g.id !== e.grinderId) return { snapshot: out, applied: false, unavailable: 'grinder' };
+  const from = grindStep(e.grind, e.grinderId);
+  if (from == null || !Number.isInteger(from) || from < 0) return { snapshot: out, applied: false, unavailable: 'noGrind' };
+  const next = repeatGrind(e, change.delta, lang);
+  if (next == null || !Number.isFinite(change.delta) || grindStep(next, g.id) !== from + change.delta) return { snapshot: out, applied: false, unavailable: 'range' };
+  out.grinder = { ...g, settingText: next };
+  return { snapshot: out, applied: true };
 }
 
 /** What Repeat offers: exact (a snapshot), a disclosed reconstruction from today's recipe, or nothing. */

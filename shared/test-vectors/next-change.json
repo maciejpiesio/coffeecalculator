@@ -1,5 +1,5 @@
 {
- "$comment": "nextChange(entry, history, recipe) = {kind, delta, reason, rating?} of recommend(entry, history, recipe, null): 1.17.0 dial-in engine, docs/superpowers/specs/2026-12-29-dial-in-engine.md (1.12.2 rules in 2026-12-26-beans-insight.md; rules 7-10 kept). history: only entries brewed earlier with the same recipeId and the same non-null beanId count. recipe: the current recipe for the limits (step tempC, maxWater, bypass, ice, steps for the steep lever); absent = null. kind none|keep|grind|temp|ratio|steep|bypass|ice|revert; delta: grind steps (negative = finer, a notch of max(1, round(40 µm / umPerStep)) steps, 15 µm for espresso), °C, ratio units (Math.round(ratio x 0.6) / 10, espresso 0.2), seconds, or grams. rating only for reason best. Cases with since 1.17.0 changed deliberately: was is the 1.12.2 expectation, why the reason (science review .director/runs/taste-review/findings.md, rules R1-R13).",
+ "$comment": "nextChange(entry, history, recipe) = {kind, delta, reason, rating?} of recommend(entry, history, recipe, null): 1.17.0 dial-in engine, docs/superpowers/specs/2026-12-29-dial-in-engine.md (1.12.2 rules in 2026-12-26-beans-insight.md; rules 7-10 kept). history: only entries brewed earlier with the same recipeId and the same non-null beanId count. recipe: the current recipe for the limits (step tempC, maxWater, bypass, ice, steps for the steep lever); absent = null. kind none|keep|grind|temp|ratio|steep|bypass|ice|revert; delta: grind steps (negative = finer, a notch of max(1, round(40 µm / umPerStep)) steps, 15 µm for espresso), °C, ratio units (Math.round(ratio x 0.6) / 10, espresso 0.2), seconds, or grams. rating only for reason best. Cases with since 1.17.0 changed deliberately: was is the 1.12.2 expectation, why the reason (science review .director/runs/taste-review/findings.md, rules R1-R13). Comparison adoption: docs/architecture/comparison.md; pending cases preserve the prior expected record in was for historical copy fixtures.",
  "cases": [
   {
    "name": "no taste",
@@ -530,10 +530,16 @@
     }
    ],
    "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "switchLever"
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "no switch: rating rose",
@@ -1045,10 +1051,16 @@
    ],
    "expected": {
     "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
+    "kind": "grind",
     "delta": -3,
     "reason": "best",
     "rating": 5
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "best: opposite direction ignored",
@@ -1268,10 +1280,16 @@
    ],
    "expected": {
     "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
+    "kind": "grind",
     "delta": -2,
     "reason": "best",
     "rating": 5
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "best: history entry without grinder counts",
@@ -1326,10 +1344,16 @@
    ],
    "expected": {
     "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
+    "kind": "grind",
     "delta": -3,
     "reason": "best",
     "rating": 5
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "best: other grinder ignored",
@@ -1525,10 +1549,16 @@
    ],
    "expected": {
     "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
+    "kind": "grind",
     "delta": -2,
     "reason": "best",
     "rating": 4
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "best: entry without rating",
@@ -1583,10 +1613,16 @@
    ],
    "expected": {
     "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
+    "kind": "grind",
     "delta": -3,
     "reason": "best",
     "rating": 3
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "best: same setting gives no best",
@@ -1724,10 +1760,16 @@
    ],
    "expected": {
     "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
+    "kind": "grind",
     "delta": -4,
     "reason": "best",
     "rating": 5
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "best: other bean excluded",
@@ -2977,10 +3019,16 @@
     }
    ],
    "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "switchLever"
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "switch lever blocked by a step tempC",
@@ -3172,10 +3220,16 @@
     }
    ],
    "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "switchLever"
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "no switch: suggestion ignored (same grind)",
@@ -3696,10 +3750,16 @@
     }
    ],
    "expected": {
+    "kind": "grind",
+    "delta": -1,
+    "reason": "sour"
+   },
+   "was": {
     "kind": "temp",
     "delta": 2,
     "reason": "switchLever"
-   }
+   },
+   "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
   },
   {
    "name": "recorded suggestion from a missing entry: no switch",

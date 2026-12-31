@@ -1,6 +1,6 @@
 // Grinder Lab (1.16.0): mechanisms, personal calibration, observed ranges and the converter.
 // Spec docs/superpowers/specs/2026-12-28-grinder-lab.md; vectors grinder-model.json, grinder-calibration.json,
-// grinder-observed.json, grinder-convert.json. Android mirrors this in its domain. Every µm here is a burr travel estimate.
+// grinder-observed.json, grinder-convert.json. Android mirrors this in its domain. Every µm here is an estimated grind size.
 import type { Grinder } from './data';
 import grindersSchema from '../../../shared/schema/grinders.schema.json';
 import instanceSchema from '../../../shared/schema/grinder-instance.schema.json';
@@ -11,7 +11,7 @@ export type Mechanism = 'linear' | 'dial' | 'rotation' | 'stepless';
 export type Confidence = 'high' | 'medium' | 'low';
 export type Point = { step: number; um: number; note?: string | null };
 export type Calibration = { rev: number; at: number; zeroOffset?: number | null; points?: Point[] | null; reason?: 'calibration' | 'burrs' | null; note?: string | null };
-export type Preferred = { method: string; step: number; rev: number; note?: string | null };
+type Preferred = { method: string; step: number; rev: number; note?: string | null };
 export type GrinderInstance = {
   id: string; model: string; name: string; burrs?: string | null; notes?: string | null; legacy?: boolean | null;
   revision: number; createdAt: number; updatedAt: number; archived?: boolean | null;
@@ -21,7 +21,7 @@ export type Estimate = { um: number; basis: 'model' | 'personal'; extrapolated: 
 export type StepResult = { step: number; clamped: 'low' | 'high' | null };
 
 const RANK: Record<Confidence, number> = { low: 0, medium: 1, high: 2 };
-export const minConfidence = (...cs: Confidence[]): Confidence => cs.reduce((a, b) => (RANK[b] < RANK[a] ? b : a));
+const minConfidence = (...cs: Confidence[]): Confidence => cs.reduce((a, b) => (RANK[b] < RANK[a] ? b : a));
 
 export const mechanism = (g: Grinder): Mechanism => g.mechanism ?? (g.numbers != null ? 'dial' : 'linear');
 /** No µm data at all: labels, parsing and personal ranges only. */
@@ -142,7 +142,6 @@ export function grinderErrors(value: unknown): { layer: 'schema' | 'semantic' | 
   const errors = [...e].sort();
   return { layer: errors.length ? 'semantic' : null, errors };
 }
-export const validGrinder = (g: unknown): g is Grinder => grinderErrors(g).layer === null;
 
 export type InstanceError = 'name' | 'calibrationRev' | 'pointsOrder' | 'preferredRev';
 export function instanceErrors(value: unknown): { layer: 'schema' | 'semantic' | null; errors: InstanceError[] } {
@@ -159,7 +158,7 @@ export const validGrinderInstance = (x: unknown): x is GrinderInstance => instan
 const INSTANCE_KEYS = Object.keys(instanceSchema.properties);
 const CAL_KEYS = Object.keys(instanceSchema.$defs.calibration.properties);
 /** Readers drop unknown fields (also inside calibrations); null and absent stay as written. */
-export function normalizeInstance(v: unknown): unknown {
+function normalizeInstance(v: unknown): unknown {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
   const o: any = Object.fromEntries(Object.entries(v).filter(([k]) => INSTANCE_KEYS.includes(k)));
   if (Array.isArray(o.calibrations)) o.calibrations = o.calibrations.map((c: unknown) =>
@@ -168,7 +167,8 @@ export function normalizeInstance(v: unknown): unknown {
 }
 
 // ── a physical grinder's calibration ────────────────────────────────────────────────────────────────────────
-export const current = (x: GrinderInstance) => x.calibrations.at(-1)!;
+/** The calibration with the newest `at` (ties: higher rev); an imported older revision appended later never becomes current. */
+export const current = (x: GrinderInstance) => x.calibrations.reduce((a, c) => c.at > a.at || (c.at === a.at && c.rev > a.rev) ? c : a);
 export const calibrationOf = (x: GrinderInstance, rev: number) => x.calibrations.find(c => c.rev === rev) ?? null;
 const pts = (c: Calibration) => c.points ?? [];
 /** One personal point shifts the model curve through it: µm added at every reading. */
@@ -179,7 +179,7 @@ function shift(g: Grinder, c: Calibration): number | null {
 /** µm behind a physical reading on one calibration revision; null outside the range or without any curve. */
 export function readingUm(g: Grinder, c: Calibration, reading: number): Estimate | null {
   const max = maxStep(g), off = c.zeroOffset ?? 0, p = pts(c);
-  if (reading < 0 || (max != null && reading > max)) return null;
+  if (!Number.isFinite(reading) || reading < 0 || (max != null && reading > max)) return null;
   if (p.length >= 2) {
     const i = reading < p[0].step ? 1 : reading > p.at(-1)!.step ? p.length - 1 : Math.max(1, p.findIndex(x => x.step >= reading));
     const um = lerp(reading, p[i - 1].step, p[i].step, p[i - 1].um, p[i].um);
@@ -190,19 +190,21 @@ export function readingUm(g: Grinder, c: Calibration, reading: number): Estimate
   if (m == null || conf == null) return null;
   if (p.length === 1) {
     const s = shift(g, c);
-    return s == null ? null : { um: m + s, basis: 'personal', extrapolated: false, confidence: minConfidence(conf, 'medium') };
+    const extrapolated = reading !== p[0].step;
+    return s == null || m + s <= 0 ? null : { um: m + s, basis: 'personal', extrapolated, confidence: extrapolated ? 'low' : minConfidence(conf, 'medium') };
   }
-  return { um: m, basis: 'model', extrapolated: false, confidence: conf };
+  return m <= 0 ? null : { um: m, basis: 'model', extrapolated: false, confidence: conf };
 }
 /** Confidence of a revision's curve as a whole (the converter's target side); null = no curve. */
 export function curveConfidence(g: Grinder, c: Calibration | null): Confidence | null {
   const conf = confidence(g), n = c ? pts(c).length : 0;
   if (n >= 2) return 'medium';
   if (conf == null) return null;
-  return n === 1 ? minConfidence(conf, 'medium') : conf;
+  return n === 1 ? 'low' : conf;
 }
 /** The reading for µm on one revision (half-up, clamped to 0..maxStep); null without a curve. */
 export function readingFor(g: Grinder, c: Calibration, um: number): (StepResult & { extrapolated: boolean }) | null {
+  if (!Number.isFinite(um) || um <= 0) return null;
   const off = c.zeroOffset ?? 0, p = pts(c), max = maxStep(g);
   const clamp = (s: number, clamped: 'low' | 'high' | null, extrapolated: boolean) =>
     s < 0 ? { step: 0, clamped: 'low' as const, extrapolated } : max != null && s > max ? { step: max, clamped: 'high' as const, extrapolated } : { step: s, clamped, extrapolated };
@@ -214,14 +216,14 @@ export function readingFor(g: Grinder, c: Calibration, um: number): (StepResult 
   const s = p.length === 1 ? shift(g, c) : 0;
   if (s == null) return null;
   const r = stepFor(g, um - s);
-  return clamp(r.step! + off, r.clamped, false);
+  return clamp(r.step! + off, r.clamped, p.length === 1 && um !== p[0].um);
 }
 export type Carry = { step: number; label: string; exact: boolean; clamped: 'low' | 'high' | null };
 /** The reading on the current revision that matches a reading of an older one. */
 export function carry(g: Grinder, x: GrinderInstance, fromRev: number, step: number): Carry | null {
   const old = calibrationOf(x, fromRev), now = current(x);
   if (!old) return null;
-  if (!pts(old).length && !pts(now).length) {
+  if (!pts(old).length && !pts(now).length && !x.calibrations.some(c => c.rev > fromRev && (c.reason === 'burrs' || pts(c).length))) {
     const s = step - (old.zeroOffset ?? 0) + (now.zeroOffset ?? 0), max = maxStep(g);
     const [t, clamped] = s < 0 ? [0, 'low' as const] : max != null && s > max ? [max, 'high' as const] : [s, null];
     return { step: t, label: label(g, t), exact: true, clamped };
@@ -237,7 +239,7 @@ export function newInstance(model: string, name: string, now: number, id = 'grin
 }
 /** Appends a revision; earlier ones are never edited. */
 export function recalibrate(x: GrinderInstance, c: { zeroOffset?: number | null; points?: Point[] | null; note?: string | null; reason?: Calibration['reason'] }, now: number): GrinderInstance {
-  return { ...x, revision: x.revision + 1, updatedAt: now, calibrations: [...x.calibrations, { rev: current(x).rev + 1, at: now, ...defined(c) }] };
+  return { ...x, revision: x.revision + 1, updatedAt: now, calibrations: [...x.calibrations, { rev: x.calibrations.length + 1, at: now, ...defined(c) }] };
 }
 type Patch = Partial<Pick<GrinderInstance, 'name' | 'burrs' | 'notes' | 'legacy' | 'preferred' | 'model'>>;
 /** Changes revision and updatedAt only when a field changes; a burrs change appends a revision (last offset, no points). */
@@ -246,7 +248,7 @@ export function edit(x: GrinderInstance, patch: Patch, now: number): GrinderInst
   if (!changed.length) return x;
   const next = { ...x, ...patch, revision: x.revision + 1, updatedAt: now };
   if (!changed.includes('burrs')) return next;
-  return { ...next, calibrations: [...x.calibrations, { rev: current(x).rev + 1, at: now, zeroOffset: current(x).zeroOffset ?? 0, reason: 'burrs' }] };
+  return { ...next, calibrations: [...x.calibrations, { rev: x.calibrations.length + 1, at: now, zeroOffset: current(x).zeroOffset ?? 0, reason: 'burrs' }] };
 }
 export const archive = (x: GrinderInstance, archived: boolean, now: number): GrinderInstance => ({ ...x, archived, updatedAt: now });
 
@@ -259,7 +261,8 @@ export function snapshotGrinderId(model: string | null, instanceId: string | nul
 /** What a journal entry records about the grinder at capture; no instance = the model only (nothing new). */
 export function journalGrinder(model: Grinder | null, x: GrinderInstance | null) {
   if (!x) return { grinderId: model?.id ?? null, grinderName: model?.name ?? null };
-  return { grinderId: x.model, grinderName: x.name, grinderInstanceId: x.id, calibrationRev: current(x).rev };
+  // Burrs are captured as recorded today and never recovered later (comparison.md "Grinder").
+  return { grinderId: x.model, grinderName: x.name, grinderInstanceId: x.id, calibrationRev: current(x).rev, ...(x.burrs?.trim() ? { grinderBurrs: x.burrs } : {}) };
 }
 
 /** Catalog ids in catalog order, then non-archived instances in instance order; ['c40'] when none is left. */
@@ -278,9 +281,11 @@ export function canon(v: unknown): string {
     ? Object.fromEntries(Object.keys(x).sort().filter(k => x[k] != null).map(k => [k, strip(x[k])])) : x;
   return JSON.stringify(strip(v ?? null));
 }
-export type MergeResult = { instances: GrinderInstance[]; rejected: number; legacyCleared: string[]; conflicts: { id: string; rev: number }[] };
+export type CalibrationRemap = { id: string; fromRev: number; toRev: number };
+export type MergeResult = { remapped: CalibrationRemap[]; instances: GrinderInstance[]; rejected: number; legacyCleared: string[]; conflicts: { id: string; rev: number }[] };
 export function mergeGrinderInstances(existing: GrinderInstance[], imported: unknown[]): MergeResult {
   const out = [...existing], conflicts: { id: string; rev: number }[] = [];
+  const remapped: CalibrationRemap[] = [];
   let rejected = 0;
   for (const raw of imported) {
     const x = normalizeInstance(raw);
@@ -289,15 +294,21 @@ export function mergeGrinderInstances(existing: GrinderInstance[], imported: unk
     if (i < 0) { out.push(x); continue; }
     const e = out[i];
     const win = x.revision > e.revision || (x.revision === e.revision && x.updatedAt > e.updatedAt) ? x : e;
-    const union = new Map(e.calibrations.map(c => [c.rev, c]));
+    const calibrations = [...e.calibrations], revisions = new Map<number, number>();
     for (const c of x.calibrations) {
-      const have = union.get(c.rev);
-      if (!have) union.set(c.rev, c);
-      else if (canon(have) !== canon(c)) conflicts.push({ id: x.id, rev: c.rev });
+      const same = calibrations.find(have => canon(have) === canon(c))
+        ?? calibrations.find(have => canon({ ...have, rev: 0 }) === canon({ ...c, rev: 0 }));
+      const rev = same?.rev ?? calibrations.length + 1;
+      if (!same) {
+        if (e.calibrations.some(have => have.rev === c.rev)) conflicts.push({ id: x.id, rev: c.rev });
+        calibrations.push({ ...c, rev });
+      }
+      revisions.set(c.rev, rev);
+      if (rev !== c.rev) remapped.push({ id: x.id, fromRev: c.rev, toRev: rev });
     }
-    const calibrations = [...union.values()].sort((a, b) => a.rev - b.rev);
-    out[i] = canon(calibrations) === canon(win.calibrations) ? win
-      : { ...win, calibrations, revision: Math.max(e.revision, x.revision) + 1, updatedAt: Math.max(e.updatedAt, x.updatedAt) };
+    const preferred = win === x ? x.preferred?.map(p => ({ ...p, rev: revisions.get(p.rev)! })) : win.preferred;
+    out[i] = canon(calibrations) === canon(win.calibrations) && canon(preferred) === canon(win.preferred) ? win
+      : { ...win, ...(preferred != null ? { preferred } : {}), calibrations, revision: Math.max(e.revision, x.revision) + 1, updatedAt: Math.max(e.updatedAt, x.updatedAt) };
   }
   const legacyCleared: string[] = [], seen = new Set<string>();
   const instances = out.map(x => {
@@ -306,7 +317,17 @@ export function mergeGrinderInstances(existing: GrinderInstance[], imported: unk
     legacyCleared.push(x.id);
     return { ...x, legacy: false };
   });
-  return { instances, rejected, legacyCleared, conflicts };
+  return { instances, rejected, legacyCleared, conflicts, remapped };
+}
+
+/** Remap incoming entries before journal merge; existing entries keep their original calibration. */
+export function remapGrinderJournal(imported: unknown[], revisions: CalibrationRemap[]): unknown[] {
+  return imported.map(raw => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+    const e = raw as { grinderInstanceId?: unknown; calibrationRev?: unknown };
+    const r = revisions.find(r => r.id === e.grinderInstanceId && r.fromRev === e.calibrationRev);
+    return r ? { ...e, calibrationRev: r.toRev } : raw;
+  });
 }
 
 // ── observed personal range ────────────────────────────────────────────────────────────────────────────────
@@ -317,7 +338,7 @@ export type RangeLevel = 'bean' | 'recipe-roast' | 'recipe' | 'method-roast' | '
 export type ObservedRange =
   | { level: RangeLevel; n: number; median: number; q1: number; q3: number; lo: number; hi: number; labels: [string, string]; dose: [number, number]; confidence: Confidence; entries: string[] }
   | { level: null; n: number; needed: 3 };
-export const RANGE_NEEDED = 3;
+const RANGE_NEEDED = 3;
 const quantile = (xs: number[], p: number) => { const h = (xs.length - 1) * p, i = Math.floor(h); return i + 1 < xs.length ? xs[i] + (h - i) * (xs[i + 1] - xs[i]) : xs[i]; };
 export function observedRange(grinders: readonly Grinder[], instances: readonly GrinderInstance[], beans: readonly { id: string; roast?: string | null }[],
   entries: readonly ObsEntry[], q: RangeQuery): ObservedRange {
@@ -374,15 +395,13 @@ export function convertGrind(grinders: readonly Grinder[], from: { grinderId: st
   const measured = g.measure != null && t.measure != null;
   const conf = measured && g.measure === t.measure ? minConfidence(a.confidence, b.confidence, mid.confidence, tc) : 'low';
   const w = WIDEN[conf], A = a.um * (1 - w), B = b.um * (1 + w);
-  const map = (um: number) => to.calibration ? readingFor(t, to.calibration, um)! : stepFor(t, um) as StepResult;
+  const map = (um: number) => to.calibration ? readingFor(t, to.calibration, um) : stepFor(t, um) as StepResult;
   const lo = map(A), hi = map(B);
+  if (!lo || !hi) return NONE;
   const reasons = new Set<ConvertReason>(['burr-geometry']);
   if (!measured) reasons.add('measure-unknown'); else if (g.measure !== t.measure) reasons.add('measure-differs');
   if (!g.verified || !t.verified) reasons.add('unverified');
-  if (a.extrapolated || b.extrapolated) reasons.add('extrapolated');
+  if (a.extrapolated || b.extrapolated || ('extrapolated' in lo && lo.extrapolated) || ('extrapolated' in hi && hi.extrapolated)) reasons.add('extrapolated');
   if (lo.clamped || hi.clamped) reasons.add('clamped');
   return { result: { um: [Math.round(A), Math.round(B)], steps: [lo.step, hi.step], labels: [label(t, lo.step), label(t, hi.step)], confidence: conf }, reasons: [...reasons].sort() };
 }
-
-/** "≈ 600 µm" text; the caller adds the burr-travel wording and confidence. */
-export const umText = (um: number) => `≈ ${Math.round(um)} µm`;

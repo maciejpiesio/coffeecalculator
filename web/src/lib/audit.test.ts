@@ -156,7 +156,7 @@ describe('A04 recipes survive the community suggest link', () => {
   // Only id and trust may differ: the issue gives the id, a submission never verifies itself, and submittedBy is added.
   // Key order is not data: sort keys so only values are compared.
   const sorted = (v: any): any => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
-  const norm = (r: Recipe) => { const { id, verified, verification, submittedBy, ...rest } = sorted(JSON.parse(JSON.stringify(r))); void id; void verified; void verification; void submittedBy; return rest; };
+  const norm = (r: Recipe) => { const { id, verified, verification, scalingPolicy, submittedBy, ...rest } = sorted(JSON.parse(JSON.stringify(r))); void id; void verified; void verification; void scalingPolicy; void submittedBy; return rest; };
   const lossy = () => recipes.filter((r) => JSON.stringify(norm(viaIssue(r).recipe)) !== JSON.stringify(norm(r)));
 
   it('control: plain JSON export/import keeps every catalog recipe', () => {
@@ -320,7 +320,7 @@ describe('A05 two tabs', () => {
   const run = async (ms: number) => { for (let t = 0; t < ms; t += 250) { vi.advanceTimersByTime(250); await settle(8); } };
   const setup = (idb: unknown = new IDBFactory()) => {
     mem.clear(); signals = 0; patterns = [];
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.useFakeTimers({ toFake: ['Date', 'performance', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(1_000_000);
     vi.stubGlobal('indexedDB', idb);
     vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
@@ -331,6 +331,17 @@ describe('A05 two tabs', () => {
   afterEach(() => { tabs.splice(0).forEach((t) => t.closeTab()); vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules(); });
   const recipe = byId('v60-hoffmann-ultimate'); // first boundary at 45 s
   const last = { recipeId: recipe.id, mode: 'dose' as const, value: recipe.dose, ratio: null, kasuya: null };
+
+  it('restores Last with strength 1 and accepts legacy strength 4', async () => {
+    setup();
+    for (const strength of [1, 4]) {
+      const saved = { ...last, recipeId: 'v60-kasuya-46', kasuya: { balance: 60, strength, roast: 93 } };
+      mem.set('cc.swiss.last.v1', JSON.stringify(saved));
+      const a = await tab();
+      expect(a.swiss.last).toEqual(saved);
+      a.closeTab();
+    }
+  });
   const ids = (t: { mine: { list: Recipe[] } }) => t.mine.list.map((r) => r.id).sort();
 
   it('keeps both tabs favourites through concurrent stars, starts and reloads', async () => {

@@ -112,7 +112,7 @@ class BrewSnapshotTest {
             val plan = planWith(base, s.input.brewMode, s.input.value, s.ratio, s.retention) { it.validShape() }
             assertTrue(c.str("name"), plan.ok)
             val captured = BrewSnapshot.capture(base, plan, s.ratio, s.input.brewMode, s.input.value, method(s), s.kasuya, s.grinder, s.bean)
-            same(c.str("name"), enc(snap(c.str("expectedSnapshot"))), enc(captured))
+            same(c.str("name"), enc(snap(c.str("expectedSnapshot")).copy(engine = ENGINE)), enc(captured))
             val manual = captured.journal("manual", 100, "journal-m")
             val session = Session.begin(captured.recipe, 0, "sid").copy(brewedAt = 100, brewRatio = captured.ratio, brewSnapshot = captured).finish(5000)
             val restored = json.decodeFromString<Session>(json.encodeToString(session))
@@ -177,6 +177,15 @@ class BrewSnapshotTest {
             same(c.str("name"), enc(snap(c.str("expectedSnapshot"))), enc(saved.brewSnapshot!!))
             assertEquals("Corrected", saved.bean); assertEquals("24 clicks", saved.grind); assertEquals(5, saved.rating)
             assertEquals(s.grinder?.settingText, saved.brewSnapshot!!.grinder?.settingText)
+        }
+    }
+
+    @Test fun kasuyaStrengthOneAndLegacyFourLoadWithoutChangingTimeline() {
+        for (strength in listOf(1, 4)) {
+            val s = snap("kasuya").copy(kasuya = Kasuya(60, strength, 93))
+            val back = json.decodeFromString<BrewSnapshot>(json.encodeToString(s))
+            assertTrue(back.valid())
+            assertEquals(s, back)
         }
     }
 

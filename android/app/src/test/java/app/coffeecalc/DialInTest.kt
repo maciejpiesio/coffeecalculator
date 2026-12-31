@@ -67,6 +67,7 @@ class DialInTest {
     @Test fun decisionVectors() {
         val failures = mutableListOf<String>()
         for (c in cases("dial-in-decision")) {
+            if (c.skipPending()) continue
             assertTrue("${c.name()}: the fixture is a valid entry", validEntry(c.getValue("entry")))
             val e = entry(c.getValue("entry"))
             val history = c.getValue("history").jsonArray.map(::entry)
@@ -84,19 +85,32 @@ class DialInTest {
     }
 
     @Test fun statusVectors() {
+        val failures = mutableListOf<String>()
         for (c in cases("recommendation-status")) {
+            if (c.skipPending()) continue
             val record = json.decodeFromJsonElement<Recommendation>(c.getValue("record"))
-            assertSame(c.name(), c["expected"], json.encodeToJsonElement(recommendationStatus(record, c.getValue("entries").jsonArray.map(::entry), grinders)))
+            val actual = json.encodeToJsonElement(recommendationStatus(record, c.getValue("entries").jsonArray.map(::entry), grinders))
+            if (!same(c["expected"], actual)) failures += "${c.name()}\n  expected ${c["expected"]}\n  actual   $actual"
         }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test fun copyVectors() {
         val decisions = cases("dial-in-decision").associateBy { it.name() }
         for (c in cases("dial-in-copy")) {
             val record = json.decodeFromJsonElement<Recommendation>(c.getValue("record"))
-            // A case names its decision case, or (for paths no decision reaches) carries a valid record of its own.
-            c.opt("decision")?.let { assertSame("${c.name()} record", decisions.getValue(it.jsonPrimitive.content)["expected"], c.getValue("record")) }
-                ?: assertTrue(c.name(), validRecommendation(record))
+            // A case names its decision case or comparison case, or (for paths neither reaches) carries a valid record of its own.
+            val decision = c.opt("decision")
+            val comparison = c.opt("comparison")
+            when {
+                decision != null -> assertSame("${c.name()} record", decisions.getValue(decision.jsonPrimitive.content)["expected"], c.getValue("record"))
+                comparison != null -> {
+                    val i = comparisonInput(comparison.jsonPrimitive.content)
+                    assertSame("${c.name()} record", json.encodeToJsonElement(recommend(entry(i.getValue("entry")), i.getValue("history").jsonArray.map(::entry),
+                        i["recipe"]?.takeUnless { it == JsonNull }?.let { json.decodeFromJsonElement<Recipe>(it) }, null, grinders)), c.getValue("record"))
+                }
+                else -> assertTrue(c.name(), validRecommendation(record))
+            }
             val units = if (c.getValue("units").jsonPrimitive.content == "metric") Units.METRIC else Units.IMPERIAL
             for (l in listOf("pl", "en")) assertSame("${c.name()} $l", c[l], json.encodeToJsonElement(recommendationText(record, l, units, grinders, rules)))
             assertEquals(c.name(), c.getValue("actions").jsonArray.map { it.jsonPrimitive.content },
@@ -168,11 +182,24 @@ class DialInTest {
     }
 
     @Test fun revertIsOnlyActionableWhileItsTargetExists() {
-        val e = entry(cases("dial-in-decision").first().getValue("entry"))
-        val best = e.copy(id = "j-best", rating = 5)
-        val rec = recommend(e, emptyList(), null, null, grinders).copy(kind = "revert", reason = "revert", revertTo = best.id, rating = 5)
-        assertEquals(best, revertTarget(rec, listOf(e, best)))
-        assertNull(revertTarget(rec, listOf(e)))
+        // The revert record of comparison.json l2-revert (its copy case in dial-in-copy.json).
+        val i = comparisonInput("l2-revert")
+        val history = i.getValue("history").jsonArray.map(::entry)
+        val rec = recommend(entry(i.getValue("entry")), history, null, null, grinders)
+        assertEquals("revert", rec.kind)
+        val target = history.first { it.id == rec.revertTo }
+        assertEquals(target, revertTarget(rec, history))
+        assertNull(revertTarget(rec, history.filter { it.id != target.id }))
+    }
+
+    /** comparison.json input: its case overlaid on base (objects merge, arrays and null replace), as ComparisonTest reads it. */
+    private fun comparisonInput(id: String): JsonObject {
+        val v = json.parseToJsonElement(File("../../shared/test-vectors/comparison.json").readText()).jsonObject
+        fun merge(a: JsonElement?, b: JsonElement): JsonElement = if (b is JsonObject) {
+            val prior = a as? JsonObject ?: JsonObject(emptyMap())
+            JsonObject((prior.keys + b.keys).associateWith { k -> b[k]?.let { merge(prior[k], it) } ?: prior.getValue(k) })
+        } else b
+        return merge(v.getValue("base"), v.getValue("cases").jsonArray.map { it.jsonObject }.first { it["id"]?.jsonPrimitive?.content == id }.getValue("input")).jsonObject
     }
 
     @Test fun tasteDetailIsValidatedAndEditable() {

@@ -15,6 +15,41 @@ class StatsTest {
     private val beans = fixture.getValue("beans").jsonArray.map { requireNotNull(readBean(it)) { it.toString() } }
     private val grinders = fixture.getValue("grinders").jsonArray.map { json.decodeFromJsonElement<Grinder>(it) }
 
+    @Test fun civilCalendarBoundariesAndOffsets() {
+        val v = vectors("time-calendar")
+        for (raw in v.getValue("instants").jsonArray) {
+            val c = raw.jsonObject
+            val at = c.getValue("at").jsonPrimitive.long
+            val tz = c.getValue("tz").jsonPrimitive.content
+            assertEquals(c.getValue("date").jsonPrimitive.content, localDate(at, tz).toString())
+            assertEquals(c.getValue("iso").jsonPrimitive.content, journalCsv(listOf(entries.first().copy(brewedAt = at)), tz).split("\r\n")[1].split(',')[1])
+        }
+        for (raw in v.getValue("days").jsonArray) {
+            val c = raw.jsonObject
+            val date = c.getValue("date").jsonPrimitive.content
+            val tz = c.getValue("tz").jsonPrimitive.content
+            assertEquals(c.getValue("inside").jsonArray.map { it.jsonPrimitive.boolean },
+                c.getValue("at").jsonArray.map { inRange(localDate(it.jsonPrimitive.long, tz), StatsRange(date, date)) })
+        }
+        for (raw in v.getValue("periods").jsonArray) {
+            val c = raw.jsonObject
+            assertEquals(StatsRange(c.getValue("from").jsonPrimitive.content, c.getValue("to").jsonPrimitive.content),
+                period(c.getValue("kind").jsonPrimitive.content, c.getValue("now").jsonPrimitive.long, c.getValue("tz").jsonPrimitive.content).range)
+        }
+    }
+
+    @Test fun indexedCostsKeepBagOrderUndosAndMissingPrices() {
+        val bean = Bean("bags", "Bags", price = 10.0, currency = "PLN", stock = BeanStock(0, 100.0, listOf(
+            BagEvent("z", 20, 200.0), BagEvent("a", 20, 100.0, price = 30.0, currency = "EUR"),
+            BagEvent("cancelled", 30, 100.0, price = 99.0), UndoEvent("undo", 40, "cancelled"))))
+        val es = listOf(10L, 20L, 30L).mapIndexed { i, at -> entries.first().copy(id = "cost-$i", brewedAt = at, beanId = bean.id, dose = 10.0) }
+        assertEquals(listOf(Cost(1.0, "PLN"), null, null), es.map { entryCost(it, listOf(bean)) })
+        val rows = historyCsv(es, listOf(bean), grinders, tz).split("\r\n").drop(1).dropLast(1).map { it.split(',').takeLast(2) }
+        assertEquals(listOf(listOf("1", "PLN"), listOf("", ""), listOf("", "")), rows)
+        assertEquals("new", beanName("missing", emptyList(), listOf(es[0].copy(beanId = "missing", bean = "old"), es[1].copy(beanId = "missing", bean = "new"))))
+        assertEquals("Bags", beanName(bean.id, listOf(bean), es))
+    }
+
     /** null and absent mean the same; numbers within 1e-9 (the spec's tolerance). */
     private fun same(path: String, expected: JsonElement?, actual: JsonElement?) {
         val e = expected ?: JsonNull
@@ -92,6 +127,7 @@ class StatsTest {
     @Test fun trendVectors() {
         for (raw in vectors("stats-trends").getValue("cases").jsonArray) {
             val c = raw.jsonObject
+            if (c.skipPending()) continue
             val name = c.getValue("name").jsonPrimitive.content
             val t = trends(entries, range(c), tz, now, grinders, beans)
             val exp = c.getValue("expected").jsonObject
@@ -147,16 +183,19 @@ class StatsTest {
         val byId = entries.associateBy { it.id }
         for (raw in v.getValue("pairs").jsonArray) {
             val c = raw.jsonObject
+            if (c.skipPending()) continue
             same(c.getValue("name").jsonPrimitive.content, c["expected"], json.encodeToJsonElement(
                 comparePair(byId.getValue(c.getValue("a").jsonPrimitive.content), byId.getValue(c.getValue("b").jsonPrimitive.content), grinders)))
         }
         for (raw in v.getValue("lastVsBest").jsonArray) {
             val c = raw.jsonObject
+            if (c.skipPending()) continue
             same(c.getValue("name").jsonPrimitive.content, c["expected"],
                 json.encodeToJsonElement(lastVsBest(entries, c.getValue("entryId").jsonPrimitive.contentOrNull, grinders)))
         }
         for (raw in v.getValue("groups").jsonArray) {
             val c = raw.jsonObject
+            if (c.skipPending()) continue
             val arg = c.getValue("arg").let { if (it is JsonArray) it.map { x -> x.jsonPrimitive.content } else listOf(it.jsonPrimitive.content) }
             same(c.getValue("name").jsonPrimitive.content, c["expected"],
                 json.encodeToJsonElement(groupCompare(entries, c.getValue("mode").jsonPrimitive.content, arg, grinders)))

@@ -836,6 +836,293 @@
    "errors": [
     "fraction"
    ]
+  },
+  {
+   "name": "reference case 7684: weak stocks permit dilution",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "custom",
+     "gh": 180,
+     "kh": 140
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 100,
+     "buffer": 100
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": true
+  },
+  {
+   "name": "target stronger than stocks, source supplies excess",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "custom",
+     "gh": 180,
+     "kh": 140
+    },
+    "target": {
+     "gh": 150,
+     "kh": 100
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 100,
+     "buffer": 100
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": true
+  },
+  {
+   "name": "saturated base, already matching",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "custom",
+     "gh": 500,
+     "kh": 500
+    },
+    "target": {
+     "gh": 500,
+     "kh": 500
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": true
+  },
+  {
+   "name": "above stock capacity, already matching",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "custom",
+     "gh": 180,
+     "kh": 140
+    },
+    "target": {
+     "gh": 180,
+     "kh": 140
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 100,
+     "buffer": 100
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": true
+  },
+  {
+   "name": "saturated base diluted without stocks",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "custom",
+     "gh": 500,
+     "kh": 500
+    },
+    "target": {
+     "gh": 62,
+     "kh": 62
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": true
+  },
+  {
+   "name": "saturated base needs buffer stock",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "custom",
+     "gh": 1000,
+     "kh": 0
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": true
+  },
+  {
+   "name": "weak unequal stocks need dilution",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "custom",
+     "gh": 180,
+     "kh": 140
+    },
+    "target": {
+     "gh": 62,
+     "kh": 23
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 100,
+     "buffer": 500
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": true
+  },
+  {
+   "name": "impossible even with mineral source",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "custom",
+     "gh": 180,
+     "kh": 140
+    },
+    "target": {
+     "gh": 1000,
+     "kh": 1000
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 100,
+     "buffer": 100
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "concentrateFull"
+   ]
+  },
+  {
+   "name": "reference case 1700: impossible distilled target",
+   "profile": {
+    "id": "water-a",
+    "name": "Holy na RO",
+    "revision": 1,
+    "createdAt": 1000,
+    "updatedAt": 1000,
+    "base": {
+     "kind": "distilled",
+     "gh": 0,
+     "kh": 0
+    },
+    "target": {
+     "gh": 1000,
+     "kh": 1000
+    },
+    "method": "concentrate",
+    "salts": {
+     "hardness": "MgSO4_7H2O",
+     "buffer": "NaHCO3"
+    },
+    "concentrates": {
+     "hardness": 1000,
+     "buffer": 1000
+    },
+    "liters": 1,
+    "notes": "RO z kuchni"
+   },
+   "valid": false,
+   "layer": "semantic",
+   "errors": [
+    "concentrateFull"
+   ]
   }
  ],
  "lifecycle": [

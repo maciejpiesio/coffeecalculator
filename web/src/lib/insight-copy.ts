@@ -3,7 +3,7 @@ import { repeatGrind, type JournalEntry, type Taste } from './journal';
 import { tasteModel, type Change, type DiffField, type GrindValue, type Observation, type Recommendation } from './insight';
 import type { WaterField } from './waterProfiles';
 import { countN, tr } from './i18n';
-import { showName } from './grinder-copy';
+import { showName, unitAfter } from './grinder-copy';
 import { fmt, fmtClock, fmtMass, fmtTemp, fmtTime, type Units } from './units';
 import { label } from './grinder';
 import rulesJson from '../../../shared/data/dial-in-rules.json';
@@ -125,7 +125,7 @@ export const TASTE_COPY: Copy = {
   clean: { pl: 'czysty', en: 'clean' },
   acidity: { pl: 'z przyjemną kwasowością', en: 'pleasant acidity' }
 };
-export const KEEP_COPY: Copy = {
+const KEEP_COPY: Copy = {
   balanced: { pl: 'równowagę', en: 'balance' },
   sweet: { pl: 'słodycz', en: 'sweetness' },
   clean: { pl: 'czystość', en: 'clean cup' },
@@ -136,7 +136,7 @@ const CONF = { high: ['wysoka', 'high'], medium: ['średnia', 'medium'], low: ['
 const BASIS = { evidence: ['Oparte na badaniach', 'Backed by research'], heuristic: ['Reguła heurystyczna', 'Heuristic rule'], personal: ['Z Twoich parzeń', 'From your brews'] } as const;
 const LEVER_KINDS = ['grind', 'temp', 'ratio', 'steep', 'bypass', 'ice'];
 /** ENGINE-008: the knowledge base's rationale per rule id (shared/data/dial-in-rules.json), shown in Explain. */
-export const RULE_RATIONALE: Copy = Object.fromEntries(rulesJson.rules.map(r => [r.id, r.rationale]));
+const RULE_RATIONALE: Copy = Object.fromEntries(rulesJson.rules.map(r => [r.id, r.rationale]));
 const steepSpan = (s: number) => (s >= 3600 && s % 3600 === 0 ? `${s / 3600} h` : s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`);
 const clock = (s: number) => fmtClock(s * 1000);
 
@@ -179,7 +179,7 @@ export function recommendationText(r: Recommendation, lang: Lang, units: Units):
   const pl = lang === 'pl';
   const g = grinders.find(x => x.id === r.equipment.grinderId);
   const unit = g?.unit[lang];
-  const grindText = (v: GrindValue) => (v.step != null && g ? `${label(g, v.step)} ${unit}` : pl ? `„${v.text}”` : `“${v.text}”`);
+  const grindText = (v: GrindValue) => (v.step != null && g ? `${label(g, v.step)} ${unitAfter(g, label(g, v.step), lang)}` : pl ? `„${v.text}”` : `“${v.text}”`);
   const value = (v: Recommendation['previous']): string | null => {
     if (v == null) return null;
     if (typeof v === 'object') return grindText(v);
@@ -241,3 +241,14 @@ export const actionLabel = (a: RecommendationAction, r: Recommendation, lang: La
   brewWith: r.kind === 'revert' ? ['Wróć do tego parzenia', 'Brew that again'] : ['Powtórz z tą zmianą', 'Brew again with this change'],
   repeat: ['Powtórz bez zmian', 'Repeat unchanged'], edit: ['Zmień ręcznie', 'Edit manually'], explain: ['Dlaczego?', 'Explain'], dismiss: ['Odrzuć', 'Dismiss']
 } as Record<RecommendationAction, [string, string]>)[a][lang === 'pl' ? 0 : 1];
+
+/** "Brew again with this change" could not apply the change (BUG-008): say why, never show the unchanged recipe as applied. */
+export function changeUnavailableText(r: { applied: boolean; unavailable?: 'noGrind' | 'grinder' | 'range' }, lang: Lang): string {
+  const pl = lang === 'pl';
+  switch (r.unavailable) {
+    case 'noGrind': return pl ? 'Zmiana mielenia niedostępna: wpis nie ma rozpoznanego ustawienia młynka. Ustawienia są takie jak w zapisanym parzeniu.' : 'Grind change unavailable: the entry has no recognised grinder setting. The settings are those of the recorded brew.';
+    case 'grinder': return pl ? 'Zmiana mielenia niedostępna: zapisany młynek nie pasuje do tego parzenia. Ustawienia są takie jak w zapisanym parzeniu.' : 'Grind change unavailable: the recorded grinder does not match this brew. The settings are those of the recorded brew.';
+    case 'range': return pl ? 'Zmiana niedostępna: wyszłaby poza zakres młynka. Ustawienia są takie jak w zapisanym parzeniu.' : 'Change unavailable: it would leave the grinder range. The settings are those of the recorded brew.';
+    default: return pl ? 'Zmiana niedostępna. Ustawienia są takie jak w zapisanym parzeniu.' : 'Change unavailable. The settings are those of the recorded brew.';
+  }
+}

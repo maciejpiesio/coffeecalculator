@@ -16,8 +16,8 @@ import journalSchema from '../../../shared/schema/journal.schema.json';
 import configSchema from '../../../shared/schema/config.schema.json';
 
 export const SHARE_BASE = 'https://coffee.piesio.cloud/s';
-export const ENVELOPE = 1;
-export const SHARE_VERSION = 1;
+const ENVELOPE = 1;
+const SHARE_VERSION = 1;
 /** Longest whole URL a writer hands out; past it no link is made (never a cut one). */
 export const SHARE_LINK_BUDGET = 4000;
 /** Longest fragment a reader looks at; refused before decoding. */
@@ -27,13 +27,13 @@ export const MAX_JSON = 65536;
 export const MAX_NAME = 200;
 export const MAX_TEXT = 500;
 export const MAX_STEPS = 64;
-export const KINDS = ['recipe', 'brew', 'roaster'] as const;
-export type ShareKind = (typeof KINDS)[number];
+const KINDS = ['recipe', 'brew', 'roaster'] as const;
+type ShareKind = (typeof KINDS)[number];
 
 export type ShareRecipe = Omit<Recipe, 'id' | 'verified' | 'verification' | 'submittedBy'>;
 export type GrinderRef = { model?: string | null; name?: string | null; setting?: string | null };
 export type WaterRef = { builtin?: string | null; name: string; gh: number; kh: number; note?: string | null };
-export type RoasterRecipe = {
+type RoasterRecipe = {
   format: 'dial-roaster'; version: 1; id: string; revision: number; updatedOn?: string | null;
   roaster: { name: string; url?: string | null };
   coffee: { name: string; origin?: string | null; process?: string | null; flavorNotes?: string[] | null };
@@ -45,7 +45,7 @@ export type ShareDoc = {
   coffee?: { name?: string | null; roaster?: string | null } | null; grinder?: GrinderRef | null; water?: WaterRef | null;
   result?: { rating?: number | null; taste?: string[] | null; note?: string | null } | null;
 };
-export type ShareOutcome = 'ok' | 'empty' | 'too-large' | 'invalid' | 'newer' | 'unsupported';
+type ShareOutcome = 'ok' | 'empty' | 'too-large' | 'invalid' | 'newer' | 'unsupported';
 export type ShareRead = { outcome: ShareOutcome; reason?: string; version?: number; doc?: ShareDoc };
 
 const validate = makeValidator({
@@ -76,7 +76,7 @@ export function fromBase64Url(text: string): Uint8Array | null {
     return Uint8Array.from(bin, c => c.charCodeAt(0));
   } catch { return null; }
 }
-export const canDeflate = () => typeof CompressionStream !== 'undefined';
+const canDeflate = () => typeof CompressionStream !== 'undefined';
 async function deflate(bytes: Uint8Array): Promise<Uint8Array> {
   const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
@@ -139,7 +139,7 @@ export function normalizeShare(v: Record<string, any>): Record<string, any> {
   if ('roaster' in d) d.roaster = normalizeRoaster(d.roaster);
   return d;
 }
-export function normalizeRoaster(v: unknown): unknown {
+function normalizeRoaster(v: unknown): unknown {
   const r = pick(v, keysOf(roasterSchema));
   if (!obj(r)) return r;
   const p = roasterSchema.properties;
@@ -216,7 +216,7 @@ function readDoc(v: unknown): ShareRead {
 }
 
 // ---- Matching and import (section 5).
-const TRUST = ['id', 'verified', 'verification', 'submittedBy'];
+const TRUST = ['id', 'verified', 'verification', 'scalingPolicy', 'submittedBy'];
 /** Canonical content: no trust fields, null = absent, keys sorted, arrays in order. */
 function canon(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canon).join(',')}]`;
@@ -312,7 +312,7 @@ export const CARD_FORMATS = {
 } as const;
 export type CardFormat = keyof typeof CARD_FORMATS;
 
-export type ShareRow = { key: string; label: string; value: string };
+type ShareRow = { key: string; label: string; value: string };
 export type ShareModel = { title: string; subtitle: string; rows: ShareRow[]; brand: boolean };
 const LABELS: Record<string, Record<Lang, string>> = {
   dose: { pl: 'Kawa', en: 'Coffee' }, water: { pl: 'Woda', en: 'Water' }, yield: { pl: 'Uzysk', en: 'Yield' }, ice: { pl: 'Lód', en: 'Ice' },

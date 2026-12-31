@@ -3,14 +3,18 @@
 import type { Grinder, Lang, Text } from './data';
 import { calibrationOf, label, parseSetting, readingUm, umAt, type GrinderInstance } from './grinder';
 import { bestFor, sortJournal, TASTES, TASTE_DETAILS, type JournalEntry } from './journal';
-import { activeEvents, beanLedger, currentBag, type BagEvent, type Bean } from './beans';
+import { activeEvents, beanLedgers, currentBag, type BagEvent, type Bean } from './beans';
 import type { Param } from './insight';
+import { comparisonDetails, controls, grinderScope, inputLever, sameGrinder } from './comparison';
 
 export type Range = { from: string | null; to: string | null };
 export type PeriodKind = '7d' | '30d' | '90d' | 'year' | 'all' | 'custom';
 export const PERIODS: PeriodKind[] = ['7d', '30d', '90d', 'year', 'all', 'custom'];
 export type Granularity = 'day' | 'week' | 'month';
-export const PARAMS: Param[] = ['recipe', 'bean', 'grinder', 'grind', 'tempC', 'ratio', 'dose', 'water'];
+const PARAMS: Param[] = ['recipe', 'bean', 'grinder', 'grind', 'tempC', 'ratio', 'dose', 'water'];
+/** Changes-chart parameters: PARAMS plus the unknown-equipment event (D-32). */
+export type ChangeParam = Param | 'grinderUnknown';
+const CHANGE_PARAMS: ChangeParam[] = ['recipe', 'bean', 'grinder', 'grinderUnknown', 'grind', 'tempC', 'ratio', 'dose', 'water'];
 const EPS = 1e-9;
 
 // ---- local calendar days (IANA rules through Intl, never a fixed offset) ----
@@ -20,8 +24,12 @@ type Parts = { y: string; m: string; d: string; h: string; min: string; s: strin
 const partsSeen = new Map<string, Parts>();
 function parts(at: number, tz: string): Parts {
   const key = `${tz}|${at}`, seen = partsSeen.get(key);
-  if (seen) return seen;
-  if (partsSeen.size >= 50_000) partsSeen.clear();
+  if (seen) {
+    partsSeen.delete(key);
+    partsSeen.set(key, seen);
+    return seen;
+  }
+  if (partsSeen.size >= 50_000) partsSeen.delete(partsSeen.keys().next().value!);
   const p = formatParts(at, tz);
   partsSeen.set(key, p);
   return p;
@@ -45,9 +53,9 @@ const dayNum = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.sl
 const fromDayNum = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10);
 export const addDays = (d: string, n: number) => fromDayNum(dayNum(d) + n);
 /** A real calendar date in YYYY-MM-DD. */
-export const realDate = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && fromDayNum(dayNum(d)) === d;
+const realDate = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && +d.slice(0, 4) >= 1970 && fromDayNum(dayNum(d)) === d;
 /** 1 = Monday … 7 = Sunday. */
-export const weekday = (d: string) => ((new Date(dayNum(d) * 86_400_000).getUTCDay() + 6) % 7) + 1;
+const weekday = (d: string) => ((new Date(dayNum(d) * 86_400_000).getUTCDay() + 6) % 7) + 1;
 
 export function period(kind: PeriodKind, now: number, tz: string, custom?: { from: string; to: string } | null): Range | { error: 'date' | 'order' } {
   const today = localDate(now, tz);
@@ -71,21 +79,41 @@ export function granularity(r: Range, entries: Pick<JournalEntry, 'brewedAt'>[],
   const span = dayNum(to) - dayNum(from) + 1;
   return span <= 31 ? 'day' : span <= 183 ? 'week' : 'month';
 }
-export const bucketStart = (d: string, g: Granularity) => g === 'day' ? d : g === 'month' ? d.slice(0, 8) + '01' : addDays(d, 1 - weekday(d));
+const bucketStart = (d: string, g: Granularity) => g === 'day' ? d : g === 'month' ? d.slice(0, 8) + '01' : addDays(d, 1 - weekday(d));
 
 // ---- keys and equality ----
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const tenths = (g: number) => Math.round(g * 10);
 const byTime = (a: JournalEntry, b: JournalEntry) => a.brewedAt - b.brewedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const chrono = (es: JournalEntry[]) => [...es].sort(byTime);
-export const grinderKey = (e: JournalEntry) => e.grinderInstanceId ? `${e.grinderInstanceId}#${e.calibrationRev ?? 1}` : e.grinderId || null;
-export const waterKey = (e: JournalEntry) => e.waterSnapshot ? `${r1(e.waterSnapshot.result.gh)}/${r1(e.waterSnapshot.result.kh)}` : null;
+/** Hardware key: instance + calibration revision; an instance without a revision is its own labelled legacy group, never revision 1. */
+export const grinderKey = (e: JournalEntry) => e.grinderInstanceId ? `${e.grinderInstanceId}#${e.calibrationRev ?? 'legacy'}` : e.grinderId || null;
+export const legacyRevKey = (key: string | null | undefined) => !!key?.endsWith('#legacy');
+export const LEGACY_REV_NAME: Text = { pl: 'bez rewizji kalibracji', en: 'no calibration revision' };
+const waterKey = (e: JournalEntry) => e.waterSnapshot ? `${r1(e.waterSnapshot.result.gh)}/${r1(e.waterSnapshot.result.kh)}` : null;
 const model = (grinders: readonly Grinder[], id: string | null | undefined) => grinders.find(g => g.id === id) ?? null;
 /** parseSetting with the entry's grinder; text that does not parse is null. */
-export function stepOf(grinders: readonly Grinder[], e: JournalEntry, grinderId = e.grinderId): number | null {
+function stepOf(grinders: readonly Grinder[], e: JournalEntry, grinderId = e.grinderId): number | null {
   const g = model(grinders, grinderId);
   return g ? parseSetting(g, e.grind) : null;
 }
+/**
+ * D-32 equipment of consecutive entries (comparison sameGrinder and grinder controls): 'same', 'other' for a known different model,
+ * instance, calibration revision or burrs, else 'unknown' (e.g. model-only next to an instance: it may be the same device).
+ */
+function equipmentOf(a: JournalEntry, b: JournalEntry): 'same' | 'other' | 'unknown' {
+  if (!a.grinderId && !b.grinderId && !a.grinderInstanceId && !b.grinderInstanceId || sameGrinder(a, b)) return 'same';
+  const d = controls(a, b).different;
+  if (d.includes('grinder') || d.includes('grinderInstance') || d.includes('calibrationRev') || d.includes('grinderBurrs')) return 'other';
+  // One instance without a revision on both sides is the same labelled legacy group (F11).
+  const k = grinderKey(a);
+  return legacyRevKey(k) && k === grinderKey(b) && a.grinderId === b.grinderId ? 'same' : 'unknown';
+}
+/** D-32: another recorded recipe definition beyond the shown levers (comparison details); a legacy entry without a snapshot is unknown, not other. */
+const otherDefinition = (a: JournalEntry, b: JournalEntry) =>
+  a.recipeId !== b.recipeId || (!!a.brewSnapshot && !!b.brewSnapshot && comparisonDetails(a, b).some(r => r.field === 'recipe' || r.field === 'recipeDefinition'));
+/** Consecutive entries are compared only on the same physical grinder and the same recipe definition. */
+const sameSetup = (a: JournalEntry, b: JournalEntry) => equipmentOf(a, b) === 'same' && !otherDefinition(a, b);
 const tags = (e: JournalEntry) => [...(e.taste ?? []), ...(e.tasteDetail ?? [])].sort();
 /** Dial-in comparable() with water compared by chemistry (rounded GH/KH), in PARAMS order. */
 export function differences(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry): Param[] {
@@ -139,25 +167,50 @@ function byBest<K extends string | null>(gs: Group<K>[]) {
   return gs.filter(g => ratedOf(g.entries).length >= 3).sort((a, b) => (avg(b.entries)! - avg(a.entries)!) || ratedOf(b.entries).length - ratedOf(a.entries).length
     || b.newest.brewedAt - a.newest.brewedAt || keyCmp(a.key, b.key));
 }
+function beanNames(beans: readonly Bean[], es: JournalEntry[]): Map<string, string> {
+  const latest = new Map<string, JournalEntry>();
+  for (const e of es) {
+    if (e.beanId == null || !e.bean) continue;
+    const prev = latest.get(e.beanId);
+    if (!prev || e.brewedAt > prev.brewedAt || e.brewedAt === prev.brewedAt && e.id < prev.id) latest.set(e.beanId, e);
+  }
+  const names = new Map([...latest].map(([id, e]) => [id, e.bean!]));
+  for (const b of [...beans].reverse()) names.set(b.id, b.name);
+  return names;
+}
+
 export function beanName(beans: readonly Bean[], beanId: string, es: JournalEntry[]): string | null {
-  return beans.find(b => b.id === beanId)?.name ?? sortJournal(es.filter(e => e.beanId === beanId && e.bean)).at(0)?.bean ?? null;
+  return beanNames(beans, es).get(beanId) ?? null;
 }
 
 // ---- cost (an estimate) ----
+function entryCosts(beans: readonly Bean[]) {
+  const byId = new Map<string, Bean>();
+  for (const b of beans) if (!byId.has(b.id)) byId.set(b.id, b);
+  const bags = new Map<string, BagEvent[]>();
+  return (e: JournalEntry): { amount: number; currency: string | null } | null => {
+    const bean = e.beanId ? byId.get(e.beanId) : null;
+    if (!bean) return null;
+    let list = bags.get(bean.id);
+    if (!list) { list = activeEvents(bean).filter((x): x is BagEvent => x.kind === 'bag'); bags.set(bean.id, list); }
+    let lo = 0, hi = list.length;
+    while (lo < hi) { const mid = (lo + hi) >>> 1; if (list[mid].at <= e.brewedAt) lo = mid + 1; else hi = mid; }
+    const bag = list[lo - 1];
+    const price = bag ? bag.price : bean.price, currency = bag ? bag.currency : bean.currency, grams = bag ? bag.grams : bean.stock?.grams;
+    if (price == null || !grams) return null;
+    return { amount: e.dose * price / grams, currency: currency ?? null };
+  };
+}
 export function entryCost(e: JournalEntry, beans: readonly Bean[]): { amount: number; currency: string | null } | null {
-  const bean = e.beanId ? beans.find(b => b.id === e.beanId) : null;
-  if (!bean) return null;
-  const bag = activeEvents(bean).filter((x): x is BagEvent => x.kind === 'bag' && x.at <= e.brewedAt).at(-1);
-  const price = bag ? bag.price : bean.price, currency = bag ? bag.currency : bean.currency, grams = bag ? bag.grams : bean.stock?.grams;
-  if (price == null || !grams) return null;
-  return { amount: e.dose * price / grams, currency: currency ?? null };
+  return entryCosts(beans)(e);
 }
 export type Spend = { currency: string | null; amount: number; brews: number; perBrew: number };
 function spendOf(es: JournalEntry[], beans: readonly Bean[]): { spend: Spend[]; unpriced: number } {
   const m = new Map<string | null, { amount: number; brews: number }>();
+  const costOf = entryCosts(beans);
   let unpriced = 0;
   for (const e of chrono(es)) {
-    const c = entryCost(e, beans);
+    const c = costOf(e);
     if (!c) { unpriced++; continue; }
     const s = m.get(c.currency) ?? { amount: 0, brews: 0 };
     m.set(c.currency, { amount: s.amount + c.amount, brews: s.brews + 1 });
@@ -169,12 +222,13 @@ function spendOf(es: JournalEntry[], beans: readonly Bean[]): { spend: Spend[]; 
 // ---- STATS-001 overview ----
 export type MethodShare = { method: string; brews: number; share: number };
 const methodShares = (es: JournalEntry[]): MethodShare[] => byCount(groupBy(es, e => e.method)).map(g => ({ method: g.key, brews: g.entries.length, share: g.entries.length / es.length }));
-const bestBeanOf = (es: JournalEntry[], beans: readonly Bean[]) => {
+const bestBeanOf = (es: JournalEntry[], names: Map<string, string>) => {
   const g = byBest(groupBy(es, e => e.beanId || undefined))[0];
-  return g ? { beanId: g.key, name: beanName(beans, g.key, es), avgRating: avg(g.entries)!, rated: ratedOf(g.entries).length, brews: g.entries.length } : null;
+  return g ? { beanId: g.key, name: names.get(g.key) ?? null, avgRating: avg(g.entries)!, rated: ratedOf(g.entries).length, brews: g.entries.length } : null;
 };
 export function overview(entries: JournalEntry[], beans: readonly Bean[], range: Range, tz: string) {
   const es = entries.filter(e => inRange(e, range, tz)), rated = ratedOf(es);
+  const names = beanNames(beans, es);
   const grinder = byCount(groupBy(es, e => grinderKey(e) ?? undefined))[0];
   const bean = byCount(groupBy(es, e => e.beanId || undefined))[0];
   return {
@@ -183,15 +237,15 @@ export function overview(entries: JournalEntry[], beans: readonly Bean[], range:
     ...spendOf(es, beans),
     methods: methodShares(es).slice(0, 3),
     grinder: grinder ? { key: grinder.key, grinderId: grinder.newest.grinderId ?? null, instanceId: grinder.newest.grinderInstanceId ?? null, name: grinder.newest.grinderName ?? null, brews: grinder.entries.length } : null,
-    bean: bean ? { beanId: bean.key, name: beanName(beans, bean.key, es), brews: bean.entries.length } : null,
-    bestBean: bestBeanOf(es, beans),
+    bean: bean ? { beanId: bean.key, name: names.get(bean.key) ?? null, brews: bean.entries.length } : null,
+    bestBean: bestBeanOf(es, names),
     recipes: byBest(groupBy(es, e => e.recipeId)).slice(0, 3).map(g => ({ recipeId: g.key, name: g.newest.recipeName, avgRating: avg(g.entries)!, rated: ratedOf(g.entries).length, brews: g.entries.length }))
   };
 }
-export type Overview = ReturnType<typeof overview>;
+type Overview = ReturnType<typeof overview>;
 
 // ---- STATS-002 trends ----
-export type Bucket = { start: string; n: number; mean: number; min: number; max: number };
+type Bucket = { start: string; n: number; mean: number; min: number; max: number };
 export type Series = { key: string; n: number; buckets: Bucket[]; shown: boolean; reason: 'few' | 'flat' | null; value?: number };
 function series(key: string, points: { date: string; v: number }[], gran: Granularity): Series {
   const m = new Map<string, number[]>();
@@ -235,15 +289,20 @@ function previousIndex(entries: JournalEntry[]) {
 }
 export function trends(entries: JournalEntry[], beans: readonly Bean[], range: Range, tz: string, now: number, grinders: readonly Grinder[]) {
   const es = chrono(entries.filter(e => inRange(e, range, tz)));
+  const names = beanNames(beans, es);
   const gran = granularity(range, es, now, tz) ?? 'day', previousOf = previousIndex(entries);
   const events = es.flatMap(e => {
     const prev = previousOf(e);
-    const params: Param[] = prev ? differences(grinders, prev, e).filter(p => p !== 'recipe' && p !== 'bean') : [];
-    return prev && params.length ? [{ entryId: e.id, previousId: prev.id, params }] : [];
+    // D-32: other equipment or another recipe definition is its own labelled event, never a grind (or other parameter) change.
+    const eq = prev ? equipmentOf(prev, e) : 'same';
+    const own: ChangeParam[] = prev ? [...(otherDefinition(prev, e) ? ['recipe' as const] : []), ...(eq === 'other' ? ['grinder' as const] : eq === 'unknown' ? ['grinderUnknown' as const] : [])] : [];
+    const params: ChangeParam[] = !prev ? [] : own.length ? own : differences(grinders, prev, e).filter(p => p !== 'recipe' && p !== 'bean');
+    // Chronology without a bean id stays descriptive and is labelled; it is never a learning trial.
+    return prev && params.length ? [{ entryId: e.id, previousId: prev.id, params, ...(e.beanId ? {} : { beanScope: 'unidentified' as const }) }] : [];
   });
   const beanBuckets = new Map<string, { t: number; n: number }>();
   for (const e of es) { const s = bucketStart(localDate(e.brewedAt, tz), gran), b = beanBuckets.get(s) ?? { t: 0, n: 0 }; beanBuckets.set(s, { t: b.t + tenths(e.dose), n: b.n + 1 }); }
-  const beanRows = groupBy(es, e => e.beanId || null).map(g => ({ beanId: g.key, name: g.key ? beanName(beans, g.key, es) : null, grams: g.entries.reduce((s, e) => s + tenths(e.dose), 0) / 10, n: g.entries.length }))
+  const beanRows = groupBy(es, e => e.beanId || null).map(g => ({ beanId: g.key, name: g.key ? names.get(g.key) ?? null : null, grams: g.entries.reduce((s, e) => s + tenths(e.dose), 0) / 10, n: g.entries.length }))
     .sort((a, b) => b.grams - a.grams || keyCmp(a.beanId, b.beanId));
   const methods = methodShares(es);
   const tagged = es.filter(e => tags(e).length);
@@ -258,18 +317,18 @@ export function trends(entries: JournalEntry[], beans: readonly Bean[], range: R
       { id: 'time' as const, series: seriesBy(es, tz, gran, e => e.method, e => e.actualSec) },
       { id: 'temp' as const, series: seriesBy(es, tz, gran, e => e.method, e => e.tempC) },
       { id: 'changes' as const, n: events.length, shown: events.length >= 3, events,
-        bars: PARAMS.map(param => ({ param, n: events.filter(x => x.params.includes(param)).length })).filter(b => b.n) },
+        bars: CHANGE_PARAMS.map(param => ({ param, n: events.filter(x => x.params.includes(param)).length })).filter(b => b.n) },
       { id: 'beans' as const, n: es.length, shown: es.length >= 5 && beanBuckets.size >= 2,
         buckets: [...beanBuckets].sort(([a], [b]) => (a < b ? -1 : 1)).map(([start, b]) => ({ start, grams: b.t / 10, n: b.n })), beans: beanRows },
       { id: 'methods' as const, n: es.length, shown: es.length >= 5 && methods.length >= 2, bars: methods },
       { id: 'taste' as const, n: tagged.length, shown: tagged.length >= 5, bars: tasteBars },
       { id: 'water' as const, n: es.filter(e => e.waterSnapshot).length, shown: enough.length >= 2, groups: water.groups,
-        confounders: enough.length >= 2 ? confounders(grinders, enough.flatMap(g => g.entries), ['water']) : [] }
+        confounders: enough.length >= 2 ? confounders(grinders, enough.flatMap(g => g.entries), ['water']) : [], basis: WATER_BASIS }
     ]
   };
 }
-export type Trends = ReturnType<typeof trends>;
-export type Chart = Trends['charts'][number];
+type Trends = ReturnType<typeof trends>;
+type Chart = Trends['charts'][number];
 
 // ---- STATS-003 personal insights ----
 type RunStat = { avgRating: number; rated: number; entries: string[] };
@@ -292,12 +351,13 @@ const settingText = (grinders: readonly Grinder[], e: JournalEntry) => {
 };
 export function insights(entries: JournalEntry[], beans: readonly Bean[], range: Range, tz: string, grinders: readonly Grinder[]): Insight[] {
   const es = chrono(entries.filter(e => inRange(e, range, tz))), out: Insight[] = [];
-  const same = (a: JournalEntry, b: JournalEntry) => differences(grinders, a, b).length === 0;
+  const names = beanNames(beans, es);
+  const same = (a: JournalEntry, b: JournalEntry) => differences(grinders, a, b).length === 0 && sameSetup(a, b);
   const run = (list: JournalEntry[]): RunStat => ({ avgRating: avg(list) ?? 0, rated: ratedOf(list).length, entries: list.map(e => e.id) });
   for (const g of groupBy(es, e => (e.beanId ? `${e.recipeId}\u0000${e.beanId}` : undefined))) {
     const c = g.entries;
     let k = -1;
-    for (let i = c.length - 1; i >= 1; i--) { const d = differences(grinders, c[i - 1], c[i]); if (d.length === 1 && d[0] === 'grind') { k = i; break; } }
+    for (let i = c.length - 1; i >= 1; i--) { const d = differences(grinders, c[i - 1], c[i]); if (d.length === 1 && d[0] === 'grind' && sameSetup(c[i - 1], c[i])) { k = i; break; } }
     if (k < 0 || !c.slice(k).every(e => same(c[k], e))) continue;
     let j = k - 1;
     while (j > 0 && same(c[j - 1], c[k - 1])) j--;
@@ -306,7 +366,7 @@ export function insights(entries: JournalEntry[], beans: readonly Bean[], range:
     const diff = after.avgRating - before.avgRating;
     if (Math.abs(diff) < 0.5 - EPS) continue;
     const n = before.rated + after.rated, last = c.at(-1)!;
-    out.push({ kind: 'grindChange', recipeId: last.recipeId, recipeName: last.recipeName, beanId: last.beanId!, beanName: beanName(beans, last.beanId!, es),
+    out.push({ kind: 'grindChange', recipeId: last.recipeId, recipeName: last.recipeName, beanId: last.beanId!, beanName: names.get(last.beanId!) ?? null,
       grinderId: c[k].grinderId ?? null, from: settingText(grinders, c[k - 1]), to: settingText(grinders, c[k]), direction: diff > 0 ? 'higher' : 'lower', before, after, n, small: n < 10 });
   }
   for (const g of groupBy(es, e => (e.beanId && e.waterSnapshot ? e.beanId : undefined))) {
@@ -318,7 +378,7 @@ export function insights(entries: JournalEntry[], beans: readonly Bean[], range:
     if (hi.avgRating! - lo.avgRating! < 0.5 - EPS) continue;
     const side = (x: WaterGroup): WaterSide => ({ name: x.name, gh: x.gh, kh: x.kh, avgRating: x.avgRating!, rated: x.rated });
     const n = hi.rated + lo.rated;
-    out.push({ kind: 'waterBean', beanId: g.key, beanName: beanName(beans, g.key, es), better: side(hi), other: side(lo), hardness: hi.gh < lo.gh ? 'softer' : hi.gh > lo.gh ? 'harder' : null,
+    out.push({ kind: 'waterBean', beanId: g.key, beanName: names.get(g.key) ?? null, better: side(hi), other: side(lo), hardness: hi.gh < lo.gh ? 'softer' : hi.gh > lo.gh ? 'harder' : null,
       confounders: confounders(grinders, idx.flatMap(i => w.raw[i].entries), ['water']), n, small: n < 10 });
   }
   for (const g of groupBy(es, e => (grinderKey(e) && stepOf(grinders, e) != null ? `${e.method}|${grinderKey(e)}` : undefined))) {
@@ -340,6 +400,9 @@ export const PARAM_NAMES: Record<Param, Text> = {
   recipe: { pl: 'przepis', en: 'recipe' }, bean: { pl: 'kawa', en: 'coffee' }, grinder: { pl: 'młynek', en: 'grinder' }, grind: { pl: 'mielenie', en: 'grind' },
   tempC: { pl: 'temperatura', en: 'temperature' }, ratio: { pl: 'proporcja', en: 'ratio' }, dose: { pl: 'dawka', en: 'dose' }, water: { pl: 'woda', en: 'water' }
 };
+/** Changes-chart labels: equipment and recipe-definition events are their own events (D-32). */
+export const CHANGE_NAMES: Record<ChangeParam, Text> = { ...PARAM_NAMES, recipe: { pl: 'inna definicja przepisu', en: 'other recipe definition' }, grinder: { pl: 'inny młynek', en: 'other grinder' },
+  grinderUnknown: { pl: 'nie da się porównać młynka', en: 'grinder not comparable' } };
 const dec1 = (lang: Lang, x: number) => { const s = (Math.round(x * 10) / 10).toFixed(1); return lang === 'pl' ? s.replace('.', ',') : s; };
 const ppm = (lang: Lang, x: number) => Number.isInteger(x) ? String(x) : dec1(lang, x);
 function brewsN(lang: Lang, n: number) {
@@ -370,8 +433,9 @@ export function insightText(i: Insight, lang: Lang, methodName: (id: string) => 
     }
     case 'grindRange': {
       const r = i.from === i.to ? i.from : `${i.from}–${i.to}`, m = methodName(i.method);
-      s = pl ? `Twoje parzenia ${m} ocenione na 4–5 miały ustawienie ${r} (${i.grinderName ?? ''}). ${brewsN(lang, i.n)}.`
-        : `Your ${m} brews rated 4–5 used setting ${r} (${i.grinderName ?? ''}). ${brewsN(lang, i.n)}.`;
+      const name = (i.grinderName ?? '') + (legacyRevKey(i.grinderKey) ? `, ${LEGACY_REV_NAME[lang]}` : '');
+      s = pl ? `Twoje parzenia ${m} ocenione na 4–5 miały ustawienie ${r} (${name}). ${brewsN(lang, i.n)}.`
+        : `Your ${m} brews rated 4–5 used setting ${r} (${name}). ${brewsN(lang, i.n)}.`;
       break;
     }
     case 'mostRepeated':
@@ -390,11 +454,32 @@ function outcomes(a: JournalEntry, b: JournalEntry): Outcome[] {
   ];
   return rows.filter(r => JSON.stringify(r.a) !== JSON.stringify(r.b));
 }
-export function comparePair(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry) {
-  const [older, newer] = byTime(a, b) <= 0 ? [a, b] : [b, a], changed = differences(grinders, older, newer);
-  return { older: older.id, newer: newer.id, changed, confounded: changed.length >= 2, outcomes: outcomes(older, newer) };
+/** Water groups are approximate recorded GH/KH bins, never exact composition or learning equality. */
+const WATER_BASIS = 'similarRecordedGhKh' as const;
+type UnknownInput = 'recipeDefinition' | 'bean' | 'grinder' | 'grinderInstance' | 'calibrationRev' | 'water';
+/** The controls a pair cannot show as equal or different (a short diff never implies a controlled trial); hardware scope apart. */
+function disclosure(a: JournalEntry, b: JournalEntry) {
+  const c = controls(a, b), u = c.unknown, map: [UnknownInput, string][] = [['recipeDefinition', 'recipeDefinition'], ['bean', 'bean'], ['grinder', 'grinder'], ['water', 'waterPlan']];
+  if (grinderScope(a, b) !== 'legacyModel') map.splice(3, 0, ['grinderInstance', 'grinderInstance'], ['calibrationRev', 'calibrationRev']);
+  return { unknownInputs: map.filter(([, field]) => u.includes(field as never) && !(field === 'calibrationRev' && c.different.includes('grinderInstance'))).map(([k]) => k), grinderScope: grinderScope(a, b) };
 }
-export type LastVsBest = { last: string; best: string | null; reason: 'noBean' | 'noRated' | 'same' | null; changed?: Param[]; confounded?: boolean; outcomes?: Outcome[] };
+/** Pair comparisons use recorded controls; approximate statistics bins never decide this diff. */
+function pairDifferences(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry): string[] {
+  const c = controls(a, b), changed = new Set<string>(differences(grinders, a, b).filter(p => !['tempC', 'ratio', 'dose', 'water'].includes(p)));
+  for (const p of ['grind', 'tempC', 'ratio', 'dose'] as const) if (c.different.includes(p)) changed.add(p);
+  // Derived masses never count; a captured input edit counts once: 'dose' in dose mode, else 'input' (water/beverage amount).
+  const lever = inputLever(a, b);
+  if (lever != null) changed.delete('dose');
+  if (lever) changed.add(b.brewSnapshot!.input.mode === 'dose' ? 'dose' : 'input');
+  if (c.different.includes('waterPlan')) changed.add('water');
+  return [...PARAMS.filter(p => changed.has(p)), ...(changed.has('input') ? ['input'] : []), ...comparisonDetails(a, b).map(r => r.field).filter(p => !['recipe', 'waterPlan', 'grindStart'].includes(p) && !(p === 'timeSec' && changed.has('recipe')))];
+}
+export function comparePair(grinders: readonly Grinder[], a: JournalEntry, b: JournalEntry) {
+  const [older, newer] = byTime(a, b) <= 0 ? [a, b] : [b, a], changed = pairDifferences(grinders, older, newer);
+  return { older: older.id, newer: newer.id, changed, confounded: changed.length >= 2, outcomes: outcomes(older, newer), ...disclosure(older, newer) };
+}
+export type LastVsBest = { last: string; best: string | null; reason: 'noBean' | 'noRated' | 'same' | null; changed?: string[]; confounded?: boolean; outcomes?: Outcome[];
+  unknownInputs?: UnknownInput[]; grinderScope?: ReturnType<typeof grinderScope> };
 export function lastVsBest(grinders: readonly Grinder[], entries: JournalEntry[], entryId?: string | null): LastVsBest | null {
   const last = entryId ? entries.find(e => e.id === entryId) : sortJournal(entries)[0];
   if (!last) return null;
@@ -402,11 +487,11 @@ export function lastVsBest(grinders: readonly Grinder[], entries: JournalEntry[]
   const best = bestFor(entries, last.recipeId, last.beanId);
   if (!best) return { last: last.id, best: null, reason: 'noRated' };
   if (best.id === last.id) return { last: last.id, best: best.id, reason: 'same' };
-  const changed = differences(grinders, best, last);
-  return { last: last.id, best: best.id, reason: null, changed, confounded: changed.length >= 2, outcomes: outcomes(best, last) };
+  const changed = pairDifferences(grinders, best, last);
+  return { last: last.id, best: best.id, reason: null, changed, confounded: changed.length >= 2, outcomes: outcomes(best, last), ...disclosure(best, last) };
 }
 export type CompareMode = 'beanAcrossRecipes' | 'recipeAcrossWater' | 'methodAcrossGrind';
-export type CompareGroup = { key: string; n: number; rated: number; avgRating: number | null; enough: boolean; newest: string; name?: Text | string };
+type CompareGroup = { key: string; n: number; rated: number; avgRating: number | null; enough: boolean; newest: string; name?: Text | string };
 export function groupCompare(grinders: readonly Grinder[], entries: JournalEntry[], mode: CompareMode, arg: string | [string, string]) {
   let pool: JournalEntry[], gs: Group<string>[], skip: Param[], name: ((g: Group<string>) => Text | string) | null = null;
   if (mode === 'beanAcrossRecipes') {
@@ -426,7 +511,7 @@ export function groupCompare(grinders: readonly Grinder[], entries: JournalEntry
   else gs.sort((a, b) => Number(a.key) - Number(b.key));
   const groups: CompareGroup[] = gs.map(g => ({ key: g.key, n: g.entries.length, rated: ratedOf(g.entries).length, avgRating: avg(g.entries), enough: enough(g), newest: g.newest.id, ...(name ? { name: name(g) } : {}) }));
   const shown = groups.length >= 2;
-  return { shown, groups, confounders: shown ? confounders(grinders, pool, skip) : [] };
+  return { shown, groups, confounders: shown ? confounders(grinders, pool, skip) : [], ...(mode === 'recipeAcrossWater' ? { basis: WATER_BASIS } : {}) };
 }
 
 // ---- STATS-005 CSV ----
@@ -448,38 +533,42 @@ const cell = (v: Cell) => v == null ? '' : typeof v === 'boolean' ? String(v) : 
 const n = (x: number | null | undefined, d: number): Cell => (x == null ? null : [x, d]);
 const csv = (header: string[], rows: Cell[][]) => '\uFEFF' + [header, ...rows.map(r => r.map(cell))].map(r => r.join(',') + '\r\n').join('');
 
-export const JOURNAL_COLUMNS = ['id', 'brewed_at', 'date', 'origin', 'recipe_id', 'recipe_name_pl', 'recipe_name_en', 'method', 'dose_g', 'water_g', 'cup_g', 'ratio', 'temp_c', 'plan_sec', 'actual_sec', 'grinder_id', 'grinder_name', 'grinder_instance_id', 'calibration_rev', 'grind', 'bean_id', 'bean', 'rating', 'taste', 'taste_detail', 'water_profile', 'water_gh', 'water_kh', 'note'];
+const JOURNAL_COLUMNS = ['id', 'brewed_at', 'date', 'origin', 'recipe_id', 'recipe_name_pl', 'recipe_name_en', 'method', 'dose_g', 'water_g', 'cup_g', 'ratio', 'temp_c', 'plan_sec', 'actual_sec', 'grinder_id', 'grinder_name', 'grinder_instance_id', 'calibration_rev', 'grind', 'bean_id', 'bean', 'rating', 'taste', 'taste_detail', 'water_profile', 'water_gh', 'water_kh', 'note'];
 export function journalCsv(entries: JournalEntry[], tz: string): string {
   return csv(JOURNAL_COLUMNS, chrono(entries).map(e => [e.id, localIso(e.brewedAt, tz), localDate(e.brewedAt, tz), e.origin, e.recipeId, e.recipeName.pl, e.recipeName.en, e.method,
     n(e.dose, 1), n(e.water, 0), n(e.cup, 0), n(e.ratio, 2), n(e.tempC, 1), n(e.timeSec, 0), n(e.actualSec, 0), e.grinderId, e.grinderName, e.grinderInstanceId, n(e.calibrationRev, 0),
     e.grind, e.beanId, e.bean, n(e.rating, 0), e.taste?.length ? e.taste.join(';') : null, e.tasteDetail?.length ? e.tasteDetail.join(';') : null,
     e.waterSnapshot?.name, n(e.waterSnapshot?.result.gh, 1), n(e.waterSnapshot?.result.kh, 1), e.note]));
 }
-export const HISTORY_COLUMNS = ['id', 'date', 'time', 'weekday', 'method', 'recipe_id', 'bean_id', 'dose_g', 'water_g', 'ratio', 'temp_c', 'plan_sec', 'actual_sec', 'delta_sec', 'grinder_id', 'grind_step', 'water_gh', 'water_kh', 'rating', 'cost_estimate', 'currency'];
+const HISTORY_COLUMNS = ['id', 'date', 'time', 'weekday', 'method', 'recipe_id', 'bean_id', 'dose_g', 'water_g', 'ratio', 'temp_c', 'plan_sec', 'actual_sec', 'delta_sec', 'grinder_id', 'grind_step', 'water_gh', 'water_kh', 'rating', 'cost_estimate', 'currency'];
 export function historyCsv(entries: JournalEntry[], beans: readonly Bean[], grinders: readonly Grinder[], tz: string): string {
+  const costOf = entryCosts(beans);
   return csv(HISTORY_COLUMNS, chrono(entries).map(e => {
-    const d = localDate(e.brewedAt, tz), cost = entryCost(e, beans);
+    const d = localDate(e.brewedAt, tz), cost = costOf(e);
     return [e.id, d, localTime(e.brewedAt, tz), weekday(d), e.method, e.recipeId, e.beanId, n(e.dose, 1), n(e.water, 0), n(e.ratio, 2), n(e.tempC, 1), n(e.timeSec, 0), n(e.actualSec, 0),
       n(e.actualSec != null && e.timeSec != null ? e.actualSec - e.timeSec : null, 0), e.grinderId, n(stepOf(grinders, e), 0),
       n(e.waterSnapshot?.result.gh, 1), n(e.waterSnapshot?.result.kh, 1), n(e.rating, 0), n(cost?.amount, 2), cost?.currency];
   }));
 }
-export const BEAN_COLUMNS = ['id', 'name', 'roaster', 'roast', 'origin', 'region', 'producer', 'variety', 'process', 'flavor_notes', 'roasted_on', 'opened_on', 'purchased_on', 'price', 'currency', 'tracked', 'initial_g', 'remaining_g', 'negative', 'brews', 'finished', 'archived'];
+const BEAN_COLUMNS = ['id', 'name', 'roaster', 'roast', 'origin', 'region', 'producer', 'variety', 'process', 'flavor_notes', 'roasted_on', 'opened_on', 'purchased_on', 'price', 'currency', 'tracked', 'initial_g', 'remaining_g', 'negative', 'brews', 'finished', 'archived'];
 export function beansCsv(beans: readonly Bean[], entries: JournalEntry[]): string {
+  const ledgers = beanLedgers(entries, beans), counts = new Map<string, number>();
+  for (const e of entries) if (e.beanId != null) counts.set(e.beanId, (counts.get(e.beanId) ?? 0) + 1);
   return csv(BEAN_COLUMNS, [...beans].sort((a, b) => keyCmp(a.id, b.id)).map(b => {
-    const bag = currentBag(b), ledger = beanLedger(b, entries);
+    const bag = currentBag(b), ledger = ledgers.get(b.id)!;
     return [b.id, b.name, b.roaster, b.roast, b.origin, b.region, b.producer, b.variety, b.process, b.flavorNotes?.length ? b.flavorNotes.join('; ') : null,
       bag.roastedOn, bag.openedOn, bag.purchasedOn, n(bag.price, 2), bag.currency, ledger.tracked, n(b.stock?.grams, 1), n(ledger.remaining, 1), ledger.tracked ? ledger.negative : null,
-      entries.filter(e => e.beanId === b.id).length, !!b.finished, !!b.archived];
+      counts.get(b.id) ?? 0, !!b.finished, !!b.archived];
   }));
 }
-export const GRINDER_COLUMNS = ['entry_id', 'date', 'method', 'recipe_id', 'bean_id', 'roast', 'grinder_id', 'grinder_name', 'grinder_instance_id', 'calibration_rev', 'grind', 'step', 'um_estimate', 'dose_g', 'rating', 'actual_sec'];
+const GRINDER_COLUMNS = ['entry_id', 'date', 'method', 'recipe_id', 'bean_id', 'roast', 'grinder_id', 'grinder_name', 'grinder_instance_id', 'calibration_rev', 'grind', 'step', 'um_estimate', 'dose_g', 'rating', 'actual_sec'];
 export function grinderCsv(entries: JournalEntry[], beans: readonly Bean[], grinders: readonly Grinder[], instances: readonly GrinderInstance[], tz: string): string {
+  const byId = new Map([...beans].reverse().map(b => [b.id, b]));
   return csv(GRINDER_COLUMNS, chrono(entries.filter(e => (e.grinderId || e.grinderInstanceId) && e.grind?.trim())).map(e => {
     const g = model(grinders, e.grinderId), step = stepOf(grinders, e);
     const inst = e.grinderInstanceId ? instances.find(x => x.id === e.grinderInstanceId) : null, cal = inst ? calibrationOf(inst, e.calibrationRev ?? 1) : null;
     const um = g && step != null ? (cal ? readingUm(g, cal, step)?.um ?? null : umAt(g, step)) : null;
-    return [e.id, localDate(e.brewedAt, tz), e.method, e.recipeId, e.beanId, beans.find(b => b.id === e.beanId)?.roast, e.grinderId, e.grinderName, e.grinderInstanceId, n(e.calibrationRev, 0),
+    return [e.id, localDate(e.brewedAt, tz), e.method, e.recipeId, e.beanId, byId.get(e.beanId ?? '')?.roast, e.grinderId, e.grinderName, e.grinderInstanceId, n(e.calibrationRev, 0),
       e.grind, n(step, 0), n(um, 0), n(e.dose, 1), n(e.rating, 0), n(e.actualSec, 0)];
   }));
 }

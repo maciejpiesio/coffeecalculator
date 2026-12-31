@@ -717,6 +717,146 @@
     "actualSec": -1
    },
    "valid": false
+  },
+  {
+   "name": "supported brewedAt bound 0",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 0,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": true
+  },
+  {
+   "name": "supported brewedAt bound -1",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": -1,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "supported brewedAt bound 253402300799999",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 253402300799999,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": true
+  },
+  {
+   "name": "supported brewedAt bound 253402300800000",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 253402300800000,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
+  },
+  {
+   "name": "supported brewedAt bound 9007199254740991",
+   "entry": {
+    "id": "journal-a",
+    "brewedAt": 9007199254740991,
+    "origin": "session",
+    "recipeId": "v60-hoffmann",
+    "recipeName": {
+     "pl": "V60 Hoffmann",
+     "en": "V60 Hoffmann"
+    },
+    "method": "v60",
+    "dose": 15,
+    "water": 250,
+    "cup": 220,
+    "ratio": 16.666666666666668,
+    "grindUm": [
+     600,
+     750
+    ],
+    "tempC": 96,
+    "timeSec": 210,
+    "bean": "Kenia AA",
+    "rating": 4,
+    "note": "Słodka, czysta"
+   },
+   "valid": false
   }
  ],
  "sort": {

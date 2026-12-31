@@ -1,5 +1,10 @@
 # Dial pre-2.0 final audit
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
+Erratum (2026-12-30): the original audit’s isolated-learning claims did not account for all recorded water and physical grinder/calibration evidence. T-105 reproduced those gaps; T-120/T-127/T-128/T-135 implemented the [comparison contract](../architecture/comparison.md), with T-141 follow-up review still open. PR #43 resolved the old DB, README/test-command, precache and quadratic-statistics findings; retain original measurements below as dated evidence.
+
 Audit of Dial at **v1.19.0** (tag `v1.19.0` = `790dc8b`, PR #41), written 2026-12-27 for program section 18 (`.director/runs/roadmap/program.md`).
 Author: final-audit run (independent of the release implementers). Scope: read only, except `docs/roadmap/`. No push, no deploy, no device.
 

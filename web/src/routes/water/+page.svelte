@@ -4,7 +4,7 @@
   import WaterPlan from '#lib/WaterPlan.svelte';
   import WaterProfileForm from '#lib/WaterProfileForm.svelte';
   import { waterRecipes, water } from '#lib/data.ts';
-  import { blendFor, blendWater, concentrateSalt, measure, minConcentrateL, saltFormula, DEFAULT_CONCENTRATES, DEFAULT_SALTS, type Hardness } from '#lib/water.ts';
+  import { blendFor, concentrateSalt, measure, minConcentrateL, saltFormula, DEFAULT_CONCENTRATES, DEFAULT_SALTS, type Hardness } from '#lib/water.ts';
   import { archiveProfile, duplicateProfile, newWaterId, pickable, planProfile, profileFromBuiltin, waterList, type WaterProfile } from '#lib/waterProfiles.ts';
   import { waters, saveWaterEntry } from '#lib/swiss.svelte.ts';
   import { settings } from '#lib/settings.svelte.ts';
@@ -67,11 +67,13 @@
   // Ad-hoc blend calculator: A and B, the target is the screen's current GH/KH.
   let a: Hardness = $state({ gh: 150, kh: 120 }), b: Hardness = $state({ gh: 0, kh: 0 });
   const blendTarget = $derived(profile ? profile.target : { gh: n(gh), kh: n(kh) });
-  const blendOk = $derived([a.gh, a.kh, b.gh, b.kh, blendTarget.gh, blendTarget.kh, n(liters)].every(x => Number.isFinite(x) && x >= 0));
-  const solved = $derived(blendOk ? blendFor(a, b, blendTarget, n(liters) || 1) : null);
+  const blendLiters = $derived(profile?.liters ?? n(liters));
+  const blendOk = $derived([a.gh, a.kh, b.gh, b.kh, blendTarget.gh, blendTarget.kh].every(x => Number.isFinite(x) && x >= 0) && blendLiters >= 0.05 && blendLiters <= 100);
+  const solved = $derived(blendOk ? blendFor(a, b, blendTarget, blendLiters) : null);
 </script>
 
 <h1 class="title">{tr(L, 'water')}</h1>
+{#if settings.water}<p class="muted t-caption">{tr(L, 'waterPotability')}</p>{/if}
 
 {#if !settings.water}
   <ModuleOff />
@@ -127,8 +129,9 @@
         lang={L} unit={U} scale={settings.waterScale} spec={settings.machineSpec} />
     {:else}
       {@const r = planned.blend}
-      <div class="kv"><span>A · {tr(L, 'waterBase')}</span><span class="t-action">{gText(r.aG, L, 0)}</span></div>
-      <div class="kv"><span>B · {tr(L, KIND[profile.blend!.with.kind])}</span><span class="t-action">{gText(r.bG, L, 0)}</span></div>
+      <div class="kv"><span>A · {tr(L, 'waterBase')}</span><span class="t-action">{gText(r.aG, L, profile.liters < 1 ? 1 : 0)}</span></div>
+      <div class="kv"><span>B · {tr(L, KIND[profile.blend!.with.kind])}</span><span class="t-action">{gText(r.bG, L, profile.liters < 1 ? 1 : 0)}</span></div>
+      <p class="muted t-caption">{tr(L, 'blendWeighing')}</p>
       <div class="kv"><span>{tr(L, 'blendResult')}</span><span>{pair(r)}</span></div>
       {#if 'status' in r}{@const t = blendText(r, profile.target, L, U)}{#if t}<p class="warn" role="status">{t}</p>{/if}{/if}
     {/if}
@@ -158,6 +161,7 @@
       {#if m.level !== 'ok'}<span class="warn"> · {levelText(m.level, L)} · {tr(L, 'scaleMinBottle').replace('{l}', String(minConcentrateL(salts[axis], strength[axis], settings.waterScale)).replace('.', L === 'pl' ? ',' : '.'))}</span>{/if}</p>
   {/each}
   <p>{tr(L, 'bottlePerSalt')}</p>
+  <p class="muted">{tr(L, 'waterMassModel')}</p>
   <p>{tr(L, 'neverPremix')}</p>
   <p class="muted">{tr(L, 'thenBuffer').replace(/^./, c => c.toUpperCase())}: {tr(L, 'bufferBottle')}</p>
   {#if salts.hardness === 'CaCl2_2H2O'}<p class="muted">{tr(L, 'cacl2Note')}</p>{/if}
@@ -175,10 +179,9 @@
     <div class="kv"><span>{tr(L, 'waterTarget')}</span><span>{blendOk ? pair(blendTarget) : '—'}</span></div>
   </div>
   {#if solved}
-    {@const W = profile ? profile.liters : n(liters) || 1}
-    {@const mix = blendWater(a, b, solved.fractionA, W)}
-    <div class="kv"><span>A</span><span class="t-action">{gText(mix.aG, L, 0)}</span></div>
-    <div class="kv"><span>B</span><span class="t-action">{gText(mix.bG, L, 0)}</span></div>
+    <div class="kv"><span>A</span><span class="t-action">{gText(solved.aG, L, blendLiters < 1 ? 1 : 0)}</span></div>
+    <div class="kv"><span>B</span><span class="t-action">{gText(solved.bG, L, blendLiters < 1 ? 1 : 0)}</span></div>
+    <p class="muted t-caption">{tr(L, 'blendWeighing')}</p>
     <div class="kv"><span>{tr(L, 'blendResult')}</span><span>{pair(solved)}</span></div>
     {@const t = blendText(solved, blendTarget, L, U)}
     {#if t}<p class="warn" role="status">{t}</p>{/if}
@@ -208,7 +211,7 @@
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   .inputs { display: grid; grid-template-columns: minmax(0, 1fr); }
   .inputs .seg { margin-top: 16px; }
-  .inputs input { width: 7em; max-width: 50%; text-align: right; } /* large text: the field shrinks, the page never scrolls sideways */
+  .inputs input { width: 7em; min-width: 0; flex: 0 1 7em; max-width: 50%; text-align: right; } /* large text: the field shrinks, the page never scrolls sideways */
   .kv small { display: block; font-size: 0.875rem; font-weight: 600; }
   .out { display: grid; grid-template-columns: minmax(0, 1fr); }
   .muted { color: var(--muted); }

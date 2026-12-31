@@ -9,6 +9,8 @@ private const val DONE = Int.MAX_VALUE
  * and the boundary index: within one session only a later boundary (or the end) buzzes, so a repeated or re-delivered
  * frame, pause, resume, a language change, a reconnect or a restart stay quiet, and an older frame after a later one
  * is not a new boundary. An older phone sends neither: its title/step key is kept as before.
+ * The planned end (the first overtime frame) and a finish give FINISH, each once; a quiet frame (restored history, the silent
+ * 30-minute cap) moves the key without a buzz.
  */
 fun decideBuzz(f: Frame, last: String): Pair<String, Buzz> {
     if (f.session.isEmpty()) {
@@ -21,5 +23,5 @@ fun decideBuzz(f: Frame, last: String): Pair<String, Buzz> {
     val lastSession = if (sep > 0 && last.startsWith("u:")) last.substring(2, sep) else ""
     val lastBoundary = if (lastSession.isNotEmpty()) last.substring(sep + 1).toIntOrNull() ?: -1 else -1
     if (lastSession == f.session && b <= lastBoundary) return last to Buzz.NONE
-    return "u:${f.session}|$b" to if (b == DONE) Buzz.FINISH else Buzz.STEP
+    return "u:${f.session}|$b" to when { f.quiet -> Buzz.NONE; b == DONE || f.over -> Buzz.FINISH; else -> Buzz.STEP }
 }

@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "recipes": [
+    {
+      "id": "mine-audit",
+      "method": "v60",
+      "verified": true,
+      "verification": "primary",
+      "name": {
+        "pl": "Audyt",
+        "en": "Audit"
+      },
+      "dose": 30,
+      "water": 500,
+      "maxWater": 600,
+      "tempC": 100,
+      "grindUm": [
+        500,
+        700
+      ],
+      "timeSec": 210,
+      "steps": [
+        {
+          "at": 0,
+          "to": 60,
+          "text": {
+            "pl": "Bloom, zamieszaj okrężnie",
+            "en": "Bloom, swirl"
+          }
+        },
+        {
+          "at": 45,
+          "to": 300,
+          "text": {
+            "pl": "Nalewaj do 60% w 30 s",
+            "en": "Pour to 60% within 30 s"
+          }
+        },
+        {
+          "at": 75,
+          "to": 500,
+          "text": {
+            "pl": "Nalewaj do 100% w 30 s",
+            "en": "Pour to 100% within 30 s"
+          }
+        },
+        {
+          "at": 105,
+          "text": {
+            "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+            "en": "Gently stir with a spoon, then swirl"
+          }
+        },
+        {
+          "at": 210,
+          "text": {
+            "pl": "Koniec spływu",
+            "en": "Drawdown finished"
+          }
+        }
+      ],
+      "source": {
+        "author": "James Hoffmann",
+        "title": "The Ultimate V60 Technique",
+        "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+      }
+    }
+  ],
+  "journal": [
+    {
+      "id": "journal-audit",
+      "brewedAt": 1766797200000,
+      "origin": "manual",
+      "recipeId": "mine-audit",
+      "recipeName": {
+        "pl": "Audyt",
+        "en": "Audit"
+      },
+      "method": "v60",
+      "dose": 30,
+      "water": 500,
+      "ratio": 16.666666666666668,
+      "cup": 440,
+      "grindUm": [
+        500,
+        700
+      ],
+      "tempC": 100,
+      "timeSec": 210,
+      "rating": 4,
+      "note": "Synthetic audit",
+      "brewSnapshot": {
+        "version": 1,
+        "engine": 1,
+        "recipe": {
+          "id": "mine-audit",
+          "method": "v60",
+          "verified": true,
+          "verification": "primary",
+          "name": {
+            "pl": "Audyt",
+            "en": "Audit"
+          },
+          "dose": 30,
+          "water": 500,
+          "maxWater": 600,
+          "tempC": 100,
+          "grindUm": [
+            500,
+            700
+          ],
+          "timeSec": 210,
+          "steps": [
+            {
+              "at": 0,
+              "to": 60,
+              "text": {
+                "pl": "Bloom, zamieszaj okrężnie",
+                "en": "Bloom, swirl"
+              }
+            },
+            {
+              "at": 45,
+              "to": 300,
+              "text": {
+                "pl": "Nalewaj do 60% w 30 s",
+                "en": "Pour to 60% within 30 s"
+              }
+            },
+            {
+              "at": 75,
+              "to": 500,
+              "text": {
+                "pl": "Nalewaj do 100% w 30 s",
+                "en": "Pour to 100% within 30 s"
+              }
+            },
+            {
+              "at": 105,
+              "text": {
+                "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+                "en": "Gently stir with a spoon, then swirl"
+              }
+            },
+            {
+              "at": 210,
+              "text": {
+                "pl": "Koniec spływu",
+                "en": "Drawdown finished"
+              }
+            }
+          ],
+          "source": {
+            "author": "James Hoffmann",
+            "title": "The Ultimate V60 Technique",
+            "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+          }
+        },
+        "ratio": 16.666666666666668,
+        "input": {
+          "mode": "dose",
+          "value": 30
+        },
+        "method": {
+          "id": "v60",
+          "absorption": 2,
+          "yieldBased": false
+        },
+        "cup": 440,
+        "retention": 2
+      }
+    }
+  ],
+  "beans": [
+    {
+      "id": "bean-a",
+      "name": "Etiopia"
+    },
+    {
+      "id": "bean-k",
+      "name": "Kenya Kiambu",
+      "roaster": "Palarnia Przykład",
+      "roast": "light",
+      "roastedOn": "2026-12-10",
+      "origin": "Kenia",
+      "process": "washed",
+      "finished": false,
+      "region": "Kiambu",
+      "producer": "Kamundu Estate",
+      "variety": "SL28, SL34",
+      "flavorNotes": [
+        "czarna porzeczka",
+        "grejpfrut"
+      ],
+      "notes": "Najlepsza po tygodniu.",
+      "purchasedOn": "2026-12-14",
+      "openedOn": "2026-12-15",
+      "price": 64.9,
+      "currency": "PLN",
+      "stock": {
+        "since": 1766793600000,
+        "grams": 250,
+        "events": [
+          {
+            "kind": "waste",
+            "id": "ev-1",
+            "at": 1766797200000,
+            "grams": 2,
+            "note": "purge"
+          }
+        ]
+      },
+      "archived": false
+    },
+    {
+      "id": "bean-r1",
+      "name": "Kenya",
+      "roaster": "X",
+      "roast": "medium",
+      "roastedOn": "2026-12-01",
+      "origin": "Kenia",
+      "process": "natural",
+      "finished": true
+    }
+  ],
+  "water": [
+    {
+      "id": "water-a",
+      "name": "Holy na RO",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "archived": null,
+      "from": null,
+      "notes": "RO z kuchni",
+      "base": {
+        "kind": "ro",
+        "name": null,
+        "gh": 5,
+        "kh": 3,
+        "tds": null,
+        "basis": null
+      },
+      "target": {
+        "gh": 60,
+        "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+        "hardness": "MgSO4_7H2O",
+        "buffer": "NaHCO3"
+      },
+      "concentrates": {
+        "hardness": 1000,
+        "buffer": 1000
+      },
+      "liters": 1,
+      "blend": null
+    },
+    {
+      "id": "water-min",
+      "name": "Min",
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1000,
+      "archived": null,
+      "from": null,
+      "notes": null,
+      "base": {
+        "kind": "distilled",
+        "name": null,
+        "gh": 0,
+        "kh": 0,
+        "tds": null,
+        "basis": null
+      },
+      "target": {
+        "gh": 60,
+        "kh": 23
+      },
+      "method": "concentrate",
+      "salts": {
+        "hardness": "MgSO4_7H2O",
+        "buffer": "NaHCO3"
+      },
+      "concentrates": {
+        "hardness": 1000,
+        "buffer": 1000
+      },
+      "liters": 1,
+      "blend": null
+    }
+  ],
+  "grinders": [
+    {
+      "id": "grinder-home",
+      "model": "c40",
+      "name": "C40 dom",
+      "burrs": null,
+      "notes": null,
+      "legacy": true,
+      "revision": 2,
+      "createdAt": 1000,
+      "updatedAt": 1002,
+      "archived": null,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1000,
+          "zeroOffset": 0,
+          "points": null,
+          "reason": null,
+          "note": null
+        },
+        {
+          "rev": 2,
+          "at": 5000,
+          "zeroOffset": 2,
+          "points": null,
+          "reason": null,
+          "note": "after cleaning"
+        }
+      ],
+      "preferred": null
+    },
+    {
+      "id": "grinder-work",
+      "model": "c40",
+      "name": "C40 praca",
+      "burrs": null,
+      "notes": null,
+      "legacy": null,
+      "revision": 1,
+      "createdAt": 1000,
+      "updatedAt": 1001,
+      "archived": null,
+      "calibrations": [
+        {
+          "rev": 1,
+          "at": 1000,
+          "zeroOffset": -1,
+          "points": null,
+          "reason": null,
+          "note": null
+        }
+      ],
+      "preferred": null
+    }
+  ]
+}

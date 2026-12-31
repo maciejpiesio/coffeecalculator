@@ -18,7 +18,6 @@ export const CLICK_MS = 100;
 export const newGate = (): Gate => ({ pulseAt: -1e12, clickAt: -1e12, timerUntil: -1e12, boundary: '' });
 const entry = (e: FeedbackEvent) => manifest.events.find(x => x.event === e)!;
 export const durationMs = (e: FeedbackEvent) => entry(e).durationMs;
-export const fileOf = (e: FeedbackEvent) => entry(e).file;
 export const webVibration = (e: FeedbackEvent): number[] => entry(e).webVibrationMs;
 const isTimer = (e: FeedbackEvent) => e === 'step' || e === 'finish';
 const isDial = (e: FeedbackEvent) => e === 'tick' || e === 'mark';

@@ -27,6 +27,21 @@ class GrinderDialTest {
         assertEquals("6.1", grindLabel(part.to!!, grinder))
     }
 
+    /** grinder-unit.json (grinders revision 5): "22 kliki", "25 klików"; the last number of a range decides. */
+    @Test fun unitCounts() {
+        val v = json.parseToJsonElement(read("test-vectors/grinder-unit.json")).jsonObject
+        val g = { id: String -> catalog.grind.grinders.first { it.id == id } }
+        for (raw in v.getValue("cases").jsonArray) {
+            val c = raw.jsonObject.mapValues { it.value.jsonPrimitive.content }
+            assertEquals(c.toString(), c["unit"], unitAfter(g(c.getValue("grinder")), c.getValue("label"), c.getValue("lang")))
+        }
+        for (raw in v.getValue("ranges").jsonArray) {
+            val c = raw.jsonObject.mapValues { it.value.jsonPrimitive.content }
+            assertEquals(c.toString(), c["text"], grindSpan(g(c.getValue("grinder")), c.getValue("lo"), c.getValue("hi"), c.getValue("lang")))
+        }
+        for (x in catalog.grind.grinders.filter { "klik" in it.unit.pl }) assertEquals(x.id, 3, x.unitCount?.pl?.size)
+    }
+
     @Test fun vectors() {
         val vectors = json.parseToJsonElement(read("test-vectors/grinder-dial.json")).jsonObject
         for (raw in vectors.getValue("cases").jsonArray) {
@@ -43,7 +58,7 @@ class GrinderDialTest {
             assertEquals(c.getValue("steps").jsonArray.map { it.jsonPrimitive.int }, steps)
             for (lang in listOf("pl", "en")) {
                 assertEquals(c.getValue("text").jsonObject.getValue(lang).jsonArray.map { it.jsonPrimitive.content },
-                    steps.map { "${grindLabel(it, g)} ${g.unit.of(lang)}" })
+                    steps.map { "${grindLabel(it, g)} ${unitAfter(g, grindLabel(it, g), lang)}" })
             }
         }
     }

@@ -1,0 +1,103 @@
+{
+  "base": {
+    "id": "mine-equality",
+    "method": "v60",
+    "verified": true,
+    "name": {
+      "pl": "Ultimate V60",
+      "en": "Ultimate V60"
+    },
+    "dose": 30,
+    "water": 500,
+    "tempC": 100,
+    "grindUm": [
+      500,
+      700
+    ],
+    "timeSec": 210,
+    "verification": "primary",
+    "maxWater": 600,
+    "steps": [
+      {
+        "at": 0,
+        "to": 60,
+        "text": {
+          "pl": "Bloom, zamieszaj okrężnie",
+          "en": "Bloom, swirl"
+        }
+      },
+      {
+        "at": 45,
+        "to": 300,
+        "text": {
+          "pl": "Nalewaj do 60% w 30 s",
+          "en": "Pour to 60% within 30 s"
+        }
+      },
+      {
+        "at": 75,
+        "to": 500,
+        "text": {
+          "pl": "Nalewaj do 100% w 30 s",
+          "en": "Pour to 100% within 30 s"
+        }
+      },
+      {
+        "at": 105,
+        "text": {
+          "pl": "Delikatnie zamieszaj łyżką i zawiruj",
+          "en": "Gently stir with a spoon, then swirl"
+        }
+      },
+      {
+        "at": 210,
+        "text": {
+          "pl": "Koniec spływu",
+          "en": "Drawdown finished"
+        }
+      }
+    ],
+    "source": {
+      "author": "James Hoffmann",
+      "title": "The Ultimate V60 Technique",
+      "url": "https://www.youtube.com/watch?v=AI4ynXzkSQo"
+    },
+    "inverted": false,
+    "submittedBy": "Synthetic contributor"
+  },
+  "cases": [
+    {
+      "name": "same content under a different id is deduplicated",
+      "patch": {},
+      "expectedCount": 1
+    },
+    {
+      "name": "inverted method is content",
+      "patch": {
+        "inverted": true
+      },
+      "expectedCount": 2
+    },
+    {
+      "name": "contributor is content",
+      "patch": {
+        "submittedBy": "Other contributor"
+      },
+      "expectedCount": 2
+    },
+    {
+      "name": "null and absent optional values agree",
+      "patch": {
+        "ice": null
+      },
+      "expectedCount": 1
+    },
+    {
+      "name": "unknown fields are dropped",
+      "patch": {
+        "futureField": "ignored"
+      },
+      "expectedCount": 1
+    }
+  ]
+}

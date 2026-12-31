@@ -1,6 +1,7 @@
 import { grinders, type Grinder, type Recipe, type Text } from './data';
 import { grindSetting, grindLabel } from './brew';
 import { maxStep, parseSetting } from './grinder';
+import { unitAfter } from './grinder-copy';
 import schema from '../../../shared/schema/journal.schema.json';
 import { normalizeSnapshot, summaryMatches, validSnapshot, type BrewSnapshot } from './snapshot';
 import { normalizeWaterSnapshot, validWaterSnapshot, type WaterSnapshot } from './waterProfiles';
@@ -24,6 +25,7 @@ export type JournalEntry = {
   waterSnapshot?: WaterSnapshot | null;
   /** Revision 8 (Grinder Lab): my physical grinder and its calibration revision at capture; never rewritten. */
   grinderInstanceId?: string | null; calibrationRev?: number | null;
+  grinderBurrs?: string | null;
   /** Revision 9 (dial-in engine): the 1.17.0 taste tags, kept apart from taste so a revision 8 reader keeps the entry. */
   tasteDetail?: TasteDetail[] | null;
   /** Revision 9: the recommendation for this entry, stored once the user acted on it (events append only). */
@@ -43,7 +45,7 @@ const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFi
 const id = (v: unknown) => typeof v === 'string' && v.length > 0;
 export function validEntry(e: any): e is JournalEntry {
   return !!e && typeof e === 'object' && !Array.isArray(e) && Object.keys(e).every(k => keys.includes(k)) &&
-    id(e.id) && Number.isInteger(e.brewedAt) && e.brewedAt >= 0 && ['session', 'manual'].includes(e.origin) &&
+    id(e.id) && Number.isInteger(e.brewedAt) && e.brewedAt >= 0 && e.brewedAt <= 253402300799999 && ['session', 'manual'].includes(e.origin) &&
     id(e.recipeId) && id(e.method) && !!e.recipeName && typeof e.recipeName === 'object' && !Array.isArray(e.recipeName) &&
     Object.keys(e.recipeName).every(k => k === 'pl' || k === 'en') && ['pl', 'en'].every(k => typeof e.recipeName[k] === 'string') &&
     [e.dose, e.water, e.ratio].every(n => finite(n) && n > 0) &&
@@ -113,7 +115,7 @@ export function journalRestore(entry: JournalEntry) {
 export function bestFor(entries: JournalEntry[], recipeId: string, beanId: string | null): JournalEntry | null {
   if (!beanId) return null; // entries without a bean are not one coffee (FIX-004)
   return entries.filter(e => e.recipeId === recipeId && e.beanId === beanId && e.rating != null)
-    .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt)[0] ?? null;
+    .sort((a, b) => b.rating! - a.rating! || b.brewedAt - a.brewedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0] ?? null;
 }
 
 /** The grinder step a free-text grind names for that grinder ("20 klików" on a C40, "4.2" on an Ode), else null. */
@@ -130,5 +132,5 @@ export function repeatGrind(entry: JournalEntry, delta = 0, lang: keyof Text = '
   const grinder = grinders.find(g => g.id === entry.grinderId)!;
   const max = maxStep(grinder) ?? Infinity;
   const target = Math.max(0, Math.min(step + delta, max));
-  return `${grindLabel(target, grinder)} ${grinder.unit[lang]}`;
+  return `${grindLabel(target, grinder)} ${unitAfter(grinder, grindLabel(target, grinder), lang)}`;
 }

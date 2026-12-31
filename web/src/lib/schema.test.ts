@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { kasuya } from './brew';
-import { grinders, recipes, waterRecipes } from './data';
+import { grinders, recipes, waterRecipes, VERIFICATIONS } from './data';
 import { archiveProfile, duplicateProfile, profileFromBuiltin, waterSnapshot } from './waterProfiles';
 import { journalSnapshot, validEntry } from './journal';
 import { archive, edit, journalGrinder, newInstance, recalibrate } from './grinder';
@@ -43,6 +43,25 @@ describe('schema subset', () => {
       walk(s, file);
     }
   });
+  it('verification and scaling enums accept every declared state and refuse unknown writer values', () => {
+    const props = schemas['recipe.schema.json'].properties;
+    expect(props.verification.enum.filter((v: unknown) => v != null)).toEqual([...VERIFICATIONS]);
+    for (const v of props.verification.enum) expect(check('recipe.schema.json', {...recipes[0], verification: v})).toEqual([]);
+    for (const v of props.scalingPolicy.enum) expect(check('recipe.schema.json', {...recipes[0], scalingPolicy: v})).toEqual([]);
+    expect(check('recipe.schema.json', {...recipes[0], scalingPolicy: 'future'}).length).toBeGreaterThan(0);
+    expect(check('recipe.schema.json', {...recipes[0], verification: 'future'}).length).toBeGreaterThan(0);
+  });
+  it('enforces inclusive numeric maximum, including zero and journal timestamp bounds', () => {
+    for (const maximum of [0, 253402300799999]) {
+      const schema = { type: 'number', maximum };
+      expect(validate(schema, maximum, 'bound')).toEqual([]);
+      expect(validate(schema, maximum - 1, 'bound')).toEqual([]);
+      expect(validate(schema, maximum + 1, 'bound')).toEqual([`$: above ${maximum}`]);
+    }
+    const entry = journalSnapshot(recipes[0], 16, 200, 'manual', 253402300799999);
+    expect(check('journal.schema.json', entry)).toEqual([]);
+    expect(check('journal.schema.json', { ...entry, brewedAt: entry.brewedAt + 1 })).toEqual(['$.brewedAt: above 253402300799999']);
+  });
   it('the validator catches what the schemas promise', () => {
     const r = recipes[0];
     expect(check('recipe.schema.json', { ...r, extra: 1 })).toEqual(['$.extra: unknown field']);
@@ -67,6 +86,18 @@ describe('shipped data matches its schema', () => {
 });
 
 describe('files the apps write match their schema', () => {
+  it('comparison schema additions are optional, nullable and shape-checked', () => {
+    const e = read('test-vectors/comparison.json').base.source;
+    expect(check('journal.schema.json', e)).toEqual([]);
+    const { grinderBurrs, ...legacy } = e;
+    const { composition, ...water } = e.waterSnapshot;
+    expect(check('journal.schema.json', { ...legacy, waterSnapshot: water })).toEqual([]);
+    expect(check('journal.schema.json', { ...e, grinderBurrs: null, waterSnapshot: { ...water, composition: null } })).toEqual([]);
+    expect(check('journal.schema.json', { ...e, grinderBurrs: 1 }).length).toBeGreaterThan(0);
+    for (const invalid of [{}, { ...composition, baseGramsPerLitre: -1 }, { ...composition, gramsPerLitre: { hardness: -1, buffer: 20 } }, { ...composition, extra: true }]) {
+      expect(check('journal.schema.json', { ...e, waterSnapshot: { ...water, composition: invalid } }).length).toBeGreaterThan(0);
+    }
+  });
   it('export (web and Android style), 4:6 variants and an imported file', () => {
     const own = recipes.map(r => ({ ...r, id: 'mine-' + r.id }));
     expect(check('recipe-file.schema.json', { version: 1, recipes: own })).toEqual([]);
@@ -179,7 +210,7 @@ describe('files the apps write match their schema', () => {
   });
   it('favourites and last configuration', () => {
     expect(check('config.schema.json', { v: 1, favorites: ['a'], last: { recipeId: 'v60-hoffmann-ultimate', mode: 'dose', value: 15, ratio: null, kasuya: null } })).toEqual([]);
-    expect(check('config.schema.json', { v: 1, favorites: [], last: { recipeId: 'v60-kasuya-46', mode: 'beverage', value: 250, ratio: 16.25, kasuya: { balance: 60, strength: 3, roast: 88 } } })).toEqual([]);
+    for (const strength of [1, 2, 3, 4]) expect(check('config.schema.json', { v: 1, favorites: [], last: { recipeId: 'v60-kasuya-46', mode: 'beverage', value: 250, ratio: 16.25, kasuya: { balance: 60, strength, roast: 88 } } })).toEqual([]);
     expect(check('config.schema.json', { v: 1, favorites: [], last: { recipeId: 'x', mode: 'cup', value: 1 } })).toEqual(['$.last: matches no anyOf branch']);
   });
   it('Wear messages', () => {

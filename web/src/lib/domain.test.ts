@@ -7,6 +7,13 @@ import { methods, recipes, grinders, waterRecipes } from './data';
 import { grinderErrors } from './grinder';
 
 describe('brew vectors', () => {
+  it.each(brewV.kasuya)('4:6 $balance/$strength/$roast', c => {
+    const r = kasuya(recipes.find(r => r.id === 'v60-kasuya-46')!, c.balance, c.strength, c.roast);
+    expect(r.steps.filter(s => s.to != null).map(s => s.to)).toEqual(c.expect.targets);
+    expect(r.steps.map(s => s.at)).toEqual(c.expect.at);
+    expect(r.timeSec).toBe(c.expect.timeSec);
+    expect(r.tempC).toBe(c.roast);
+  });
   it.each(brewV.calc)('calc $mode $value', (c) => {
     expect(calc(c.mode as 'dose', c.value, c.ratio, c.absorption)).toEqual(c.expect);
   });
@@ -43,8 +50,8 @@ describe('data integrity', () => {
     const base = recipes.find(r => r.id === 'v60-kasuya-46')!;
     expect(base.tempC).toBe(kasuya(base, 60, 3, 93).tempC);
   });
-  it('gives every non-generic recipe a source URL', () => {
-    for (const recipe of recipes.filter(r => r.verification !== 'generic')) {
+  it('gives every sourced recipe a source URL', () => {
+    for (const recipe of recipes.filter(r => !['generic', 'experimental'].includes(r.verification ?? ''))) {
       expect(recipe.source.url.trim(), recipe.id).not.toBe('');
     }
   });

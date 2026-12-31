@@ -10,4 +10,8 @@
     <string name="update_channel">Updates</string>
     <string name="update_ready">Tap to install the Dial update</string>
     <string name="brew_vibration">Brew vibration</string>
+    <string name="last_known">Phone not connected · last known</string>
+    <string name="sending">Sending…</string>
+    <string name="not_reached">Phone not reached</string>
+    <string name="notifications_off">Notifications off: allow</string>
 </resources>

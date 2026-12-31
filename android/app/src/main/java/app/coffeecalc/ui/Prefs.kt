@@ -279,12 +279,12 @@ fun MachineSpecEditor(state: AppState) {
     }
 }
 
-/** One line per model: the notation, and µm only as a labelled burr travel estimate (none for a notation-only model). */
+/** One line per model: the notation, and µm only as a labelled estimated grind size (none for a notation-only model). */
 @Composable
 fun grinderSummary(g: app.coffeecalc.domain.Grinder, l: String): String = grinderSummary(g, l, LocalContext.current.resources)
 
 fun grinderSummary(g: app.coffeecalc.domain.Grinder, l: String, res: android.content.res.Resources): String {
-    val range = app.coffeecalc.domain.maxStep(g)?.let { "${app.coffeecalc.domain.grindLabel(0, g)}–${app.coffeecalc.domain.grindLabel(it, g)} ${g.unit.of(l)}" }
+    val range = app.coffeecalc.domain.maxStep(g)?.let { app.coffeecalc.domain.grindSpan(g, app.coffeecalc.domain.grindLabel(0, g), app.coffeecalc.domain.grindLabel(it, g), l) }
     val um = g.umPerStep?.takeIf { app.coffeecalc.domain.mechanism(g) != "dial" }?.let { res.getString(R.string.grinder_per_step, num(it, 1)) }
     return listOfNotNull(range, um).joinToString(" · ").ifEmpty { g.unit.of(l) }
 }

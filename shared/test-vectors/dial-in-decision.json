@@ -1,5 +1,5 @@
 {
-  "$comment": "recommend(entry, history, recipe, context) -> recommendation record (ENGINE-005, ENGINE-006; spec 2026-12-29-dial-in-engine.md, Decision order). context.bean = bean (absent = null); recipe absent = null. expected is the whole computed record (events [] because nothing was stored); numbers compare within 1e-9. rule is the knowledge-base rule that decided (dial-in-rules.json). nextChange(entry, history, recipe) equals {kind, delta, reason, rating?} of recommend(entry, history, recipe, null) for every case here and in next-change.json.",
+  "$comment": "recommend(entry, history, recipe, context) -> recommendation record (ENGINE-005, ENGINE-006; spec 2026-12-29-dial-in-engine.md, Decision order). context.bean = bean (absent = null); recipe absent = null. expected is the whole computed record (events [] because nothing was stored); numbers compare within 1e-9. rule is the knowledge-base rule that decided (dial-in-rules.json). nextChange(entry, history, recipe) equals {kind, delta, reason, rating?} of recommend(entry, history, recipe, null) for every case here and in next-change.json. Comparison adoption: docs/architecture/comparison.md; pending cases preserve the prior expected record in was for historical copy fixtures.",
   "cases": [
     {
       "name": "program example: early and too acidic, try 19 clicks",
@@ -7671,7 +7671,7 @@
     },
     {
       "name": "best grind of this coffee",
-      "rule": "H9",
+      "rule": "R4",
       "entry": {
         "id": "journal-x",
         "brewedAt": 1000,
@@ -7723,6 +7723,62 @@
         }
       ],
       "expected": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 4
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 4,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "was": {
         "version": 1,
         "id": "rec-journal-x",
         "from": "journal-x",
@@ -7783,11 +7839,12 @@
           "actualSec": 180
         },
         "events": []
-      }
+      },
+      "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
     },
     {
       "name": "applied grind change did not help: switch to temperature",
-      "rule": "H8",
+      "rule": "R4",
       "entry": {
         "id": "journal-x",
         "brewedAt": 1000,
@@ -7849,6 +7906,62 @@
         "id": "rec-journal-x",
         "from": "journal-x",
         "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "was": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
         "rule": "H8",
         "kind": "temp",
         "delta": 2,
@@ -7898,11 +8011,12 @@
           "actualSec": 180
         },
         "events": []
-      }
+      },
+      "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
     },
     {
       "name": "failed intervention: 19 was worse, change the temperature instead",
-      "rule": "L1",
+      "rule": "R4",
       "entry": {
         "id": "journal-x",
         "brewedAt": 1000,
@@ -7954,6 +8068,62 @@
         }
       ],
       "expected": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "was": {
         "version": 1,
         "id": "rec-journal-x",
         "from": "journal-x",
@@ -8013,11 +8183,12 @@
           "actualSec": 180
         },
         "events": []
-      }
+      },
+      "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
     },
     {
       "name": "oscillation: 20 was sour at the same rating",
-      "rule": "L1",
+      "rule": "R5",
       "entry": {
         "id": "journal-x",
         "brewedAt": 1000,
@@ -8069,6 +8240,62 @@
         }
       ],
       "expected": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R5",
+        "kind": "grind",
+        "delta": 1,
+        "reason": "bitter",
+        "previous": {
+          "step": 19,
+          "text": "19 klików"
+        },
+        "proposed": {
+          "step": 20,
+          "text": "20"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "low",
+        "basis": "heuristic",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "bitter"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "bitter"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "was": {
         "version": 1,
         "id": "rec-journal-x",
         "from": "journal-x",
@@ -8128,7 +8355,8 @@
           "actualSec": 180
         },
         "events": []
-      }
+      },
+      "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
     },
     {
       "name": "same defect at the same rating is not an oscillation",
@@ -8242,7 +8470,7 @@
     },
     {
       "name": "tried and no other lever: go back to the best brew",
-      "rule": "L2",
+      "rule": "R4",
       "entry": {
         "id": "journal-x",
         "brewedAt": 1000,
@@ -8322,6 +8550,62 @@
         "id": "rec-journal-x",
         "from": "journal-x",
         "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "was": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
         "rule": "L2",
         "kind": "revert",
         "delta": 0,
@@ -8387,11 +8671,12 @@
           "actualSec": 180
         },
         "events": []
-      }
+      },
+      "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
     },
     {
       "name": "tried, no other lever, no better brew: one more brew",
-      "rule": "L3",
+      "rule": "R4",
       "entry": {
         "id": "journal-x",
         "brewedAt": 1000,
@@ -8443,6 +8728,62 @@
         }
       ],
       "expected": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R4",
+        "kind": "grind",
+        "delta": -1,
+        "reason": "sour",
+        "previous": {
+          "step": 20,
+          "text": "20 klików"
+        },
+        "proposed": {
+          "step": 19,
+          "text": "19"
+        },
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "sour"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "sour"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "was": {
         "version": 1,
         "id": "rec-journal-x",
         "from": "journal-x",
@@ -8506,7 +8847,8 @@
           "actualSec": 180
         },
         "events": []
-      }
+      },
+      "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
     },
     {
       "name": "several parameters changed: no learning from that pair",
@@ -8984,7 +9326,7 @@
     },
     {
       "name": "tried ratio has no other lever: one more brew",
-      "rule": "L3",
+      "rule": "R3",
       "entry": {
         "id": "journal-x",
         "brewedAt": 1000,
@@ -9036,6 +9378,56 @@
         }
       ],
       "expected": {
+        "version": 1,
+        "id": "rec-journal-x",
+        "from": "journal-x",
+        "engine": 2,
+        "rule": "R3",
+        "kind": "ratio",
+        "delta": -1,
+        "reason": "weak",
+        "previous": 16.666666666666668,
+        "proposed": 15.666666666666668,
+        "revertTo": null,
+        "rating": null,
+        "ask": null,
+        "confidence": "medium",
+        "basis": "evidence",
+        "observations": [
+          {
+            "kind": "taste",
+            "code": "weak"
+          },
+          {
+            "kind": "time",
+            "code": "onTarget",
+            "value": 0
+          },
+          {
+            "kind": "rating",
+            "code": "rating",
+            "value": 3
+          }
+        ],
+        "constraints": [],
+        "equipment": {
+          "method": "v60",
+          "strategy": "pourOver",
+          "grinderId": "c40",
+          "grinderInstanceId": null,
+          "calibrationRev": null
+        },
+        "inputs": {
+          "rating": 3,
+          "taste": [
+            "weak"
+          ],
+          "tasteDetail": null,
+          "actualSec": 180
+        },
+        "events": []
+      },
+      "was": {
         "version": 1,
         "id": "rec-journal-x",
         "from": "journal-x",
@@ -9095,7 +9487,8 @@
           "actualSec": 180
         },
         "events": []
-      }
+      },
+      "why": "Historical learning/H9 requires comparable captured recipe and recorded water/equipment context. This fixture lacks that evidence; use the valid method heuristic, not best-grind transfer, failed-trial switching or oscillation learning."
     }
   ]
 }

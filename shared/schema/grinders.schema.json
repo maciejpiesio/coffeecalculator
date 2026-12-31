@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/maciejpiesio/coffeecalculator/main/shared/schema/grinders.schema.json",
-  "$comment": "Schema revision 3 (1.16.0 Grinder Lab): optional manufacturer, model, variant, mechanism (linear, dial, rotation, stepless), adjustment, maxStep, zero, rotation and stepless notation, calibration points instead of umPerStep, notation-only entries (neither umPerStep nor points), basis, confidence and measure. Revision 2 entries stay valid unchanged.",
+  "$comment": "Schema revision 5: optional unitCount plural forms for count units (\"22 kliki\", \"25 klików\"). Revision 4: clarify source measure metadata and displayed estimated grind size; no shape change. Revision 2/3/4 entries remain valid.",
   "title": "Grinders (shared/data/grinders.json)",
   "type": "object",
   "properties": {
@@ -82,12 +82,22 @@
           ]
         },
         "umPerStep": {
-          "description": "µm of burr travel per step (per increment on a stepless scale), as the source states it. Absent when points carry the calibration, or on a notation-only entry.",
+          "description": "Catalog grind-size estimate coefficient in µm per step. May come from manufacturer adjustment increments or be interpolated from recommended grind ranges (basis estimate); never a measured burr gap. Absent for table or notation-only models.",
           "type": "number",
           "exclusiveMinimum": 0
         },
         "unit": {
           "$ref": "common.schema.json#/$defs/text"
+        },
+        "unitCount": {
+          "description": "Revision 5: the unit as a count after a whole-number setting or range (the last number decides). pl: [1, 2-4 (not 12-14), other], en: [1, other]. Absent: the unit is not counted (\"na tarczy\") and unit is shown as is.",
+          "type": "object",
+          "properties": {
+            "pl": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 3, "maxItems": 3 },
+            "en": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 2, "maxItems": 2 }
+          },
+          "required": ["pl", "en"],
+          "additionalProperties": false
         },
         "verified": {
           "type": "boolean",
@@ -98,7 +108,7 @@
           "type": "string"
         },
         "basis": {
-          "description": "What the µm numbers rest on: manufacturer (the maker's published table), measured (a documented measurement, e.g. laser diffraction or burr-gap gauge, with its source), community (a guide or forum consensus), estimate (derived by Dial's editors). Absent: unknown.",
+          "description": "What the µm numbers rest on: manufacturer (the maker's published table), measured (a documented measurement, e.g. particle measurement, with its source), community (a guide or forum consensus), estimate (interpolated from recommended grind ranges by Dial's editors). Absent: unknown.",
           "anyOf": [
             {
               "enum": [
@@ -129,7 +139,7 @@
           ]
         },
         "measure": {
-          "description": "What the source's µm stand for: gap (burr movement per step, as a manufacturer table gives it) or particle (the source states a typical particle size). Dial still labels every µm value as a burr travel estimate; the converter treats two different or unknown measures as low confidence. Absent: unknown.",
+          "description": "Quantity described by the source: gap (published burr adjustment increment) or particle (grind-size or particle-resolution estimate). Displayed µm are always estimated grind size, not measured burr gap or travel. Mixed or unknown source quantities lower conversion confidence.",
           "anyOf": [
             {
               "enum": [

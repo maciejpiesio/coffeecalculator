@@ -41,7 +41,7 @@
       const added = importRecipes(raw, mine.list).slice(mine.list.length);
       const result = await importRecipeEntries(added, fileData.journal ?? [], fileData.beans ?? [], fileData.images, fileData.water ?? [], fileData.grinders ?? []);
       const ok = result !== null;
-      if (ok && result) message = `${L === 'pl' ? 'Zaimportowano' : 'Imported'} · ${tr(L, 'journalAdded')}: ${result.added} · ${tr(L, 'journalRejected')}: ${result.rejected}` + (fileData.beans?.length ? ` · ${tr(L, 'beans')}: +${result.beansAdded ?? 0} / ${result.beansRejected ?? 0} ${tr(L, 'journalRejected')}` : '') +
+      if (ok && result) message = `${L === 'pl' ? 'Zaimportowano' : 'Imported'} · ${tr(L, 'journalAdded')}: ${result.added} · ${tr(L, 'journalRejected')}: ${result.rejected}` + (fileData.beans?.length ? ` · ${trf(L, 'importBeans', { added: result.beansAdded ?? 0, skipped: result.beansRejected ?? 0 })}` : '') +
         (result.eventsAdded ? ` · +${result.eventsAdded} ${tr(L, 'beanEvents')}` : '') + (result.imagesMissing ? ` · ${trf(L, 'beanImagesMissing', { n: result.imagesMissing })}` : '') +
         (fileData.water?.length ? ` · ${tr(L, 'waterProfiles')}: +${(result.waterAdded ?? 0) + (result.waterReplaced ?? 0)} / ${result.waterRejected ?? 0} ${tr(L, 'journalRejected')}` : '') +
         (fileData.grinders?.length ? ` · ${tr(L, 'myGrinders')}: +${result.grindersAdded ?? 0} / ${result.grindersRejected ?? 0} ${tr(L, 'journalRejected')}` : '') +

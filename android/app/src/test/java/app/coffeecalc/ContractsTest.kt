@@ -33,6 +33,10 @@ import app.coffeecalc.domain.Step
 import app.coffeecalc.domain.SwissPrefs
 import app.coffeecalc.domain.WaterRecipe
 import app.coffeecalc.domain.WaterSource
+import app.coffeecalc.domain.scalingContext
+import app.coffeecalc.domain.planBrew
+import app.coffeecalc.domain.verificationOf
+import app.coffeecalc.domain.RECIPE_VERIFICATIONS
 import app.coffeecalc.domain.importRecipes
 import app.coffeecalc.domain.json
 import app.coffeecalc.wear.WearFrame
@@ -42,6 +46,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.contentOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -62,6 +68,52 @@ class ContractsTest {
     private fun fields(s: KSerializer<*>) = (0 until s.descriptor.elementsCount).map { s.descriptor.getElementName(it) }.toSet()
     private fun same(what: String, schemaProps: Set<String>, model: Set<String>, ignored: Set<String> = emptySet()) =
         assertEquals("$what: model fields vs schema properties", schemaProps - ignored, model)
+
+    @Test fun recipeContentEqualityVectors() {
+        val vectors = json.parseToJsonElement(File(shared, "test-vectors/recipe-equality.json").readText()).jsonObject
+        val base = vectors.getValue("base").jsonObject
+        val existing = listOf(json.decodeFromString<Recipe>(base.toString()))
+        for (c in vectors.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val other = JsonObject(base + ("id" to JsonPrimitive("mine-other")) + c.getValue("patch").jsonObject)
+            val raw = JsonObject(mapOf("version" to JsonPrimitive(1), "recipes" to kotlinx.serialization.json.JsonArray(listOf(other)))).toString()
+            assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("expectedCount").jsonPrimitive.content.toInt(),
+                importRecipes(raw, existing, methods).size)
+        }
+    }
+
+    @Test fun scalingPolicyVectors() {
+        val vectors = json.parseToJsonElement(File(shared, "test-vectors/scaling-policy.json").readText()).jsonObject
+        for (c in vectors.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val name = c.getValue("name").jsonPrimitive.content
+            val original = recipes.first { it.id == c.getValue("id").jsonPrimitive.content }
+            val patch = c["patch"]?.jsonObject ?: JsonObject(emptyMap())
+            val base = json.decodeFromString<Recipe>(JsonObject(json.encodeToJsonElement(Recipe.serializer(), original).jsonObject + patch).toString())
+            val dose = c.getValue("dose").jsonPrimitive.double
+            val water = c.getValue("water").jsonPrimitive.double
+            val expected = c.getValue("expected").jsonPrimitive.contentOrNull
+            assertEquals(name, expected, scalingContext(base, dose, water))
+            val plan = planBrew(base, app.coffeecalc.domain.Mode.DOSE, dose, water / dose, methods.first { it.id == base.method }.absorption, methods)
+            assertTrue(name, plan.ok)
+            assertEquals(name, expected, plan.scalingContext)
+            assertEquals(name, base.steps.map { it.at }, plan.recipe.steps.map { it.at })
+        }
+    }
+
+    @Test fun verificationStatesAndFallback() {
+        for (v in RECIPE_VERIFICATIONS + "future") {
+            val original = recipes.first().copy(verification = v)
+            val read = json.decodeFromString<Recipe>(json.encodeToString(Recipe.serializer(), original))
+            assertEquals(if (v == "future") "unverified" else v, read.verification)
+            assertEquals(if (v == "future") "unverified" else v, verificationOf(read))
+            assertEquals("community", verificationOf(read.copy(id = "community-example")))
+            assertTrue(read.validForTest())
+        }
+        val original = recipes.first().copy(verification = null, scalingPolicy = null)
+        assertEquals(original, json.decodeFromString<Recipe>(json.encodeToString(Recipe.serializer(), original)))
+    }
+
+    private fun Recipe.validForTest() = app.coffeecalc.domain.planBrew(this, app.coffeecalc.domain.Mode.DOSE, dose, water / dose,
+        methods.first { it.id == method }.absorption, methods).ok
 
     @Test fun modelsFollowTheSchema() {
         val recipe = schema("recipe.schema.json")
@@ -110,6 +162,9 @@ class ContractsTest {
         same("BaseWater", props(wp.at("\$defs", "source")), fields(app.coffeecalc.domain.BaseWater.serializer()))
         same("WaterHardness", props(wp.at("\$defs", "hardness")), fields(app.coffeecalc.domain.WaterHardness.serializer()))
         same("WaterSnapshot", props(wp.at("\$defs", "snapshot")), fields(app.coffeecalc.domain.WaterSnapshot.serializer()))
+        same("WaterComposition", props(wp.at("\$defs", "composition")), fields(app.coffeecalc.domain.WaterComposition.serializer()))
+        assertTrue(JournalEntry.serializer().descriptor.isElementOptional(JournalEntry.serializer().descriptor.getElementIndex("grinderBurrs")))
+        assertTrue(app.coffeecalc.domain.WaterSnapshot.serializer().descriptor.isElementOptional(app.coffeecalc.domain.WaterSnapshot.serializer().descriptor.getElementIndex("composition")))
         same("WaterSalts", props(wp.at("properties", "salts")), fields(app.coffeecalc.domain.WaterSalts.serializer()))
         same("WaterConcentrates", props(wp.at("properties", "concentrates")), fields(app.coffeecalc.domain.WaterConcentrates.serializer()))
         same("WaterBlend", props(wp.at("properties", "blend").getValue("anyOf").jsonArray.first().jsonObject), fields(app.coffeecalc.domain.WaterBlend.serializer()))
@@ -141,6 +196,13 @@ class ContractsTest {
     }
 
     @Test fun schemaEnumsMatchTheValidator() {
+        val recipeProps = schema("recipe.schema.json").getValue("properties").jsonObject
+        assertEquals(RECIPE_VERIFICATIONS, recipeProps.getValue("verification").jsonObject.getValue("enum").jsonArray.mapNotNull { it.jsonPrimitive.contentOrNull }.toSet())
+        for (v in recipeProps.getValue("scalingPolicy").jsonObject.getValue("enum").jsonArray) {
+            val r = recipes.first().copy(scalingPolicy = v.jsonPrimitive.contentOrNull)
+            assertTrue("scalingPolicy $v", r.validForTest())
+        }
+        assertTrue(!recipes.first().copy(scalingPolicy = "future").validForTest())
         val step = schema("recipe.schema.json").at("\$defs", "step", "properties", "valve")
         assertEquals(setOf("open", "closed"), step.getValue("enum").toString().let { Regex("\"(\\w+)\"").findAll(it).map { m -> m.groupValues[1] }.toSet() })
     }

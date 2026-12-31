@@ -19,6 +19,12 @@ import app.coffeecalc.feedback.Sensory
 import app.coffeecalc.wear.WearSync
 import java.util.UUID
 
+/** Callback-gap policy: elapsed time catches up, historical alerts stay silent. */
+internal fun Session.liveTick(now: Long, previous: Long): Pair<Session, Signal?> {
+    val (next, signal) = tick(now)
+    return next to signal.takeIf { now - previous in 0 until 2500 }
+}
+
 /**
  * The one brew session of the process. Compose, the notification and the brew signals all read
  * position and signals from here, computed from SystemClock.elapsedRealtime (never from tick counts).
@@ -37,6 +43,11 @@ object TimerState {
     /** Clock for the UI; updated by the visible screen only. */
     var now by mutableLongStateOf(SystemClock.elapsedRealtime())
 
+    private var lastTick = 0L
+    /** Boundary key ([boundaryKey]) reached without a live signal; the watch frame for it is quiet. */
+    private var quietKey: String? = null
+    /** The current boundary was reached silently (restored history or the 30-minute cap): the watch must not buzz for it. */
+    val quiet get() = session?.let { boundaryKey(it) == quietKey } == true
     private var app: Context? = null
     private var store: (Session?) -> Unit = {}
     val attached get() = app != null
@@ -48,6 +59,8 @@ object TimerState {
         if (restored != null) {
             val now = clock()
             session = restored.settle(now)
+            quietKey = session?.let(::boundaryKey) // whatever the restored session shows is history
+            lastTick = now
             this.recovered = recovered
             if (session != restored) store(session)
         }
@@ -55,7 +68,14 @@ object TimerState {
 
     fun clock() = SystemClock.elapsedRealtime()
 
+    /**
+     * Puts the settled session (running, paused, done or none) on the Data Layer. Called once AppState has finished init (never
+     * from [attach], which runs inside it) and when the watch asks, so a restart never leaves the watch on an obsolete frame.
+     */
+    fun publish() { app?.let { WearSync.push(it) } }
+
     private fun set(s: Session?) {
+        if (s?.status == Status.RUNNING && (session?.status != Status.RUNNING || s.id != session?.id)) lastTick = clock()
         session = s
         now = clock()
         store(s) // recovery parameters on every state change, never per frame
@@ -108,18 +128,24 @@ object TimerState {
     /** Called by the service and by the visible screen. At most one signal per boundary, no backlog. */
     fun tick(): Session? {
         val s = session ?: return null
-        val (n, sig) = s.tick(clock())
+        val at = clock()
+        val (n, sig) = s.liveTick(at, lastTick)
+        lastTick = at
+        if (sig == null && boundaryKey(n) != boundaryKey(s)) quietKey = boundaryKey(n) // catch-up after a gap, or the cap
         if (n !== s) set(n)
         sig?.let { signal(it, Origin.TIMER) }
         now = clock()
         return session
     }
 
+    /** Session id + signaled boundary, or done. */
+    private fun boundaryKey(s: Session) = "${s.id}:${if (s.status == Status.DONE) "done" else s.signaled}"
+
     /** One signal per boundary: the key is the session id + target index, or done, so Next and the clock never both sound. */
     private fun signal(kind: Signal, origin: Origin) {
         val c = app ?: return
         val s = session ?: return
-        val key = "${s.id}:${if (s.status == Status.DONE) "done" else s.signaled}"
+        val key = boundaryKey(s)
         Sensory.emit(c, if (kind == Signal.END) FeedbackEvent.FINISH else FeedbackEvent.STEP, origin, key = key)
     }
 }

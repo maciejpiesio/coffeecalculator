@@ -1,7 +1,7 @@
 // Water Lab (1.15.0): shared/test-vectors/water-base.json, water-blend.json, water-units.json, water-profile.json, water-brew.json.
 import { describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { importRecipeFile, listWater, openDb, saveWater } from './db';
+import { importRecipeFile, listJournal, saveJournal, listWater, openDb, saveWater } from './db';
 import { exportRecipes, readRecipeFile } from './recipes';
 import base from '../../../shared/test-vectors/water-base.json';
 import blend from '../../../shared/test-vectors/water-blend.json';
@@ -10,7 +10,8 @@ import profileV from '../../../shared/test-vectors/water-profile.json';
 import brew from '../../../shared/test-vectors/water-brew.json';
 import { water, waterRecipes } from './data';
 import { addedIons, advice, labelIons, blendFor, blendWater, concentrate, concentrateSalt, direct, fromPpm, ionsToPpm, machineCheck, measure, minConcentrateL, prepareWater, toPpm, type Plan } from './water';
-import { archiveProfile, duplicateProfile, normalizeWaterSnapshot, editProfile, mergeWaterProfiles, profileFromBuiltin, repeatWater, sameBeanOtherWater, waterDiff, waterProfileErrors, waterSnapshot, type WaterProfile } from './waterProfiles';
+import { archiveProfile, duplicateProfile, normalizeWaterSnapshot, editProfile, mergeWaterProfiles, profileFromBuiltin, profileResult, repeatWater, sameBeanOtherWater, waterDiff, waterProfileErrors, waterSnapshot, type WaterProfile } from './waterProfiles';
+import { waterEvidence } from './comparison';
 import { diffEntries } from './insight';
 import { mergeJournal, normalizeEntry, validEntry, type JournalEntry } from './journal';
 
@@ -29,7 +30,10 @@ const nonNegative = (p: Plan) => {
 };
 
 describe('water-base: prepareWater', () => {
-  for (const c of base.cases) it(c.name, () => { const p = plan(c); close(p, c.expected); nonNegative(p); });
+  for (const c of base.cases) it(c.name, () => {
+    const p = plan(c); close(p, c.expected); nonNegative(p);
+    if (p.status !== 'invalid' && p.concentrateG) close(p.baseG + p.distilledG + p.concentrateG.hardness + p.concentrateG.buffer, c.liters! * 1000);
+  });
   for (const c of base.builtin) it(`built-in ${c.recipe} ${c.method}`, () => {
     const r = waterRecipes.find(w => w.id === c.recipe)!;
     const p = prepareWater({ base: { kind: 'distilled', gh: 0, kh: 0 }, target: { gh: r.gh, kh: r.kh }, method: c.method as 'direct', liters: c.liters });
@@ -47,7 +51,13 @@ describe('water-base: prepareWater', () => {
 
 describe('water-blend', () => {
   for (const c of blend.blend) it(c.name, () => close(blendWater(c.a, c.b, c.fractionA, c.liters), c.expected));
-  for (const c of blend.solve) it(c.name, () => close(blendFor(c.a, c.b, c.target, c.liters), c.expected));
+  for (const c of blend.solve) it(c.name, () => {
+    close(blendFor(c.a, c.b, c.target, c.liters), c.expected);
+    const p = { ...profileV.validation[0].profile, method: 'blend', base: { kind: 'custom', ...c.a }, target: c.target, liters: c.liters,
+      blend: { with: { kind: 'custom', ...c.b } } } as WaterProfile;
+    close(profileResult(p), { gh: c.expected.gh, kh: c.expected.kh });
+    close(profileResult({ ...p, blend: { ...p.blend!, fractionBase: blendFor(c.a, c.b, c.target, c.liters).fractionA } }), { gh: c.expected.gh, kh: c.expected.kh });
+  });
 });
 
 describe('water-units', () => {
@@ -108,9 +118,18 @@ describe('water-brew', () => {
   for (const c of brew.snapshot as any[]) it(`snapshot: ${c.name}`, () => {
     const s = waterSnapshot(c.builtin ? waterRecipes.find(w => w.id === c.builtin)! : c.profile);
     close(s, c.expected);
+    if (c.equivalentProfile) expect(waterEvidence(s, waterSnapshot(c.equivalentProfile))).toBe('equal');
     expect(Object.keys(s!).sort()).toEqual(Object.keys(c.expected).sort());
   });
   const entries = brew.entries as unknown as JournalEntry[];
+  for (const c of brew.snapshotValidation) it(`read composition: ${c.name}`, () => {
+    const e = { ...entries[0], id: 'journal-composition', waterSnapshot: c.snapshot };
+    expect(validEntry(e)).toBe(c.valid);
+    expect(validEntry(normalizeEntry(e))).toBe(c.valid);
+    const r = mergeJournal([entries[0]], [e]);
+    expect({ added: r.added, rejected: r.rejected }).toEqual({ added: c.valid ? 1 : 0, rejected: c.valid ? 0 : 1 });
+    expect(r.entries).toContainEqual(entries[0]);
+  });
   it('every vector entry is a valid journal entry', () => { for (const e of entries) expect(validEntry(e), e.id).toBe(true); });
   it('a malformed snapshot invalidates the entry', () => {
     expect(validEntry({ ...entries[0], waterSnapshot: { ...entries[0].waterSnapshot, version: 2 } })).toBe(false);
@@ -160,4 +179,19 @@ describe('water profiles in IndexedDB and the export file', () => {
       expect(JSON.parse(exportRecipes([], [])).water).toBeUndefined();
     } finally { db.close(); vi.unstubAllGlobals(); }
   });
+});
+
+for (const liters of [0.5, 1, 3]) it(`saves and reloads a captured direct-water brew at ${liters} L`, async () => {
+  const c = brew.snapshot.find(c => c.name === 'R2-01 direct-water dilute-solution capture')!;
+  const p = { ...c.profile, liters } as WaterProfile;
+  expect(waterProfileErrors(p).layer).toBeNull();
+  const water = waterSnapshot(p)!;
+  close(water, c.expected);
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const db = (await openDb(() => {}))!;
+  try {
+    const e = { ...brew.entries[0], waterSnapshot: water } as JournalEntry;
+    expect(await saveJournal(db, e, {})).toBe(true);
+    expect((await listJournal(db)).map(e => e.waterSnapshot)).toEqual([water]);
+  } finally { db.close(); vi.unstubAllGlobals(); }
 });

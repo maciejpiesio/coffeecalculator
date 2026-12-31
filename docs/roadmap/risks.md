@@ -1,5 +1,8 @@
 # Risks, regressions and architectural constraints
 
+> Historical: baseline v1.19.0, superseded by docs/roadmap/pre-2.0-closure-status.md
+> See [current closure status](pre-2.0-closure-status.md). Original dates, version scopes and ticket namespaces below remain historical; they do not certify HEAD.
+
 Found during Phase 0 (2026-12-26, base `1c21a8c`). Each item: what, where, impact, mitigation.
 
 > **Historical record.** The tables below are the discovery state of 2026-12-26 and are not updated. Current state: [pre-2.0-final-audit.md](pre-2.0-final-audit.md), [remaining-issues.md](remaining-issues.md), [backlog.md](backlog.md) and [progress.md](progress.md).

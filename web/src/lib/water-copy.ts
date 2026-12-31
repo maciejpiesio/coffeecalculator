@@ -18,10 +18,10 @@ export function dilutionText(d: Dilution, base: Hardness, target: Hardness, base
     base: g(baseG), dist: g(distilledG), then: tr(lang, other > 0 ? (d.axis === 'gh' ? 'thenBuffer' : 'thenHardness') : 'thenNothing') });
 }
 
-export function blendText(r: { status: string; fractionA: number; gh: number; kh: number; perAxis: { gh: number | null; kh: number | null }; outOfRange: OutOfRange[] },
+export function blendText(r: { status: string; aG: number; bG: number; gh: number; kh: number; perAxis: { gh: number | null; kh: number | null }; outOfRange: OutOfRange[] },
   target: Hardness, lang: Lang, unit: HardnessUnit): string | null {
   if (r.status === 'conflict') return fill(tr(lang, 'blendConflict'), { gh: r.perAxis.gh == null ? '—' : pct(r.perAxis.gh, lang), kh: r.perAxis.kh == null ? '—' : pct(r.perAxis.kh, lang),
-    f: pct(r.fractionA, lang), res: `${num(lang, fromPpm(r.gh, unit), 0)}/${num(lang, fromPpm(r.kh, unit), 0)}` });
+    f: pct(r.aG / (r.aG + r.bG), lang), res: `${num(lang, fromPpm(r.gh, unit), 0)}/${num(lang, fromPpm(r.kh, unit), 0)}` });
   const o = r.outOfRange[0];
   if (r.status === 'outOfRange' && o) return fill(tr(lang, o.side === 'above' ? 'blendAbove' : 'blendBelow'), { axis: o.axis === 'gh' ? 'GH' : 'KH', v: hardText(target[o.axis], unit, lang) });
   return null;
