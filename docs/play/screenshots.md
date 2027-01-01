@@ -1,13 +1,22 @@
 # Play screenshots and FGS video: plan
 
-Nothing here is captured yet. Every image and the video must come from the real `play` build on a real device or emulator; never mock one up or reuse a web capture as an Android screenshot.
+The phone and Wear OS screenshots were captured on 2026-12-31 (see Captured below); the FGS video exists only as a draft. Every image and the video must come from the real `play` build on a real device or emulator; never mock one up or reuse a web capture as an Android screenshot.
+
+## Captured (2026-12-31)
+
+- Build: `play` debug 1.21.0 from `d914b08` (`app.dial.coffee.debug`, debug-signed; the debug build shows no debug marking in the UI). Watch: `:wear` play debug 1.21.0 from the same commit.
+- Phone: OnePlus CPH2581, Android 16, 1440×3168 at density 560 (the owner's display size), text size 1.0, Dial theme Light, Swiss palette, gesture navigation. System UI demo mode: clock 09:30, full battery.
+- Files: `media/phone-<1..8>-<en|pl>.png`, 1440×3008 PNG (ratio 2.09), shot table below, app language EN and PL, metric. OxygenOS demo mode does not hide notification icons or a third-party status-bar overlay, so the 160 px status bar strip was cropped off each capture (owner's decision); the app UI is the unedited capture. Shot 2 has no Favourites section because no favourite was set. Shot 4 shows the brew time of a skipped-through session (1:05 EN, 0:58 PL).
+- Demo data: the `seedJournal` set imported from a JSON file (Mine → Import JSON); the EN set was deleted before the PL set (Polish notes) was imported. Grinder Comandante C40 is the default.
+- Wear OS: Samsung SM-L505F (Galaxy Watch, 438×438), app language EN. `media/wear-1.png` (idle screen, vibration switch) and `media/wear-2.png` (step 1 of Ultimate V60 mirrored from the phone, time left). The round display leaves black corners in the square capture; the time at the top is the app's own time text, the real time.
+- FGS video: a 90 s draft (not in the repository) without shot-list steps 3 and 4, because the shade and the lock screen showed the owner's other notifications and locking needs the PIN; the Live Update itself is therefore not visible in it. Re-record those steps before uploading.
 
 ## Rules that apply (Google, read 2026-12-28)
 
 Sources: Preview assets help (https://support.google.com/googleplay/android-developer/answer/9866151), Create and set up your app (…/answer/9859152), Wear OS app quality WO-G5 (https://developer.android.com/docs/quality-guidelines/wear-app-quality).
 
 - App icon: 512×512, 32-bit PNG with alpha, at most 1024 KB. Ready: `docs/brand/icon-512.png` is 512×512 8-bit RGB without alpha; Play accepts it only if the Console does not insist on alpha. Export a 32-bit PNG from `docs/brand/icon.svg` if it refuses.
-- Feature graphic: 1024×500, JPEG or 24-bit PNG without alpha. Not made yet; concept in `listing.md` §5. No "free", "new", "best" or calls to action.
+- Feature graphic: 1024×500, JPEG or 24-bit PNG without alpha. Made: `media/feature-graphic-en.png` and `media/feature-graphic-pl.png` (1024×500, 24-bit RGB); concept in `listing.md` §5. No "free", "new", "best" or calls to action.
 - Phone screenshots: 2 to 8, PNG or JPEG, up to 8 MB each, each side 320–3840 px, the long side at most 2.3 × the short side; 9:16 portrait. A 1080×2400 capture (ratio 2.22) fits.
 - Taglines: only if needed, at most 20 % of the image, no small text, no calls to action.
 - Wear OS: at least 1, 1:1, at least 384×384, the app interface only: no device frame, mask, transparent background, extra text or graphics.

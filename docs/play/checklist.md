@@ -39,11 +39,11 @@ Copy the answers from `console-answers.md`, in this order:
 - [ ] Main store listing en-US and pl-PL: short and full description from `listing.md` §2–3 (counts in its table), category Food & Drink, website https://dial.piesio.cloud/, contact email (shown publicly; your choice).
 - [ ] App icon: `docs/brand/icon-512.png` (512×512; export a 32-bit PNG from `docs/brand/icon.svg` if the Console asks for alpha).
 - [ ] Feature graphic 1024×500: upload `docs/play/media/feature-graphic-en.png` (en-US) and `feature-graphic-pl.png` (pl-PL); made 2026-12-30, see `listing.md` §5.
-- [ ] Phone screenshots, 8 per language, and 2 Wear OS screenshots: not captured yet; plan in `screenshots.md`.
+- [ ] Phone screenshots, 8 per language, and 2 Wear OS screenshots: captured 2026-12-31 (play debug 1.21.0, CPH2581 and SM-L505F), in `docs/play/media/` (`phone-<1..8>-<en|pl>.png`, `wear-1.png`, `wear-2.png`); upload them. What was captured and how: `screenshots.md` → Captured.
 
 ## 7. Record the FGS video
 - [ ] Record on the phone with the play build, following `screenshots.md` → FGS video; upload unlisted to YouTube; paste the link in step 5.
-- Prepared: shot list and adb commands. Nothing recorded.
+- Prepared: shot list and adb commands. A draft was recorded on 2026-12-31 (play debug 1.21.0 on the CPH2581, 90 s, kept outside the repository). It leaves out shot-list steps 3 and 4 (shade and lock screen), because OxygenOS showed the owner's other notifications there and locking needs the PIN, so the Live Update itself is not visible in it. Record steps 3 and 4 yourself, or the whole video, before uploading.
 
 ## 8. Wear OS form factor
 - [ ] Test and release → Advanced settings → Form factors → Add form factor → Wear OS; opt in and accept the Wear OS review policy.
